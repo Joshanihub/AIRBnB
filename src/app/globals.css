@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #FFFCF2;
+  --foreground: #403D39;
+  --accent: #EB5E28;
+  --secondary: #CCC5B9;
+  --dark: #252422;
+}
+
+/* Force standard CSS variables for reliability */
+html {
+  background-color: #FFFCF2;
+  color: #403D39;
+  scroll-behavior: smooth;
+}
+
+@layer base {
+  body {
+    @apply bg-primary text-text-main antialiased selection:bg-accent/30 selection:text-text-main;
+  }
+}
+
+@layer components {
+  /* High-Visibility Premium Glass */
+  .glass {
+    background: rgba(255, 252, 242, 0.85); /* Slightly more solid for better contrast */
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(204, 197, 185, 0.5);
+    box-shadow: 0 10px 40px -10px rgba(37, 36, 34, 0.1);
+  }
+
+  .glass-dark {
+    background: rgba(37, 36, 34, 0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(204, 197, 185, 0.15);
+    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .glass-card {
+    @apply glass rounded-[24px] transition-all duration-500 border border-secondary/30;
+  }
+
+  .glass-card:hover {
+    @apply -translate-y-2 shadow-2xl border-accent/30;
+    box-shadow: 0 25px 50px -12px rgba(235, 94, 40, 0.15);
+  }
+
+  .glass-input {
+    @apply bg-white/50 backdrop-blur-md border border-secondary/40 rounded-xl px-4 py-3 
+           focus:ring-2 focus:ring-accent/20 focus:border-accent outline-none transition-all duration-300
+           placeholder:text-secondary/80 text-text-main;
+  }
+}
+
+/* Elegant Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFFCF2;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CCC5B9;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #EB5E28;
+}
