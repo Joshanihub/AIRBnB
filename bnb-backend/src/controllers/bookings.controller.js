@@ -1,0 +1,107 @@
+const pool = require("../config/db");
+
+const allowedTransitions = {
+  pending: ["paid", "cancelled"],
+  paid: ["confirmed", "cancelled"],
+  confirmed: ["checked_in", "cancelled"],
+  checked_in: ["checked_out"],
+  checked_out: [],
+  cancelled: []
+};
+
+exports.createBooking = async (req, res) => {
+  try {
+    const { room_id, check_in, check_out } = req.body;
+    const userId = req.user.id;
+
+    if (!room_id || !check_in || !check_out) {
+      return res.status(400).json({ message: "Missing booking data" });
+    }
+
+    // Check if room is already booked
+    const conflict = await pool.query(`
+      SELECT 1 FROM bookings
+      WHERE room_id = $1
+      AND status != 'cancelled'
+      AND check_in < $3
+      AND check_out > $2
+    `, [room_id, check_in, check_out]);
+
+    if (conflict.rows.length > 0) {
+      return res.status(409).json({ message: "Room not available for selected dates" });
+    }
+
+    // Get room price
+    const roomResult = await pool.query(
+      "SELECT price_per_night FROM rooms WHERE id = $1",
+      [room_id]
+    );
+
+    if (roomResult.rows.length === 0) {
+      return res.status(404).json({ message: "Room not found" });
+    }
+
+    const price = roomResult.rows[0].price_per_night;
+    const nights =
+      (new Date(check_out) - new Date(check_in)) / (1000 * 60 * 60 * 24);
+
+    if (nights <= 0) {
+      return res.status(400).json({ message: "Invalid date range" });
+    }
+
+    const totalAmount = price * nights;
+
+    // Create booking
+    const booking = await pool.query(`
+      INSERT INTO bookings 
+      (user_id, room_id, check_in, check_out, status, total_amount)
+      VALUES ($1, $2, $3, $4, 'pending', $5)
+      RETURNING *
+    `, [userId, room_id, check_in, check_out, totalAmount]);
+
+    res.status(201).json(booking.rows[0]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Update booking status (Admin only)
+ */
+exports.updateBookingStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status: newStatus } = req.body;
+
+    // Only admin
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const result = await pool.query(
+      "SELECT status FROM bookings WHERE id = $1",
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    const currentStatus = result.rows[0].status;
+
+    if (!allowedTransitions[currentStatus].includes(newStatus)) {
+      return res.status(400).json({
+        message: `Cannot move booking from ${currentStatus} to ${newStatus}`
+      });
+    }
+
+    const updated = await pool.query(
+      "UPDATE bookings SET status = $1 WHERE id = $2 RETURNING *",
+      [newStatus, id]
+    );
+
+    res.json(updated.rows[0]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

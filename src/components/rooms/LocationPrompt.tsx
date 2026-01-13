@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MapPin, X, Navigation } from 'lucide-react';
+import { MapPin, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 interface LocationPromptProps {
@@ -13,18 +13,31 @@ export const LocationPrompt = ({ onLocationFound }: LocationPromptProps) => {
   const [isLocating, setIsLocating] = useState(false);
 
   useEffect(() => {
-    // Show prompt if permission isn't already granted or denied
-    const status = localStorage.getItem('location-prompt-dismissed');
-    if (!status) {
-      setTimeout(() => setIsVisible(true), 2000);
+    // Check if user has already made a choice
+    const locationChoice = localStorage.getItem('bnb-location-choice');
+    
+    // If permission is already granted in browser, try to get it silently
+    if (locationChoice === 'granted') {
+      navigator.geolocation.getCurrentPosition(
+        (position) => onLocationFound(position.coords.latitude, position.coords.longitude),
+        () => setIsVisible(true) // Fallback to prompt if silent fetch fails
+      );
+      return;
     }
-  }, []);
+
+    // Show prompt after a delay if they haven't dismissed it recently
+    if (locationChoice !== 'dismissed') {
+      const timer = setTimeout(() => setIsVisible(true), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [onLocationFound]);
 
   const handleAllow = () => {
     setIsLocating(true);
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          localStorage.setItem('bnb-location-choice', 'granted');
           onLocationFound(position.coords.latitude, position.coords.longitude);
           setIsLocating(false);
           setIsVisible(false);
@@ -32,10 +45,17 @@ export const LocationPrompt = ({ onLocationFound }: LocationPromptProps) => {
         (error) => {
           console.error('Error getting location:', error);
           setIsLocating(false);
+          // Don't show again in this session if they blocked it
+          localStorage.setItem('bnb-location-choice', 'dismissed');
           setIsVisible(false);
         }
       );
     }
+  };
+
+  const handleDismiss = () => {
+    localStorage.setItem('bnb-location-choice', 'dismissed');
+    setIsVisible(false);
   };
 
   if (!isVisible) return null;
@@ -62,7 +82,7 @@ export const LocationPrompt = ({ onLocationFound }: LocationPromptProps) => {
               </Button>
               <Button 
                 variant="ghost" 
-                onClick={() => setIsVisible(false)}
+                onClick={handleDismiss}
                 className="text-bnb-silver flex-1 py-3 text-sm"
               >
                 Maybe Later
@@ -70,7 +90,7 @@ export const LocationPrompt = ({ onLocationFound }: LocationPromptProps) => {
             </div>
           </div>
           <button 
-            onClick={() => setIsVisible(false)}
+            onClick={handleDismiss}
             className="text-bnb-silver/20 hover:text-bnb-cream transition-colors"
           >
             <X className="w-5 h-5" />

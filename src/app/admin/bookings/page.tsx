@@ -14,26 +14,26 @@ export default function BookingsManagementPage() {
   const columns = [
     {
       header: 'Booking ID',
-      accessor: (item: Booking) => <span className="font-bold text-dark">#{item.id}</span>
+      accessor: (item: Booking) => <span className="font-bold text-bnb-cream">#{item.id}</span>
     },
     {
       header: 'Client',
       accessor: (item: Booking) => (
         <div>
-          <div className="font-bold text-dark">{item.userName}</div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-secondary">Registered Guest</div>
+          <div className="font-bold text-bnb-cream">{item.user_name}</div>
+          <div className="text-[10px] uppercase tracking-wider font-bold text-bnb-silver">Registered Guest</div>
         </div>
       )
     },
     {
       header: 'Room',
-      accessor: (item: Booking) => <span className="font-medium text-text-main">{item.roomName}</span>
+      accessor: (item: Booking) => <span className="font-medium text-bnb-silver">{item.room_name}</span>
     },
     {
       header: 'Dates',
       accessor: (item: Booking) => (
-        <div className="text-sm font-medium text-text-main/70">
-          {item.checkIn} — {item.checkOut}
+        <div className="text-sm font-medium text-bnb-silver/70">
+          {item.check_in} — {item.check_out}
         </div>
       )
     },
@@ -41,31 +41,34 @@ export default function BookingsManagementPage() {
       header: 'Status',
       accessor: (item: Booking) => {
         const variants: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
-          'Confirmed': 'success',
-          'Pending': 'warning',
-          'Cancelled': 'error',
+          'confirmed': 'success',
+          'pending': 'warning',
+          'cancelled': 'error',
+          'paid': 'success',
+          'checked_in': 'neutral',
+          'checked_out': 'neutral'
         };
         return <Badge variant={variants[item.status] || 'neutral'}>{item.status}</Badge>;
       }
     },
     {
-      header: 'Payment',
+      header: 'Total Amount',
       accessor: (item: Booking) => (
-        <Badge variant={item.paymentStatus === 'Paid' ? 'success' : 'warning'}>
-          {item.paymentStatus}
-        </Badge>
+        <span className="font-bold text-bnb-accent">
+          ${item.total_amount?.toLocaleString()}
+        </span>
       )
     },
     {
       header: 'Actions',
       accessor: (item: Booking) => (
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-xl hover:bg-accent/10 hover:text-accent">
+          <button className="h-10 w-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-bnb-accent/10 hover:text-bnb-accent transition-all">
             <Eye className="w-5 h-5" />
-          </Button>
-          <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-xl hover:bg-red-500/10 hover:text-red-500">
+          </button>
+          <button className="h-10 w-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-red-500/10 hover:text-red-500 transition-all">
             <XCircle className="w-5 h-5" />
-          </Button>
+          </button>
         </div>
       )
     }
@@ -75,16 +78,16 @@ export default function BookingsManagementPage() {
     <div className="space-y-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-text-main tracking-tighter">Bookings Management</h1>
-          <p className="text-sm font-medium text-text-main/60">View and manage all guest reservations.</p>
+          <h1 className="text-3xl font-bold text-bnb-cream tracking-tighter">Bookings Management</h1>
+          <p className="text-sm font-medium text-bnb-silver/60">View and manage all guest reservations.</p>
         </div>
         <div className="flex gap-4">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-secondary" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-bnb-silver/40" />
             <input 
               type="text" 
               placeholder="Search bookings..." 
-              className="glass-input pl-12 pr-6 h-12 w-64"
+              className="bg-white/5 border border-white/10 rounded-xl pl-12 pr-6 h-12 w-64 text-bnb-cream focus:ring-1 focus:ring-bnb-accent outline-none"
             />
           </div>
           <Button variant="glass" size="md" className="gap-2 h-12">
@@ -93,7 +96,7 @@ export default function BookingsManagementPage() {
         </div>
       </div>
 
-      <div className="glass-card overflow-hidden">
+      <div className="glass-panel rounded-3xl overflow-hidden">
         <DataTable columns={columns} data={bookings || []} isLoading={isLoading} />
       </div>
     </div>

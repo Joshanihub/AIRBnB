@@ -38,6 +38,7 @@ export interface Booking {
   // For UI convenience
   room_name?: string;
   user_name?: string;
+  payment_status?: string;
 }
 
 export type PaymentStatus = 'pending' | 'paid' | 'failed';
@@ -50,6 +51,8 @@ export interface Payment {
   amount: number;
   status: PaymentStatus;
   paid_at?: string;
+  // For UI convenience
+  user_name?: string;
 }
 
 export interface Expense {

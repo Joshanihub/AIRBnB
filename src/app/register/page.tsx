@@ -7,19 +7,19 @@ import { Input } from '@/components/ui/Input';
 
 export default function RegisterPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 pt-20 pb-10">
-      <div className="w-full max-w-xl glass rounded-[40px] p-10 md:p-14 shadow-2xl border-secondary/30 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center px-6 pt-20 pb-10 bg-bnb-dark">
+      <div className="w-full max-w-xl glass-panel rounded-[40px] p-10 md:p-14 relative overflow-hidden">
         {/* Decorative background glow */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-accent/10 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-accent/5 rounded-full blur-3xl"></div>
+        <div className="absolute -top-24 -right-24 w-48 h-48 bg-bnb-accent/10 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-bnb-accent/5 rounded-full blur-3xl"></div>
 
         <div className="relative z-10">
           <div className="text-center mb-10">
-            <h1 className="text-4xl font-bold text-text-main tracking-tighter mb-3">Join AIRBnb</h1>
-            <p className="text-text-main/60 font-medium">Start your journey into premium comfort.</p>
+            <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">Join AIRBnb</h1>
+            <p className="text-bnb-silver/60 font-medium">Start your journey into premium comfort.</p>
           </div>
           
-          <form className="space-y-6">
+          <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Input 
                 label="First Name" 
@@ -51,16 +51,16 @@ export default function RegisterPage() {
               icon={Lock}
             />
             
-            <div className="pt-4">
-              <Button className="w-full py-4 rounded-2xl text-lg hover:bg-dark group transition-all duration-500">
+            <div className="pt-6">
+              <Button className="btn-primary w-full py-4 group">
                 Create Account <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
               </Button>
             </div>
           </form>
 
-          <div className="mt-12 pt-8 border-t border-secondary/20 text-center">
-            <p className="text-sm text-text-main/60 font-medium">
-              Already a member? <Link href="/login" className="text-accent font-bold hover:underline">Sign in to your account</Link>
+          <div className="mt-12 pt-8 border-t border-white/5 text-center">
+            <p className="text-sm text-bnb-silver/60 font-medium">
+              Already a member? <Link href="/login" className="text-bnb-accent font-bold hover:text-bnb-accent/80 transition-colors">Sign in to your account</Link>
             </p>
           </div>
         </div>

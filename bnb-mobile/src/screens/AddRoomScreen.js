@@ -6,14 +6,16 @@ import {
   ScrollView, 
   TouchableOpacity, 
   Image, 
-  TextInput,
   Alert,
-  ActivityIndicator
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Camera, MapPin, UploadCloud, X, Plus } from 'lucide-react-native';
+import { Camera, MapPin, UploadCloud, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
+import { AppInput } from '../components/common/AppInput';
 
 export default function AddRoomScreen() {
   const [images, setImages] = useState([]);
@@ -63,18 +65,29 @@ export default function AddRoomScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
-          <Text style={styles.title}>Add Your Property</Text>
-          <p style={styles.subtitle}>List your space and start earning</p>
+          <Text style={styles.title} accessibilityRole="header">Add Your Property</Text>
+          <Text style={styles.subtitle}>List your space and start earning</Text>
         </View>
 
         {/* Image Picker */}
         <View style={styles.section}>
           <Text style={styles.label}>Property Photos</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
-            <TouchableOpacity style={styles.addImgBtn} onClick={pickImage}>
+            <TouchableOpacity 
+              style={styles.addImgBtn} 
+              onPress={pickImage}
+              accessibilityLabel="Add photos from gallery"
+              accessibilityRole="button"
+            >
               <Camera color={COLORS.accent} size={30} />
               <Text style={styles.addImgText}>Add Photo</Text>
             </TouchableOpacity>
@@ -84,7 +97,8 @@ export default function AddRoomScreen() {
                 <Image source={{ uri }} style={styles.image} />
                 <TouchableOpacity 
                   style={styles.removeBtn} 
-                  onClick={() => removeImage(index)}
+                  onPress={() => removeImage(index)}
+                  accessibilityLabel="Remove photo"
                 >
                   <X color={COLORS.white} size={14} />
                 </TouchableOpacity>
@@ -95,49 +109,36 @@ export default function AddRoomScreen() {
 
         {/* Details Form */}
         <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Title</Text>
-            <TextInput 
-              style={styles.input}
-              placeholder="e.g. Modern Coastal Villa"
-              placeholderTextColor={COLORS.silver + '50'}
-              value={form.name}
-              onChangeText={(t) => setForm({...form, name: t})}
-            />
-          </View>
+          <AppInput 
+            label="Property Title"
+            placeholder="e.g. Modern Coastal Villa"
+            value={form.name}
+            onChangeText={(t) => setForm({...form, name: t})}
+          />
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Description</Text>
-            <TextInput 
-              style={[styles.input, styles.textArea]}
-              placeholder="Tell guests what makes your place special..."
-              placeholderTextColor={COLORS.silver + '50'}
-              multiline
-              numberOfLines={4}
-              value={form.description}
-              onChangeText={(t) => setForm({...form, description: t})}
-            />
-          </View>
+          <AppInput 
+            label="Description"
+            placeholder="Tell guests what makes your place special..."
+            multiline
+            value={form.description}
+            onChangeText={(t) => setForm({...form, description: t})}
+          />
 
           <View style={styles.row}>
-            <View style={[styles.inputGroup, { flex: 1, marginRight: 10 }]}>
-              <Text style={styles.label}>Price / Night ($)</Text>
-              <TextInput 
-                style={styles.input}
+            <View style={{ flex: 1, marginRight: 15 }}>
+              <AppInput 
+                label="Price / Night ($)"
                 keyboardType="numeric"
                 placeholder="0"
-                placeholderTextColor={COLORS.silver + '50'}
                 value={form.price_per_night}
                 onChangeText={(t) => setForm({...form, price_per_night: t})}
               />
             </View>
-            <View style={[styles.inputGroup, { flex: 1 }]}>
-              <Text style={styles.label}>Capacity</Text>
-              <TextInput 
-                style={styles.input}
+            <View style={{ flex: 1 }}>
+              <AppInput 
+                label="Capacity"
                 keyboardType="numeric"
                 placeholder="Guests"
-                placeholderTextColor={COLORS.silver + '50'}
                 value={form.capacity}
                 onChangeText={(t) => setForm({...form, capacity: t})}
               />
@@ -145,56 +146,63 @@ export default function AddRoomScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Location Address</Text>
+            <Text style={styles.label}>Location & Map</Text>
             <View style={styles.locationWrapper}>
-              <TextInput 
-                style={[styles.input, { flex: 1 }]}
-                placeholder="Enter physical address"
-                placeholderTextColor={COLORS.silver + '50'}
-                value={form.address}
-                onChangeText={(t) => setForm({...form, address: t})}
-              />
+              <View style={{ flex: 1 }}>
+                <AppInput 
+                  placeholder="Enter physical address"
+                  value={form.address}
+                  onChangeText={(t) => setForm({...form, address: t})}
+                />
+              </View>
               <TouchableOpacity 
-                style={styles.gpsBtn}
-                onClick={getCurrentLocation}
+                style={[styles.gpsBtn, form.latitude && styles.gpsBtnActive]}
+                onPress={getCurrentLocation}
                 disabled={loading}
+                accessibilityLabel="Capture current GPS coordinates"
               >
-                {loading ? <ActivityIndicator color={COLORS.accent} /> : <MapPin color={form.latitude ? COLORS.accent : COLORS.silver} size={20} />}
+                {loading ? (
+                  <ActivityIndicator color={COLORS.accent} />
+                ) : (
+                  <MapPin color={form.latitude ? COLORS.cream : COLORS.silver} size={22} />
+                )}
               </TouchableOpacity>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.submitBtn}>
+          <TouchableOpacity
+            style={styles.submitBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Publish property to the platform"
+          >
             <UploadCloud color={COLORS.cream} size={24} />
             <Text style={styles.submitText}>Publish Property</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  scrollContent: { padding: 24, paddingTop: 60 },
+  scrollContent: { padding: 24, paddingTop: 60, paddingBottom: 100 },
   header: { marginBottom: 32 },
-  title: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', tracking: -1 },
+  title: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', letterSpacing: -1 },
   subtitle: { color: COLORS.silver, opacity: 0.6, fontSize: 16, marginTop: 4 },
   section: { marginBottom: 32 },
-  label: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', tracking: 1, marginBottom: 12, opacity: 0.5 },
+  label: { color: COLORS.silver, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12, opacity: 0.4, marginLeft: 4 },
   imageScroll: { flexDirection: 'row' },
-  addImgBtn: { width: 100, height: 100, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, borderStyle: 'dashed', borderWidth: 1, borderColor: COLORS.accent + '50', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  addImgBtn: { width: 100, height: 100, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, borderStyle: 'dashed', borderWidth: 1, borderColor: COLORS.accent + '40', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   addImgText: { color: COLORS.accent, fontSize: 10, fontWeight: 'bold', marginTop: 8 },
   imgWrapper: { position: 'relative', marginRight: 12 },
   image: { width: 100, height: 100, borderRadius: 20 },
   removeBtn: { position: 'absolute', top: -5, right: -5, backgroundColor: COLORS.accent, width: 22, height: 22, borderRadius: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.dark },
-  form: { gap: 20 },
-  inputGroup: { gap: 8 },
-  input: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 16, color: COLORS.cream, fontSize: 16, borderWeight: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  textArea: { height: 120, textAlignVertical: 'top' },
+  form: { },
   row: { flexDirection: 'row' },
-  locationWrapper: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  gpsBtn: { width: 56, height: 56, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWeight: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  locationWrapper: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  gpsBtn: { width: 56, height: 58, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  gpsBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
   submitBtn: { backgroundColor: COLORS.accent, height: 64, borderRadius: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 20, shadowColor: COLORS.accent, shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20 },
   submitText: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' }
 });

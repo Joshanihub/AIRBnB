@@ -19,9 +19,9 @@ export default function ExpensesPage() {
     {
       header: 'Date',
       accessor: (item: Expense) => (
-        <div className="flex items-center gap-2 text-gray-500 text-sm">
+        <div className="flex items-center gap-2 text-bnb-silver text-sm">
           <Calendar className="w-4 h-4" />
-          {item.date}
+          {item.expense_date}
         </div>
       )
     },
@@ -29,27 +29,29 @@ export default function ExpensesPage() {
       header: 'Category',
       accessor: (item: Expense) => (
         <div className="flex items-center gap-2">
-          <Tag className="w-4 h-4 text-gray-400" />
-          <span className="font-medium text-gray-900">{item.category}</span>
+          <Tag className="w-4 h-4 text-bnb-accent/60" />
+          <span className="font-medium text-bnb-cream">{item.category}</span>
         </div>
       )
     },
     {
-      header: 'Description',
-      accessor: 'description' as keyof Expense
+      header: 'Notes',
+      accessor: (item: Expense) => (
+        <span className="text-bnb-silver/70">{item.notes || 'No notes'}</span>
+      )
     },
     {
       header: 'Amount',
       accessor: (item: Expense) => (
-        <span className="font-bold text-red-600">-${item.amount.toLocaleString()}</span>
+        <span className="font-bold text-red-400">-${item.amount.toLocaleString()}</span>
       )
     },
     {
       header: 'Actions',
       accessor: (item: Expense) => (
-        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:text-red-600">
+        <button className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white/5 text-bnb-silver hover:text-red-500 transition-all">
           <Trash2 className="w-4 h-4" />
-        </Button>
+        </button>
       )
     }
   ];
@@ -58,38 +60,40 @@ export default function ExpensesPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Expenses Tracking</h1>
-          <p className="text-sm text-gray-500">Monitor and manage your business outflows.</p>
+          <h1 className="text-2xl font-bold text-bnb-cream">Expenses Tracking</h1>
+          <p className="text-sm text-bnb-silver/60">Monitor and manage your business outflows.</p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="bg-white px-4 py-2 border rounded-lg shadow-sm">
-            <p className="text-[10px] uppercase font-bold text-gray-400">Total Monthly</p>
-            <p className="text-lg font-bold text-red-600">-${totalExpenses.toLocaleString()}</p>
+          <div className="glass-panel px-6 py-3 rounded-2xl">
+            <p className="text-[10px] uppercase font-bold text-bnb-silver/40">Total Monthly</p>
+            <p className="text-xl font-bold text-red-400">-${totalExpenses.toLocaleString()}</p>
           </div>
-          <Button onClick={() => setShowAddForm(!showAddForm)} className="gap-2">
+          <Button onClick={() => setShowAddForm(!showAddForm)} className="gap-2 h-12">
             <Plus className="w-4 h-4" /> Add Expense
           </Button>
         </div>
       </div>
 
       {showAddForm && (
-        <div className="bg-white p-6 rounded-2xl border shadow-sm animate-in fade-in slide-in-from-top-4 duration-300">
-          <h2 className="text-lg font-bold mb-4">Record New Expense</h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="glass-panel p-8 rounded-3xl animate-in fade-in slide-in-from-top-4 duration-300">
+          <h2 className="text-lg font-bold mb-6 text-bnb-cream">Record New Expense</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Input label="Category" placeholder="e.g. Cleaning" />
             <Input label="Amount" type="number" placeholder="0.00" />
             <div className="md:col-span-2">
-              <Input label="Description" placeholder="What was this for?" />
+              <Input label="Notes" placeholder="What was this for?" />
             </div>
           </div>
-          <div className="mt-4 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => setShowAddForm(false)}>Cancel</Button>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button variant="ghost" onClick={() => setShowAddForm(false)} className="text-bnb-silver">Cancel</Button>
             <Button>Save Expense</Button>
           </div>
         </div>
       )}
 
-      <DataTable columns={columns} data={expenses || []} isLoading={isLoading} />
+      <div className="glass-panel rounded-3xl overflow-hidden">
+        <DataTable columns={columns} data={expenses || []} isLoading={isLoading} />
+      </div>
     </div>
   );
 }

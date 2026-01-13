@@ -1,34 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { adminApiService } from '@/services/admin/api';
+import { useState, useEffect, useCallback } from 'react';
 
 export function useAdminData<T>(fetchFn: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadData = async () => {
-      try {
-        setIsLoading(true);
-        const result = await fetchFn();
-        if (isMounted) setData(result);
-      } catch (err) {
-        if (isMounted) setError(err instanceof Error ? err : new Error('Failed to fetch'));
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    loadData();
-
-    return () => {
-      isMounted = false;
-    };
+  const loadData = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const result = await fetchFn();
+      setData(result);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error('Failed to fetch'));
+    } finally {
+      setIsLoading(false);
+    }
   }, [fetchFn]);
 
-  return { data, isLoading, error, setData };
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  return { data, isLoading, error, setData, refetch: loadData };
 }

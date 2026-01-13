@@ -39,12 +39,12 @@ export default function HomeScreen({ navigation }) {
             </Text>
             <TouchableOpacity 
               style={styles.ctaButton}
-              onPress={() => navigation.navigate('Explore')}
+              onPress={() => navigation.navigate('Home', { screen: 'Explore' })}
             >
               <Text style={styles.ctaText}>Explore Rooms</Text>
               <ArrowRight color={COLORS.cream} size={20} />
             </TouchableOpacity>
-          </div>
+          </View>
         </View>
       </ImageBackground>
 
@@ -76,14 +76,14 @@ export default function HomeScreen({ navigation }) {
       <View style={[styles.section, { paddingBottom: 100 }]}>
         <View style={styles.row}>
           <Text style={styles.sectionTitle}>Featured Stays</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
+          <TouchableOpacity onPress={() => navigation.navigate('Home', { screen: 'Explore' })}>
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
         </View>
         
         <TouchableOpacity 
           style={styles.featuredCard}
-          onPress={() => navigation.navigate('RoomDetails', { id: 1 })}
+          onPress={() => navigation.navigate('Home', { screen: 'RoomDetails', params: { id: 1 } })}
         >
           <ImageBackground 
             source={{ uri: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }}

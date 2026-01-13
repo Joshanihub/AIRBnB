@@ -3,72 +3,91 @@
 @tailwind utilities;
 
 :root {
-  --background: #FFFCF2;
-  --foreground: #403D39;
-  --accent: #EB5E28;
-  --secondary: #CCC5B9;
-  --dark: #252422;
-}
-
-/* Force standard CSS variables for reliability */
-html {
-  background-color: #FFFCF2;
-  color: #403D39;
-  scroll-behavior: smooth;
+  --bnb-cream: #FFFCF2;
+  --bnb-silver: #CCC5B9;
+  --bnb-accent: #EB5E28;
+  --bnb-dark: #252422;
+  --bnb-glass: #403D39;
 }
 
 @layer base {
   body {
-    @apply bg-primary text-text-main antialiased selection:bg-accent/30 selection:text-text-main;
+    @apply bg-bnb-dark text-bnb-cream antialiased selection:bg-bnb-accent/30 selection:text-bnb-cream;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight;
   }
 }
 
 @layer components {
-  /* High-Visibility Premium Glass */
-  .glass {
-    background: rgba(255, 252, 242, 0.85); /* Slightly more solid for better contrast */
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(204, 197, 185, 0.5);
-    box-shadow: 0 10px 40px -10px rgba(37, 36, 34, 0.1);
+  /* High-Performance Glassmorphism */
+  .glass-panel {
+    background: rgba(64, 61, 57, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(204, 197, 185, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
   }
 
-  .glass-dark {
-    background: rgba(37, 36, 34, 0.95);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(204, 197, 185, 0.15);
-    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
+  .glass-card-premium {
+    background: rgba(64, 61, 57, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(204, 197, 185, 0.08);
+    @apply rounded-3xl transition-all duration-300;
   }
 
-  .glass-card {
-    @apply glass rounded-[24px] transition-all duration-500 border border-secondary/30;
+  .glass-card-premium:hover {
+    background: rgba(64, 61, 57, 0.55);
+    border-color: rgba(235, 94, 40, 0.2);
+    @apply -translate-y-1 shadow-2xl;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
   }
 
-  .glass-card:hover {
-    @apply -translate-y-2 shadow-2xl border-accent/30;
-    box-shadow: 0 25px 50px -12px rgba(235, 94, 40, 0.15);
+  /* Accessibility Focused Inputs */
+  .bnb-input {
+    @apply bg-white/5 border border-white/10 rounded-2xl px-5 py-3.5 
+           text-bnb-cream placeholder:text-bnb-silver/30 outline-none
+           focus:ring-2 focus:ring-bnb-accent/40 focus:border-bnb-accent
+           transition-all duration-300;
   }
 
-  .glass-input {
-    @apply bg-white/50 backdrop-blur-md border border-secondary/40 rounded-xl px-4 py-3 
-           focus:ring-2 focus:ring-accent/20 focus:border-accent outline-none transition-all duration-300
-           placeholder:text-secondary/80 text-text-main;
+  /* Premium Buttons */
+  .btn-primary {
+    @apply bg-bnb-accent text-bnb-cream px-8 py-3.5 rounded-2xl font-bold
+           hover:bg-bnb-accent/90 hover:shadow-lg hover:shadow-bnb-accent/20
+           active:scale-95 transition-all duration-300 inline-flex items-center justify-center gap-2;
   }
+
+  .btn-glass {
+    @apply glass-card-premium px-8 py-3.5 rounded-2xl font-bold text-bnb-cream
+           hover:bg-white/5 border border-white/10 transition-all duration-300
+           inline-flex items-center justify-center gap-2;
+  }
+
+  /* Badges */
+  .status-badge {
+    @apply px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider inline-block;
+  }
+  .badge-success { @apply bg-green-500/10 text-green-400 border border-green-500/20; }
+  .badge-warning { @apply bg-bnb-accent/10 text-bnb-accent border border-bnb-accent/20; }
+  .badge-error { @apply bg-red-500/10 text-red-400 border border-red-500/20; }
 }
 
-/* Elegant Scrollbar */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #FFFCF2;
+  background: #252422;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CCC5B9;
-  border-radius: 10px;
+  background: #403D39;
+  border-radius: 100px;
+  border: 2px solid #252422;
 }
 
 ::-webkit-scrollbar-thumb:hover {

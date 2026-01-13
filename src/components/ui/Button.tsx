@@ -22,34 +22,33 @@ export const Button = ({
   ...props
 }: ButtonProps) => {
   const variants = {
-    // base: #EB5E28, hover: #252422
-    primary: 'bg-accent text-primary hover:bg-dark hover:shadow-2xl hover:shadow-accent/20 active:scale-95',
-    // base: #252422, hover: #EB5E28
-    secondary: 'bg-dark text-primary hover:bg-accent hover:shadow-xl active:scale-95',
-    glass: 'glass text-text-main hover:bg-white/80 border-secondary/40 active:scale-95',
-    ghost: 'bg-transparent hover:bg-secondary/20 text-text-main',
-    danger: 'bg-red-500 text-white hover:bg-red-600 active:scale-95',
+    primary: 'btn-primary',
+    secondary: 'bg-bnb-silver text-bnb-dark hover:bg-bnb-cream',
+    glass: 'btn-glass',
+    ghost: 'text-bnb-silver hover:bg-white/5',
+    danger: 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500 hover:text-white',
   };
 
   const sizes = {
-    sm: 'px-4 py-2 text-xs rounded-xl',
-    md: 'px-8 py-3 text-sm rounded-2xl',
-    lg: 'px-10 py-4 text-base rounded-[20px]',
+    sm: 'px-4 py-2 text-xs',
+    md: 'px-8 py-3.5 text-sm',
+    lg: 'px-10 py-4 text-base',
   };
 
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center font-bold transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed',
+        'transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2',
         variants[variant],
         sizes[size],
         className
       )}
       disabled={disabled || isLoading}
+      aria-busy={isLoading}
       {...props}
     >
       {isLoading ? (
-        <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
+        <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
       ) : null}
       {children}
     </button>

@@ -23,15 +23,15 @@ export default function ReviewsPage() {
             <div key={review.id} className="border-b pb-8 last:border-0">
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500">
-                  {review.userName.charAt(0)}
+                  {review.user_name?.charAt(0) || '?'}
                 </div>
                 <div>
-                  <h3 className="font-bold">{review.userName}</h3>
+                  <h3 className="font-bold">{review.user_name || 'Anonymous'}</h3>
                   <p className="text-sm text-gray-500">
-                    {new Date(review.date).toLocaleDateString('en-US', { 
-                      month: 'long', 
-                      year: 'numeric' 
-                    })}
+                    {review.created_at ? new Date(review.created_at).toLocaleDateString('en-US', {
+                      month: 'long',
+                      year: 'numeric'
+                    }) : 'Unknown date'}
                   </p>
                 </div>
               </div>

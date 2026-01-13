@@ -36,61 +36,63 @@ export default function ProfileScreen({ navigation }) {
   ];
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <View style={styles.profileInfo}>
-          <View style={styles.avatarContainer}>
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80' }} 
-              style={styles.avatar} 
-            />
-            {user.role === 'admin' && (
-              <View style={styles.adminBadge}>
-                <ShieldCheck color={COLORS.cream} size={12} />
-              </View>
-            )}
-          </div>
-          <Text style={styles.userName}>{user.name}</Text>
-          <Text style={styles.userPhone}>{user.phone}</Text>
-          
-          {user.role === 'admin' && (
-            <TouchableOpacity style={styles.businessBadge}>
-              <Text style={styles.businessText}>{user.business} Console</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.content}>
-        <View style={styles.glassPanel}>
-          {menuItems.map((item, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={[
-                styles.menuItem,
-                index === menuItems.length - 1 ? { borderBottomWidth: 0 } : {}
-              ]}
-            >
-              <View style={styles.menuLeft}>
-                <View style={styles.iconBox}>
-                  <item.icon color={COLORS.accent} size={20} />
+    <View>
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View style={styles.profileInfo}>
+            <View style={styles.avatarContainer}>
+              <Image
+                source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80' }}
+                style={styles.avatar}
+              />
+              {user.role === 'admin' && (
+                <View style={styles.adminBadge}>
+                  <ShieldCheck color={COLORS.cream} size={12} />
                 </View>
-                <Text style={styles.menuText}>{item.name}</Text>
-              </View>
-              <ChevronRight color={COLORS.silver + '40'} size={20} />
-            </TouchableOpacity>
-          ))}
+              )}
+            </View>
+            <Text style={styles.userName}>{user.name}</Text>
+            <Text style={styles.userPhone}>{user.phone}</Text>
+
+            {user.role === 'admin' && (
+              <TouchableOpacity style={styles.businessBadge}>
+                <Text style={styles.businessText}>{user.business} Console</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
-        <TouchableOpacity 
-          style={styles.logoutBtn}
-          onPress={() => navigation.replace('Login')}
-        >
-          <LogOut color="#f87171" size={20} />
-          <Text style={styles.logoutText}>Sign Out</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        <View style={styles.content}>
+          <View style={styles.glassPanel}>
+            {menuItems.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.menuItem,
+                  index === menuItems.length - 1 ? { borderBottomWidth: 0 } : {}
+                ]}
+              >
+                <View style={styles.menuLeft}>
+                  <View style={styles.iconBox}>
+                    <item.icon color={COLORS.accent} size={20} />
+                  </View>
+                  <Text style={styles.menuText}>{item.name}</Text>
+                </View>
+                <ChevronRight color={COLORS.silver + '40'} size={20} />
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <TouchableOpacity
+            style={styles.logoutBtn}
+            onPress={() => navigation.replace('Login')}
+          >
+            <LogOut color="#f87171" size={20} />
+            <Text style={styles.logoutText}>Sign Out</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
