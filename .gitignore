@@ -1,5 +1,35 @@
+env
+PORT=5000
+DATABASE_URL=postgresql://postgres:joshgress@24@localhost:5432/bnb_db
+JWT_SECRET=super_secret_key
+NODE_ENV=development
+
+# M-Pesa Credentials (add real ones later)
+MPESA_CONSUMER_KEY=placeholder
+MPESA_CONSUMER_SECRET=placeholder
+MPESA_SHORTCODE=placeholder
+MPESA_PASSKEY=placeholder
+APP_URL=http://localhost:5000
+FRONTEND_URL=http://localhost:3000
+node_modules
+node_modules
+next-env.d.ts
+.next   
+.idea
+.DS_Store
+.vscode
+.expo
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+combined.log
+error.log
+npm-debug.log*
 node_modules
 .next/
+.gitignore
+gitignore
 
 # Environment variables
 .env*

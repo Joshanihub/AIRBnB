@@ -1,8 +1,12 @@
 'use client';
 
 import { Bell, Search, User } from 'lucide-react';
+import { useState } from 'react';
+import { NotificationDropdown } from '../common/NotificationDropdown';
 
 export const AdminTopbar = () => {
+  const [showNotifications, setShowNotifications] = useState(false);
+
   return (
     <header className="h-20 glass-sidebar sticky top-0 z-40 flex items-center justify-between px-10 border-b border-white/5">
       <div className="relative w-96 group">
@@ -15,12 +19,20 @@ export const AdminTopbar = () => {
       </div>
 
       <div className="flex items-center gap-8">
-        <button className="relative text-bnb-silver hover:text-bnb-accent transition-colors">
-          <Bell className="w-5 h-5" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-bnb-accent text-bnb-cream text-[10px] font-bold rounded-full flex items-center justify-center shadow-lg shadow-bnb-accent/40">
-            3
-          </span>
-        </button>
+        <div className="relative">
+          <button 
+            onClick={() => setShowNotifications(!showNotifications)}
+            className="relative text-bnb-silver hover:text-bnb-accent transition-colors p-2"
+          >
+            <Bell className="w-5 h-5" />
+            <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-bnb-accent text-bnb-cream text-[10px] font-bold rounded-full flex items-center justify-center shadow-lg shadow-bnb-accent/40">
+              4
+            </span>
+          </button>
+          {showNotifications && (
+            <NotificationDropdown role="admin" onClose={() => setShowNotifications(false)} />
+          )}
+        </div>
         
         <div className="flex items-center gap-4 pl-8 border-l border-white/5">
           <div className="text-right hidden sm:block">

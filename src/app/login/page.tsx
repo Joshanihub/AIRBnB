@@ -1,16 +1,151 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Phone, Mail, ChevronRight, Lock, User, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { login } = useAuth();
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [isAdminLogin, setIsAdminLogin] = useState(false);
   const [step, setStep] = useState(1); // 1: Input, 2: OTP (for phone)
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const otpInputs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // Function to normalize Kenyan phone numbers to 254XXXXXXXXX
+  const normalizePhone = (input: string) => {
+    let cleaned = input.replace(/\D/g, ''); // Remove non-digits
+    if (cleaned.startsWith('0')) cleaned = cleaned.substring(1); // Remove leading 0
+    if (cleaned.startsWith('254')) return cleaned; // Already has country code
+    return `254${cleaned}`; // Add country code
+  };
+
+  const handleOtpChange = (value: string, index: number) => {
+    if (!/^\d*$/.test(value)) return;
+    const newOtp = [...otp];
+    newOtp[index] = value.slice(-1);
+    setOtp(newOtp);
+
+    if (value && index < 5) {
+      otpInputs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      otpInputs.current[index - 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const pastedData = e.clipboardData.getData('text').slice(0, 6);
+    if (/^\d+$/.test(pastedData)) {
+      const newOtp = [...otp];
+      pastedData.split('').forEach((char, index) => {
+        if (index < 6) newOtp[index] = char;
+      });
+      setOtp(newOtp);
+      otpInputs.current[Math.min(pastedData.length, 5)]?.focus();
+    }
+  };
+
+  const requestOtp = async () => {
+    const fullPhone = normalizePhone(phone);
+    if (fullPhone.length !== 12) {
+        alert("Please enter a valid phone number");
+        return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/auth/phone/request-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhone })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStep(2);
+      } else {
+        alert(data.message || "Failed to request OTP");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error. Is the backend running?");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    const otpValue = otp.join('');
+    const fullPhone = normalizePhone(phone);
+    if (otpValue.length < 6) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/auth/phone/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhone, otp: otpValue })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        login(data.token, data.user);
+        // Redirect logic: Admins to dashboard, Clients to rooms
+        if (data.user.role === 'admin') {
+          router.push('/admin');
+        } else {
+          router.push('/rooms');
+        }
+      } else {
+        alert(data.message || 'Login failed');
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Verification failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithEmail = async () => {
+    if (!email || !password) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/auth/email/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok) {
+        login(data.token, data.user);
+        if (data.user.role === 'admin') {
+          router.push('/admin');
+        } else {
+          router.push('/rooms');
+        }
+      } else {
+        alert(data.message || 'Invalid email or password');
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Email login failed. Check your connection.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center px-6 pt-20 pb-10 bg-bnb-dark">
@@ -73,7 +208,9 @@ export default function LoginPage() {
               {step === 1 ? (
                 <>
                   <div className="space-y-2">
-                    <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest ml-1">Business Phone</label>
+                    <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">
+                        {isAdminLogin ? "Business Phone" : "Your Phone"}
+                    </label>
                     <div className="flex gap-3">
                       <div className="bg-white/5 px-4 flex items-center justify-center rounded-2xl border border-white/10 font-bold text-bnb-cream">
                         +254
@@ -81,14 +218,18 @@ export default function LoginPage() {
                       <div className="flex-1">
                         <Input 
                           type="tel" 
-                          placeholder="712345678"
+                          placeholder={isAdminLogin ? "700000000" : "711222333"}
                           icon={Phone}
+                          value={phone}
+                          required
+                          onChange={(e) => setPhone(e.target.value)}
                         />
                       </div>
                     </div>
                   </div>
                   <Button 
-                    onClick={() => setStep(2)}
+                    onClick={requestOtp}
+                    isLoading={loading}
                     className={clsx(
                       "w-full py-4 group",
                       isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary"
@@ -102,20 +243,31 @@ export default function LoginPage() {
                   <div className="text-center mb-8">
                     <p className="text-bnb-silver/70 font-medium">We've sent a 6-digit code to your phone.</p>
                   </div>
-                  <div className="flex justify-between gap-3 mb-8">
-                    {[...Array(6)].map((_, i) => (
+                  <div className="flex justify-between gap-3 mb-8" onPaste={handlePaste}>
+                    {otp.map((digit, i) => (
                       <input 
                         key={i}
+                        ref={(el) => { otpInputs.current[i] = el; }}
                         type="text" 
+                        inputMode="numeric"
+                        pattern="\d*"
                         maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(e.target.value, i)}
+                        onKeyDown={(e) => handleKeyDown(e, i)}
                         className={clsx(
                           "w-full aspect-square text-center bg-white/5 border border-white/10 rounded-2xl text-2xl font-bold text-bnb-cream focus:ring-4 outline-none transition-all",
                           isAdminLogin ? "focus:border-blue-500 focus:ring-blue-500/10" : "focus:border-bnb-accent focus:ring-bnb-accent/10"
                         )}
+                        aria-label={`Digit ${i + 1} of OTP`}
                       />
                     ))}
                   </div>
-                  <Button className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}>
+                  <Button 
+                    onClick={verifyOtp}
+                    isLoading={loading}
+                    className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}
+                  >
                     Verify & Sign In
                   </Button>
                   <button onClick={() => setStep(1)} className={clsx("w-full text-sm font-bold mt-6 transition-all", isAdminLogin ? "text-blue-400" : "text-bnb-accent")}>
@@ -127,19 +279,31 @@ export default function LoginPage() {
           ) : (
             <div className="space-y-6">
               <Input 
-                label="Manager Email"
+                label={isAdminLogin ? "Manager Email" : "Email Address"}
                 type="email" 
-                placeholder="admin@yourbusiness.com"
+                placeholder={isAdminLogin ? "admin@joshbnb.com" : "guest@example.com"}
                 icon={Mail}
+                value={email}
+                required
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
               />
               <Input 
-                label="Console Password"
+                label={isAdminLogin ? "Console Password" : "Password"}
                 type="password" 
                 placeholder="••••••••"
                 icon={Lock}
+                value={password}
+                required
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
               />
-              <Button className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}>
-                Access Console
+              <Button 
+                onClick={loginWithEmail}
+                isLoading={loading}
+                className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}
+              >
+                {isAdminLogin ? "Access Console" : "Sign In"}
               </Button>
             </div>
           )}

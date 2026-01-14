@@ -1,39 +1,52 @@
 const { Pool } = require('pg');
+const bcrypt = require('bcrypt');
 require('dotenv').config();
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
-const seedAdmin = async () => {
+const seedData = async () => {
   try {
-    // Check if admin already exists
-    const res = await pool.query("SELECT * FROM users WHERE role = 'admin' LIMIT 1");
-    
-    if (res.rows.length === 0) {
-      console.log('Seeding super admin user...');
+    console.log('--- Initializing Data Seed ---');
+    const passwordHash = await bcrypt.hash('password123', 10);
+
+    // 1. Seed Super Admin (Manager)
+    const adminRes = await pool.query("SELECT * FROM users WHERE email = 'admin@joshbnb.com' LIMIT 1");
+    if (adminRes.rows.length === 0) {
+      console.log('Creating Super Admin: admin@joshbnb.com');
       await pool.query(`
-        INSERT INTO users (name, email, phone, role, business_name)
-        VALUES ($1, $2, $3, $4, $5)
-      `, [
-        'Super Admin', 
-        'admin@joshbnb.com', 
-        '254700000000', 
-        'admin', 
-        'Josh Coastal Retreats'
-      ]);
-      console.log('Super admin created:');
-      console.log('Phone: 254700000000');
-      console.log('Email: admin@joshbnb.com');
-      console.log('Role: admin');
-    } else {
-      console.log('Admin user already exists.');
+        INSERT INTO users (name, email, phone, password_hash, role, business_name)
+        VALUES ($1, $2, $3, $4, $5, $6)
+      `, ['Super Admin', 'admin@joshbnb.com', '254700000000', passwordHash, 'admin', 'Josh Coastal Retreats']);
     }
+
+    // 2. Seed Test Guest (Client)
+    const guestRes = await pool.query("SELECT * FROM users WHERE email = 'guest@example.com' LIMIT 1");
+    if (guestRes.rows.length === 0) {
+      console.log('Creating Test Guest: guest@example.com');
+      await pool.query(`
+        INSERT INTO users (name, email, phone, password_hash, role)
+        VALUES ($1, $2, $3, $4, $5)
+      `, ['Alex Guest', 'guest@example.com', '254711222333', passwordHash, 'client']);
+    }
+
+    // 3. Seed some basic amenities
+    const amenities = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
+    for (const name of amenities) {
+      await pool.query("INSERT INTO services (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [name]);
+    }
+
+    console.log('\n--- Credentials for Testing ---');
+    console.log('ADMIN:  Phone: 254700000000 | Email: admin@joshbnb.com | Password: password123');
+    console.log('GUEST:  Phone: 254711222333 | Email: guest@example.com | Password: password123');
+    console.log('OTP:    Use 123456 for both');
+    console.log('------------------------------');
   } catch (err) {
-    console.error('Error seeding admin:', err);
+    console.error('Error during seeding:', err.message);
   } finally {
     await pool.end();
   }
 };
 
-seedAdmin();
+seedData();

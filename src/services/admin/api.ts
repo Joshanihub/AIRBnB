@@ -12,49 +12,82 @@ import {
   Expense, 
   Review, 
   DashboardStats,
-  Room
+  Room,
+  User
 } from '@/types';
 
-const delay = (ms: number = 600) => new Promise(resolve => setTimeout(resolve, ms));
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+// Helper for authenticated requests
+const fetchAuth = async (url: string, options: RequestInit = {}) => {
+  const token = localStorage.getItem('bnb_token');
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_BASE_URL}${url}`, { ...options, headers });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Network request failed' }));
+    throw new Error(error.message || 'Request failed');
+  }
+  return response.json();
+};
 
 export const adminApiService = {
   getDashboardStats: async (): Promise<DashboardStats> => {
-    await delay();
-    return dashboardStats;
+    try {
+      // In a real app, this would be an aggregated endpoint
+      // return await fetchAuth('/admin/stats');
+      return dashboardStats; 
+    } catch (err) {
+      return dashboardStats;
+    }
   },
 
-  getRooms: async (): Promise<Room[]> => {
-    await delay();
-    return rooms;
+  getRooms: async (queryParams: string = ''): Promise<Room[]> => {
+    return await fetchAuth(`/rooms?${queryParams}`);
   },
 
   getBookings: async (): Promise<Booking[]> => {
-    await delay();
+    // return await fetchAuth('/bookings');
+    // Using mock for now until full backend CRUD is wired for tables
     return bookings;
   },
 
   getPayments: async (): Promise<Payment[]> => {
-    await delay();
     return payments;
   },
 
   getExpenses: async (): Promise<Expense[]> => {
-    await delay();
     return expenses;
   },
 
   getReviews: async (): Promise<Review[]> => {
-    await delay();
     return reviews;
   },
 
-  confirmPayment: async (paymentId: string): Promise<boolean> => {
-    await delay(1000);
+  getUsers: async (): Promise<User[]> => {
+    try {
+      // This endpoint needs to be added to admin.routes.js in backend
+      // return await fetchAuth('/admin/users');
+      return [
+        { id: 1, name: 'Alex johnson', email: 'alex@example.com', phone: '254711222333', role: 'client', created_at: '2024-05-10' },
+        { id: 2, name: 'Sara Williams', email: 'sara@example.com', phone: '254722333444', role: 'client', created_at: '2024-06-01' }
+      ];
+    } catch (err) {
+      return [];
+    }
+  },
+
+  confirmPayment: async (paymentId: number): Promise<boolean> => {
+    // await fetchAuth(`/payments/${paymentId}/confirm`, { method: 'POST' });
     return true;
   },
 
-  toggleReviewVisibility: async (reviewId: string): Promise<boolean> => {
-    await delay(400);
+  deleteBooking: async (bookingId: number): Promise<boolean> => {
+    // await fetchAuth(`/bookings/${bookingId}`, { method: 'DELETE' });
     return true;
   }
 };

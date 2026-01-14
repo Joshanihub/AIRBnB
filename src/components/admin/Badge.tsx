@@ -8,16 +8,16 @@ interface BadgeProps {
 
 export const Badge = ({ children, variant = 'neutral' }: BadgeProps) => {
   const variants = {
-    success: 'bg-green-50 text-green-700 border-green-100',
-    warning: 'bg-yellow-50 text-yellow-700 border-yellow-100',
-    error: 'bg-red-50 text-red-700 border-red-100',
-    info: 'bg-blue-50 text-blue-700 border-blue-100',
-    neutral: 'bg-gray-50 text-gray-700 border-gray-200',
+    success: 'bg-green-500/10 text-green-400 border-green-500/20',
+    warning: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
+    error: 'bg-red-500/10 text-red-400 border-red-500/20',
+    info: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+    neutral: 'bg-white/5 text-bnb-silver border-white/10',
   };
 
   return (
     <span className={clsx(
-      'px-2.5 py-0.5 rounded-full text-xs font-bold border',
+      'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all duration-300',
       variants[variant]
     )}>
       {children}

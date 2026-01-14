@@ -10,9 +10,11 @@ import {
   BarChart3, 
   Users,
   Settings,
-  LogOut
+  LogOut,
+  Building2
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useAuth } from '@/hooks/useAuth';
 
 const menuItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
@@ -21,11 +23,13 @@ const menuItems = [
   { name: 'Expenses', href: '/admin/expenses', icon: TrendingDown },
   { name: 'Reports', href: '/admin/reports', icon: BarChart3 },
   { name: 'Clients', href: '/admin/clients', icon: Users },
+  { name: 'Assets', href: '/admin/assets', icon: Building2 },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 export const AdminSidebar = () => {
   const pathname = usePathname();
+  const { logout } = useAuth();
 
   return (
     <aside className="w-64 glass-sidebar h-screen sticky top-0 flex flex-col overflow-hidden z-50">
@@ -63,7 +67,10 @@ export const AdminSidebar = () => {
       </nav>
 
       <div className="p-6 border-t border-white/5">
-        <button className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-300">
+        <button 
+          onClick={logout}
+          className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-300"
+        >
           <LogOut className="w-5 h-5" />
           Logout
         </button>

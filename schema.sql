@@ -1,4 +1,4 @@
--- BNB SYSTEM — DATABASE SCHEMA (SaaS + Geo Optimized + Multi-Image)
+-- BNB SYSTEM — DATABASE SCHEMA (SaaS + Geo Optimized + Security Hardened)
 -- Database: PostgreSQL
 
 -- 1️⃣ USERS
@@ -7,7 +7,8 @@ CREATE TABLE users (
   name VARCHAR(100),
   email VARCHAR(150) UNIQUE,
   phone VARCHAR(20) UNIQUE,
-  role VARCHAR(20) NOT NULL CHECK (role IN ('client', 'admin')),
+  password_hash TEXT, -- For email/password login
+  role VARCHAR(20) NOT NULL DEFAULT 'client' CHECK (role IN ('client', 'admin')),
   business_name VARCHAR(100), -- For SaaS owners
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -108,7 +109,7 @@ CREATE TABLE marketing_opt_ins (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 1️⃣1️⃣ OTPs
+-- 11️⃣ OTPs
 CREATE TABLE otps (
   id SERIAL PRIMARY KEY,
   phone VARCHAR(20) NOT NULL,
@@ -117,7 +118,7 @@ CREATE TABLE otps (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 1️⃣2️⃣ REMINDERS
+-- 12️⃣ REMINDERS
 CREATE TABLE reminders (
   id SERIAL PRIMARY KEY,
   user_id INT REFERENCES users(id),
@@ -125,7 +126,7 @@ CREATE TABLE reminders (
   sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 1️⃣3️⃣ REFERRALS
+-- 13️⃣ REFERRALS
 CREATE TABLE referrals (
   id SERIAL PRIMARY KEY,
   referrer_id INT REFERENCES users(id),

@@ -7,21 +7,19 @@ const logger = require("./utils/logger");
 const app = express();
 
 // Security Middlewares
-app.use(helmet()); // Sets various HTTP headers for security
-app.use(express.json({ limit: '10kb' })); // Body parser with payload limit
+app.use(helmet()); 
+app.use(express.json({ limit: '10kb' })); 
 
-// CORS configuration - In production, you should restrict this to your frontend domain
 const corsOptions = {
   origin: process.env.NODE_ENV === 'production' ? process.env.FRONTEND_URL : '*',
   optionsSuccessStatus: 200
 };
 app.use(cors(corsOptions));
 
-// Rate Limiting
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per window
-  message: "Too many requests from this IP, please try again after 15 minutes"
+  windowMs: 15 * 60 * 1000, 
+  max: 100, 
+  message: { message: "Too many requests from this IP, please try again after 15 minutes" }
 });
 app.use("/api/", limiter);
 
@@ -44,6 +42,11 @@ app.use("/api/v1/marketing", marketingRoutes);
 
 app.get("/", (req, res) => {
   res.send("BNB API running 🚀");
+});
+
+// 404 Handler - Ensure JSON response for all API routes
+app.use((req, res) => {
+  res.status(404).json({ message: `Route ${req.originalUrl} not found` });
 });
 
 // Global Error Handler

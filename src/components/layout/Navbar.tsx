@@ -2,15 +2,20 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, Menu, X, Bell } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
+import { useAuth } from '@/hooks/useAuth';
+import { NotificationDropdown } from '../common/NotificationDropdown';
 
 export const Navbar = () => {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -18,20 +23,22 @@ export const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const isAdmin = pathname.startsWith('/admin');
+  // Hide the global guest Navbar completely when inside the Admin Console
+  if (pathname.startsWith('/admin')) {
+    return null;
+  }
+
   const isHome = pathname === '/';
 
-  const navLinks = isAdmin 
-    ? [
-        { name: 'Dashboard', href: '/admin' },
-        { name: 'Bookings', href: '/admin/bookings' },
-        { name: 'Payments', href: '/admin/payments' },
-      ]
-    : [
-        { name: 'Home', href: '/' },
-        { name: 'Rooms', href: '/rooms' },
-        { name: 'Reviews', href: '/reviews' },
-      ];
+  const navLinks = [
+    { name: 'Home', href: '/' },
+    { name: 'Rooms', href: '/rooms' },
+    { name: 'Reviews', href: '/reviews' },
+  ];
+
+  const notificationCount = user 
+    ? (user.role === 'admin' ? 4 : 3) 
+    : 2;
 
   return (
     <nav className={clsx(
@@ -46,12 +53,18 @@ export const Navbar = () => {
           <div className="w-10 h-10 bg-bnb-accent rounded-xl flex items-center justify-center shadow-lg shadow-bnb-accent/20 group-hover:rotate-6 transition-transform">
             <span className="text-bnb-cream text-2xl font-bold italic">A</span>
           </div>
-          <span className={clsx(
-            "font-bold text-2xl tracking-tighter transition-colors duration-500",
-            isHome ? "text-bnb-accent" : "text-bnb-cream"
-          )}>
-            AIRBnb
-          </span>
+          <div className="flex flex-col">
+            <span className={clsx(
+              "font-bold text-2xl tracking-tighter transition-colors duration-500 leading-none",
+              isHome ? "text-bnb-accent" : "text-bnb-cream"
+            )}>
+              AIRBnb
+            </span>
+            <div className="flex items-center gap-1 mt-0.5">
+              <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
+              <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Access Verified</span>
+            </div>
+          </div>
         </Link>
 
         {/* Desktop Nav */}
@@ -78,15 +91,68 @@ export const Navbar = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-6">
-          <button className="p-2 text-bnb-silver/40 hover:text-bnb-accent transition-colors relative">
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-bnb-accent rounded-full border-2 border-bnb-dark"></span>
-          </button>
-          <Link href="/login">
-            <Button variant="secondary" size="md" className="btn-glass px-8 text-xs">
-              Sign In
-            </Button>
-          </Link>
+          <div className="relative">
+            <button 
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="p-2 text-bnb-silver/40 hover:text-bnb-accent transition-colors relative"
+            >
+              <Bell className="w-5 h-5" />
+              <span className="absolute top-2 right-2 w-4 h-4 bg-bnb-accent text-bnb-cream text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-bnb-dark shadow-lg shadow-bnb-accent/40">
+                {notificationCount}
+              </span>
+            </button>
+            {showNotifications && (
+              <NotificationDropdown 
+                role={user ? (user.role as 'admin' | 'client') : 'public'} 
+                onClose={() => setShowNotifications(false)} 
+              />
+            )}
+          </div>
+
+          {user ? (
+            <div className="relative">
+              <button 
+                onClick={() => setShowUserDropdown(!showUserDropdown)}
+                className="flex items-center gap-3 pl-4 border-l border-white/10 group"
+              >
+                <div className="text-right">
+                  <p className="text-xs font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">{user.name || 'Guest User'}</p>
+                  <p className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">Signed In</p>
+                </div>
+                <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/10 group-hover:border-bnb-accent/30 transition-all">
+                  <User className="w-5 h-5 text-bnb-silver group-hover:text-bnb-accent" />
+                </div>
+                <ChevronDown className={clsx("w-4 h-4 text-bnb-silver/40 transition-transform duration-300", showUserDropdown && "rotate-180")} />
+              </button>
+
+              {showUserDropdown && (
+                <div className="absolute top-full right-0 mt-4 w-56 glass-panel rounded-2xl overflow-hidden border-white/10 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+                  <div className="p-4 border-b border-white/5 bg-white/[0.02]">
+                    <p className="text-xs font-bold text-bnb-cream truncate">{user.email || user.phone}</p>
+                  </div>
+                  <Link 
+                    href="/my-bookings" 
+                    className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
+                    onClick={() => setShowUserDropdown(false)}
+                  >
+                    <User className="w-4 h-4" /> My Profile
+                  </Link>
+                  <button 
+                    onClick={() => { logout(); setShowUserDropdown(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all"
+                  >
+                    <LogOut className="w-4 h-4" /> Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link href="/login">
+              <Button variant="secondary" size="md" className="btn-glass px-8 text-xs">
+                Sign In
+              </Button>
+            </Link>
+          )}
         </div>
 
         {/* Mobile Toggle */}
@@ -116,9 +182,18 @@ export const Navbar = () => {
               );
             })}
             <div className="pt-8 border-t border-white/5">
-              <Link href="/login" onClick={() => setIsOpen(false)}>
-                <Button className="btn-primary w-full py-5 text-lg">My Account</Button>
-              </Link>
+              {user ? (
+                <button 
+                  onClick={() => { logout(); setIsOpen(false); }}
+                  className="btn-primary w-full py-5 text-lg bg-red-500/10 text-red-400 border-red-500/20"
+                >
+                  Sign Out
+                </button>
+              ) : (
+                <Link href="/login" onClick={() => setIsOpen(false)}>
+                  <Button className="btn-primary w-full py-5 text-lg">Sign In</Button>
+                </Link>
+              )}
             </div>
           </div>
         </div>

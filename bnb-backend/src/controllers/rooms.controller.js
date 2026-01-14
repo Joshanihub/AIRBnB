@@ -2,11 +2,11 @@ const pool = require("../config/db");
 const logger = require("../utils/logger");
 
 /**
- * Get all rooms (with optional location filtering)
+ * Get all rooms (with availability, location, and price filtering)
  */
 exports.getAllRooms = async (req, res) => {
   try {
-    const { lat, lng, radius = 50 } = req.query;
+    const { lat, lng, radius = 50, check_in, check_out, min_price, max_price } = req.query;
 
     let query = `
       SELECT r.*, 
@@ -18,15 +18,53 @@ exports.getAllRooms = async (req, res) => {
       LEFT JOIN services s ON rs.service_id = s.id
       WHERE r.is_active = true
     `;
+    
+    let whereClauses = ["r.is_active = true"];
     let params = [];
+    let paramIndex = 1;
 
+    // Price Filtering
+    if (min_price) {
+      whereClauses.push(`r.price_per_night >= $${paramIndex++}`);
+      params.push(min_price);
+    }
+    if (max_price) {
+      whereClauses.push(`r.price_per_night <= $${paramIndex++}`);
+      params.push(max_price);
+    }
+
+    // Availability Filtering (Exclude rooms with overlapping bookings)
+    if (check_in && check_out) {
+      whereClauses.push(`
+        r.id NOT IN (
+          SELECT room_id FROM bookings 
+          WHERE status != 'cancelled' 
+          AND (check_in < $${paramIndex++} AND check_out > $${paramIndex++})
+        )
+      `);
+      params.push(check_out, check_in);
+    }
+
+    // Build the final WHERE string
+    query = `
+      SELECT r.*, 
+             COALESCE(json_agg(DISTINCT ri.image_url) FILTER (WHERE ri.image_url IS NOT NULL), '[]') as images,
+             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities
+      FROM rooms r
+      LEFT JOIN room_images ri ON r.id = ri.room_id
+      LEFT JOIN room_services rs ON r.id = rs.room_id
+      LEFT JOIN services s ON rs.service_id = s.id
+      WHERE ${whereClauses.join(" AND ")}
+    `;
+
+    // Proximity Filtering using HAVING (standard SQL doesn't allow dist in WHERE easily)
     if (lat && lng) {
       query += `
         GROUP BY r.id
-        HAVING (6371 * acos(cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))) < $3
-        ORDER BY (6371 * acos(cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))) ASC
+        HAVING (6371 * acos(cos(radians($${paramIndex++})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${paramIndex++})) + sin(radians($${paramIndex - 2})) * sin(radians(latitude)))) < $${paramIndex++}
+        ORDER BY (6371 * acos(cos(radians($${paramIndex - 3})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${paramIndex - 2})) + sin(radians($${paramIndex - 3})) * sin(radians(latitude)))) ASC
       `;
-      params = [lat, lng, radius];
+      params.push(lat, lng, radius);
     } else {
       query += ` GROUP BY r.id ORDER BY r.created_at DESC `;
     }

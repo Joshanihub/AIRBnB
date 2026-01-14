@@ -1,32 +1,109 @@
 'use client';
 
+import { useState, useCallback, useMemo } from 'react';
 import { useAdminData } from '@/hooks/useAdminData';
 import { adminApiService } from '@/services/admin/api';
 import { DataTable } from '@/components/admin/DataTable';
 import { Badge } from '@/components/admin/Badge';
 import { Payment } from '@/types';
 import { Button } from '@/components/ui/Button';
-import { CheckCircle2, MoreVertical } from 'lucide-react';
+import { CheckCircle2, MoreVertical, Search, Filter, Download, Zap, XCircle } from 'lucide-react';
+import { ConfirmModal } from '@/components/admin/ConfirmModal';
 
 export default function PaymentsManagementPage() {
-  const { data: payments, isLoading } = useAdminData(adminApiService.getPayments);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+
+  const fetchPayments = useCallback(() => adminApiService.getPayments(), []);
+  const { data: payments, isLoading, setData } = useAdminData(fetchPayments);
+
+  const filteredPayments = useMemo(() => {
+    if (!payments) return [];
+    return payments.filter(payment => {
+      const matchesSearch = 
+        payment.user_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        payment.mpesa_transaction_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        payment.booking_id.toString().includes(searchQuery);
+      
+      const matchesStatus = filterStatus === 'all' || payment.status.toLowerCase() === filterStatus.toLowerCase();
+      
+      return matchesSearch && matchesStatus;
+    });
+  }, [payments, searchQuery, filterStatus]);
+
+  const handleConfirm = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setIsConfirmModalOpen(true);
+  };
+
+  const confirmPayment = async () => {
+    if (!selectedPayment) return;
+    try {
+      // In a real app: await adminApiService.confirmPayment(selectedPayment.id);
+      setData(prev => prev?.map(p => p.id === selectedPayment.id ? { ...p, status: 'paid' } : p) || null);
+      setIsConfirmModalOpen(false);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleExport = () => {
+    const headers = ['ID', 'Booking ID', 'Transaction ID', 'Client', 'Amount', 'Status', 'Date'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredPayments.map(p => [
+        p.id, 
+        p.booking_id,
+        p.mpesa_transaction_id,
+        `"${p.user_name}"`, 
+        p.amount, 
+        p.status, 
+        p.paid_at
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `payments_export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const columns = [
     {
-      header: 'Booking ID',
-      accessor: (item: Payment) => <span className="font-medium text-bnb-silver">#{item.booking_id}</span>
+      header: 'Transaction ID',
+      accessor: (item: Payment) => (
+        <code className="text-[11px] bg-bnb-accent/5 px-2.5 py-1.5 rounded-lg text-bnb-accent border border-bnb-accent/10 font-mono font-bold tracking-wider">
+          {item.mpesa_transaction_id || 'PENDING'}
+        </code>
+      )
     },
     {
       header: 'Client',
-      accessor: (item: Payment) => <span className="text-bnb-cream">{item.user_name || 'N/A'}</span>
+      accessor: (item: Payment) => (
+        <span className="font-bold text-bnb-cream text-sm">{item.user_name || 'N/A'}</span>
+      )
     },
     {
       header: 'Amount',
-      accessor: (item: Payment) => <span className="font-bold text-bnb-cream">${item.amount?.toLocaleString()}</span>
+      accessor: (item: Payment) => (
+        <span className="font-bold text-bnb-cream text-sm tracking-tight">
+          ${item.amount?.toLocaleString()}
+        </span>
+      )
     },
     {
-      header: 'M-Pesa ID',
-      accessor: (item: Payment) => <code className="text-xs bg-white/5 px-2 py-1 rounded text-bnb-accent border border-white/5">{item.mpesa_transaction_id || 'PENDING'}</code>
+      header: 'Date',
+      accessor: (item: Payment) => (
+        <span className="text-xs text-bnb-silver/40 font-medium">
+          {item.paid_at ? new Date(item.paid_at).toLocaleDateString() : '—'}
+        </span>
+      )
     },
     {
       header: 'Status',
@@ -44,11 +121,14 @@ export default function PaymentsManagementPage() {
       accessor: (item: Payment) => (
         <div className="flex items-center gap-2">
           {item.status.toLowerCase() === 'pending' && (
-            <Button size="sm" className="h-8 gap-1.5 px-3 bg-green-600 hover:bg-green-700 text-white border-none">
+            <button 
+              onClick={() => handleConfirm(item)}
+              className="h-9 px-4 flex items-center justify-center gap-2 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500 hover:text-white text-xs font-bold transition-all"
+            >
               <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
-            </Button>
+            </button>
           )}
-          <button className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white/5 text-bnb-silver transition-all">
+          <button className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-bnb-accent/30 text-bnb-silver hover:text-bnb-accent transition-all">
             <MoreVertical className="w-4 h-4" />
           </button>
         </div>
@@ -57,15 +137,70 @@ export default function PaymentsManagementPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-bnb-cream">Payments & Transactions</h1>
-        <p className="text-sm text-bnb-silver/60">Track all incoming payments and M-Pesa transactions.</p>
+    <div className="space-y-8 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Financial Ledger</h1>
+          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Real-time tracking of all M-Pesa transactions and payouts.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <div className="relative group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30 group-focus-within:text-bnb-accent transition-colors" />
+            <input 
+              type="text" 
+              placeholder="Search payments..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
+            />
+          </div>
+          <select 
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="bg-white/5 border border-white/5 rounded-2xl px-4 h-12 text-sm text-bnb-silver outline-none focus:ring-1 focus:ring-bnb-accent/50 transition-all"
+          >
+            <option value="all" className="bg-bnb-dark">All Status</option>
+            <option value="pending" className="bg-bnb-dark">Pending</option>
+            <option value="paid" className="bg-bnb-dark">Paid</option>
+            <option value="failed" className="bg-bnb-dark">Failed</option>
+          </select>
+          <Button variant="ghost" size="md" className="gap-2 h-12 border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10" onClick={handleExport}>
+            <Download className="w-4 h-4" /> Export
+          </Button>
+        </div>
       </div>
 
-      <div className="glass-panel rounded-3xl overflow-hidden">
-        <DataTable columns={columns} data={payments || []} isLoading={isLoading} />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="glass-panel p-6 rounded-3xl border-white/5">
+          <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Success Rate</p>
+          <div className="flex items-end justify-between">
+            <p className="text-2xl font-bold text-bnb-cream">94.2%</p>
+            <Zap className="w-5 h-5 text-bnb-accent animate-pulse" />
+          </div>
+        </div>
+        <div className="glass-panel p-6 rounded-3xl border-white/5">
+          <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Pending Clearances</p>
+          <p className="text-2xl font-bold text-bnb-accent">$1,240</p>
+        </div>
+        <div className="glass-panel p-6 rounded-3xl border-white/5">
+          <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Avg. Processing Time</p>
+          <p className="text-2xl font-bold text-bnb-cream">45s</p>
+        </div>
       </div>
+
+      <div className="glass-panel rounded-[32px] overflow-hidden border-white/5 shadow-2xl">
+        <DataTable columns={columns} data={filteredPayments} isLoading={isLoading} />
+      </div>
+
+      <ConfirmModal 
+        isOpen={isConfirmModalOpen}
+        onClose={() => setIsConfirmModalOpen(false)}
+        onConfirm={confirmPayment}
+        title="Confirm Payment"
+        message="Manual confirmation will mark this transaction as 'Paid'. Are you sure?"
+        confirmText="Confirm"
+        variant="primary"
+      />
     </div>
   );
 }

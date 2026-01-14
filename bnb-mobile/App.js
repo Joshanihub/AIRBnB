@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 
 // Screens
 import HomeScreen from './src/screens/HomeScreen';
+import ExploreScreen from './src/screens/ExploreScreen'; // Need to create
 import RoomDetailsScreen from './src/screens/RoomDetailsScreen';
 import AddRoomScreen from './src/screens/AddRoomScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -23,7 +24,7 @@ function MainTabs() {
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => {
           if (route.name === 'Home') return <Home color={color} size={size} />;
-          if (route.name === 'Near Me') return <MapPin color={color} size={size} />;
+          if (route.name === 'Explore') return <Search color={color} size={size} />;
           if (route.name === 'Host') return <PlusCircle color={color} size={size} />;
           if (route.name === 'Profile') return <User color={color} size={size} />;
         },
@@ -40,6 +41,7 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeStack} />
+      <Tab.Screen name="Explore" component={ExploreStack} />
       <Tab.Screen name="Host" component={AddRoomScreen} options={{ title: 'Add BnB' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -56,7 +58,23 @@ function HomeStack() {
         headerBackTitleVisible: false,
       }}
     >
-      <Stack.Screen name="Explore" component={HomeScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Landing" component={HomeScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
+    </Stack.Navigator>
+  );
+}
+
+function ExploreStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: COLORS.dark, borderBottomWidth: 0, elevation: 0 },
+        headerTintColor: COLORS.cream,
+        headerTitleStyle: { fontWeight: 'bold' },
+        headerBackTitleVisible: false,
+      }}
+    >
+      <Stack.Screen name="Search" component={ExploreScreen} options={{ headerShown: false }} />
       <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
     </Stack.Navigator>
   );
