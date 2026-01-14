@@ -16,9 +16,9 @@ const seedData = async () => {
     if (adminRes.rows.length === 0) {
       console.log('Creating Super Admin: admin@joshbnb.com');
       await pool.query(`
-        INSERT INTO users (name, email, phone, password_hash, role, business_name)
-        VALUES ($1, $2, $3, $4, $5, $6)
-      `, ['Super Admin', 'admin@joshbnb.com', '254700000000', passwordHash, 'admin', 'Josh Coastal Retreats']);
+        INSERT INTO users (name, email, phone, password_hash, role, business_name, business_phone)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `, ['Super Admin', 'admin@joshbnb.com', '254700000000', passwordHash, 'admin', 'Josh Coastal Retreats', '254700000000']);
     }
 
     // 2. Seed Test Guest (Client)

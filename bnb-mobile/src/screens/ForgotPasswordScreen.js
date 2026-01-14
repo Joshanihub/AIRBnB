@@ -12,14 +12,13 @@ import {
 import { Mail, ChevronLeft, ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
+import { API_URL } from '../config/api';
 import axios from 'axios';
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setStep] = useState(false);
-
-  const API_URL = 'http://localhost:5000/api/v1';
 
   const handleSubmit = async () => {
     if (!email) return;

@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const logger = require("../utils/logger");
 
 /**
  * Generate a referral code for a user
@@ -26,12 +27,10 @@ exports.createReferral = async (req, res) => {
       [userId, referee_contact, referralCode]
     );
 
-    // 🚨 In real-world: Send SMS/Email to referee with the code
-    console.log(`Referral sent to ${referee_contact}. Code: ${referralCode}`);
-
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error(`Create Referral Error: ${error.message}`);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -47,7 +46,39 @@ exports.getMyReferrals = async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error(`Get My Referrals Error: ${error.message}`);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+/**
+ * OFFERS (Admin CRUD)
+ */
+exports.createOffer = async (req, res) => {
+  try {
+    const { type, discount_percent, valid_until } = req.body;
+    const ownerId = req.user.id;
+
+    const result = await pool.query(
+      "INSERT INTO offers (owner_id, type, discount_percent, valid_until) VALUES ($1, $2, $3, $4) RETURNING *",
+      [ownerId, type, discount_percent, valid_until]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    logger.error(`Create Offer Error: ${error.message}`);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+exports.getActiveOffers = async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM offers WHERE is_active = true AND (valid_until > NOW() OR valid_until IS NULL)"
+    );
+    res.json(result.rows);
+  } catch (error) {
+    logger.error(`Get Offers Error: ${error.message}`);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -67,6 +98,7 @@ exports.getReminderCandidates = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error(`Get Reminder Candidates Error: ${error.message}`);
+    res.status(500).json({ message: "Internal server error" });
   }
 };

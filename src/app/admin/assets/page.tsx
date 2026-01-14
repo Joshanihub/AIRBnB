@@ -6,15 +6,30 @@ import { adminApiService } from '@/services/admin/api';
 import { DataTable } from '@/components/admin/DataTable';
 import { Badge } from '@/components/admin/Badge';
 import { Room } from '@/types';
-import { Search, Filter, Plus, Edit2, Archive, Trash2, Home, MapPin, DollarSign, Users } from 'lucide-react';
+import { Search, Filter, Plus, Edit2, Archive, Trash2, Home, MapPin, DollarSign, Users, X, Upload, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { clsx } from 'clsx';
 
 export default function AssetsManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  
+  // New Property Form State
+  const [isSaving, setIsSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    price_per_night: '',
+    capacity: '',
+    address: '',
+    description: '',
+    images: [] as string[],
+    amenities: [] as string[]
+  });
 
   const fetchRooms = useCallback(() => adminApiService.getRooms(), []);
   const { data: rooms, isLoading, setData } = useAdminData(fetchRooms);
@@ -43,6 +58,42 @@ export default function AssetsManagementPage() {
     if (!selectedRoom) return;
     setData(prev => prev?.filter(r => r.id !== selectedRoom.id) || null);
     setIsDeleteModalOpen(false);
+  };
+
+  const handleAddProperty = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    
+    try {
+      // API_BASE_URL logic here or via adminApiService
+      const token = localStorage.getItem('bnb_token');
+      const res = await fetch('http://localhost:5000/api/v1/rooms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          ...formData,
+          price_per_night: parseInt(formData.price_per_night),
+          capacity: parseInt(formData.capacity),
+          latitude: -1.286389, // Default for now
+          longitude: 36.817223,
+          is_active: true
+        })
+      });
+
+      if (res.ok) {
+        const newRoom = await res.json();
+        setData(prev => prev ? [newRoom, ...prev] : [newRoom]);
+        setIsAddModalOpen(false);
+        setFormData({ name: '', price_per_night: '', capacity: '', address: '', description: '', images: [], amenities: [] });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const columns = [
@@ -128,7 +179,7 @@ export default function AssetsManagementPage() {
               className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
             />
           </div>
-          <Button className="btn-primary h-12 gap-2 px-8">
+          <Button onClick={() => setIsAddModalOpen(true)} className="btn-primary h-12 gap-2 px-8">
             <Plus className="w-4 h-4" /> List New Property
           </Button>
         </div>
@@ -137,6 +188,62 @@ export default function AssetsManagementPage() {
       <div className="glass-panel rounded-[32px] overflow-hidden border-white/5 shadow-2xl">
         <DataTable columns={columns} data={filteredRooms} isLoading={isLoading} />
       </div>
+
+      {/* Add Property Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="glass-panel w-full max-w-2xl rounded-[40px] border-white/10 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+            <div className="p-8 border-b border-white/5 flex items-center justify-between shrink-0">
+              <div>
+                <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">List New Asset</h2>
+                <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest mt-1">Property Deployment Console</p>
+              </div>
+              <button onClick={() => setIsAddModalOpen(false)} className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-bnb-silver hover:text-bnb-cream transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddProperty} className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Input label="Property Title" placeholder="e.g. Royal Ocean Villa" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                <Input label="Price / Night ($)" type="number" placeholder="0.00" required value={formData.price_per_night} onChange={e => setFormData({...formData, price_per_night: e.target.value})} />
+                <Input label="Capacity (Guests)" type="number" placeholder="1" required value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} />
+                <Input label="Physical Address" placeholder="Mombasa, North Coast" required value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
+              </div>
+
+              <Input label="Property Description" multiline placeholder="Describe the luxury experience..." required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
+
+              <div className="space-y-4">
+                <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Media Assets</label>
+                <div className="grid grid-cols-4 gap-4">
+                  <button type="button" className="aspect-square rounded-2xl border-2 border-dashed border-white/10 bg-white/5 flex flex-col items-center justify-center gap-2 hover:border-bnb-accent/40 transition-colors group">
+                    <Upload className="w-6 h-6 text-bnb-silver/40 group-hover:text-bnb-accent" />
+                    <span className="text-[8px] font-bold text-bnb-silver/20 uppercase tracking-widest">Add Photo</span>
+                  </button>
+                  <div className="col-span-3 bg-white/5 rounded-2xl border border-white/5 p-4 flex items-center justify-center italic text-xs text-bnb-silver/30">
+                    Image URLs or file upload logic will be integrated here.
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-3xl bg-bnb-accent/[0.03] border border-bnb-accent/10 flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-bnb-cream">Ready for Deployment</p>
+                  <p className="text-xs text-bnb-silver/60 mt-1 leading-relaxed">Listing this property will make it instantly available for guest discovery and real-time booking based on your price configuration.</p>
+                </div>
+              </div>
+            </form>
+
+            <div className="p-8 border-t border-white/5 bg-white/[0.02] shrink-0 flex justify-end gap-4">
+              <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)} className="text-bnb-silver">Discard</Button>
+              <Button type="submit" isLoading={isSaving} className="btn-primary px-12">Publish Property</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmModal 
         isOpen={isDeleteModalOpen}

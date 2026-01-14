@@ -1,21 +1,21 @@
 import React, { useState, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  KeyboardAvoidingView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   TextInput,
   Alert
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Phone, Mail, ChevronRight, Lock, ShieldCheck } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
+import { API_URL } from '../config/api';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000/api/v1'; // Update with your actual IP
 
 export default function LoginScreen({ navigation }) {
   const [method, setMethod] = useState('phone');
@@ -63,9 +63,9 @@ export default function LoginScreen({ navigation }) {
     try {
       const res = await axios.post(`${API_URL}/auth/phone/verify`, { phone: fullPhone, otp: otpValue });
       const { token, user } = res.data;
-      // In real app, save to Storage
+      await AsyncStorage.setItem('token', token);
       if (user.role === 'admin') navigation.replace('MainTabs');
-      else navigation.replace('MainTabs'); // Or specific guest stack
+      else navigation.replace('MainTabs', { screen: 'Explore' });
     } catch (err) {
       Alert.alert("Login Failed", err.response?.data?.message || "Invalid OTP");
     } finally {
@@ -78,8 +78,10 @@ export default function LoginScreen({ navigation }) {
     setLoading(true);
     try {
       const res = await axios.post(`${API_URL}/auth/email/login`, { email, password });
-      if (res.data.user.role === 'admin') navigation.replace('MainTabs');
-      else navigation.replace('MainTabs');
+      const { token, user } = res.data;
+      await AsyncStorage.setItem('token', token);
+      if (user.role === 'admin') navigation.replace('MainTabs');
+      else navigation.replace('MainTabs', { screen: 'Explore' });
     } catch (err) {
       Alert.alert("Error", "Invalid email or password");
     } finally {

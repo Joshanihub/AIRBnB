@@ -13,8 +13,8 @@ exports.getNotifications = async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
-    logger.error(`Get Notifications Error: ${error.message}`);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("NOTIFICATION ERROR:", error.message); // This will show in your terminal
+    res.status(500).json({ message: error.message }); // This will show in your browser
   }
 };
 

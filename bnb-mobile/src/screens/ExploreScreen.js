@@ -1,23 +1,24 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Flat_List,
-  Dimensions
+  FlatList,
+  Dimensions,
+  Platform
 } from 'react-native';
-import { Search, Calendar, MapPin, SlidersHorizontal, ChevronRight, Navigation } from 'lucide-react-native';
+import { Search, Calendar, MapPin, SlidersHorizontal, Users, ShieldCheck, DollarSign, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
-import { AppInput } from '../components/common/AppInput';
 import { RoomCard } from '../components/rooms/RoomCard';
 import * as Location from 'expo-location';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 
-const API_URL = 'http://localhost:5000/api/v1'; // Update with your actual IP
+const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
@@ -25,14 +26,16 @@ export default function ExploreScreen({ navigation }) {
   const [showFilters, setShowFilters] = useState(false);
   const [coords, setCoords] = useState(null);
 
-  // Filter States
+  // Advanced Filter States
   const [filters, setFilters] = useState({
     check_in: '',
     check_out: '',
     min_price: '',
     max_price: '',
+    capacity: '',
     radius: '50'
   });
+  const [selectedAmenities, setSelectedAmenities] = useState([]);
 
   const fetchRooms = async (currentCoords = coords) => {
     setLoading(true);
@@ -47,11 +50,14 @@ export default function ExploreScreen({ navigation }) {
       if (filters.check_out) params.append('check_out', filters.check_out);
       if (filters.min_price) params.append('min_price', filters.min_price);
       if (filters.max_price) params.append('max_price', filters.max_price);
+      if (filters.capacity) params.append('capacity', filters.capacity);
+
+      selectedAmenities.forEach(a => params.append('amenities', a));
 
       const response = await axios.get(`${API_URL}/rooms?${params.toString()}`);
       setRooms(response.data);
     } catch (err) {
-      console.error(err);
+      console.error('AXIOS ERROR 👉', err.message);
     } finally {
       setLoading(false);
     }
@@ -69,68 +75,53 @@ export default function ExploreScreen({ navigation }) {
     fetchRooms(location.coords);
   };
 
+  const toggleAmenity = (amenity) => {
+    setSelectedAmenities(prev => 
+      prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity]
+    );
+  };
+
   return (
     <View style={styles.container}>
+      {/* Search & Header */}
       <View style={styles.header}>
         <View style={styles.searchBar}>
-          <Search color={COLORS.silver} size={20} />
+          <Search color={COLORS.silver} size={18} opacity={0.5} />
           <TextInput 
             style={styles.searchInput}
             placeholder="Search coastal stays..."
-            placeholderTextColor={COLORS.silver + '60'}
+            placeholderTextColor={COLORS.silver + '40'}
           />
-          <TouchableOpacity onPress={() => setShowFilters(!showFilters)}>
-            <SlidersHorizontal color={showFilters ? COLORS.accent : COLORS.cream} size={20} />
+          <TouchableOpacity 
+            style={[styles.filterBtn, showFilters && styles.filterBtnActive]}
+            onPress={() => setShowFilters(!showFilters)}
+          >
+            <SlidersHorizontal color={showFilters ? COLORS.cream : COLORS.silver} size={18} />
           </TouchableOpacity>
         </View>
 
         {showFilters && (
           <View style={styles.filterPanel}>
-            <View style={styles.row}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={styles.filterLabel}>Check In</Text>
-                <TextInput 
-                  style={styles.filterInput}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={COLORS.silver + '30'}
-                  value={filters.check_in}
-                  onChangeText={(t) => setFilters({...filters, check_in: t})}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.filterLabel}>Check Out</Text>
-                <TextInput 
-                  style={styles.filterInput}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={COLORS.silver + '30'}
-                  value={filters.check_out}
-                  onChangeText={(t) => setFilters({...filters, check_out: t})}
-                />
-              </View>
-            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.amenityScroll}>
+              {AMENITY_OPTIONS.map(a => (
+                <TouchableOpacity 
+                  key={a} 
+                  onPress={() => toggleAmenity(a)}
+                  style={[styles.amenityTab, selectedAmenities.includes(a) && styles.amenityTabActive]}
+                >
+                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a) && styles.activeText]}>{a}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
 
-            <View style={styles.row}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={styles.filterLabel}>Min Price ($)</Text>
-                <TextInput 
-                  style={styles.filterInput}
-                  keyboardType="numeric"
-                  placeholder="0"
-                  placeholderTextColor={COLORS.silver + '30'}
-                  value={filters.min_price}
-                  onChangeText={(t) => setFilters({...filters, min_price: t})}
-                />
+            <View style={styles.grid}>
+              <View style={styles.filterGroup}>
+                <Text style={styles.filterLabel}>Check In</Text>
+                <TextInput style={styles.filterInput} placeholder="YYYY-MM-DD" placeholderTextColor={COLORS.silver + '20'} value={filters.check_in} onChangeText={t => setFilters({...filters, check_in: t})} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.filterLabel}>Max Price ($)</Text>
-                <TextInput 
-                  style={styles.filterInput}
-                  keyboardType="numeric"
-                  placeholder="1000+"
-                  placeholderTextColor={COLORS.silver + '30'}
-                  value={filters.max_price}
-                  onChangeText={(t) => setFilters({...filters, max_price: t})}
-                />
+              <View style={styles.filterGroup}>
+                <Text style={styles.filterLabel}>Guests</Text>
+                <TextInput style={styles.filterInput} placeholder="1" keyboardType="numeric" placeholderTextColor={COLORS.silver + '20'} value={filters.capacity} onChangeText={t => setFilters({...filters, capacity: t})} />
               </View>
             </View>
 
@@ -139,12 +130,12 @@ export default function ExploreScreen({ navigation }) {
                 style={[styles.locationBtn, coords && styles.locationBtnActive]}
                 onPress={requestLocation}
                >
-                 <MapPin color={coords ? COLORS.cream : COLORS.accent} size={18} />
+                 <MapPin color={coords ? COLORS.cream : COLORS.accent} size={16} />
                  <Text style={[styles.locationBtnText, coords && {color: COLORS.cream}]}>
-                   {coords ? 'Near You Active' : 'Filter by Distance'}
+                   {coords ? 'Near You Active' : 'Use My Location'}
                  </Text>
                </TouchableOpacity>
-               <TouchableOpacity style={styles.updateBtn} onPress={() => fetchRooms()}>
+               <TouchableOpacity style={styles.updateBtn} onPress={() => { fetchRooms(); setShowFilters(false); }}>
                   <Text style={styles.updateBtnText}>Update Search</Text>
                </TouchableOpacity>
             </View>
@@ -152,28 +143,36 @@ export default function ExploreScreen({ navigation }) {
         )}
       </View>
 
+      {/* Main List */}
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.accent} size="large" />
+          <Text style={styles.loadingText}>Finding best matches...</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-          {rooms.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>No available rooms found</Text>
-            </View>
-          ) : (
-            rooms.map((room) => (
-              <TouchableOpacity 
-                key={room.id}
-                onPress={() => navigation.navigate('RoomDetails', { id: room.id })}
-                style={{ marginBottom: 24 }}
-              >
-                <RoomCard room={room} />
-              </TouchableOpacity>
-            ))
+        <FlatList
+          data={rooms}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <TouchableOpacity 
+              activeOpacity={0.9}
+              onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
+              style={{ marginBottom: 32 }}
+            >
+              <RoomCard room={item} />
+            </TouchableOpacity>
           )}
-        </ScrollView>
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <X color={COLORS.silver} size={40} opacity={0.1} />
+              <Text style={styles.emptyText}>No available rooms found</Text>
+              <TouchableOpacity onPress={() => { setFilters({check_in:'',check_out:'',min_price:'',max_price:'',capacity:'',radius:'50'}); setSelectedAmenities([]); fetchRooms(null); }}>
+                <Text style={styles.resetBtn}>Reset all filters</Text>
+              </TouchableOpacity>
+            </View>
+          }
+        />
       )}
     </View>
   );
@@ -181,20 +180,31 @@ export default function ExploreScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  header: { paddingTop: 60, paddingHorizontal: 24, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.glass, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 24, paddingBottom: 24, backgroundColor: COLORS.dark, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderWeight: 1, borderColor: 'rgba(255,255,255,0.08)' },
   searchInput: { flex: 1, color: COLORS.cream, fontSize: 14, fontWeight: '500' },
-  filterPanel: { marginTop: 24, gap: 16 },
-  row: { flexDirection: 'row', gap: 12 },
-  filterLabel: { color: COLORS.silver, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, opacity: 0.5 },
-  filterInput: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12, color: COLORS.cream, fontSize: 14, borderWeight: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  locationBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: 'rgba(235, 94, 40, 0.1)', borderWeight: 1, borderColor: 'rgba(235, 94, 40, 0.2)' },
+  filterBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', justifyContent: 'center', alignItems: 'center' },
+  filterBtnActive: { backgroundColor: COLORS.accent },
+  filterPanel: { marginTop: 24, gap: 20 },
+  amenityScroll: { flexDirection: 'row', marginBottom: 4 },
+  amenityTab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  amenityTabActive: { backgroundColor: COLORS.accent + '20', borderColor: COLORS.accent },
+  amenityTabText: { color: COLORS.silver, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1 },
+  activeText: { color: COLORS.accent },
+  grid: { flexDirection: 'row', gap: 12 },
+  filterGroup: { flex: 1 },
+  filterLabel: { color: COLORS.silver, fontSize: 9, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 8, opacity: 0.4 },
+  filterInput: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12, color: COLORS.cream, fontSize: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  row: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  locationBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderRadius: 16, backgroundColor: 'rgba(235, 94, 40, 0.1)', borderWidth: 1, borderColor: 'rgba(235, 94, 40, 0.2)' },
   locationBtnActive: { backgroundColor: COLORS.accent },
   locationBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold' },
-  updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 12, padding: 12, alignItems: 'center', justifyContent: 'center' },
-  updateBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 12 },
+  updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 16, padding: 14, alignItems: 'center', justifyContent: 'center' },
+  updateBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 13 },
   list: { padding: 24, paddingBottom: 100 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { flex: 1, marginTop: 100, alignItems: 'center' },
-  emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 }
+  loadingText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2, marginTop: 20, opacity: 0.4 },
+  empty: { flex: 1, marginTop: 100, alignItems: 'center', gap: 16 },
+  emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 },
+  resetBtn: { color: COLORS.accent, fontWeight: 'bold', textDecorationLine: 'underline', fontSize: 13 }
 });

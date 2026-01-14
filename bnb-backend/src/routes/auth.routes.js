@@ -1,12 +1,19 @@
 const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/auth.controller");
+const securityController = require("../controllers/security.controller");
 const authMiddleware = require("../middleware/auth.middleware");
 
 router.post("/register", authController.register);
 router.post("/phone/request-otp", authController.requestOtp);
 router.post("/phone/verify", authController.verifyOtp);
 router.post("/email/login", authController.loginEmail);
+
+// Security Routes
+router.post("/forgot-password", securityController.forgotPassword);
+router.post("/reset-password", securityController.resetPassword);
+router.post("/delete-account", authMiddleware, securityController.requestAccountDeletion);
+router.post("/confirm-deletion", securityController.confirmAccountDeletion);
 
 router.get("/protected", authMiddleware, (req, res) => {
   res.json({

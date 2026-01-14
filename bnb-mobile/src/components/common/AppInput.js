@@ -11,21 +11,25 @@ export const AppInput = ({
   accessibilityLabel,
   ...props 
 }) => {
+  const errorId = error ? `${label}-error` : undefined;
+
   return (
-    <View style={styles.container}>
+    <View style={{ marginBottom: 20 }}>
       {label && (
-        <Text style={styles.label} accessibilityRole="header">
+        <Text
+          style={styles.label}
+        >
           {label}
         </Text>
       )}
       <View style={[
-        styles.inputWrapper, 
+        styles.inputWrapper,
         error ? styles.errorBorder : null,
         multiline ? styles.textAreaWrapper : null
       ]}>
         {Icon && (
           <View style={styles.iconContainer}>
-            <Icon color={error ? '#f87171' : COLORS.accent + '80'} size={20} />
+            <Icon color={COLORS.accent} size={20} opacity={0.5} />
           </View>
         )}
         <TextInput
@@ -35,35 +39,35 @@ export const AppInput = ({
             multiline ? styles.textArea : null,
             style
           ]}
-          placeholderTextColor={COLORS.silver + '40'}
+          placeholderTextColor={COLORS.silver + '30'}
           selectionColor={COLORS.accent}
           multiline={multiline}
           accessibilityLabel={accessibilityLabel || label}
           accessibilityState={{ invalid: !!error }}
+          aria-describedby={errorId}
           {...props}
         />
       </View>
       {error && (
-        <Text style={styles.errorText} accessibilityRole="alert">
-          {error}
-        </Text>
+        <View style={styles.errorContainer} accessibilityRole="alert" id={errorId}>
+          <View style={styles.errorDot} />
+          <Text style={styles.errorText}>
+            {error}
+          </Text>
+        </View>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    marginBottom: 20,
-  },
   label: {
     color: COLORS.silver,
     fontSize: 10,
     fontWeight: 'bold',
     textTransform: 'uppercase',
     letterSpacing: 2,
-    marginBottom: 10,
+    marginBottom: 8,
     opacity: 0.4,
     marginLeft: 4,
   },
@@ -71,7 +75,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(204, 197, 185, 0.1)',
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
@@ -81,17 +85,18 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: '#f87171',
+    backgroundColor: 'rgba(248, 113, 113, 0.05)',
   },
   iconContainer: {
-    paddingLeft: 16,
+    paddingLeft: 18,
     justifyContent: 'center',
   },
   input: {
     flex: 1,
     padding: 18,
     color: COLORS.cream,
-    fontSize: 16,
-    fontFamily: 'System', // Matches project theme
+    fontSize: 15,
+    fontWeight: '500',
   },
   inputWithIcon: {
     paddingLeft: 12,
@@ -100,11 +105,22 @@ const styles = StyleSheet.create({
     height: 120,
     textAlignVertical: 'top',
   },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    marginLeft: 4,
+    gap: 6,
+  },
+  errorDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#f87171',
+  },
   errorText: {
     color: '#f87171',
     fontSize: 11,
     fontWeight: 'bold',
-    marginTop: 6,
-    marginLeft: 8,
   },
 });

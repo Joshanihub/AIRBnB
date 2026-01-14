@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   User, 
   Mail, 
@@ -12,7 +12,9 @@ import {
   ChevronRight,
   Camera,
   Save,
-  Trash2
+  Trash2,
+  X,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
@@ -20,9 +22,14 @@ import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
 
 export default function ProfilePage() {
-  const { user, token } = useAuth();
+  const { user, token, login } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -44,16 +51,63 @@ export default function ProfilePage() {
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // In a real app: call API PATCH /api/v1/auth/profile
-    setTimeout(() => {
+    
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+      const res = await fetch(`${API_URL}/api/v1/auth/profile`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        const updatedUser = await res.json();
+        // Update the auth context so navbar/other parts reflect changes
+        login(token!, updatedUser.user); 
+        setShowSuccessToast(true);
+        setIsEditing(false);
+        setTimeout(() => setShowSuccessToast(false), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
       setLoading(false);
-      setIsEditing(false);
-      alert("Profile updated successfully!");
-    }, 1000);
+    }
+  };
+
+  const handleImageClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // In a real app: upload to S3/Cloudinary then PATCH profile_picture url
+      alert(`Uploading ${file.name}...`);
+    }
   };
 
   return (
-    <div className="min-h-screen pt-40 pb-20 px-6 sm:px-10 lg:px-16 bg-bnb-dark">
+    <div className="min-h-screen pt-40 pb-20 px-6 sm:px-10 lg:px-16 bg-bnb-dark relative">
+      
+      {/* Success Toast */}
+      {showSuccessToast && (
+        <div className="fixed top-32 right-10 z-[200] animate-in slide-in-from-right-10 duration-500">
+          <div className="bg-green-500/10 border border-green-500/20 backdrop-blur-xl px-6 py-4 rounded-2xl flex items-center gap-4 shadow-2xl">
+            <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-bnb-cream font-bold text-sm">Update Successful</p>
+              <p className="text-bnb-silver/60 text-xs uppercase tracking-widest mt-0.5">Your profile is now in sync</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto grid lg:grid-cols-3 gap-10">
         
         {/* Left Column: Identity Card */}
@@ -62,8 +116,12 @@ export default function ProfilePage() {
             <div className="absolute top-0 left-0 w-full h-24 bg-bnb-accent/5" />
             
             <div className="relative mt-4">
-              <div className="w-32 h-32 rounded-[40px] bg-white/5 border-4 border-bnb-dark mx-auto overflow-hidden group">
-                <div className="w-full h-full flex items-center justify-center text-bnb-silver/20 group-hover:bg-black/40 transition-all cursor-pointer">
+              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+              <div 
+                onClick={handleImageClick}
+                className="w-32 h-32 rounded-[40px] bg-white/5 border-4 border-bnb-dark mx-auto overflow-hidden group relative cursor-pointer"
+              >
+                <div className="w-full h-full flex items-center justify-center text-bnb-silver/20 group-hover:bg-black/40 transition-all">
                   <User className="w-12 h-12" />
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <Camera className="w-6 h-6 text-bnb-cream" />
@@ -81,12 +139,6 @@ export default function ProfilePage() {
               <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{user?.name || 'Guest User'}</h2>
               <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-[0.2em] mt-1">{user?.role === 'admin' ? 'Super Admin' : 'Registered Client'}</p>
             </div>
-
-            {user?.role === 'admin' && (
-              <div className="mt-6 py-3 px-4 bg-bnb-accent/10 border border-bnb-accent/20 rounded-2xl">
-                <p className="text-[10px] font-bold text-bnb-accent uppercase tracking-widest">{user?.business_name || 'Josh Coastal Retreats'}</p>
-              </div>
-            )}
 
             <div className="mt-10 pt-8 border-t border-white/5 space-y-4">
               <Link href="/my-bookings" className="flex items-center justify-between p-4 rounded-2xl hover:bg-white/5 transition-all group">
@@ -106,7 +158,10 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <button className="w-full py-4 flex items-center justify-center gap-2 text-red-400 font-bold text-xs uppercase tracking-widest hover:bg-red-500/5 rounded-2xl transition-all">
+          <button 
+            onClick={() => setShowDeactivateModal(true)}
+            className="w-full py-4 flex items-center justify-center gap-2 text-red-400 font-bold text-xs uppercase tracking-widest hover:bg-red-500/5 rounded-2xl transition-all"
+          >
             <Trash2 className="w-4 h-4" /> Deactivate Account
           </button>
         </div>
@@ -167,23 +222,31 @@ export default function ProfilePage() {
               )}
             </form>
           </div>
+        </div>
+      </div>
 
-          {/* Verification Stats */}
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="glass-panel p-8 rounded-[32px] border-white/5">
-              <ShieldCheck className="w-8 h-8 text-green-400 mb-4" />
-              <p className="text-sm font-bold text-bnb-cream">Verified Security</p>
-              <p className="text-xs text-bnb-silver/40 mt-1 leading-relaxed">Your account is fully hardened with 256-bit encryption and active session monitoring.</p>
+      {/* Deactivate Modal */}
+      {showDeactivateModal && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="glass-panel w-full max-w-lg rounded-[40px] border-red-500/20 p-10 text-center">
+            <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-8 text-red-400">
+              <AlertTriangle className="w-10 h-10" />
             </div>
-            <div className="glass-panel p-8 rounded-[32px] border-white/5">
-              <MapPin className="w-8 h-8 text-bnb-accent mb-4" />
-              <p className="text-sm font-bold text-bnb-cream">Primary Location</p>
-              <p className="text-xs text-bnb-silver/40 mt-1 leading-relaxed">Location access is enabled for smart property discovery and real-time navigation.</p>
+            <h2 className="text-2xl font-bold text-bnb-cream mb-4">Deactivate Account?</h2>
+            <p className="text-bnb-silver/60 leading-relaxed mb-10">
+              This will hide your profile and cancel all pending reservations. You can reactive your account within 30 days. After that, your data will be permanently wiped.
+            </p>
+            <div className="flex flex-col gap-4">
+              <Button className="bg-red-500 hover:bg-red-600 text-white border-none h-14">
+                Verify & Deactivate
+              </Button>
+              <Button variant="ghost" onClick={() => setShowDeactivateModal(false)} className="text-bnb-silver">
+                I changed my mind
+              </Button>
             </div>
           </div>
         </div>
-
-      </div>
+      )}
     </div>
   );
 }

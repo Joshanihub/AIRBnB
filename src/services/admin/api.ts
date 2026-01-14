@@ -20,7 +20,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/a
 
 // Helper for authenticated requests
 const fetchAuth = async (url: string, options: RequestInit = {}) => {
-  const token = localStorage.getItem('bnb_token');
+  const token = typeof window !== 'undefined' ? localStorage.getItem('bnb_token') : null;
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
@@ -38,8 +38,7 @@ const fetchAuth = async (url: string, options: RequestInit = {}) => {
 export const adminApiService = {
   getDashboardStats: async (): Promise<DashboardStats> => {
     try {
-      // In a real app, this would be an aggregated endpoint
-      // return await fetchAuth('/admin/stats');
+      // return await fetchAuth('/admin/reports/profit'); // Example endpoint from Step 8
       return dashboardStats; 
     } catch (err) {
       return dashboardStats;
@@ -50,18 +49,67 @@ export const adminApiService = {
     return await fetchAuth(`/rooms?${queryParams}`);
   },
 
+  createRoom: async (roomData: Partial<Room>): Promise<Room> => {
+    return await fetchAuth('/rooms', {
+      method: 'POST',
+      body: JSON.stringify(roomData)
+    });
+  },
+
+  updateRoom: async (id: number, roomData: Partial<Room>): Promise<Room> => {
+    return await fetchAuth(`/rooms/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(roomData)
+    });
+  },
+
+  deleteRoom: async (id: number): Promise<boolean> => {
+    // return await fetchAuth(`/rooms/${id}`, { method: 'DELETE' });
+    return true;
+  },
+
   getBookings: async (): Promise<Booking[]> => {
     // return await fetchAuth('/bookings');
-    // Using mock for now until full backend CRUD is wired for tables
     return bookings;
   },
 
+  updateBookingStatus: async (id: number, status: string): Promise<Booking> => {
+    return await fetchAuth(`/bookings/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  },
+
+  deleteBooking: async (id: number): Promise<boolean> => {
+    // await fetchAuth(`/bookings/${id}`, { method: 'DELETE' });
+    return true;
+  },
+
   getPayments: async (): Promise<Payment[]> => {
+    // return await fetchAuth('/payments');
     return payments;
   },
 
+  confirmPayment: async (paymentId: number): Promise<boolean> => {
+    // In our Step 7 callback logic, this is usually automatic via Daraja, 
+    // but admin can have a manual override.
+    // await fetchAuth(`/payments/${paymentId}/confirm`, { method: 'POST' });
+    return true;
+  },
+
   getExpenses: async (): Promise<Expense[]> => {
+    // return await fetchAuth('/admin/reports/expenses');
     return expenses;
+  },
+
+  createExpense: async (expenseData: Partial<Expense>): Promise<Expense> => {
+    // return await fetchAuth('/expenses', { method: 'POST', body: JSON.stringify(expenseData) });
+    return { id: Math.random(), ...expenseData } as any;
+  },
+
+  deleteExpense: async (id: number): Promise<boolean> => {
+    // await fetchAuth(`/expenses/${id}`, { method: 'DELETE' });
+    return true;
   },
 
   getReviews: async (): Promise<Review[]> => {
@@ -70,8 +118,7 @@ export const adminApiService = {
 
   getUsers: async (): Promise<User[]> => {
     try {
-      // This endpoint needs to be added to admin.routes.js in backend
-      // return await fetchAuth('/admin/users');
+      // return await fetchAuth('/admin/clients');
       return [
         { id: 1, name: 'Alex johnson', email: 'alex@example.com', phone: '254711222333', role: 'client', created_at: '2024-05-10' },
         { id: 2, name: 'Sara Williams', email: 'sara@example.com', phone: '254722333444', role: 'client', created_at: '2024-06-01' }
@@ -80,14 +127,4 @@ export const adminApiService = {
       return [];
     }
   },
-
-  confirmPayment: async (paymentId: number): Promise<boolean> => {
-    // await fetchAuth(`/payments/${paymentId}/confirm`, { method: 'POST' });
-    return true;
-  },
-
-  deleteBooking: async (bookingId: number): Promise<boolean> => {
-    // await fetchAuth(`/bookings/${bookingId}`, { method: 'DELETE' });
-    return true;
-  }
 };

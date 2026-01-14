@@ -2,28 +2,22 @@ const pool = require("../config/db");
 const logger = require("../utils/logger");
 
 /**
- * Get all rooms (with availability, location, and price filtering)
+ * Get all rooms (with availability, location, price, capacity, and amenities filtering)
  */
 exports.getAllRooms = async (req, res) => {
   try {
-    const { lat, lng, radius = 50, check_in, check_out, min_price, max_price } = req.query;
+    const { 
+      lat, lng, radius = 50, 
+      check_in, check_out, 
+      min_price, max_price, 
+      capacity, amenities 
+    } = req.query;
 
-    let query = `
-      SELECT r.*, 
-             COALESCE(json_agg(DISTINCT ri.image_url) FILTER (WHERE ri.image_url IS NOT NULL), '[]') as images,
-             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities
-      FROM rooms r
-      LEFT JOIN room_images ri ON r.id = ri.room_id
-      LEFT JOIN room_services rs ON r.id = rs.room_id
-      LEFT JOIN services s ON rs.service_id = s.id
-      WHERE r.is_active = true
-    `;
-    
     let whereClauses = ["r.is_active = true"];
     let params = [];
     let paramIndex = 1;
 
-    // Price Filtering
+    // 1. Price Filtering
     if (min_price) {
       whereClauses.push(`r.price_per_night >= $${paramIndex++}`);
       params.push(min_price);
@@ -33,23 +27,29 @@ exports.getAllRooms = async (req, res) => {
       params.push(max_price);
     }
 
-    // Availability Filtering (Exclude rooms with overlapping bookings)
+    // 2. Capacity Filtering
+    if (capacity) {
+      whereClauses.push(`r.capacity >= $${paramIndex++}`);
+      params.push(capacity);
+    }
+
+    // 3. Availability Filtering (Exclude overlapping bookings)
     if (check_in && check_out) {
       whereClauses.push(`
         r.id NOT IN (
           SELECT room_id FROM bookings 
-          WHERE status != 'cancelled' 
+          WHERE status NOT IN ('cancelled', 'completed')
           AND (check_in < $${paramIndex++} AND check_out > $${paramIndex++})
         )
       `);
       params.push(check_out, check_in);
     }
 
-    // Build the final WHERE string
-    query = `
+    // 4. Base Query with JSON aggregation for UI efficiency
+    let query = `
       SELECT r.*, 
              COALESCE(json_agg(DISTINCT ri.image_url) FILTER (WHERE ri.image_url IS NOT NULL), '[]') as images,
-             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities
+             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities_list
       FROM rooms r
       LEFT JOIN room_images ri ON r.id = ri.room_id
       LEFT JOIN room_services rs ON r.id = rs.room_id
@@ -57,16 +57,37 @@ exports.getAllRooms = async (req, res) => {
       WHERE ${whereClauses.join(" AND ")}
     `;
 
-    // Proximity Filtering using HAVING (standard SQL doesn't allow dist in WHERE easily)
-    if (lat && lng) {
-      query += `
-        GROUP BY r.id
-        HAVING (6371 * acos(cos(radians($${paramIndex++})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${paramIndex++})) + sin(radians($${paramIndex - 2})) * sin(radians(latitude)))) < $${paramIndex++}
-        ORDER BY (6371 * acos(cos(radians($${paramIndex - 3})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${paramIndex - 2})) + sin(radians($${paramIndex - 3})) * sin(radians(latitude)))) ASC
+    // 5. Amenities Filtering (Must have ALL requested amenities)
+    if (amenities) {
+      const amenitiesArray = Array.isArray(amenities) ? amenities : [amenities];
+      query += ` 
+        GROUP BY r.id 
+        HAVING ARRAY_AGG(s.name) @> $${paramIndex++}::varchar[]
       `;
+      params.push(amenitiesArray);
+    } else {
+      query += ` GROUP BY r.id `;
+    }
+
+    // 6. Proximity Filtering (Haversine)
+    if (lat && lng) {
+      const latParam = paramIndex++;
+      const lngParam = paramIndex++;
+      const radParam = paramIndex++;
+      
+      // If we already have a HAVING clause (from amenities), we append with AND
+      const proximityClause = `(6371 * acos(cos(radians($${latParam})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${lngParam})) + sin(radians($${latParam})) * sin(radians(latitude)))) < $${radParam}`;
+      
+      if (amenities) {
+        query += ` AND ${proximityClause} `;
+      } else {
+        query += ` HAVING ${proximityClause} `;
+      }
+      
+      query += ` ORDER BY (6371 * acos(cos(radians($${latParam})) * cos(radians(latitude)) * cos(radians(longitude) - radians($${lngParam})) + sin(radians($${latParam})) * sin(radians(latitude)))) ASC`;
       params.push(lat, lng, radius);
     } else {
-      query += ` GROUP BY r.id ORDER BY r.created_at DESC `;
+      query += ` ORDER BY r.created_at DESC `;
     }
 
     const result = await pool.query(query, params);
@@ -121,7 +142,6 @@ exports.createRoom = async (req, res) => {
 
     await client.query('BEGIN');
 
-    // 1. Insert Room
     const roomResult = await client.query(`
       INSERT INTO rooms (owner_id, name, description, price_per_night, capacity, latitude, longitude, address)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -130,7 +150,6 @@ exports.createRoom = async (req, res) => {
 
     const roomId = roomResult.rows[0].id;
 
-    // 2. Insert Images
     if (images && images.length > 0) {
       for (const url of images) {
         await client.query(
@@ -140,10 +159,8 @@ exports.createRoom = async (req, res) => {
       }
     }
 
-    // 3. Associate Amenities (Services)
     if (amenities && amenities.length > 0) {
       for (const serviceName of amenities) {
-        // Find or create service
         const serviceRes = await client.query(
           "INSERT INTO services (name) VALUES ($1) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id",
           [serviceName]

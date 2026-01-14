@@ -1,34 +1,40 @@
--- BNB SYSTEM — DATABASE SCHEMA (SaaS + Geo Optimized + Security Hardened)
+-- BNB SYSTEM — DATABASE SCHEMA (Enterprise SaaS Ready)
 -- Database: PostgreSQL
 
 -- 1️⃣ USERS
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100),
   email VARCHAR(150) UNIQUE,
   phone VARCHAR(20) UNIQUE,
-  password_hash TEXT, -- For email/password login
+  password_hash TEXT,
+  google_id VARCHAR(255) UNIQUE,
   role VARCHAR(20) NOT NULL DEFAULT 'client' CHECK (role IN ('client', 'admin')),
-  business_name VARCHAR(100), -- For SaaS owners
+  business_name VARCHAR(100),
+  business_phone VARCHAR(20),
+  bank_account_number VARCHAR(50),
+  payout_preference VARCHAR(20) DEFAULT 'mpesa' CHECK (payout_preference IN ('mpesa', 'bank')),
+  security_question TEXT,
+  security_answer_hash TEXT,
+  two_factor_enabled BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 2️⃣ SERVICES (Amenities)
-CREATE TABLE services (
+CREATE TABLE IF NOT EXISTS services (
   id SERIAL PRIMARY KEY,
   name VARCHAR(50) UNIQUE NOT NULL
 );
 
 -- 3️⃣ ROOMS
-CREATE TABLE rooms (
+CREATE TABLE IF NOT EXISTS rooms (
   id SERIAL PRIMARY KEY,
-  owner_id INTEGER REFERENCES users(id), -- The BnB Owner (SaaS)
+  owner_id INTEGER REFERENCES users(id),
   name VARCHAR(100) NOT NULL,
   description TEXT,
   price_per_night INTEGER NOT NULL,
   capacity INTEGER NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
-  -- Geolocation
   latitude DECIMAL(9,6),
   longitude DECIMAL(9,6),
   address TEXT,
@@ -36,7 +42,7 @@ CREATE TABLE rooms (
 );
 
 -- 4️⃣ ROOM IMAGES
-CREATE TABLE room_images (
+CREATE TABLE IF NOT EXISTS room_images (
   id SERIAL PRIMARY KEY,
   room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,
   image_url TEXT NOT NULL,
@@ -44,15 +50,15 @@ CREATE TABLE room_images (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5️⃣ ROOM ↔ SERVICES (Many-to-Many)
-CREATE TABLE room_services (
+-- 5️⃣ ROOM ↔ SERVICES
+CREATE TABLE IF NOT EXISTS room_services (
   room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,
   service_id INTEGER REFERENCES services(id) ON DELETE CASCADE,
   PRIMARY KEY (room_id, service_id)
 );
 
 -- 6️⃣ BOOKINGS
-CREATE TABLE bookings (
+CREATE TABLE IF NOT EXISTS bookings (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id),
   room_id INTEGER REFERENCES rooms(id),
@@ -65,13 +71,15 @@ CREATE TABLE bookings (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7️⃣ PAYMENTS (M-PESA)
-CREATE TABLE payments (
+-- 7️⃣ PAYMENTS (M-PESA & CARD)
+CREATE TABLE IF NOT EXISTS payments (
   id SERIAL PRIMARY KEY,
   booking_id INTEGER REFERENCES bookings(id) ON DELETE CASCADE,
   mpesa_transaction_id VARCHAR(100) UNIQUE,
+  card_last4 VARCHAR(4),
   phone VARCHAR(20),
   amount INTEGER NOT NULL,
+  method VARCHAR(20) CHECK (method IN ('mpesa', 'card')),
   status VARCHAR(20) CHECK (
     status IN ('pending', 'paid', 'failed')
   ),
@@ -79,9 +87,9 @@ CREATE TABLE payments (
 );
 
 -- 8️⃣ EXPENSES
-CREATE TABLE expenses (
+CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
-  owner_id INTEGER REFERENCES users(id), -- Linked to owner
+  owner_id INTEGER REFERENCES users(id),
   category VARCHAR(100) NOT NULL,
   amount INTEGER NOT NULL,
   expense_date DATE NOT NULL,
@@ -90,7 +98,7 @@ CREATE TABLE expenses (
 );
 
 -- 9️⃣ REVIEWS
-CREATE TABLE reviews (
+CREATE TABLE IF NOT EXISTS reviews (
   id SERIAL PRIMARY KEY,
   booking_id INTEGER UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
   user_id INTEGER REFERENCES users(id),
@@ -100,38 +108,79 @@ CREATE TABLE reviews (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 🔟 MARKETING OPT-INS
-CREATE TABLE marketing_opt_ins (
+-- 🔟 NOTIFICATIONS
+CREATE TABLE IF NOT EXISTS notifications (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-  channel VARCHAR(20) CHECK (channel IN ('sms', 'email')),
-  opted_in BOOLEAN DEFAULT TRUE,
+  type VARCHAR(50) NOT NULL, -- 'info', 'success', 'warning', 'offer'
+  title VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  redirect_url VARCHAR(255),
+  is_read BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 11️⃣ OTPs
-CREATE TABLE otps (
+-- 1️⃣1️⃣ OFFERS & REFERRALS
+CREATE TABLE IF NOT EXISTS offers (
   id SERIAL PRIMARY KEY,
-  phone VARCHAR(20) NOT NULL,
-  otp_hash TEXT NOT NULL,
+  owner_id INTEGER REFERENCES users(id),
+  type VARCHAR(50) CHECK (type IN ('signup', 'referral', 'subscription')),
+  discount_percent INTEGER NOT NULL,
+  valid_until TIMESTAMP,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS referrals (
+  id SERIAL PRIMARY KEY,
+  referrer_id INTEGER REFERENCES users(id),
+  referee_contact VARCHAR(100),
+  referral_code VARCHAR(50) UNIQUE,
+  used BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 1️⃣2️⃣ SUBSCRIPTIONS
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  plan VARCHAR(20) CHECK (plan IN ('monthly', 'yearly')),
+  status VARCHAR(20) DEFAULT 'active',
+  started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP
+);
+
+-- 1️⃣3️⃣ SECURITY & AUTH
+CREATE TABLE IF NOT EXISTS password_resets (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL,
   expires_at TIMESTAMP NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 12️⃣ REMINDERS
-CREATE TABLE reminders (
+CREATE TABLE IF NOT EXISTS security_tickets (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id),
-  channel VARCHAR(10) CHECK (channel IN ('email', 'sms')),
-  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  message TEXT NOT NULL,
+  status VARCHAR(20) DEFAULT 'open', -- 'open', 'resolved'
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 13️⃣ REFERRALS
-CREATE TABLE referrals (
+CREATE TABLE IF NOT EXISTS account_deletions (
   id SERIAL PRIMARY KEY,
-  referrer_id INT REFERENCES users(id),
-  referee_contact VARCHAR(100),
-  referral_code VARCHAR(20),
-  used BOOLEAN DEFAULT false,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 1️⃣4️⃣ MAINTENANCE
+CREATE TABLE IF NOT EXISTS maintenance_requests (
+  id SERIAL PRIMARY KEY,
+  room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
+  priority VARCHAR(20) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

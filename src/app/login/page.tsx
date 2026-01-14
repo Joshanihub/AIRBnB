@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Phone, Mail, ChevronRight, Lock, User, ShieldCheck } from 'lucide-react';
+import { Phone, Mail, ChevronRight, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
@@ -62,7 +62,7 @@ export default function LoginPage() {
   const requestOtp = async () => {
     const fullPhone = normalizePhone(phone);
     if (fullPhone.length !== 12) {
-        alert("Please enter a valid phone number");
+        alert("Please enter a valid phone number (e.g. 0712345678)");
         return;
     }
     setLoading(true);
@@ -100,12 +100,8 @@ export default function LoginPage() {
       const data = await res.json();
       if (res.ok) {
         login(data.token, data.user);
-        // Redirect logic: Admins to dashboard, Clients to rooms
-        if (data.user.role === 'admin') {
-          router.push('/admin');
-        } else {
-          router.push('/rooms');
-        }
+        if (data.user.role === 'admin') router.push('/admin');
+        else router.push('/rooms');
       } else {
         alert(data.message || 'Login failed');
       }
@@ -131,11 +127,8 @@ export default function LoginPage() {
       
       if (res.ok) {
         login(data.token, data.user);
-        if (data.user.role === 'admin') {
-          router.push('/admin');
-        } else {
-          router.push('/rooms');
-        }
+        if (data.user.role === 'admin') router.push('/admin');
+        else router.push('/rooms');
       } else {
         alert(data.message || 'Invalid email or password');
       }
@@ -223,6 +216,7 @@ export default function LoginPage() {
                           value={phone}
                           required
                           onChange={(e) => setPhone(e.target.value)}
+                          autoComplete="tel"
                         />
                       </div>
                     </div>
@@ -232,7 +226,7 @@ export default function LoginPage() {
                     isLoading={loading}
                     className={clsx(
                       "w-full py-4 group",
-                      isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary"
+                      isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white border-none" : "btn-primary"
                     )}
                   >
                     Send Verification <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -266,7 +260,7 @@ export default function LoginPage() {
                   <Button 
                     onClick={verifyOtp}
                     isLoading={loading}
-                    className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}
+                    className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white border-none" : "btn-primary")}
                   >
                     Verify & Sign In
                   </Button>
@@ -298,10 +292,15 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
               />
+              <div className="flex justify-end">
+                <Link href="/forgot-password" className={clsx("text-xs font-bold transition-all", isAdminLogin ? "text-blue-400" : "text-bnb-accent")}>
+                  Forgot Password?
+                </Link>
+              </div>
               <Button 
                 onClick={loginWithEmail}
                 isLoading={loading}
-                className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white" : "btn-primary")}
+                className={clsx("w-full py-4", isAdminLogin ? "bg-blue-600 hover:bg-blue-700 text-white border-none" : "btn-primary")}
               >
                 {isAdminLogin ? "Access Console" : "Sign In"}
               </Button>

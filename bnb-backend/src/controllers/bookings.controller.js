@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { createNotification } = require("./notifications.controller");
 
 const allowedTransitions = {
   pending: ["paid", "cancelled"],
@@ -53,11 +54,24 @@ exports.createBooking = async (req, res) => {
 
     // Create booking
     const booking = await pool.query(`
-      INSERT INTO bookings 
+      INSERT INTO bookings
       (user_id, room_id, check_in, check_out, status, total_amount)
       VALUES ($1, $2, $3, $4, 'pending', $5)
       RETURNING *
     `, [userId, room_id, check_in, check_out, totalAmount]);
+
+    // Create notification for admin
+    const adminResult = await pool.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    if (adminResult.rows.length > 0) {
+      const adminId = adminResult.rows[0].id;
+      const userResult = await pool.query("SELECT name FROM users WHERE id = $1", [userId]);
+      const roomNameResult = await pool.query("SELECT name FROM rooms WHERE id = $1", [room_id]);
+      if (userResult.rows.length > 0 && roomNameResult.rows.length > 0) {
+        const guestName = userResult.rows[0].name;
+        const roomName = roomNameResult.rows[0].name;
+        await createNotification(adminId, 'booking', 'New Reservation', `New Reservation: ${guestName} booked ${roomName}`);
+      }
+    }
 
     res.status(201).json(booking.rows[0]);
   } catch (error) {

@@ -1,161 +1,169 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Bell, Check, Info, AlertTriangle, X, Gift, Calendar, TrendingUp, Zap } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useAuth } from '@/hooks/useAuth';
+import { useRouter } from 'next/navigation';
 
 interface Notification {
   id: number;
+  user_id: number;
+  type: string;
   title: string;
   message: string;
-  type: 'info' | 'success' | 'warning' | 'offer';
-  time: string;
-  read: boolean;
+  redirect_url: string;
+  is_read: boolean;
+  created_at: string;
 }
 
-const notificationsByRole: Record<string, Notification[]> = {
-  public: [
-    {
-      id: 1,
-      title: 'Welcome Offer 🎁',
-      message: 'Sign up today and get 15% off your first coastal retreat booking!',
-      type: 'offer',
-      time: 'Just now',
-      read: false,
-    },
-    {
-      id: 2,
-      title: 'New Properties',
-      message: 'Discover our newly listed luxury villas in Diani Beach.',
-      type: 'info',
-      time: '2 hours ago',
-      read: false,
-    },
-  ],
-  client: [
-    {
-      id: 1,
-      title: 'Vacation Time? 🏖️',
-      message: 'It\'s been a while! We have special weekend rates for your favorite suites.',
-      type: 'offer',
-      time: '10 mins ago',
-      read: false,
-    },
-    {
-      id: 2,
-      title: 'Refer & Earn',
-      message: 'Invite a friend to AIRBnb and get $50 credit for your next stay.',
-      type: 'offer',
-      time: '5 hours ago',
-      read: false,
-    },
-    {
-      id: 3,
-      title: 'Booking Confirmed',
-      message: 'Your stay at Mountain View Cabin is verified for next weekend.',
-      type: 'success',
-      time: '1 day ago',
-      read: true,
-    },
-  ],
-  admin: [
-    {
-      id: 1,
-      title: 'New Reservation 📈',
-      message: 'Alex Johnson booked the Luxury Ocean Suite for 5 nights.',
-      type: 'info',
-      time: '5 mins ago',
-      read: false,
-    },
-    {
-      id: 2,
-      title: 'Business Offer 🚀',
-      message: 'Get 20% off Premium Analytics tools this month only.',
-      type: 'offer',
-      time: '30 mins ago',
-      read: false,
-    },
-    {
-      id: 3,
-      title: 'Payout Processed',
-      message: 'Weekly earnings of $2,450 sent to your verified M-Pesa account.',
-      type: 'success',
-      time: '2 hours ago',
-      read: false,
-    },
-    {
-      id: 4,
-      title: 'Maintenance Alert',
-      message: 'Cleaning schedule update needed for Penthouse #2.',
-      type: 'warning',
-      time: '4 hours ago',
-      read: true,
-    },
-  ]
+const getIcon = (type: string) => {
+  switch (type) {
+    case 'info': return <Info className="w-5 h-5" />;
+    case 'success': return <Check className="w-5 h-5" />;
+    case 'warning': return <AlertTriangle className="w-5 h-5" />;
+    case 'offer': return <Gift className="w-5 h-5" />;
+    default: return <Bell className="w-5 h-5" />;
+  }
+};
+
+const getIconStyle = (type: string) => {
+  switch (type) {
+    case 'info': return "bg-blue-500/10 text-blue-400";
+    case 'success': return "bg-green-500/10 text-green-400";
+    case 'warning': return "bg-bnb-accent/10 text-bnb-accent";
+    case 'offer': return "bg-purple-500/10 text-purple-400 shadow-purple-500/5";
+    default: return "bg-white/5 text-bnb-silver";
+  }
 };
 
 export const NotificationDropdown = ({ 
-  role = 'public', 
   onClose 
 }: { 
-  role?: 'public' | 'client' | 'admin', 
   onClose: () => void 
 }) => {
-  const notifications = notificationsByRole[role];
+  const { user, token } = useAuth();
+  const router = useRouter();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/v1/notifications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch notifications:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [token, API_URL]);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  const markAsRead = async (id: number, redirectUrl: string | null) => {
+    try {
+      await fetch(`${API_URL}/api/v1/notifications/${id}/read`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
+      if (redirectUrl) {
+        router.push(redirectUrl);
+        onClose();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await fetch(`${API_URL}/api/v1/notifications/read-all`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return date.toLocaleDateString();
+  };
 
   return (
     <div className="absolute top-full right-0 mt-4 w-96 glass-panel rounded-3xl overflow-hidden shadow-2xl z-[150] border-white/10 animate-in fade-in zoom-in-95 duration-200">
       <div className="p-6 border-b border-white/5 flex items-center justify-between">
-        <h3 className="text-bnb-cream font-bold">
-          {role === 'public' ? 'Updates & Offers' : 'Notifications'}
-        </h3>
+        <h3 className="text-bnb-cream font-bold">Notifications</h3>
         <button onClick={onClose} className="text-bnb-silver/40 hover:text-bnb-cream transition-colors">
           <X className="w-4 h-4" />
         </button>
       </div>
       
       <div className="max-h-[450px] overflow-y-auto">
-        {notifications.map((notif) => (
-          <div 
-            key={notif.id} 
-            className={clsx(
-              "p-5 border-b border-white/5 flex gap-4 hover:bg-white/5 transition-colors cursor-pointer group",
-              !notif.read && "bg-bnb-accent/[0.03]"
-            )}
-          >
-            <div className={clsx(
-              "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-lg",
-              notif.type === 'info' && "bg-blue-500/10 text-blue-400",
-              notif.type === 'success' && "bg-green-500/10 text-green-400",
-              notif.type === 'warning' && "bg-bnb-accent/10 text-bnb-accent",
-              notif.type === 'offer' && "bg-purple-500/10 text-purple-400 shadow-purple-500/5",
-            )}>
-              {notif.type === 'info' && <Info className="w-5 h-5" />}
-              {notif.type === 'success' && <Check className="w-5 h-5" />}
-              {notif.type === 'warning' && <AlertTriangle className="w-5 h-5" />}
-              {notif.type === 'offer' && <Gift className="w-5 h-5" />}
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">{notif.title}</p>
-                <p className="text-[10px] text-bnb-silver/40 font-bold uppercase">{notif.time}</p>
-              </div>
-              <p className="text-xs text-bnb-silver/60 leading-relaxed">{notif.message}</p>
-            </div>
-            {!notif.read && (
-              <div className="w-1.5 h-1.5 rounded-full bg-bnb-accent mt-2 shrink-0" />
-            )}
+        {isLoading && notifications.length === 0 ? (
+          <div className="p-10 text-center text-bnb-silver/40 animate-pulse uppercase text-[10px] font-bold tracking-widest">
+            Syncing alerts...
           </div>
-        ))}
+        ) : notifications.length === 0 ? (
+          <div className="p-10 text-center text-bnb-silver/40 uppercase text-[10px] font-bold tracking-widest leading-relaxed">
+            No active alerts.<br/>Check back later.
+          </div>
+        ) : (
+          notifications.map((notif) => (
+            <div 
+              key={notif.id} 
+              onClick={() => markAsRead(notif.id, notif.redirect_url)}
+              className={clsx(
+                "p-5 border-b border-white/5 flex gap-4 hover:bg-white/5 transition-colors cursor-pointer group",
+                !notif.is_read && "bg-bnb-accent/[0.03]"
+              )}
+            >
+              <div className={clsx(
+                "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-lg",
+                getIconStyle(notif.type)
+              )}>
+                {getIcon(notif.type)}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">{notif.title}</p>
+                  <p className="text-[10px] text-bnb-silver/40 font-bold uppercase">{formatTime(notif.created_at)}</p>
+                </div>
+                <p className="text-xs text-bnb-silver/60 leading-relaxed">{notif.message}</p>
+              </div>
+              {!notif.is_read && (
+                <div className="w-1.5 h-1.5 rounded-full bg-bnb-accent mt-2 shrink-0" />
+              )}
+            </div>
+          ))
+        )}
       </div>
       
-      {role !== 'public' ? (
-        <button className="w-full py-4 text-center text-xs font-bold text-bnb-accent uppercase tracking-widest hover:bg-white/5 transition-colors border-t border-white/5">
+      {notifications.length > 0 && (
+        <button 
+          onClick={markAllRead}
+          className="w-full py-4 text-center text-xs font-bold text-bnb-accent uppercase tracking-widest hover:bg-white/5 transition-colors border-t border-white/5"
+        >
           Mark all as read
-        </button>
-      ) : (
-        <button className="w-full py-4 text-center text-xs font-bold text-bnb-accent uppercase tracking-widest hover:bg-white/5 transition-colors border-t border-white/5">
-          Join our newsletter
         </button>
       )}
     </div>

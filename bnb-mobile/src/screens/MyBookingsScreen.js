@@ -10,9 +10,8 @@ import {
 } from 'react-native';
 import { Calendar, MapPin, ChevronRight, Clock, CheckCircle2, XCircle } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
+import { API_URL } from '../config/api';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000/api/v1';
 
 export default function MyBookingsScreen({ navigation }) {
   const [bookings, setBookings] = useState([]);

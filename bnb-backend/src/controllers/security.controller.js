@@ -102,7 +102,7 @@ exports.confirmAccountDeletion = async (req, res) => {
 
     const { user_id } = delRes.rows[0];
     
-    // Permanent Deletion (linked records cascade or handle cleanup)
+    // Permanent Deletion
     await pool.query("DELETE FROM users WHERE id = $1", [user_id]);
     
     res.json({ message: "Your account has been permanently deleted." });
