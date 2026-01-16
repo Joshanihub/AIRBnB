@@ -8,9 +8,15 @@ const adminController = require("../controllers/admin.controller");
 router.use(auth);
 router.use(role("admin"));
 
+// Reports
 router.get("/reports/revenue", adminController.getRevenueReport);
 router.get("/reports/expenses", adminController.getExpensesReport);
 router.get("/reports/profit", adminController.getProfitReport);
 router.get("/reports/clients", adminController.getClientGrowthReport);
+
+// Expenses CRUD
+router.get("/expenses", adminController.getAllExpenses);
+router.post("/expenses", adminController.createExpense);
+router.delete("/expenses/:id", adminController.deleteExpense);
 
 module.exports = router;

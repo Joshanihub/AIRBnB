@@ -1,6 +1,7 @@
 'use client';
 
-import { BarChart3, Download, Calendar, Filter, TrendingUp, TrendingDown, ArrowUpRight } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { BarChart3, Download, Calendar, Filter, TrendingUp, TrendingDown, ArrowUpRight, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ChartCard } from '@/components/admin/ChartCard';
 import { 
@@ -16,47 +17,116 @@ import {
   Area
 } from 'recharts';
 import { dashboardStats } from '@/services/mockData';
+import { clsx } from 'clsx';
 
 export default function ReportsPage() {
+  const [timeframe, setTimeframe] = useState<'30days' | 'quarterly' | 'yearly'>('30days');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const reportData = useMemo(() => {
+    // In a real app, this would filter based on 'timeframe' state
+    // For now, we simulate the UI response
+    return dashboardStats.revenueExpensesData;
+  }, [timeframe]);
+
+  const handleExportCSV = () => {
+    const headers = ['Month', 'Revenue', 'Expenses'];
+    const csvContent = [
+      headers.join(','),
+      ...reportData.map(d => `${d.name},${d.revenue},${d.expenses}`)
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Business_Report_${timeframe}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  };
+
+  const handleGeneratePDF = () => {
+    // Using window.print() as a real-world high-fidelity PDF generator shortcut
+    window.print();
+  };
+
   return (
-    <div className="space-y-10 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="space-y-10 animate-in fade-in duration-700 pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 print:hidden">
         <div>
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Intelligence & Analytics</h1>
           <p className="text-sm font-medium text-bnb-silver/40 mt-1">Deep dive into your property performance and financial health.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="ghost" className="gap-2 h-12 border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10 text-bnb-silver">
+          <Button variant="ghost" onClick={handleExportCSV} className="gap-2 h-12 border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10 text-bnb-silver">
             <Download className="w-4 h-4" /> Export CSV
           </Button>
-          <Button className="btn-primary h-12 gap-2 px-8">
-            <Download className="w-4 h-4" /> Generate PDF
+          <Button onClick={handleGeneratePDF} className="btn-primary h-12 gap-2 px-8">
+            <FileText className="w-4 h-4" /> Generate PDF
           </Button>
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="glass-panel p-4 rounded-2xl flex flex-wrap gap-6 items-center border-white/5">
+      <div className="glass-panel p-4 rounded-2xl flex flex-wrap gap-6 items-center border-white/5 print:hidden">
         <div className="flex items-center gap-3 text-xs font-bold text-bnb-silver/60 uppercase tracking-widest ml-2">
           <Calendar className="w-4 h-4 text-bnb-accent" /> Timeframe:
         </div>
         <div className="flex gap-2">
-          {['Last 30 Days', 'Quarterly', 'Yearly'].map((range) => (
+          {[
+            { id: '30days', label: 'Last 30 Days' },
+            { id: 'quarterly', label: 'Quarterly' },
+            { id: 'yearly', label: 'Yearly' }
+          ].map((range) => (
             <button 
-              key={range}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                range === 'Last 30 Days' ? 'bg-bnb-accent text-bnb-cream shadow-lg shadow-bnb-accent/20' : 'bg-white/5 text-bnb-silver hover:bg-white/10'
-              }`}
+              key={range.id}
+              onClick={() => setTimeframe(range.id as any)}
+              className={clsx(
+                "px-4 py-2 rounded-xl text-xs font-bold transition-all border",
+                timeframe === range.id 
+                  ? "bg-bnb-accent text-bnb-cream border-bnb-accent shadow-lg shadow-bnb-accent/20" 
+                  : "bg-white/5 text-bnb-silver border-white/5 hover:bg-white/10"
+              )}
             >
-              {range}
+              {range.label}
             </button>
           ))}
         </div>
         <div className="h-6 w-[1px] bg-white/5 hidden md:block" />
-        <Button variant="ghost" size="sm" className="gap-2 text-bnb-accent font-bold text-xs uppercase tracking-widest">
+        <button 
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className={clsx(
+            "transition-all duration-300 flex items-center justify-center hover:bg-white/5 px-4 py-2 gap-2 font-bold text-xs uppercase tracking-widest rounded-xl",
+            showAdvanced ? "text-bnb-accent bg-bnb-accent/5" : "text-bnb-silver"
+          )}
+        >
           <Filter className="w-4 h-4" /> Advanced Filters
-        </Button>
+        </button>
       </div>
+
+      {showAdvanced && (
+        <div className="glass-panel p-8 rounded-3xl border-bnb-accent/10 animate-in slide-in-from-top-4 duration-500 print:hidden">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Property Group</label>
+                <select className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-bnb-cream outline-none">
+                  <option className="bg-bnb-dark">All Properties</option>
+                  <option className="bg-bnb-dark">Coastal Region</option>
+                  <option className="bg-bnb-dark">Upcountry</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Revenue Threshold</label>
+                <select className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-bnb-cream outline-none">
+                  <option className="bg-bnb-dark">Any Amount</option>
+                  <option className="bg-bnb-dark">Over $1,000</option>
+                  <option className="bg-bnb-dark">Over $5,000</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <Button className="btn-primary w-full h-10 text-[10px] uppercase tracking-widest">Apply Intelligence</Button>
+              </div>
+           </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-10">
         <div className="glass-panel p-8 rounded-[40px] border-white/5 shadow-2xl">
@@ -75,7 +145,7 @@ export default function ReportsPage() {
           </div>
           <div className="h-[400px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dashboardStats.revenueExpensesData}>
+              <AreaChart data={reportData}>
                 <defs>
                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#EB5E28" stopOpacity={0.3}/>
@@ -99,7 +169,8 @@ export default function ReportsPage() {
                     backgroundColor: '#403D39', 
                     borderRadius: '20px', 
                     border: '1px solid rgba(255,255,255,0.1)',
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+                    color: '#FFFCF2'
                   }}
                 />
                 <Area type="monotone" dataKey="revenue" stroke="#EB5E28" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />

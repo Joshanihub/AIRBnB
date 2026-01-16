@@ -8,40 +8,58 @@ const pool = new Pool({
 
 const seedData = async () => {
   try {
-    console.log('--- Initializing Data Seed ---');
+    console.log('--- Initializing Recovery Test Data ---');
+
+    // Truncate users table to start fresh
+    await pool.query("TRUNCATE TABLE users CASCADE");
+
     const passwordHash = await bcrypt.hash('password123', 10);
+    const securityAnswerHash = await bcrypt.hash('nairobi', 10);
 
-    // 1. Seed Super Admin (Manager)
-    const adminRes = await pool.query("SELECT * FROM users WHERE email = 'admin@joshbnb.com' LIMIT 1");
-    if (adminRes.rows.length === 0) {
-      console.log('Creating Super Admin: admin@joshbnb.com');
-      await pool.query(`
-        INSERT INTO users (name, email, phone, password_hash, role, business_name, business_phone)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-      `, ['Super Admin', 'admin@joshbnb.com', '254700000000', passwordHash, 'admin', 'Josh Coastal Retreats', '254700000000']);
-    }
+    // 1. Super Admin with Recovery Data
+    const adminEmail = 'admin@joshbnb.com';
+    console.log(`Creating Recovery-Ready Admin: ${adminEmail}`);
+    await pool.query(`
+      INSERT INTO users (name, email, phone, password_hash, role, business_name, security_question, security_answer_hash)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [
+      'Super Admin', 
+      adminEmail, 
+      '254700000000', 
+      passwordHash, 
+      'admin', 
+      'Josh Coastal Retreats',
+      'What city were you born in?',
+      securityAnswerHash
+    ]);
 
-    // 2. Seed Test Guest (Client)
-    const guestRes = await pool.query("SELECT * FROM users WHERE email = 'guest@example.com' LIMIT 1");
-    if (guestRes.rows.length === 0) {
-      console.log('Creating Test Guest: guest@example.com');
-      await pool.query(`
-        INSERT INTO users (name, email, phone, password_hash, role)
-        VALUES ($1, $2, $3, $4, $5)
-      `, ['Alex Guest', 'guest@example.com', '254711222333', passwordHash, 'client']);
-    }
+    // 2. Test Guest with Recovery Data
+    const guestEmail = 'guest@example.com';
+    await pool.query("DELETE FROM users WHERE email = $1", [guestEmail]); // Fresh seed
+    console.log(`Creating Recovery-Ready Guest: ${guestEmail}`);
+    await pool.query(`
+      INSERT INTO users (name, email, phone, password_hash, role, security_question, security_answer_hash)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `, [
+      'Alex Guest', 
+      guestEmail, 
+      '254711222333', 
+      passwordHash, 
+      'client',
+      'What city were you born in?',
+      securityAnswerHash
+    ]);
 
-    // 3. Seed some basic amenities
-    const amenities = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
-    for (const name of amenities) {
-      await pool.query("INSERT INTO services (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [name]);
-    }
-
-    console.log('\n--- Credentials for Testing ---');
-    console.log('ADMIN:  Phone: 254700000000 | Email: admin@joshbnb.com | Password: password123');
-    console.log('GUEST:  Phone: 254711222333 | Email: guest@example.com | Password: password123');
-    console.log('OTP:    Use 123456 for both');
-    console.log('------------------------------');
+    console.log('\n--- RECOVERY TEST CREDENTIALS ---');
+    console.log('Email:  admin@joshbnb.com');
+    console.log('Q:      What city were you born in?');
+    console.log('A:      nairobi');
+    console.log('--------------------------------');
+    console.log('Email:  guest@example.com');
+    console.log('Q:      What city were you born in?');
+    console.log('A:      nairobi');
+    console.log('--------------------------------');
+    
   } catch (err) {
     console.error('Error during seeding:', err.message);
   } finally {

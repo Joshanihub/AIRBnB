@@ -1,20 +1,53 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useAdminData } from '@/hooks/useAdminData';
 import { adminApiService } from '@/services/admin/api';
-import { Calendar, Tag, Clock, ChevronRight, Receipt, Zap, MapPin, X, Info, ShieldCheck, CreditCard, Home } from 'lucide-react';
+import { Calendar, Tag, Clock, ChevronRight, Receipt, Zap, MapPin, X, Info, ShieldCheck, CreditCard, Home, Navigation, Minus, Download } from 'lucide-react';
 import { Badge } from '@/components/admin/Badge';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import clsx from 'clsx';
 
 export default function MyBookingsPage() {
   const router = useRouter();
   const { data: bookings, isLoading } = useAdminData(adminApiService.getBookings);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   const closeDetails = () => setSelectedBooking(null);
+
+  const handleDownloadInvoice = (booking: any) => {
+    const invoiceContent = `
+      -------------------------------------------
+      AIRBnb COASTAL RETREATS - INVOICE
+      -------------------------------------------
+      Reference: BNB-${booking.id}
+      Date: ${new Date().toLocaleDateString()}
+      
+      PROPERTY DETAILS
+      Name: ${booking.room_name}
+      Check-In: ${booking.check_in}
+      Check-Out: ${booking.check_out}
+      
+      BILLING SUMMARY
+      Total Amount: $${booking.total_amount}.00
+      Status: ${booking.status.toUpperCase()}
+      Payment Method: Secure Digital Gateway
+      
+      -------------------------------------------
+      Thank you for choosing luxury.
+      -------------------------------------------
+    `;
+
+    const blob = new Blob([invoiceContent], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Invoice_BNB_${booking.id}.txt`;
+    link.click();
+  };
 
   return (
     <div className="min-h-screen pt-40 pb-20 px-6 sm:px-10 lg:px-16 bg-bnb-dark">
@@ -201,8 +234,58 @@ export default function MyBookingsPage() {
             </div>
 
             <div className="p-8 border-t border-white/5 bg-white/[0.02] flex gap-4 shrink-0">
-              <Button variant="ghost" className="flex-1 btn-glass h-14 border-white/5 text-bnb-silver">Download Invoice</Button>
-              <Button onClick={closeDetails} className="flex-1 btn-primary h-14">Return</Button>
+              <Button 
+                variant="ghost" 
+                className="flex-1 btn-glass h-14 border-white/5 text-bnb-silver gap-2"
+                onClick={() => handleDownloadInvoice(selectedBooking)}
+              >
+                <Download className="w-4 h-4" /> Invoice
+              </Button>
+              <Button
+                onClick={() => {
+                  setIsNavigating(true);
+                  closeDetails();
+                }}
+                className="flex-1 btn-primary h-14"
+              >
+                Start Navigation
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Navigation Overlay */}
+      {isNavigating && (
+        <div className={clsx(
+          "fixed bottom-10 right-10 z-[300] transition-all duration-500",
+          isMinimized ? "w-64 h-40" : "w-[450px] h-[600px]"
+        )}>
+          <div className="glass-panel w-full h-full rounded-[40px] border-bnb-accent/30 overflow-hidden shadow-2xl flex flex-col">
+            <div className="p-4 border-b border-white/5 bg-bnb-accent/10 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-bnb-accent animate-pulse" />
+                <span className="text-[10px] font-bold text-bnb-cream uppercase tracking-widest">Active Navigation</span>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setIsMinimized(!isMinimized)} className="p-1 hover:bg-white/10 rounded-lg">
+                  <Minus className="w-4 h-4 text-bnb-silver" />
+                </button>
+                <button onClick={() => setIsNavigating(false)} className="p-1 hover:bg-red-500/20 rounded-lg">
+                  <X className="w-4 h-4 text-red-400" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-bnb-dark relative">
+              {/* Real Google Maps Embed with Directions */}
+              <iframe
+                width="100%"
+                height="100%"
+                style={{ border: 0, filter: 'invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%)' }}
+                loading="lazy"
+                src={`https://www.google.com/maps/embed/v1/directions?key=AIzaSyAfHnLqyRS-UagJeqUhUbx-Ei5PBNwE9fw&origin=current+location&destination=${selectedBooking?.address || 'Mombasa, Kenya'}`}
+              ></iframe>
             </div>
           </div>
         </div>

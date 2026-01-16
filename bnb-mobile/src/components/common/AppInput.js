@@ -1,5 +1,6 @@
-import React from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { COLORS } from '../../theme/colors';
 
 export const AppInput = ({ 
@@ -8,22 +9,20 @@ export const AppInput = ({
   icon: Icon, 
   multiline, 
   style, 
-  accessibilityLabel,
+  secureTextEntry,
   ...props 
 }) => {
-  const errorId = error ? `${label}-error` : undefined;
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = secureTextEntry;
+  const isActuallySecure = isPassword && !showPassword;
 
   return (
-    <View style={{ marginBottom: 20 }}>
+    <View style={styles.container}>
       {label && (
-        <Text
-          style={styles.label}
-        >
-          {label}
-        </Text>
+        <Text style={styles.label}>{label}</Text>
       )}
       <View style={[
-        styles.inputWrapper,
+        styles.inputWrapper, 
         error ? styles.errorBorder : null,
         multiline ? styles.textAreaWrapper : null
       ]}>
@@ -36,24 +35,35 @@ export const AppInput = ({
           style={[
             styles.input,
             Icon ? styles.inputWithIcon : null,
+            isPassword ? styles.inputWithPassword : null,
             multiline ? styles.textArea : null,
             style
           ]}
           placeholderTextColor={COLORS.silver + '30'}
           selectionColor={COLORS.accent}
           multiline={multiline}
-          accessibilityLabel={accessibilityLabel || label}
-          accessibilityState={{ invalid: !!error }}
-          aria-describedby={errorId}
+          secureTextEntry={isActuallySecure}
+          autoCapitalize="none"
+          autoCorrect={false}
           {...props}
         />
+        {isPassword && (
+          <TouchableOpacity 
+            style={styles.eyeBtn}
+            onPress={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? (
+              <EyeOff color={COLORS.silver} size={20} opacity={0.5} />
+            ) : (
+              <Eye color={COLORS.silver} size={20} opacity={0.5} />
+            )}
+          </TouchableOpacity>
+        )}
       </View>
       {error && (
-        <View style={styles.errorContainer} accessibilityRole="alert" id={errorId}>
+        <View style={styles.errorContainer}>
           <View style={styles.errorDot} />
-          <Text style={styles.errorText}>
-            {error}
-          </Text>
+          <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
     </View>
@@ -61,6 +71,9 @@ export const AppInput = ({
 };
 
 const styles = StyleSheet.create({
+  container: {
+    marginBottom: 20,
+  },
   label: {
     color: COLORS.silver,
     fontSize: 10,
@@ -80,13 +93,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
-  textAreaWrapper: {
-    alignItems: 'flex-start',
-  },
-  errorBorder: {
-    borderColor: '#f87171',
-    backgroundColor: 'rgba(248, 113, 113, 0.05)',
-  },
   iconContainer: {
     paddingLeft: 18,
     justifyContent: 'center',
@@ -101,9 +107,14 @@ const styles = StyleSheet.create({
   inputWithIcon: {
     paddingLeft: 12,
   },
-  textArea: {
-    height: 120,
-    textAlignVertical: 'top',
+  inputWithPassword: {
+    paddingRight: 50,
+  },
+  eyeBtn: {
+    position: 'absolute',
+    right: 18,
+    height: '100%',
+    justifyContent: 'center',
   },
   errorContainer: {
     flexDirection: 'row',

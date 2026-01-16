@@ -44,6 +44,7 @@ model User {
   phone               String?   @unique @db.VarChar(20)
   password_hash       String?
   google_id           String?   @unique @db.VarChar(255)
+  biometric_token     String?   @unique // NEW: Secure Device Token
   role                Role      @default(client)
   business_name       String?   @db.VarChar(100)
   business_phone      String?   @db.VarChar(20)

@@ -1,4 +1,4 @@
--- BNB SYSTEM — DATABASE SCHEMA (Enterprise SaaS Ready)
+-- BNB SYSTEM — DATABASE SCHEMA (Enterprise SaaS Ready + Archiving Support)
 -- Database: PostgreSQL
 
 -- 1️⃣ USERS
@@ -68,6 +68,11 @@ CREATE TABLE IF NOT EXISTS bookings (
     status IN ('pending', 'paid', 'confirmed', 'checked_in', 'checked_out', 'cancelled')
   ),
   total_amount INTEGER NOT NULL,
+  nav_status VARCHAR(20) DEFAULT 'idle' CHECK (nav_status IN ('en_route', 'arrived', 'idle')),
+  last_known_lat DECIMAL(9,6),
+  last_known_lng DECIMAL(9,6),
+  is_archived BOOLEAN DEFAULT FALSE, -- ARCHIVING SUPPORT
+  archived_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -123,7 +128,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- 1️⃣1️⃣ OFFERS & REFERRALS
 CREATE TABLE IF NOT EXISTS offers (
   id SERIAL PRIMARY KEY,
-  owner_id INTEGER REFERENCES users(id),
+  owner_id INTEGER REFERENCES users(id), -- Admin who created it
   type VARCHAR(50) CHECK (type IN ('signup', 'referral', 'subscription')),
   discount_percent INTEGER NOT NULL,
   valid_until TIMESTAMP,

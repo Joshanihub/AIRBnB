@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
@@ -50,7 +50,6 @@ export const Navbar = () => {
     return () => clearInterval(interval);
   }, [fetchUnreadCount]);
 
-  // Click Outside Logic
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
@@ -97,8 +96,17 @@ export const Navbar = () => {
               AIRBnb
             </span>
             <div className="flex items-center gap-1 mt-0.5">
-              <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
-              <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Access Verified</span>
+              {user ? (
+                <>
+                  <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
+                  <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Access Verified</span>
+                </>
+              ) : (
+                <>
+                  <XCircle className="w-2.5 h-2.5 text-red-400" />
+                  <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-red-400/80">Access Not Verified</span>
+                </>
+              )}
             </div>
           </div>
         </Link>

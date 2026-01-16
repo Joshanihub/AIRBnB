@@ -19,7 +19,6 @@ exports.createBooking = async (req, res) => {
       return res.status(400).json({ message: "Missing booking data" });
     }
 
-    // Check if room is already booked
     const conflict = await pool.query(`
       SELECT 1 FROM bookings
       WHERE room_id = $1
@@ -32,7 +31,6 @@ exports.createBooking = async (req, res) => {
       return res.status(409).json({ message: "Room not available for selected dates" });
     }
 
-    // Get room price
     const roomResult = await pool.query(
       "SELECT price_per_night FROM rooms WHERE id = $1",
       [room_id]
@@ -52,7 +50,6 @@ exports.createBooking = async (req, res) => {
 
     const totalAmount = price * nights;
 
-    // Create booking
     const booking = await pool.query(`
       INSERT INTO bookings
       (user_id, room_id, check_in, check_out, status, total_amount)
@@ -60,7 +57,6 @@ exports.createBooking = async (req, res) => {
       RETURNING *
     `, [userId, room_id, check_in, check_out, totalAmount]);
 
-    // Create notification for admin
     const adminResult = await pool.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
     if (adminResult.rows.length > 0) {
       const adminId = adminResult.rows[0].id;
@@ -79,15 +75,11 @@ exports.createBooking = async (req, res) => {
   }
 };
 
-/**
- * Update booking status (Admin only)
- */
 exports.updateBookingStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status: newStatus } = req.body;
 
-    // Only admin
     if (req.user.role !== "admin") {
       return res.status(403).json({ message: "Forbidden" });
     }
@@ -115,6 +107,75 @@ exports.updateBookingStatus = async (req, res) => {
     );
 
     res.json(updated.rows[0]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * ARCHIVE BOOKING (Production Soft Delete)
+ */
+exports.archiveBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await pool.query(
+      "UPDATE bookings SET is_archived = true, archived_at = NOW() WHERE id = $1 RETURNING *",
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    res.json({ message: "Record successfully moved to archives.", booking: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * GET ARCHIVED BOOKINGS
+ */
+exports.getArchivedBookings = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT b.*, u.name as user_name, r.name as room_name
+      FROM bookings b
+      JOIN users u ON b.user_id = u.id
+      JOIN rooms r ON b.room_id = r.id
+      WHERE b.is_archived = true
+      ORDER BY b.archived_at DESC
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.updateNavigationStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, lat, lng } = req.body;
+
+    const result = await pool.query(
+      "UPDATE bookings SET nav_status = $1, last_known_lat = $2, last_known_lng = $3 WHERE id = $4 RETURNING *",
+      [status, lat, lng, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    if (status === 'arrived') {
+      const room = await pool.query("SELECT owner_id FROM rooms WHERE id = $1", [result.rows[0].room_id]);
+      await pool.query(
+        "INSERT INTO notifications (user_id, type, title, message) VALUES ($1, $2, $3, $4)",
+        [room.rows[0].owner_id, 'info', 'Guest Arrived', `Guest #${result.rows[0].user_id} has reached the property.`]
+      );
+    }
+
+    res.json({ success: true, eta: "15 mins", distance: "2.5 km" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

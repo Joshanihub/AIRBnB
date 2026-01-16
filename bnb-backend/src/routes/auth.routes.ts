@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as authController from '../controllers/auth.controller';
 import * as securityController from '../controllers/security.controller';
+import * as biometricController from '../controllers/biometric.controller';
 import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -8,6 +9,10 @@ const router = Router();
 // Core Auth
 router.post('/signup', authController.signup);
 router.post('/login', authController.login);
+
+// Biometrics
+router.post('/biometric/enroll', authMiddleware, biometricController.enrollBiometrics);
+router.post('/biometric/login', biometricController.loginBiometrics);
 
 // Identity Recovery
 router.post('/forgot-password', securityController.forgotPassword);
