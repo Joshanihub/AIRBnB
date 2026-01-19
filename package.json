@@ -12,14 +12,17 @@
     "boxicons": "^2.1.4",
     "clsx": "latest",
     "framer-motion": "^12.25.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "latest",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
+    "react-leaflet": "^5.0.0",
     "recharts": "^2.12.0",
     "tailwind-merge": "latest"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.21",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",

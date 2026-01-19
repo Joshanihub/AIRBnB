@@ -19,7 +19,7 @@ import {
 import { COLORS } from '../theme/colors';
 import { experienceService } from '../services/experienceService';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 
 export default function ExperienceDetailsScreen({ route, navigation }) {
   const { id } = route.params;

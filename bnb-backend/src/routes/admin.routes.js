@@ -8,6 +8,9 @@ const adminController = require("../controllers/admin.controller");
 router.use(auth);
 router.use(role("admin"));
 
+router.get("/users", adminController.getAllUsers);
+router.post("/users", adminController.createUser);
+
 // Reports
 router.get("/reports/revenue", adminController.getRevenueReport);
 router.get("/reports/expenses", adminController.getExpensesReport);

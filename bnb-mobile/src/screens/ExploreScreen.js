@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,24 +9,35 @@ import {
   ActivityIndicator,
   FlatList,
   Dimensions,
-  Platform
+  Platform,
+  Animated
 } from 'react-native';
-import { Search, Calendar, MapPin, SlidersHorizontal, Users, ShieldCheck, DollarSign, X } from 'lucide-react-native';
+import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { RoomCard } from '../components/rooms/RoomCard';
 import * as Location from 'expo-location';
 import axios from 'axios';
 import { API_URL } from '../config/api';
 
+// Conditional Import for Native Maps
+let MapView, Marker, PROVIDER_GOOGLE;
+if (Platform.OS !== 'web') {
+  const Maps = require('react-native-maps');
+  MapView = Maps.default;
+  Marker = Maps.Marker;
+  PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
+}
+
 const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
+const { width, height } = Dimensions.get('window');
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState('list');
   const [coords, setCoords] = useState(null);
 
-  // Advanced Filter States
   const [filters, setFilters] = useState({
     check_in: '',
     check_out: '',
@@ -36,6 +47,8 @@ export default function ExploreScreen({ navigation }) {
     radius: '50'
   });
   const [selectedAmenities, setSelectedAmenities] = useState([]);
+
+  const fadeAnim = useRef(new Animated.Value(1)).current;
 
   const fetchRooms = async (currentCoords = coords) => {
     setLoading(true);
@@ -55,9 +68,10 @@ export default function ExploreScreen({ navigation }) {
       selectedAmenities.forEach(a => params.append('amenities', a));
 
       const response = await axios.get(`${API_URL}/rooms?${params.toString()}`);
-      setRooms(response.data);
+      setRooms(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.error('AXIOS ERROR 👉', err.message);
+      console.log('Fetch Error:', err.message);
+      setRooms([]);
     } finally {
       setLoading(false);
     }
@@ -66,6 +80,25 @@ export default function ExploreScreen({ navigation }) {
   useEffect(() => {
     fetchRooms();
   }, []);
+
+  const toggleViewMode = () => {
+    if (Platform.OS === 'web') {
+      Alert.alert("Notice", "Map view is only available on native devices.");
+      return;
+    }
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 150,
+      useNativeDriver: true
+    }).start(() => {
+      setViewMode(prev => prev === 'list' ? 'map' : 'list');
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true
+      }).start();
+    });
+  };
 
   const requestLocation = async () => {
     let { status } = await Location.requestForegroundPermissionsAsync();
@@ -83,7 +116,6 @@ export default function ExploreScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* Search & Header */}
       <View style={styles.header}>
         <View style={styles.searchBar}>
           <Search color={COLORS.silver} size={18} opacity={0.5} />
@@ -143,36 +175,84 @@ export default function ExploreScreen({ navigation }) {
         )}
       </View>
 
-      {/* Main List */}
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={COLORS.accent} size="large" />
-          <Text style={styles.loadingText}>Finding best matches...</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={rooms}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <TouchableOpacity 
-              activeOpacity={0.9}
-              onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
-              style={{ marginBottom: 32 }}
-            >
-              <RoomCard room={item} />
-            </TouchableOpacity>
-          )}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <X color={COLORS.silver} size={40} opacity={0.1} />
-              <Text style={styles.emptyText}>No available rooms found</Text>
-              <TouchableOpacity onPress={() => { setFilters({check_in:'',check_out:'',min_price:'',max_price:'',capacity:'',radius:'50'}); setSelectedAmenities([]); fetchRooms(null); }}>
-                <Text style={styles.resetBtn}>Reset all filters</Text>
+      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={COLORS.accent} size="large" />
+            <Text style={styles.loadingText}>Loading stays...</Text>
+          </View>
+        ) : viewMode === 'list' || Platform.OS === 'web' ? (
+          <FlatList
+            data={rooms}
+            keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
+            contentContainerStyle={styles.list}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
+                style={{ marginBottom: 32 }}
+              >
+                <RoomCard room={item} />
               </TouchableOpacity>
-            </View>
-          }
-        />
+            )}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <X color={COLORS.silver} size={40} opacity={0.1} />
+                <Text style={styles.emptyText}>No available stays found</Text>
+              </View>
+            }
+          />
+        ) : (
+          <View style={styles.mapContainer}>
+            {MapView && (
+              <MapView
+                provider={PROVIDER_GOOGLE}
+                style={styles.map}
+                customMapStyle={darkMapStyle}
+                initialRegion={{
+                  latitude: coords?.latitude || -1.28,
+                  longitude: coords?.longitude || 36.8,
+                  latitudeDelta: 0.1,
+                  longitudeDelta: 0.1,
+                }}
+              >
+                {rooms.map(room => (
+                  <Marker
+                    key={room.id}
+                    coordinate={{
+                      latitude: parseFloat(room.latitude) || 0,
+                      longitude: parseFloat(room.longitude) || 0
+                    }}
+                    onCalloutPress={() => navigation.navigate('RoomDetails', { id: room.id })}
+                  >
+                    <View style={styles.priceMarker}>
+                      <Text style={styles.markerText}>${room.price_per_night}</Text>
+                    </View>
+                  </Marker>
+                ))}
+              </MapView>
+            )}
+          </View>
+        )}
+      </Animated.View>
+
+      {Platform.OS !== 'web' && (
+        <TouchableOpacity
+          style={styles.viewToggle}
+          onPress={toggleViewMode}
+        >
+          {viewMode === 'list' ? (
+            <>
+              <MapIcon color={COLORS.cream} size={20} />
+              <Text style={styles.toggleText}>Map</Text>
+            </>
+          ) : (
+            <>
+              <List color={COLORS.cream} size={20} />
+              <Text style={styles.toggleText}>List</Text>
+            </>
+          )}
+        </TouchableOpacity>
       )}
     </View>
   );
@@ -181,7 +261,7 @@ export default function ExploreScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
   header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 24, paddingBottom: 24, backgroundColor: COLORS.dark, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderWeight: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   searchInput: { flex: 1, color: COLORS.cream, fontSize: 14, fontWeight: '500' },
   filterBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', justifyContent: 'center', alignItems: 'center' },
   filterBtnActive: { backgroundColor: COLORS.accent },
@@ -201,10 +281,23 @@ const styles = StyleSheet.create({
   locationBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold' },
   updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 16, padding: 14, alignItems: 'center', justifyContent: 'center' },
   updateBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 13 },
-  list: { padding: 24, paddingBottom: 100 },
+  list: { padding: 24, paddingBottom: 120 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2, marginTop: 20, opacity: 0.4 },
   empty: { flex: 1, marginTop: 100, alignItems: 'center', gap: 16 },
   emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 },
-  resetBtn: { color: COLORS.accent, fontWeight: 'bold', textDecorationLine: 'underline', fontSize: 13 }
+  mapContainer: { flex: 1 },
+  map: { width: width, height: height },
+  priceMarker: { backgroundColor: COLORS.accent, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 2, borderColor: COLORS.cream, elevation: 5 },
+  markerText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 12 },
+  viewToggle: { position: 'absolute', bottom: 30, alignSelf: 'center', backgroundColor: COLORS.dark, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  toggleText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 14 }
 });
+
+const darkMapStyle = [
+  { "elementType": "geometry", "stylers": [{ "color": "#212121" }] },
+  { "elementType": "labels.icon", "stylers": [{ "visibility": "off" }] },
+  { "elementType": "labels.text.fill", "stylers": [{ "color": "#757575" }] },
+  { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#303030" }] },
+  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#000000" }] }
+];

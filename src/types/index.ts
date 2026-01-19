@@ -4,6 +4,7 @@ export interface User {
   email: string;
   phone: string;
   role: 'client' | 'admin';
+  preferred_language?: string;
   created_at?: string;
 }
 
@@ -18,10 +19,27 @@ export interface Room {
   price_per_night: number;
   capacity: number;
   is_active: boolean;
-  // UI-specific fields (may be joined or separate in real API)
+  address?: string;
+  latitude?: number;
+  longitude?: number;
   description?: string;
   images?: string[];
   services?: Service[];
+}
+
+export interface Experience {
+  id: number;
+  name: string;
+  description: string;
+  category: 'safari' | 'activity' | 'tour' | 'water_sport';
+  price: number;
+  duration: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  images: string[];
+  is_active: boolean;
+  created_at?: string;
 }
 
 export type BookingStatus = 'pending' | 'paid' | 'confirmed' | 'cancelled' | 'completed';
@@ -30,13 +48,14 @@ export interface Booking {
   id: number;
   user_id: number;
   room_id: number;
+  experience_id?: number;
   check_in: string;
   check_out: string;
   status: BookingStatus;
   total_amount: number;
   created_at?: string;
-  // For UI convenience
   room_name?: string;
+  experience_name?: string;
   user_name?: string;
   payment_status?: string;
 }
@@ -51,7 +70,6 @@ export interface Payment {
   amount: number;
   status: PaymentStatus;
   paid_at?: string;
-  // For UI convenience
   user_name?: string;
 }
 
@@ -71,16 +89,7 @@ export interface Review {
   comment: string;
   is_visible: boolean;
   created_at?: string;
-  // For UI convenience
   user_name?: string;
-}
-
-export interface MarketingOptIn {
-  id: number;
-  user_id: number;
-  channel: 'sms' | 'email';
-  opted_in: boolean;
-  created_at?: string;
 }
 
 export interface DashboardStats {

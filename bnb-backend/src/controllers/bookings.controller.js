@@ -153,6 +153,24 @@ exports.getArchivedBookings = async (req, res) => {
   }
 };
 
+exports.getUserBookings = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const result = await pool.query(`
+      SELECT b.*, r.name as room_name, r.location, r.images
+      FROM bookings b
+      JOIN rooms r ON b.room_id = r.id
+      WHERE b.user_id = $1
+      ORDER BY b.created_at DESC
+    `, [userId]);
+
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 exports.updateNavigationStatus = async (req, res) => {
   try {
     const { id } = req.params;

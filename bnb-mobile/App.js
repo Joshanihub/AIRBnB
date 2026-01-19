@@ -2,13 +2,15 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { Home, Search, PlusCircle, User, MapPin, Calendar } from 'lucide-react-native';
+import { Home, Search, PlusCircle, User, MapPin, Calendar, Compass } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from './src/hooks/useAuth';
 
 // Screens
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
+import ExperiencesScreen from './src/screens/ExperiencesScreen';
+import ExperienceDetailsScreen from './src/screens/ExperienceDetailsScreen';
 import RoomDetailsScreen from './src/screens/RoomDetailsScreen';
 import AddRoomScreen from './src/screens/AddRoomScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -30,8 +32,8 @@ function MainTabs() {
         tabBarIcon: ({ color, size }) => {
           if (route.name === 'Home') return <Home color={color} size={size} />;
           if (route.name === 'Explore') return <Search color={color} size={size} />;
+          if (route.name === 'Adventures') return <Compass color={color} size={size} />;
           if (route.name === 'Bookings') return <Calendar color={color} size={size} />;
-          if (route.name === 'Host') return <PlusCircle color={color} size={size} />;
           if (route.name === 'Profile') return <User color={color} size={size} />;
         },
         tabBarStyle: {
@@ -48,8 +50,8 @@ function MainTabs() {
     >
       <Tab.Screen name="Home" component={HomeStack} />
       <Tab.Screen name="Explore" component={ExploreStack} />
+      <Tab.Screen name="Adventures" component={AdventuresStack} />
       <Tab.Screen name="Bookings" component={MyBookingsScreen} />
-      <Tab.Screen name="Host" component={AddRoomScreen} options={{ title: 'Add BnB' }} />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>
   );
@@ -67,6 +69,7 @@ function HomeStack() {
     >
       <Stack.Screen name="Landing" component={HomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
+      <Stack.Screen name="ExperienceDetails" component={ExperienceDetailsScreen} options={{ title: '' }} />
     </Stack.Navigator>
   );
 }
@@ -83,6 +86,22 @@ function ExploreStack() {
     >
       <Stack.Screen name="Search" component={ExploreScreen} options={{ headerShown: false }} />
       <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
+    </Stack.Navigator>
+  );
+}
+
+function AdventuresStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: COLORS.dark, borderBottomWidth: 0, elevation: 0 },
+        headerTintColor: COLORS.cream,
+        headerTitleStyle: { fontWeight: 'bold' },
+        headerBackTitleVisible: false,
+      }}
+    >
+      <Stack.Screen name="Hub" component={ExperiencesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ExperienceDetails" component={ExperienceDetailsScreen} options={{ title: '' }} />
     </Stack.Navigator>
   );
 }

@@ -32,6 +32,7 @@ const paymentsRoutes = require("./routes/payments.routes");
 const adminRoutes = require("./routes/admin.routes");
 const marketingRoutes = require("./routes/marketing.routes");
 const notificationRoutes = require("./routes/notifications.routes");
+const experiencesRoutes = require("./routes/experiences.routes");
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/rooms", roomsRoutes);
@@ -41,6 +42,7 @@ app.use("/api/v1/payments", paymentsRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/experiences", experiencesRoutes);
 
 app.get("/", (req, res) => {
   res.send("BNB API running 🚀");

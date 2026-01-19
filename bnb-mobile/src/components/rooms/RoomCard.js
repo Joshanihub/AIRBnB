@@ -3,6 +3,8 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS } from '../../theme/colors';
 
 const RoomCard = ({ room }) => {
+  if (!room) return null;
+
   return (
     <View style={styles.card}>
       <View style={styles.imageContainer}>

@@ -2,12 +2,15 @@ const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/auth.controller");
 const securityController = require("../controllers/security.controller");
+const biometricController = require("../controllers/biometric.controller");
 const authMiddleware = require("../middleware/auth.middleware");
 
 router.post("/register", authController.register);
 router.post("/phone/request-otp", authController.requestOtp);
 router.post("/phone/verify", authController.verifyOtp);
 router.post("/email/login", authController.loginEmail);
+router.post("/biometric/login", biometricController.loginBiometrics);
+router.post("/biometric/enroll", authMiddleware, biometricController.enrollBiometrics);
 
 // Profile & Security CRUD
 router.patch("/profile", authMiddleware, authController.updateProfile);

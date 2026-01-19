@@ -1,161 +1,52 @@
 const pool = require("../config/db");
-const logger = require("../utils/logger");
+const bcrypt = require("bcrypt");
 
-/**
- * Monthly Revenue Report
- */
-exports.getRevenueReport = async (req, res) => {
+exports.getDashboardStats = async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT
-        DATE_TRUNC('month', created_at) AS month,
-        SUM(total_amount) AS revenue
-      FROM bookings
-      WHERE status IN ('paid', 'confirmed', 'checked_in', 'checked_out')
-      GROUP BY month
-      ORDER BY month;
-    `);
-    res.json(result.rows);
+    const revenue = await pool.query("SELECT SUM(total_amount) FROM bookings WHERE status = 'paid'");
+    const bookings = await pool.query("SELECT COUNT(*) FROM bookings");
+    const users = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'client'");
+    
+    res.json({
+      monthlyRevenue: revenue.rows[0].sum || 0,
+      totalBookings: bookings.rows[0].count,
+      activeClients: users.rows[0].count
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-/**
- * Get all expenses
- */
-exports.getAllExpenses = async (req, res) => {
+exports.createUser = async (req, res) => {
   try {
-    const ownerId = req.user.id;
-    const result = await pool.query(
-      "SELECT * FROM expenses WHERE owner_id = $1 ORDER BY expense_date DESC",
-      [ownerId]
-    );
-    res.json(result.rows);
-  } catch (error) {
-    logger.error(`Get Expenses Error: ${error.message}`);
-    res.status(500).json({ message: error.message });
-  }
-};
-
-/**
- * Create new expense (Hardened CRUD)
- */
-exports.createExpense = async (req, res) => {
-  try {
-    const ownerId = req.user.id;
-    // Support both 'notes' and 'description' keys from different platforms
-    const { category, amount, expense_date, notes, description } = req.body;
-    const finalNotes = notes || description || "";
-
-    if (!category || !amount || !expense_date) {
-      return res.status(400).json({ message: "Category, amount, and date are required." });
+    const { name, email, phone, role, password, business_name, security_question, security_answer } = req.body;
+    
+    if (!name || !email || !phone || !role) {
+      return res.status(400).json({ message: "Name, email, phone and role are required." });
     }
 
-    const result = await pool.query(
-      "INSERT INTO expenses (owner_id, category, amount, expense_date, notes) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-      [ownerId, category, amount, expense_date, finalNotes]
-    );
-    
-    logger.info(`Expense Created: ID ${result.rows[0].id} by Owner ${ownerId}`);
+    const existing = await pool.query("SELECT 1 FROM users WHERE email = $1 OR phone = $2", [email, phone]);
+    if (existing.rows.length > 0) return res.status(400).json({ message: "User already exists" });
+
+    const passwordHash = await bcrypt.hash(password || 'Temporary123!', 10);
+    const question = security_question || "What was your first pet's name?";
+    const answerHash = await bcrypt.hash((security_answer || "Goldie").toLowerCase().trim(), 10);
+
+    const result = await pool.query(`
+      INSERT INTO users (name, email, phone, role, password_hash, business_name, security_question, security_answer_hash)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id, name, email, role
+    `, [name, email, phone, role, passwordHash, business_name, question, answerHash]);
+
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    logger.error(`Create Expense Error: ${error.message}`);
     res.status(500).json({ message: error.message });
   }
 };
 
-/**
- * Delete expense (Hardened CRUD)
- */
-exports.deleteExpense = async (req, res) => {
+exports.getAllUsers = async (req, res) => {
   try {
-    const ownerId = req.user.id;
-    const { id } = req.params;
-    
-    const result = await pool.query(
-      "DELETE FROM expenses WHERE id = $1 AND owner_id = $2 RETURNING *", 
-      [id, ownerId]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ message: "Expense record not found or unauthorized." });
-    }
-
-    logger.info(`Expense Deleted: ID ${id} by Owner ${ownerId}`);
-    res.json({ message: "Expense deleted successfully", deletedRecord: result.rows[0] });
-  } catch (error) {
-    logger.error(`Delete Expense Error: ${error.message}`);
-    res.status(500).json({ message: error.message });
-  }
-};
-
-/**
- * Monthly Expenses Report
- */
-exports.getExpensesReport = async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT
-        DATE_TRUNC('month', created_at) AS month,
-        SUM(amount) AS expenses
-      FROM expenses
-      GROUP BY month
-      ORDER BY month;
-    `);
-    res.json(result.rows);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-/**
- * Profit / Loss Report
- */
-exports.getProfitReport = async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT
-        r.month,
-        r.revenue,
-        COALESCE(e.expenses, 0) AS expenses,
-        (r.revenue - COALESCE(e.expenses, 0)) AS profit
-      FROM (
-        SELECT DATE_TRUNC('month', created_at) AS month,
-               SUM(total_amount) AS revenue
-        FROM bookings
-        WHERE status IN ('paid', 'confirmed', 'checked_in', 'checked_out')
-        GROUP BY month
-      ) r
-      LEFT JOIN (
-        SELECT DATE_TRUNC('month', created_at) AS month,
-               SUM(amount) AS expenses
-        FROM expenses
-        GROUP BY month
-      ) e
-      ON r.month = e.month
-      ORDER BY r.month;
-    `);
-    res.json(result.rows);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-/**
- * Clients Growth Report
- */
-exports.getClientGrowthReport = async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT
-        DATE_TRUNC('month', created_at) AS month,
-        COUNT(*) AS clients_enrolled
-      FROM users
-      WHERE role = 'client'
-      GROUP BY month
-      ORDER BY month;
-    `);
+    const result = await pool.query("SELECT id, name, email, phone, role, created_at FROM users ORDER BY created_at DESC");
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ message: error.message });

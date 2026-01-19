@@ -1,11 +1,15 @@
 'use client';
 
-import { Bell, Search, User } from 'lucide-react';
+import { Bell, Search, User, Menu } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NotificationDropdown } from '../common/NotificationDropdown';
 import { useAuth } from '@/hooks/useAuth';
 
-export const AdminTopbar = () => {
+interface AdminTopbarProps {
+  onMenuClick: () => void;
+}
+
+export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   const { user, token } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -47,17 +51,26 @@ export const AdminTopbar = () => {
   }, [showNotifications]);
 
   return (
-    <header className="h-20 glass-sidebar sticky top-0 z-40 flex items-center justify-between px-10 border-b border-white/5">
-      <div className="relative w-96 group">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors" />
-        <input 
-          type="text" 
-          placeholder="Search bookings, payments..." 
-          className="w-full pl-12 pr-4 py-2.5 bg-white/5 border border-white/5 rounded-xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
-        />
+    <header className="h-20 glass-sidebar sticky top-0 z-40 flex items-center justify-between px-4 sm:px-6 lg:px-10 border-b border-white/5 bg-bnb-dark/50 backdrop-blur-md">
+      <div className="flex items-center gap-4 flex-1">
+        <button
+          onClick={onMenuClick}
+          className="lg:hidden p-2 text-bnb-silver hover:text-bnb-cream transition-colors"
+        >
+          <Menu className="w-6 h-6" />
+        </button>
+
+        <div className="relative w-full max-w-[400px] group hidden sm:block">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors" />
+          <input
+            type="text"
+            placeholder="Search bookings..."
+            className="w-full pl-12 pr-4 py-2 bg-white/5 border border-white/5 rounded-xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-8">
+      <div className="flex items-center gap-2 sm:gap-6">
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={() => setShowNotifications(!showNotifications)}
@@ -81,13 +94,13 @@ export const AdminTopbar = () => {
           )}
         </div>
         
-        <div className="flex items-center gap-4 pl-8 border-l border-white/5">
-          <div className="text-right hidden sm:block">
-            <p className="text-sm font-bold text-bnb-cream">{user?.name || 'Josh Admin'}</p>
+        <div className="flex items-center gap-3 sm:pl-6 sm:border-l border-white/5">
+          <div className="text-right hidden md:block">
+            <p className="text-sm font-bold text-bnb-cream truncate max-w-[150px]">{user?.name || 'Josh Admin'}</p>
             <p className="text-[10px] text-bnb-accent uppercase font-bold tracking-widest">{user?.role === 'admin' ? 'Super Admin' : 'Property Manager'}</p>
           </div>
-          <div className="w-10 h-10 bg-bnb-glass rounded-xl flex items-center justify-center text-bnb-silver border border-white/10 hover:border-bnb-accent/30 transition-all cursor-pointer overflow-hidden">
-            <User className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-bnb-glass rounded-xl flex items-center justify-center text-bnb-silver border border-white/10 hover:border-bnb-accent/30 transition-all cursor-pointer overflow-hidden shrink-0">
+            <User className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
       </div>

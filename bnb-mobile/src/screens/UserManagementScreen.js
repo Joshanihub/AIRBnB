@@ -9,7 +9,8 @@ import {
   Alert,
   Modal,
   ScrollView,
-  Platform
+  Platform,
+  TextInput
 } from 'react-native';
 import {
   Users,
@@ -17,12 +18,10 @@ import {
   Mail,
   Phone,
   ShieldCheck,
-  ShieldAlert,
   X,
   Check,
   Search,
-  MoreVertical,
-  ChevronRight
+  MoreVertical
 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
@@ -37,7 +36,6 @@ export default function UserManagementScreen({ navigation }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // New User Form State
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -60,7 +58,7 @@ export default function UserManagementScreen({ navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, API_URL]);
 
   useEffect(() => {
     fetchUsers();
@@ -88,10 +86,10 @@ export default function UserManagementScreen({ navigation }) {
     }
   };
 
-  const filteredUsers = users.filter(u =>
-    u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredUsers = Array.isArray(users) ? users.filter(u =>
+    u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    u.email?.toLowerCase().includes(searchQuery.toLowerCase())
+  ) : [];
 
   const UserItem = ({ item }) => (
     <View style={styles.userCard}>
@@ -106,7 +104,7 @@ export default function UserManagementScreen({ navigation }) {
         <Text style={styles.userSub}>{item.email}</Text>
         <View style={styles.roleBadge}>
           <Text style={[styles.roleText, item.role === 'admin' && { color: COLORS.accent }]}>
-            {item.role.toUpperCase()}
+            {item.role?.toUpperCase()}
           </Text>
         </View>
       </View>
@@ -135,7 +133,7 @@ export default function UserManagementScreen({ navigation }) {
         <Search color={COLORS.silver} size={18} opacity={0.4} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Find user by name or email..."
+          placeholder="Find user..."
           placeholderTextColor={COLORS.silver + '40'}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -161,7 +159,6 @@ export default function UserManagementScreen({ navigation }) {
         />
       )}
 
-      {/* Create User Modal */}
       <Modal
         animationType="slide"
         transparent={true}
@@ -193,13 +190,13 @@ export default function UserManagementScreen({ navigation }) {
                 </TouchableOpacity>
               </View>
 
-              <AppInput label="Full Name" placeholder="e.g. Sarah Connor" value={formData.name} onChangeText={t => setFormData({...formData, name: t})} />
-              <AppInput label="Email" placeholder="sarah@example.com" value={formData.email} keyboardType="email-address" onChangeText={t => setFormData({...formData, email: t})} />
-              <AppInput label="Phone" placeholder="2547..." value={formData.phone} keyboardType="phone-pad" onChangeText={t => setFormData({...formData, phone: t})} />
-              <AppInput label="Password" placeholder="••••••••" value={formData.password} secureTextEntry onChangeText={t => setFormData({...formData, password: t})} />
+              <AppInput label="Full Name" value={formData.name} onChangeText={t => setFormData({...formData, name: t})} />
+              <AppInput label="Email" value={formData.email} keyboardType="email-address" onChangeText={t => setFormData({...formData, email: t})} />
+              <AppInput label="Phone" value={formData.phone} keyboardType="phone-pad" onChangeText={t => setFormData({...formData, phone: t})} />
+              <AppInput label="Password" value={formData.password} secureTextEntry onChangeText={t => setFormData({...formData, password: t})} />
 
               {formData.role === 'admin' && (
-                <AppInput label="Business Name" placeholder="e.g. Sunset Resorts" value={formData.business_name} onChangeText={t => setFormData({...formData, business_name: t})} />
+                <AppInput label="Business Name" value={formData.business_name} onChangeText={t => setFormData({...formData, business_name: t})} />
               )}
 
               <TouchableOpacity style={styles.submitBtn} onPress={handleCreateUser}>
@@ -214,15 +211,12 @@ export default function UserManagementScreen({ navigation }) {
   );
 }
 
-// Inline TextInput since it's used briefly
-const TextInput = require('react-native').TextInput;
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
   header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
   title: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', letterSpacing: -1 },
   subtitle: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', opacity: 0.4 },
-  addBtn: { width: 50, height: 50, borderRadius: 18, backgroundColor: COLORS.accent, justifyContent: 'center', alignItems: 'center', shadowColor: COLORS.accent, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
+  addBtn: { width: 50, height: 50, borderRadius: 18, backgroundColor: COLORS.accent, justifyContent: 'center', alignItems: 'center' },
   searchBox: { marginHorizontal: 24, height: 55, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', marginBottom: 20 },
   searchInput: { flex: 1, color: COLORS.cream, fontSize: 14 },
   list: { paddingHorizontal: 24, paddingBottom: 100 },

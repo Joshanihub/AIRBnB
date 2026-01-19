@@ -11,7 +11,8 @@ import {
   Users,
   Settings,
   LogOut,
-  Building2
+  Building2,
+  X
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,13 +28,21 @@ const menuItems = [
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
-export const AdminSidebar = () => {
+interface AdminSidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
   const pathname = usePathname();
   const { logout } = useAuth();
 
   return (
-    <aside className="w-64 glass-sidebar h-screen sticky top-0 flex flex-col overflow-hidden z-50">
-      <div className="p-8">
+    <aside className={clsx(
+      "fixed inset-y-0 left-0 lg:static lg:block w-64 glass-sidebar h-screen flex flex-col overflow-hidden z-[100] transition-transform duration-300 lg:translate-x-0",
+      isOpen ? "translate-x-0" : "-translate-x-full"
+    )}>
+      <div className="p-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3">
           <div className="w-10 h-10 bg-bnb-accent rounded-xl flex items-center justify-center shadow-lg shadow-bnb-accent/20">
             <span className="text-bnb-cream text-xl font-bold">A</span>
@@ -43,15 +52,24 @@ export const AdminSidebar = () => {
             <p className="text-[10px] uppercase tracking-widest font-bold text-bnb-accent">Admin</p>
           </div>
         </Link>
+        <button
+          onClick={onClose}
+          className="lg:hidden p-2 text-bnb-silver hover:text-bnb-cream transition-colors"
+        >
+          <X className="w-6 h-6" />
+        </button>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 py-4">
+      <nav className="flex-1 px-4 space-y-1 py-4 overflow-y-auto custom-scrollbar">
         {menuItems.map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => {
+                if (window.innerWidth < 1024) onClose();
+              }}
               className={clsx(
                 'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group',
                 isActive 

@@ -2,16 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
+import { useTranslation } from '@/hooks/useTranslation';
 import { NotificationDropdown } from '../common/NotificationDropdown';
 
 export const Navbar = () => {
   const pathname = usePathname();
   const { user, token, logout } = useAuth();
+  const { t, lang, changeLanguage } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -70,8 +72,7 @@ export const Navbar = () => {
   const isHome = pathname === '/';
 
   const navLinks = [
-    { name: 'Home', href: '/' },
-    { name: 'Rooms', href: '/rooms' },
+    { name: t('common.stays'), href: '/rooms' },
     { name: 'Reviews', href: '/reviews' },
   ];
 
@@ -135,6 +136,19 @@ export const Navbar = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-6">
+          {/* Language Switcher */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/5">
+            <Globe className="w-3.5 h-3.5 text-bnb-silver/40" />
+            <select
+              value={lang}
+              onChange={(e) => changeLanguage(e.target.value)}
+              className="bg-transparent text-[10px] font-bold uppercase tracking-widest text-bnb-silver outline-none cursor-pointer"
+            >
+              <option value="en" className="bg-bnb-dark">EN</option>
+              <option value="es" className="bg-bnb-dark">ES</option>
+            </select>
+          </div>
+
           <div className="relative" ref={notificationRef}>
             <button 
               onClick={() => setShowNotifications(!showNotifications)}
@@ -191,13 +205,13 @@ export const Navbar = () => {
                     className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
                     onClick={() => setShowUserDropdown(false)}
                   >
-                    <ShieldCheck className="w-4 h-4" /> My Reservations
+                    <ShieldCheck className="w-4 h-4" /> {t('common.bookings')}
                   </Link>
                   <button 
                     onClick={() => { logout(); setShowUserDropdown(false); }}
                     className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5"
                   >
-                    <LogOut className="w-4 h-4" /> Sign Out
+                    <LogOut className="w-4 h-4" /> {t('common.sign_out')}
                   </button>
                 </div>
               )}
@@ -205,7 +219,7 @@ export const Navbar = () => {
           ) : (
             <Link href="/login">
               <Button variant="secondary" size="md" className="btn-glass px-8 text-xs">
-                Sign In
+                {t('common.sign_in')}
               </Button>
             </Link>
           )}
@@ -243,11 +257,11 @@ export const Navbar = () => {
                   onClick={() => { logout(); setIsOpen(false); }}
                   className="btn-primary w-full py-5 text-lg bg-red-500/10 text-red-400 border-red-500/20"
                 >
-                  Sign Out
+                  {t('common.sign_out')}
                 </button>
               ) : (
                 <Link href="/login" onClick={() => setIsOpen(false)}>
-                  <Button className="btn-primary w-full py-5 text-lg">Sign In</Button>
+                  <Button className="btn-primary w-full py-5 text-lg">{t('common.sign_in')}</Button>
                 </Link>
               )}
             </div>

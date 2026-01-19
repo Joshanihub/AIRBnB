@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -7,7 +7,8 @@ import {
   KeyboardAvoidingView, 
   Platform,
   ScrollView,
-  Alert
+  Alert,
+  ActivityIndicator
 } from 'react-native';
 import { User, Mail, Phone, Lock, ChevronRight, Building2 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
@@ -15,8 +16,11 @@ import { AppInput } from '../components/common/AppInput';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 
-export default function RegisterScreen({ navigation }) {
-  const [isAdmin, setIsAdmin] = useState(false);
+export default function RegisterScreen({ navigation, route }) {
+  // Check if we should default to Admin mode (passed from Profile)
+  const defaultAdmin = route.params?.isAdmin || false;
+
+  const [isAdmin, setIsAdmin] = useState(defaultAdmin);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
@@ -26,6 +30,12 @@ export default function RegisterScreen({ navigation }) {
     password: '',
     business_name: ''
   });
+
+  useEffect(() => {
+    if (route.params?.isAdmin !== undefined) {
+      setIsAdmin(route.params.isAdmin);
+    }
+  }, [route.params]);
 
   const accentColor = isAdmin ? '#3b82f6' : COLORS.accent;
 
@@ -43,7 +53,9 @@ export default function RegisterScreen({ navigation }) {
         phone: formData.phone.startsWith('254') ? formData.phone : `254${formData.phone}`,
         password: formData.password,
         role: isAdmin ? 'admin' : 'client',
-        business_name: isAdmin ? formData.business_name : null
+        business_name: isAdmin ? formData.business_name : null,
+        security_question: "What is your favorite color?", // Default for quick registration
+        security_answer: "Blue"
       };
 
       const res = await axios.post(`${API_URL}/auth/register`, payload);
@@ -64,7 +76,7 @@ export default function RegisterScreen({ navigation }) {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <View style={styles.header}>
             <Text style={styles.title}>Join AIRBnb</Text>
@@ -149,8 +161,14 @@ export default function RegisterScreen({ navigation }) {
             onPress={handleRegister}
             disabled={loading}
           >
-            <Text style={styles.submitBtnText}>Create Account</Text>
-            <ChevronRight color={COLORS.cream} size={20} />
+            {loading ? (
+              <ActivityIndicator color={COLORS.cream} />
+            ) : (
+              <>
+                <Text style={styles.submitBtnText}>Create Account</Text>
+                <ChevronRight color={COLORS.cream} size={20} />
+              </>
+            )}
           </TouchableOpacity>
 
           <View style={styles.footer}>
@@ -167,7 +185,7 @@ export default function RegisterScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingVertical: 60 },
   card: { backgroundColor: COLORS.glass, borderRadius: 40, padding: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   header: { alignItems: 'center', marginBottom: 24 },
   title: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold', letterSpacing: -1 },

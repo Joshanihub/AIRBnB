@@ -1,23 +1,43 @@
-const { Pool } = require('pg');
-require('dotenv').config();
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+const pool = require("./src/config/db");
 
 const alterTable = async () => {
   try {
-    // Add security_question column if not exists
+    // 1. Existing updates
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) DEFAULT 'en'`);
+    await pool.query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS description TEXT, ADD COLUMN IF NOT EXISTS images TEXT[]`);
+
+    // 2. Create Experiences Table
     await pool.query(`
-      ALTER TABLE users
-      ADD COLUMN IF NOT EXISTS security_question TEXT,
-      ADD COLUMN IF NOT EXISTS security_answer_hash TEXT
+      CREATE TABLE IF NOT EXISTS experiences (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(150) NOT NULL,
+        description TEXT,
+        category VARCHAR(50) NOT NULL CHECK (category IN ('safari', 'activity', 'tour', 'water_sport')),
+        price INTEGER NOT NULL,
+        duration VARCHAR(50),
+        address TEXT,
+        latitude DECIMAL(9,6),
+        longitude DECIMAL(9,6),
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
     `);
-    console.log('Columns added successfully');
+
+    // 3. Create Experience Images Table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS experience_images (
+        id SERIAL PRIMARY KEY,
+        experience_id INTEGER REFERENCES experiences(id) ON DELETE CASCADE,
+        image_url TEXT NOT NULL,
+        is_primary BOOLEAN DEFAULT FALSE
+      )
+    `);
+
+    console.log("Experiences schema integrated successfully.");
+    process.exit(0);
   } catch (err) {
-    console.error('Error altering table:', err.message);
-  } finally {
-    await pool.end();
+    console.error("Error altering table:", err);
+    process.exit(1);
   }
 };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, Check, Info, AlertTriangle, X, Gift, Calendar, TrendingUp, Zap } from 'lucide-react';
+import { Bell, Check, Info, AlertTriangle, X, Gift } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -37,11 +37,15 @@ const getIconStyle = (type: string) => {
   }
 };
 
+interface NotificationDropdownProps {
+  onClose: () => void;
+  role?: 'admin' | 'client' | 'public';
+}
+
 export const NotificationDropdown = ({ 
-  onClose 
-}: { 
-  onClose: () => void 
-}) => {
+  onClose,
+  role = 'client'
+}: NotificationDropdownProps) => {
   const { user, token } = useAuth();
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -53,6 +57,7 @@ export const NotificationDropdown = ({
     if (!token) return;
     setIsLoading(true);
     try {
+      // In a real production app, you might append ?role=${role} to filter on backend
       const res = await fetch(`${API_URL}/api/v1/notifications`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -112,7 +117,12 @@ export const NotificationDropdown = ({
   return (
     <div className="absolute top-full right-0 mt-4 w-96 glass-panel rounded-3xl overflow-hidden shadow-2xl z-[150] border-white/10 animate-in fade-in zoom-in-95 duration-200">
       <div className="p-6 border-b border-white/5 flex items-center justify-between">
-        <h3 className="text-bnb-cream font-bold">Notifications</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-bnb-cream font-bold">Notifications</h3>
+          {role === 'admin' && (
+            <span className="text-[8px] bg-bnb-accent/20 text-bnb-accent px-1.5 py-0.5 rounded-md font-bold uppercase tracking-widest">Admin</span>
+          )}
+        </div>
         <button onClick={onClose} className="text-bnb-silver/40 hover:text-bnb-cream transition-colors">
           <X className="w-4 h-4" />
         </button>
