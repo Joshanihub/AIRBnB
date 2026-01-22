@@ -193,20 +193,29 @@ export const Navbar = () => {
                   <div className="p-4 border-b border-white/5 bg-white/[0.02]">
                     <p className="text-xs font-bold text-bnb-cream truncate">{user.email || user.phone}</p>
                   </div>
-                  <Link 
-                    href="/profile" 
+                  <Link
+                    href="/profile"
                     className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
                     onClick={() => setShowUserDropdown(false)}
                   >
                     <User className="w-4 h-4" /> My Profile
                   </Link>
-                  <Link 
-                    href="/my-bookings" 
+                  <Link
+                    href="/my-bookings"
                     className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
                     onClick={() => setShowUserDropdown(false)}
                   >
                     <ShieldCheck className="w-4 h-4" /> {t('common.bookings')}
                   </Link>
+                  {user.role === 'admin' && (
+                    <Link
+                      href="/admin"
+                      className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
+                      onClick={() => setShowUserDropdown(false)}
+                    >
+                      <ShieldCheck className="w-4 h-4" /> Management Console
+                    </Link>
+                  )}
                   <button 
                     onClick={() => { logout(); setShowUserDropdown(false); }}
                     className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5"

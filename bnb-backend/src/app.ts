@@ -3,13 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import logger from './utils/logger';
-import authRoutes from './routes/auth.routes';
-import roomRoutes from './routes/room.routes';
-import bookingRoutes from './routes/booking.routes';
-import paymentRoutes from './routes/payment.routes';
-import notificationRoutes from './routes/notification.routes';
-import adminRoutes from './routes/admin.routes';
-import marketingRoutes from './routes/marketing.routes';
+import authRoutes from './routes/auth.routes.js';
+import roomRoutes from './routes/rooms.routes.js';
+import bookingRoutes from './routes/bookings.routes.js';
+import paymentRoutes from './routes/payments.routes.js';
+import notificationRoutes from './routes/notifications.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import marketingRoutes from './routes/marketing.routes.js';
 
 const app: Application = express();
 

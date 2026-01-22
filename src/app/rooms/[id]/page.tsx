@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   Wifi, 
   Dumbbell, 
@@ -12,170 +12,190 @@ import {
   ChevronLeft, 
   Navigation,
   ShieldCheck,
-  Calendar
+  Calendar,
+  Users,
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import { useAdminData } from '@/hooks/useAdminData';
 import { adminApiService } from '@/services/admin/api';
 import { Button } from '@/components/ui/Button';
+import { Room } from '@/types';
+import { useAuth } from '@/hooks/useAuth';
+import { clsx } from 'clsx';
 
-export default function RoomDetailsPage({ params }: { params: { id: string } }) {
-  const { data: rooms, isLoading } = useAdminData(adminApiService.getRooms);
-  const room = rooms?.find((r) => r.id === parseInt(params.id));
+export default function RoomDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+  const { user } = useAuth();
+  const { data: roomsResponse, isLoading } = useAdminData(adminApiService.getRooms);
+
+  // Booking Selection State
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const [guests, setGuests] = useState(1);
   const [isLocating, setIsLocating] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen pt-40 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-bnb-accent border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  const room = useMemo(() => {
+    const roomsList = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data;
+    if (!roomsList || !Array.isArray(roomsList)) return null;
+    return roomsList.find((r: Room) => r.id === parseInt(params.id as string));
+  }, [roomsResponse, params.id]);
 
-  if (!room) {
-    notFound();
-  }
+  const nights = useMemo(() => {
+    if (!checkIn || !checkOut) return 0;
+    const start = new Date(checkIn);
+    const end = new Date(checkOut);
+    const diff = end.getTime() - start.getTime();
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  }, [checkIn, checkOut]);
 
-  const amenityIcons: Record<string, React.ReactNode> = {
-    'WiFi': <Wifi className="w-5 h-5" />,
-    'Gym': <Dumbbell className="w-5 h-5" />,
-    'AC': <Wind className="w-5 h-5" />,
-    'Bar': <Utensils className="w-5 h-5" />,
-    'BBQ': <Flame className="w-5 h-5" />,
-  };
+  const totalBasePrice = useMemo(() => {
+    return (room?.price_per_night || 0) * nights;
+  }, [room, nights]);
 
-  const handleGetDirections = () => {
-    setIsLocating(true);
-    
-    // Check for user location
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setIsLocating(false);
-          const { latitude, longitude } = position.coords;
-          // Destination coordinates from room data
-          const destLat = room.latitude || -1.286389; // Fallback or real data
-          const destLng = room.longitude || 36.817223;
-          
-          const url = `https://www.google.com/maps/dir/?api=1&origin=${latitude},${longitude}&destination=${destLat},${destLng}&travelmode=driving`;
-          window.open(url, '_blank');
-        },
-        (error) => {
-          setIsLocating(false);
-          // If denied, just open maps with destination only
-          const destLat = room.latitude || -1.286389;
-          const destLng = room.longitude || 36.817223;
-          const url = `https://www.google.com/maps/search/?api=1&query=${destLat},${destLng}`;
-          window.open(url, '_blank');
-        }
-      );
+  const handleBookingStart = () => {
+    if (!user) {
+      // Rule: Redirect to login then back here
+      router.push(`/login?redirect=/rooms/${params.id}`);
+      return;
     }
+    if (!checkIn || !checkOut || nights <= 0) {
+      alert("Please select valid dates to continue.");
+      return;
+    }
+    // Proceed to final confirmation/payment with selected preferences
+    router.push(`/checkout/${room?.id}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`);
   };
+
+  if (isLoading) return (
+    <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-4 border-bnb-accent border-t-transparent" />
+    </div>
+  );
+
+  if (!room) notFound();
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
-      <Link 
-        href="/rooms" 
-        className="group inline-flex items-center gap-2 text-bnb-silver/60 hover:text-bnb-accent transition-colors mb-10 font-bold text-sm uppercase tracking-widest"
-      >
-        <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-        Back to Gallery
+      <Link href="/rooms" className="flex items-center gap-2 text-bnb-silver/40 hover:text-bnb-accent transition-all mb-10 font-bold text-[10px] uppercase tracking-widest">
+        <ChevronLeft size={14} /> Back to Discovery
       </Link>
-      
-      <div className="grid lg:grid-cols-5 gap-16">
-        {/* Gallery Column */}
-        <div className="lg:col-span-3 space-y-6">
-          <div className="aspect-[16/9] rounded-[40px] overflow-hidden glass-panel border-white/5 relative group">
-            <img 
-              src={room.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} 
-              alt={room.name} 
-              className="w-full h-full object-cover transition duration-1000 group-hover:scale-105" 
-            />
-            <div className="absolute top-6 right-6 px-4 py-2 bg-bnb-dark/80 backdrop-blur-md rounded-2xl border border-white/10 text-bnb-accent font-bold">
-              ${room.price_per_night} / night
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-6">
-            <div className="aspect-square rounded-[32px] overflow-hidden glass-panel border-white/5">
-                <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b" className="w-full h-full object-cover opacity-80" />
-            </div>
-            <div className="aspect-square rounded-[32px] overflow-hidden glass-panel border-white/5">
-                 <img src="https://images.unsplash.com/photo-1596464716127-f2a82984de30" className="w-full h-full object-cover opacity-80" />
-            </div>
-          </div>
-        </div>
 
-        {/* Info Column */}
-        <div className="lg:col-span-2 space-y-10">
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="px-3 py-1 bg-bnb-accent/10 border border-bnb-accent/20 rounded-full text-[10px] font-bold text-bnb-accent uppercase tracking-widest">
-                Coastal View
-              </span>
-              <div className="flex items-center gap-1 text-bnb-accent">
-                <Star className="w-4 h-4 fill-current" />
-                <span className="text-sm font-bold text-bnb-cream">4.9</span>
+      <div className="grid lg:grid-cols-3 gap-16">
+        {/* Gallery & Description */}
+        <div className="lg:col-span-2 space-y-12">
+          <div className="aspect-video rounded-[40px] overflow-hidden glass-panel border-white/5 relative group">
+            <img src={room.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" alt={room.name} />
+            <div className="absolute top-6 left-6 px-4 py-2 bg-bnb-accent rounded-full text-[10px] font-bold text-bnb-cream uppercase tracking-widest">Elite Collection</div>
+          </div>
+
+          <div className="space-y-6">
+            <h1 className="text-5xl font-bold text-bnb-cream tracking-tighter leading-tight">{room.name}</h1>
+            <div className="flex items-center gap-6 text-bnb-silver/60">
+              <div className="flex items-center gap-2">
+                <MapPin size={16} className="text-bnb-accent" />
+                <span className="text-sm font-medium">{room.address || 'Coastal Region'}</span>
               </div>
-            </div>
-            <h1 className="text-5xl font-bold text-bnb-cream tracking-tighter mb-4">{room.name}</h1>
-            <div className="flex items-center gap-2 text-bnb-silver/40">
-              <MapPin className="w-5 h-5 text-bnb-accent" />
-              <span className="font-medium">{room.address || 'Mombasa, North Coast'}</span>
+              <div className="flex items-center gap-2">
+                <Star size={16} className="text-bnb-accent fill-bnb-accent" />
+                <span className="text-sm font-bold text-bnb-cream">4.9 Verified</span>
+              </div>
             </div>
           </div>
 
           <div className="glass-panel p-8 rounded-[32px] border-white/5">
-            <h2 className="text-lg font-bold text-bnb-cream mb-6">Property Overview</h2>
-            <div className="grid grid-cols-2 gap-y-6">
-              {room.services?.map((service) => (
-                <div key={service.id} className="flex items-center gap-4 text-bnb-silver/80 group">
-                  <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center text-bnb-accent group-hover:bg-bnb-accent/20 transition-colors">
-                    {amenityIcons[service.name] || <ShieldCheck className="w-5 h-5" />}
-                  </div>
-                  <span className="text-sm font-bold">{service.name}</span>
+            <h2 className="text-sm font-bold text-bnb-cream uppercase tracking-widest mb-8 border-b border-white/5 pb-4">Stay Experience</h2>
+            <p className="text-bnb-silver/60 leading-relaxed mb-8">{room.description || "Indulge in the ultimate coastal luxury. This master suite offers panoramic ocean views and contemporary design."}</p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+               {room.services?.slice(0,6).map((s:any) => (
+                 <div key={s.id} className="flex items-center gap-3 text-bnb-silver/40">
+                    <ShieldCheck size={14} className="text-bnb-accent" />
+                    <span className="text-xs font-bold uppercase">{s.name}</span>
+                 </div>
+               ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Dynamic Booking Selector */}
+        <div className="lg:col-span-1">
+          <div className="sticky top-32 glass-panel p-8 rounded-[40px] border-white/10 shadow-2xl bg-bnb-dark/40 backdrop-blur-2xl">
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest mb-1">Nightly Rate</p>
+                <p className="text-4xl font-bold text-bnb-cream tracking-tighter">${room.price_per_night}</p>
+              </div>
+              <div className="text-right text-green-400 font-bold text-[10px] uppercase tracking-widest bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
+                Instantly Confirmable
+              </div>
+            </div>
+
+            <div className="space-y-4 mb-8">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white/5 border border-white/5 rounded-2xl p-4">
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-2">Check In</label>
+                  <input
+                    type="date"
+                    className="bg-transparent text-bnb-cream text-xs font-bold outline-none w-full"
+                    value={checkIn}
+                    onChange={(e) => setCheckIn(e.target.value)}
+                  />
                 </div>
-              ))}
+                <div className="bg-white/5 border border-white/5 rounded-2xl p-4">
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-2">Check Out</label>
+                  <input
+                    type="date"
+                    className="bg-transparent text-bnb-cream text-xs font-bold outline-none w-full"
+                    value={checkOut}
+                    onChange={(e) => setCheckOut(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-1">Total Guests</label>
+                  <span className="text-xs font-bold text-bnb-cream">{guests} Adult{guests > 1 ? 's' : ''}</span>
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={() => setGuests(Math.max(1, guests - 1))} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all">-</button>
+                  <button onClick={() => setGuests(Math.min(room.capacity, guests + 1))} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all">+</button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-bnb-cream px-2">Description</h2>
-            <p className="text-bnb-silver/60 leading-relaxed px-2">
-              {room.description || "Indulge in the ultimate coastal experience. This master suite offers panoramic ocean views, contemporary African decor, and seamless indoor-outdoor living spaces designed for the discerning traveler."}
-            </p>
-          </div>
+            {nights > 0 && (
+              <div className="space-y-3 py-6 border-y border-white/5 mb-8 animate-in fade-in zoom-in-95">
+                <div className="flex justify-between text-xs text-bnb-silver/60">
+                  <span>${room.price_per_night} x {nights} nights</span>
+                  <span className="font-bold text-bnb-cream">${totalBasePrice}</span>
+                </div>
+                <div className="flex justify-between text-xs text-bnb-silver/60">
+                  <span>Cleaning fee</span>
+                  <span className="font-bold text-bnb-cream">$25</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold text-bnb-cream pt-2 border-t border-white/5 mt-2">
+                  <span>Total</span>
+                  <span className="text-bnb-accent">${totalBasePrice + 25}</span>
+                </div>
+              </div>
+            )}
 
-          <div className="glass-panel p-8 rounded-[32px] border-bnb-accent/10 bg-bnb-accent/[0.02]">
-            <div className="flex items-center justify-between mb-8">
-               <div>
-                  <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-1">Price per stay</p>
-                  <p className="text-3xl font-bold text-bnb-cream">${room.price_per_night}</p>
-               </div>
-               <div className="text-right">
-                  <div className="inline-flex items-center gap-2 text-green-400 bg-green-500/10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border border-green-500/20">
-                     <ShieldCheck className="w-3 h-3" /> All inclusive
-                  </div>
-               </div>
-            </div>
-            
-            <div className="space-y-4">
-                <Link href={`/checkout/${room.id}`} className="block">
-                    <Button className="btn-primary w-full h-16 text-lg">
-                        Reserve Now
-                    </Button>
-                </Link>
-                
-                <Button 
-                    variant="ghost" 
-                    onClick={handleGetDirections}
-                    disabled={isLocating}
-                    className="btn-glass w-full h-16 gap-3 text-bnb-cream border-white/5"
-                >
-                    <Navigation className={`w-5 h-5 ${isLocating ? 'animate-pulse' : ''}`} />
-                    {isLocating ? 'Calculating Route...' : 'Get Directions'}
-                </Button>
+            <Button
+              onClick={handleBookingStart}
+              className="btn-primary w-full h-16 text-lg group shadow-xl shadow-bnb-accent/20"
+            >
+              Start Booking Process
+              <ChevronRight className="ml-2 group-hover:translate-x-1 transition-transform" />
+            </Button>
+
+            <div className="mt-6 flex items-start gap-3 bg-bnb-accent/5 p-4 rounded-2xl border border-bnb-accent/10">
+               <Info size={14} className="text-bnb-accent mt-0.5 shrink-0" />
+               <p className="text-[10px] text-bnb-silver/60 leading-relaxed">
+                 You won't be charged yet. This step selects your preferences and initiates the secure checkout flow.
+               </p>
             </div>
           </div>
         </div>

@@ -7,8 +7,9 @@ interface User {
   id: number;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   role: 'client' | 'admin';
+  profile_picture_url?: string;
   business_name?: string;
 }
 
@@ -16,7 +17,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   login: (token: string, user: User) => void;
-  logout: () => void;
+  logout: (reason?: 'manual' | 'timeout') => void;
   isLoading: boolean;
 }
 
@@ -26,35 +27,43 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [timeoutMinutes, setTimeoutMinutes] = useState(5);
+  const [timeoutMinutes] = useState(5);
   const router = useRouter();
 
-  const logout = useCallback(() => {
+  const logout = useCallback((reason: 'manual' | 'timeout' = 'manual') => {
+    // 1. Clear ALL related storage
     localStorage.removeItem('bnb_token');
     localStorage.removeItem('bnb_user');
+
+    // 2. Wipe state
     setUser(null);
     setToken(null);
-    router.push('/login');
+
+    // 3. Force redirection with security context
+    if (reason === 'timeout') {
+      window.location.href = '/login?reason=timeout';
+    } else {
+      router.push('/login');
+    }
   }, [router]);
 
   useEffect(() => {
     const storedToken = localStorage.getItem('bnb_token');
     const storedUser = localStorage.getItem('bnb_user');
-    const storedTimeout = localStorage.getItem('bnb_session_timeout');
 
     if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      try {
+        setToken(storedToken);
+        setUser(JSON.parse(storedUser) as User);
+      } catch (e) {
+        console.error('Session hydration failed');
+        logout();
+      }
     }
-    
-    if (storedTimeout) {
-      setTimeoutMinutes(parseInt(storedTimeout));
-    }
-    
     setIsLoading(false);
-  }, []);
+  }, [logout]);
 
-  // Session Inactivity Logic
+  // Admin Inactivity Monitor
   useEffect(() => {
     if (!token || !user || user.role !== 'admin') return;
 
@@ -62,14 +71,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const resetTimer = () => {
       if (inactivityTimer) clearTimeout(inactivityTimer);
-      // Convert minutes to ms
       inactivityTimer = setTimeout(() => {
-        console.log('Session expired due to inactivity');
-        logout();
+        logout('timeout');
       }, timeoutMinutes * 60 * 1000);
     };
 
-    // Activity listeners
     const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
     events.forEach(event => document.addEventListener(event, resetTimer));
 

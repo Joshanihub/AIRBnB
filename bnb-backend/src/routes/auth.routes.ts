@@ -10,6 +10,17 @@ const router = Router();
 router.post('/signup', authController.signup);
 router.post('/login', authController.login);
 
+// Phone OTP Auth
+router.post('/phone/request-otp', authController.requestOtp);
+router.post('/phone/verify', authController.verifyOtp);
+
+// Email Login (alias for /login)
+router.post('/email/login', authController.login);
+
+// Google Auth
+router.post('/google/signup', authController.googleSignup);
+router.post('/google/login', authController.googleLogin);
+
 // Biometrics
 router.post('/biometric/enroll', authMiddleware, biometricController.enrollBiometrics);
 router.post('/biometric/login', biometricController.loginBiometrics);

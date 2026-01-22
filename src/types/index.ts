@@ -2,8 +2,9 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   role: 'client' | 'admin';
+  profile_picture_url?: string;
   preferred_language?: string;
   created_at?: string;
 }

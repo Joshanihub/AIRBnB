@@ -3,12 +3,14 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/hooks/useAuth";
+import Link from 'next/link';
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "AIRBnb - Premium Coastal Retreats",
   description: "Experience luxury and comfort in our hand-picked coastal retreats. Book your stay today.",
+  icons: '/favicon.png',
 };
 
 export default function RootLayout({
@@ -38,17 +40,17 @@ export default function RootLayout({
                 <div>
                   <h4 className="font-bold mb-8 uppercase text-[10px] tracking-[0.2em] text-bnb-silver/40">Navigation</h4>
                   <ul className="space-y-4 text-bnb-silver/80 text-base">
-                    <li><a href="/rooms" className="hover:text-bnb-accent transition-colors">Browse Rooms</a></li>
-                    <li><a href="/reviews" className="hover:text-bnb-accent transition-colors">Guest Reviews</a></li>
-                    <li><a href="#" className="hover:text-bnb-accent transition-colors">Contact Us</a></li>
+                    <li><Link href="/rooms" className="hover:text-bnb-accent transition-colors">Browse Stays</Link></li>
+                    <li><Link href="/experiences" className="hover:text-bnb-accent transition-colors">Discover Adventures</Link></li>
+                    <li><Link href="/reviews" className="hover:text-bnb-accent transition-colors">Guest Stories</Link></li>
                   </ul>
                 </div>
                 <div>
                   <h4 className="font-bold mb-8 uppercase text-[10px] tracking-[0.2em] text-bnb-silver/40">Support</h4>
                   <ul className="space-y-4 text-bnb-silver/80 text-base">
-                    <li><a href="#" className="hover:text-bnb-accent transition-colors">Privacy Policy</a></li>
-                    <li><a href="#" className="hover:text-bnb-accent transition-colors">Terms of Use</a></li>
-                    <li><a href="#" className="hover:text-bnb-accent transition-colors">Help Center</a></li>
+                    <li><Link href="/support" className="hover:text-bnb-accent transition-colors">Help Center</Link></li>
+                    <li><Link href="/support" className="hover:text-bnb-accent transition-colors">Privacy Policy</Link></li>
+                    <li><Link href="/support" className="hover:text-bnb-accent transition-colors">Terms of Use</Link></li>
                   </ul>
                 </div>
               </div>

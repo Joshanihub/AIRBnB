@@ -1,113 +1,95 @@
 const pool = require("../config/db");
-const crypto = require("crypto");
-const logger = require("../utils/logger");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 
-/**
- * Forgot Password - Generate Token
- */
 exports.forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
     const userRes = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
-    
-    if (userRes.rows.length === 0) {
-      // Don't reveal if user exists for security
-      return res.json({ message: "If an account exists, a reset link has been sent." });
-    }
+    if (userRes.rows.length === 0) return res.status(404).json({ message: "User not found" });
 
-    const userId = userRes.rows[0].id;
     const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
+    const expires = new Date(Date.now() + 3600000); // 1 hour
 
     await pool.query(
       "INSERT INTO password_resets (user_id, token, expires_at) VALUES ($1, $2, $3)",
-      [userId, token, expiresAt]
+      [userRes.rows[0].id, token, expires]
     );
 
-    // 🚨 In production: Send real email with token
-    console.log(`\n--- [PASSWORD RESET] ---\nEmail: ${email}\nToken: ${token}\n------------------------\n`);
-
-    res.json({ message: "If an account exists, a reset link has been sent." });
+    // In a real app, send email here. For now, return token for testing.
+    res.json({ message: "Password reset token generated", reset_token: token });
   } catch (error) {
-    logger.error(`Forgot Password Error: ${error.message}`);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ message: error.message });
   }
 };
 
-/**
- * Reset Password
- */
 exports.resetPassword = async (req, res) => {
   try {
     const { token, newPassword } = req.body;
-    
     const resetRes = await pool.query(
-      "SELECT * FROM password_resets WHERE token = $1 AND expires_at > NOW() LIMIT 1",
+      "SELECT user_id FROM password_resets WHERE token = $1 AND expires_at > NOW()",
       [token]
     );
 
-    if (resetRes.rows.length === 0) {
-      return res.status(400).json({ message: "Invalid or expired token" });
-    }
+    if (resetRes.rows.length === 0) return res.status(400).json({ message: "Invalid or expired token" });
 
-    const { user_id } = resetRes.rows[0];
     const passwordHash = await bcrypt.hash(newPassword, 10);
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, resetRes.rows[0].user_id]);
+    await pool.query("DELETE FROM password_resets WHERE token = $1", [token]);
 
-    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, user_id]);
-    await pool.query("DELETE FROM password_resets WHERE user_id = $1", [user_id]);
-
-    res.json({ message: "Password updated successfully" });
+    res.json({ message: "Password has been reset successfully" });
   } catch (error) {
-    logger.error(`Reset Password Error: ${error.message}`);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ message: error.message });
   }
 };
 
-/**
- * Account Deletion Flow
- */
+exports.getActivityLogs = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const result = await pool.query(
+      "SELECT id, message, status, created_at FROM security_tickets WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+      [userId]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 exports.requestAccountDeletion = async (req, res) => {
   try {
     const userId = req.user.id;
     const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+    const expires = new Date(Date.now() + 3600000);
 
     await pool.query(
       "INSERT INTO account_deletions (user_id, token, expires_at) VALUES ($1, $2, $3)",
-      [userId, token, expiresAt]
+      [userId, token, expires]
     );
 
-    // 🚨 Real world: Send confirmation link to email/phone
-    console.log(`\n--- [ACCOUNT DELETION] ---\nUser ID: ${userId}\nToken: ${token}\n--------------------------\n`);
-
-    res.json({ message: "Confirmation link sent to your registered contact method." });
+    res.json({ message: "Account deletion requested", deletion_token: token });
   } catch (error) {
-    logger.error(`Request Deletion Error: ${error.message}`);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ message: error.message });
   }
 };
 
 exports.confirmAccountDeletion = async (req, res) => {
   try {
     const { token } = req.body;
-    const delRes = await pool.query(
-      "SELECT * FROM account_deletions WHERE token = $1 AND expires_at > NOW()",
+    const deletionRes = await pool.query(
+      "SELECT user_id FROM account_deletions WHERE token = $1 AND expires_at > NOW()",
       [token]
     );
 
-    if (delRes.rows.length === 0) {
-      return res.status(400).json({ message: "Invalid or expired deletion token" });
-    }
+    if (deletionRes.rows.length === 0) return res.status(400).json({ message: "Invalid or expired token" });
 
-    const { user_id } = delRes.rows[0];
-    
-    // Permanent Deletion
-    await pool.query("DELETE FROM users WHERE id = $1", [user_id]);
-    
-    res.json({ message: "Your account has been permanently deleted." });
+    const userId = deletionRes.rows[0].user_id;
+    // Perform data cleanup or anonymization
+    await pool.query("UPDATE users SET is_active = false, email = NULL, phone = NULL WHERE id = $1", [userId]);
+    await pool.query("DELETE FROM account_deletions WHERE token = $1", [token]);
+
+    res.json({ message: "Account deleted successfully" });
   } catch (error) {
-    logger.error(`Confirm Deletion Error: ${error.message}`);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ message: error.message });
   }
 };

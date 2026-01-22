@@ -75,6 +75,52 @@ exports.createBooking = async (req, res) => {
   }
 };
 
+exports.updateBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { check_in, check_out } = req.body;
+    const userId = req.user.id;
+
+    const bookingRes = await pool.query("SELECT * FROM bookings WHERE id = $1 AND user_id = $2", [id, userId]);
+    if (bookingRes.rows.length === 0) return res.status(404).json({ message: "Booking not found" });
+
+    const booking = bookingRes.rows[0];
+    if (booking.status !== 'pending' && booking.status !== 'paid') {
+      return res.status(400).json({ message: "Cannot modify a booking that is already confirmed or checked in." });
+    }
+
+    // Check for conflicts excluding this booking
+    const conflict = await pool.query(`
+      SELECT 1 FROM bookings
+      WHERE room_id = $1
+      AND id != $2
+      AND status != 'cancelled'
+      AND check_in < $4
+      AND check_out > $3
+    `, [booking.room_id, id, check_in, check_out]);
+
+    if (conflict.rows.length > 0) {
+      return res.status(409).json({ message: "Room not available for updated dates" });
+    }
+
+    const roomResult = await pool.query("SELECT price_per_night FROM rooms WHERE id = $1", [booking.room_id]);
+    const price = roomResult.rows[0].price_per_night;
+    const nights = (new Date(check_out) - new Date(check_in)) / (1000 * 60 * 60 * 24);
+    const totalAmount = price * nights;
+
+    const updated = await pool.query(`
+      UPDATE bookings
+      SET check_in = $1, check_out = $2, total_amount = $3
+      WHERE id = $4
+      RETURNING *
+    `, [check_in, check_out, totalAmount, id]);
+
+    res.json(updated.rows[0]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 exports.updateBookingStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -158,10 +204,11 @@ exports.getUserBookings = async (req, res) => {
     const userId = req.user.id;
 
     const result = await pool.query(`
-      SELECT b.*, r.name as room_name, r.location, r.images
+      SELECT b.*, r.name as room_name, r.address as location,
+             COALESCE((SELECT image_url FROM room_images WHERE room_id = r.id LIMIT 1), 'https://images.unsplash.com/photo-1566073771259-6a8506099945') as image
       FROM bookings b
       JOIN rooms r ON b.room_id = r.id
-      WHERE b.user_id = $1
+      WHERE b.user_id = $1 AND b.is_archived = false
       ORDER BY b.created_at DESC
     `, [userId]);
 

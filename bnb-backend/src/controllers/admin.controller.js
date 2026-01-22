@@ -52,3 +52,88 @@ exports.getAllUsers = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// Reports
+exports.getRevenueReport = async (req, res) => {
+  try {
+    const result = await pool.query("SELECT SUM(total_amount) as revenue FROM bookings WHERE status = 'paid'");
+    res.json({ revenue: parseInt(result.rows[0].revenue) || 0 });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getExpensesReport = async (req, res) => {
+  try {
+    const result = await pool.query("SELECT SUM(amount) as expenses FROM expenses");
+    res.json({ expenses: parseInt(result.rows[0].expenses) || 0 });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getProfitReport = async (req, res) => {
+  try {
+    const revenueResult = await pool.query("SELECT SUM(total_amount) as revenue FROM bookings WHERE status = 'paid'");
+    const expensesResult = await pool.query("SELECT SUM(amount) as expenses FROM expenses");
+    const revenue = parseInt(revenueResult.rows[0].revenue) || 0;
+    const expenses = parseInt(expensesResult.rows[0].expenses) || 0;
+    res.json({ profit: revenue - expenses });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getClientGrowthReport = async (req, res) => {
+  try {
+    const result = await pool.query("SELECT COUNT(*) as clients FROM users WHERE role = 'client'");
+    res.json({ clients: parseInt(result.rows[0].clients) || 0 });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Expenses CRUD
+exports.getAllExpenses = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT e.id, e.category, e.amount, e.expense_date, e.notes, e.created_at, u.name as owner_name
+      FROM expenses e
+      JOIN users u ON e.owner_id = u.id
+      ORDER BY e.created_at DESC
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.createExpense = async (req, res) => {
+  try {
+    const { owner_id, category, amount, expense_date, notes } = req.body;
+    if (!owner_id || !category || !amount || !expense_date) {
+      return res.status(400).json({ message: "Owner ID, category, amount, and expense date are required." });
+    }
+    const result = await pool.query(`
+      INSERT INTO expenses (owner_id, category, amount, expense_date, notes)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, category, amount, expense_date, notes, created_at
+    `, [owner_id, category, amount, expense_date, notes]);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.deleteExpense = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query("DELETE FROM expenses WHERE id = $1 RETURNING id", [id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
+    res.json({ message: "Expense deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

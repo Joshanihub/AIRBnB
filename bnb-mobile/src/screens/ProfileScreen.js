@@ -68,7 +68,7 @@ export default function ProfileScreen({ navigation }) {
 
   const pickImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.IMAGE,
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
@@ -110,11 +110,11 @@ export default function ProfileScreen({ navigation }) {
           <Text style={styles.userRole}>{user.role === 'admin' ? 'BnB Owner / Admin' : 'Registered Client'}</Text>
         </View>
 
-        {/* Admin Dashboard Entry (If already owner) */}
+        {/* Admin Dashboard Entry */}
         {user.role === 'admin' && (
           <TouchableOpacity
             style={styles.adminEntry}
-            onPress={() => Alert.alert("Admin Access", "Navigate to Admin Portal?")}
+            onPress={() => navigation.navigate('AdminAssets')}
           >
             <View style={styles.adminIconBox}>
                <Building2 color={COLORS.accent} size={24} />
@@ -127,7 +127,7 @@ export default function ProfileScreen({ navigation }) {
           </TouchableOpacity>
         )}
 
-        {/* Become Owner Section (If still client) */}
+        {/* Become Owner Section */}
         {user.role === 'client' && (
           <View style={styles.becomeOwnerPanel}>
             <TouchableOpacity
@@ -155,7 +155,7 @@ export default function ProfileScreen({ navigation }) {
             <CreditCard color={COLORS.accent} size={24} />
             <Text style={styles.tabLabel}>Payments</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.tabItem}>
+          <TouchableOpacity style={styles.tabItem} onPress={() => navigation.navigate('SecurityCenter')}>
             <Lock color={COLORS.accent} size={24} />
             <Text style={styles.tabLabel}>Security</Text>
           </TouchableOpacity>

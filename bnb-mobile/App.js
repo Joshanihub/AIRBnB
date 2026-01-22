@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, Animated } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { Home, Search, PlusCircle, User, MapPin, Calendar, Compass } from 'lucide-react-native';
+import { Home, Search, PlusCircle, User, Calendar, Compass } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider } from './src/hooks/useAuth';
+import LottieView from 'lottie-react-native';
+import { AuthProvider, useAuth } from './src/hooks/useAuth';
 
 // Screens
 import HomeScreen from './src/screens/HomeScreen';
@@ -19,13 +21,32 @@ import RegisterScreen from './src/screens/RegisterScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
+import SecurityCenterScreen from './src/screens/SecurityCenterScreen';
+import AdminAssetsScreen from './src/screens/AdminAssetsScreen';
+import UserManagementScreen from './src/screens/UserManagementScreen';
 
 import { COLORS } from './src/theme/colors';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
+function SplashScreen({ onFinish }) {
+  return (
+    <View style={styles.splashContainer}>
+      <LottieView
+        source={require('./assets/animation.json')}
+        autoPlay
+        loop={false}
+        onAnimationFinish={onFinish}
+        style={styles.lottie}
+      />
+    </View>
+  );
+}
+
 function MainTabs() {
+  const { isAdmin } = useAuth();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -111,11 +132,21 @@ function ProfileStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="UserAccount" component={ProfileScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
+      <Stack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
+      <Stack.Screen name="AdminAssets" component={AdminAssetsScreen} />
+      <Stack.Screen name="UserManagement" component={UserManagementScreen} />
+      <Stack.Screen name="Host" component={AddRoomScreen} />
     </Stack.Navigator>
   );
 }
 
 export default function App() {
+  const [isReady, setIsReady] = useState(false);
+
+  if (!isReady) {
+    return <SplashScreen onFinish={() => setIsReady(true)} />;
+  }
+
   return (
     <AuthProvider>
       <NavigationContainer>
@@ -131,3 +162,16 @@ export default function App() {
     </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#252422',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  lottie: {
+    width: 300,
+    height: 300,
+  }
+});

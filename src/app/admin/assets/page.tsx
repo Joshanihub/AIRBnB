@@ -32,11 +32,15 @@ export default function AssetsManagementPage() {
   });
 
   const fetchRooms = useCallback(() => adminApiService.getRooms(), []);
-  const { data: rooms, isLoading, setData } = useAdminData(fetchRooms);
+  const { data: roomsResponse, isLoading, setData } = useAdminData(fetchRooms);
 
   const filteredRooms = useMemo(() => {
-    if (!rooms) return [];
-    return rooms.filter(room => {
+    // Handle paginated response structure { data: Room[], meta: {...} }
+    const roomsList = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data || [];
+
+    if (!roomsList || !Array.isArray(roomsList)) return [];
+
+    return roomsList.filter(room => {
       const matchesSearch = 
         room.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         room.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -47,7 +51,7 @@ export default function AssetsManagementPage() {
       
       return matchesSearch && matchesStatus;
     });
-  }, [rooms, searchQuery, filterStatus]);
+  }, [roomsResponse, searchQuery, filterStatus]);
 
   const handleDelete = (room: Room) => {
     setSelectedRoom(room);
@@ -56,7 +60,12 @@ export default function AssetsManagementPage() {
 
   const confirmDelete = async () => {
     if (!selectedRoom) return;
-    setData(prev => prev?.filter(r => r.id !== selectedRoom.id) || null);
+    // Update local state for paginated structure
+    setData(prev => {
+      if (Array.isArray(prev)) return prev.filter(r => r.id !== selectedRoom.id);
+      if (prev?.data) return { ...prev, data: prev.data.filter((r: Room) => r.id !== selectedRoom.id) };
+      return null;
+    });
     setIsDeleteModalOpen(false);
   };
 
@@ -65,7 +74,6 @@ export default function AssetsManagementPage() {
     setIsSaving(true);
     
     try {
-      // API_BASE_URL logic here or via adminApiService
       const token = localStorage.getItem('bnb_token');
       const res = await fetch('http://localhost:5000/api/v1/rooms', {
         method: 'POST',
@@ -77,7 +85,7 @@ export default function AssetsManagementPage() {
           ...formData,
           price_per_night: parseInt(formData.price_per_night),
           capacity: parseInt(formData.capacity),
-          latitude: -1.286389, // Default for now
+          latitude: -1.286389,
           longitude: 36.817223,
           is_active: true
         })
@@ -85,7 +93,12 @@ export default function AssetsManagementPage() {
 
       if (res.ok) {
         const newRoom = await res.json();
-        setData(prev => prev ? [newRoom, ...prev] : [newRoom]);
+        // Update local state for paginated structure
+        setData(prev => {
+          if (Array.isArray(prev)) return [newRoom, ...prev];
+          if (prev?.data) return { ...prev, data: [newRoom, ...prev.data] };
+          return [newRoom];
+        });
         setIsAddModalOpen(false);
         setFormData({ name: '', price_per_night: '', capacity: '', address: '', description: '', images: [], amenities: [] });
       }

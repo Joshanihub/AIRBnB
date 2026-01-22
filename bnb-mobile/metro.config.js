@@ -2,10 +2,9 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-if (process.env.EXPO_PUBLIC_PLATFORM === 'web') {
-  config.resolver.alias = {
-    'react-native-maps': require.resolve('./src/stubs/react-native-maps.js'),
-  };
-}
+// Always use stub for react-native-maps on web platform
+config.resolver.alias = {
+  'react-native-maps': require.resolve('./src/stubs/react-native-maps.js'),
+};
 
 module.exports = config;

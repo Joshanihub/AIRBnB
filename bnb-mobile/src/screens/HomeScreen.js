@@ -8,7 +8,7 @@ import {
   TouchableOpacity, 
   Dimensions 
 } from 'react-native';
-import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Star } from 'lucide-react-native';
+import { Wifi, Dumbbell, Wind, Utensils, ArrowRight, Star, Compass } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 
 const { width } = Dimensions.get('window');
@@ -31,34 +31,51 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.overlay}>
           <View style={styles.heroContent}>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>Premium Coastal Retreats</Text>
+              <Text style={styles.badgeText}>Premium Coastal Collection</Text>
             </View>
-            <Text style={styles.heroTitle}>Your Perfect{"\n"}Getaway Awaits</Text>
+            <Text style={styles.heroTitle}>Stay & Explore{"\n"}Without Limits</Text>
             <Text style={styles.heroSubtitle}>
-              Experience luxury and comfort in our hand-picked coastal retreats.
+              Hand-picked coastal retreats and curated adventures designed for the modern traveler.
             </Text>
             <TouchableOpacity 
+              activeOpacity={0.8}
               style={styles.ctaButton}
-              onPress={() => navigation.navigate('Home', { screen: 'Explore' })}
+              onPress={() => navigation.navigate('Explore')}
             >
-              <Text style={styles.ctaText}>Explore Rooms</Text>
+              <Text style={styles.ctaText}>Explore Stays</Text>
               <ArrowRight color={COLORS.cream} size={20} />
             </TouchableOpacity>
           </View>
         </View>
       </ImageBackground>
 
+      {/* Discovery Quick Access */}
+      <View style={styles.discoveryRow}>
+         <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Adventures')}>
+            <View style={[styles.iconCircle, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
+               <Compass color="#3b82f6" size={24} />
+            </View>
+            <Text style={styles.discoveryLabel}>Adventures</Text>
+         </TouchableOpacity>
+         <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Explore')}>
+            <View style={[styles.iconCircle, { backgroundColor: 'rgba(235, 94, 40, 0.1)' }]}>
+               <Star color={COLORS.accent} size={24} />
+            </View>
+            <Text style={styles.discoveryLabel}>Stays</Text>
+         </TouchableOpacity>
+      </View>
+
       {/* Philosophy Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Refined Hospitality</Text>
         <View style={styles.accentBar} />
         <Text style={styles.description}>
-          Our BnB offers a unique blend of comfort, style, and hospitality. 
-          Whether you're traveling for business or leisure.
+          Experience a unique blend of natural beauty and high-end design principles.
+          Your perfect stay is just a click away.
         </Text>
 
         <View style={styles.glassPanel}>
-          <Text style={styles.panelTitle}>Premium Services</Text>
+          <Text style={styles.panelTitle}>Included Experience</Text>
           <View style={styles.servicesGrid}>
             {services.map((s, i) => (
               <View key={i} style={styles.serviceItem}>
@@ -72,18 +89,19 @@ export default function HomeScreen({ navigation }) {
         </View>
       </View>
 
-      {/* Featured Section placeholder */}
+      {/* Featured Section */}
       <View style={[styles.section, { paddingBottom: 100 }]}>
         <View style={styles.row}>
           <Text style={styles.sectionTitle}>Featured Stays</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Home', { screen: 'Explore' })}>
+          <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
         </View>
         
         <TouchableOpacity 
+          activeOpacity={0.9}
           style={styles.featuredCard}
-          onPress={() => navigation.navigate('Home', { screen: 'RoomDetails', params: { id: 1 } })}
+          onPress={() => navigation.navigate('Explore', { screen: 'RoomDetails', params: { id: 1 } })}
         >
           <ImageBackground 
             source={{ uri: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }}
@@ -94,9 +112,9 @@ export default function HomeScreen({ navigation }) {
               <View style={styles.cardHeader}>
                 <View style={styles.ratingBadge}>
                   <Star color={COLORS.accent} size={12} fill={COLORS.accent} />
-                  <Text style={styles.ratingText}>4.9</Text>
+                  <Text style={styles.ratingText}>4.9 Verified</Text>
                 </View>
-                <Text style={styles.priceText}>$250 / night</Text>
+                <Text style={styles.priceText}>From $250</Text>
               </View>
               <Text style={styles.cardTitle}>Luxury Ocean Suite</Text>
             </View>
@@ -109,14 +127,14 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  hero: { width: width, height: 600 },
+  hero: { width: width, height: 650 },
   overlay: { 
     flex: 1, 
-    backgroundColor: 'rgba(37, 36, 34, 0.4)', 
+    backgroundColor: 'rgba(37, 36, 34, 0.5)',
     justifyContent: 'center', 
     padding: 24 
   },
-  heroContent: { marginTop: 100 },
+  heroContent: { marginTop: 120 },
   badge: { 
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(235, 94, 40, 0.1)',
@@ -127,23 +145,32 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     marginBottom: 20
   },
-  badgeText: { color: COLORS.accent, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1 },
-  heroTitle: { color: COLORS.cream, fontSize: 48, fontWeight: 'bold', letterSpacing: -2, lineHeight: 48, marginBottom: 16 },
+  badgeText: { color: COLORS.accent, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5 },
+  heroTitle: { color: COLORS.cream, fontSize: 52, fontWeight: 'bold', letterSpacing: -2, lineHeight: 52, marginBottom: 16 },
   heroSubtitle: { color: COLORS.cream, fontSize: 18, opacity: 0.8, marginBottom: 32, lineHeight: 26 },
   ctaButton: { 
     backgroundColor: COLORS.accent, 
     flexDirection: 'row', 
     alignItems: 'center', 
     justifyContent: 'center',
-    paddingVertical: 18,
-    paddingHorizontal: 32,
-    borderRadius: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 36,
+    borderRadius: 24,
     alignSelf: 'flex-start',
-    gap: 10
+    gap: 12,
+    elevation: 10,
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
   },
   ctaText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 16 },
-  section: { padding: 24, paddingTop: 40 },
-  sectionTitle: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold', letterSpacing: -1 },
+  discoveryRow: { flexDirection: 'row', paddingHorizontal: 24, gap: 12, marginTop: -40 },
+  discoveryCard: { flex: 1, backgroundColor: COLORS.glass, borderRadius: 24, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)', elevation: 5 },
+  iconCircle: { width: 50, height: 50, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  discoveryLabel: { color: COLORS.cream, fontSize: 12, fontWeight: 'bold' },
+  section: { padding: 24, paddingTop: 60 },
+  sectionTitle: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', letterSpacing: -1 },
   accentBar: { width: 40, height: 4, backgroundColor: COLORS.accent, borderRadius: 2, marginVertical: 16 },
   description: { color: COLORS.silver, fontSize: 16, opacity: 0.6, lineHeight: 24, marginBottom: 32 },
   glassPanel: { 
@@ -167,26 +194,26 @@ const styles = StyleSheet.create({
   serviceName: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   seeAll: { color: COLORS.accent, fontWeight: 'bold', fontSize: 14 },
-  featuredCard: { height: 350, width: '100%' },
+  featuredCard: { height: 400, width: '100%' },
   featuredImg: { flex: 1 },
   cardOverlay: { 
     flex: 1, 
     backgroundColor: 'rgba(0,0,0,0.3)', 
     borderRadius: 32, 
     justifyContent: 'flex-end', 
-    padding: 24 
+    padding: 32
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   ratingBadge: { 
     flexDirection: 'row', 
     alignItems: 'center', 
-    backgroundColor: 'rgba(37, 36, 34, 0.8)', 
-    paddingHorizontal: 8, 
-    paddingVertical: 4, 
-    borderRadius: 10,
-    gap: 4
+    backgroundColor: 'rgba(37, 36, 34, 0.9)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 6
   },
   ratingText: { color: COLORS.cream, fontSize: 12, fontWeight: 'bold' },
-  priceText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 14 },
-  cardTitle: { color: COLORS.cream, fontSize: 24, fontWeight: 'bold' }
+  priceText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 16 },
+  cardTitle: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold' }
 });

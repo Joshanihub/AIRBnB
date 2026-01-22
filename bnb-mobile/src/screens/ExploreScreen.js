@@ -10,26 +10,18 @@ import {
   FlatList,
   Dimensions,
   Platform,
-  Animated
+  Animated,
+  Alert
 } from 'react-native';
 import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { RoomCard } from '../components/rooms/RoomCard';
+import RoomMapView from '../components/rooms/RoomMapView'; // Platform-aware component
 import * as Location from 'expo-location';
 import axios from 'axios';
 import { API_URL } from '../config/api';
 
-// Conditional Import for Native Maps
-let MapView, Marker, PROVIDER_GOOGLE;
-if (Platform.OS !== 'web') {
-  const Maps = require('react-native-maps');
-  MapView = Maps.default;
-  Marker = Maps.Marker;
-  PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
-}
-
 const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
-const { width, height } = Dimensions.get('window');
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
@@ -68,7 +60,7 @@ export default function ExploreScreen({ navigation }) {
       selectedAmenities.forEach(a => params.append('amenities', a));
 
       const response = await axios.get(`${API_URL}/rooms?${params.toString()}`);
-      setRooms(Array.isArray(response.data) ? response.data : []);
+      setRooms(Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (err) {
       console.log('Fetch Error:', err.message);
       setRooms([]);
@@ -82,20 +74,16 @@ export default function ExploreScreen({ navigation }) {
   }, []);
 
   const toggleViewMode = () => {
-    if (Platform.OS === 'web') {
-      Alert.alert("Notice", "Map view is only available on native devices.");
-      return;
-    }
     Animated.timing(fadeAnim, {
       toValue: 0,
       duration: 150,
-      useNativeDriver: true
+      useNativeDriver: Platform.OS !== 'web'
     }).start(() => {
       setViewMode(prev => prev === 'list' ? 'map' : 'list');
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 250,
-        useNativeDriver: true
+        useNativeDriver: Platform.OS !== 'web'
       }).start();
     });
   };
@@ -181,7 +169,7 @@ export default function ExploreScreen({ navigation }) {
             <ActivityIndicator color={COLORS.accent} size="large" />
             <Text style={styles.loadingText}>Loading stays...</Text>
           </View>
-        ) : viewMode === 'list' || Platform.OS === 'web' ? (
+        ) : viewMode === 'list' ? (
           <FlatList
             data={rooms}
             keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
@@ -203,57 +191,30 @@ export default function ExploreScreen({ navigation }) {
             }
           />
         ) : (
-          <View style={styles.mapContainer}>
-            {MapView && (
-              <MapView
-                provider={PROVIDER_GOOGLE}
-                style={styles.map}
-                customMapStyle={darkMapStyle}
-                initialRegion={{
-                  latitude: coords?.latitude || -1.28,
-                  longitude: coords?.longitude || 36.8,
-                  latitudeDelta: 0.1,
-                  longitudeDelta: 0.1,
-                }}
-              >
-                {rooms.map(room => (
-                  <Marker
-                    key={room.id}
-                    coordinate={{
-                      latitude: parseFloat(room.latitude) || 0,
-                      longitude: parseFloat(room.longitude) || 0
-                    }}
-                    onCalloutPress={() => navigation.navigate('RoomDetails', { id: room.id })}
-                  >
-                    <View style={styles.priceMarker}>
-                      <Text style={styles.markerText}>${room.price_per_night}</Text>
-                    </View>
-                  </Marker>
-                ))}
-              </MapView>
-            )}
-          </View>
+          <RoomMapView
+            rooms={rooms}
+            coords={coords}
+            onMarkerPress={(id) => navigation.navigate('RoomDetails', { id })}
+          />
         )}
       </Animated.View>
 
-      {Platform.OS !== 'web' && (
-        <TouchableOpacity
-          style={styles.viewToggle}
-          onPress={toggleViewMode}
-        >
-          {viewMode === 'list' ? (
-            <>
-              <MapIcon color={COLORS.cream} size={20} />
-              <Text style={styles.toggleText}>Map</Text>
-            </>
-          ) : (
-            <>
-              <List color={COLORS.cream} size={20} />
-              <Text style={styles.toggleText}>List</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      )}
+      <TouchableOpacity
+        style={styles.viewToggle}
+        onPress={toggleViewMode}
+      >
+        {viewMode === 'list' ? (
+          <>
+            <MapIcon color={COLORS.cream} size={20} />
+            <Text style={styles.toggleText}>Map</Text>
+          </>
+        ) : (
+          <>
+            <List color={COLORS.cream} size={20} />
+            <Text style={styles.toggleText}>List</Text>
+          </>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
@@ -286,18 +247,6 @@ const styles = StyleSheet.create({
   loadingText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2, marginTop: 20, opacity: 0.4 },
   empty: { flex: 1, marginTop: 100, alignItems: 'center', gap: 16 },
   emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 },
-  mapContainer: { flex: 1 },
-  map: { width: width, height: height },
-  priceMarker: { backgroundColor: COLORS.accent, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 2, borderColor: COLORS.cream, elevation: 5 },
-  markerText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 12 },
   viewToggle: { position: 'absolute', bottom: 30, alignSelf: 'center', backgroundColor: COLORS.dark, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   toggleText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 14 }
 });
-
-const darkMapStyle = [
-  { "elementType": "geometry", "stylers": [{ "color": "#212121" }] },
-  { "elementType": "labels.icon", "stylers": [{ "visibility": "off" }] },
-  { "elementType": "labels.text.fill", "stylers": [{ "color": "#757575" }] },
-  { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#303030" }] },
-  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#000000" }] }
-];

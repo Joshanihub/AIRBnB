@@ -17,7 +17,6 @@ import { API_URL } from '../config/api';
 import axios from 'axios';
 
 export default function RegisterScreen({ navigation, route }) {
-  // Check if we should default to Admin mode (passed from Profile)
   const defaultAdmin = route.params?.isAdmin || false;
 
   const [isAdmin, setIsAdmin] = useState(defaultAdmin);
@@ -33,9 +32,22 @@ export default function RegisterScreen({ navigation, route }) {
 
   useEffect(() => {
     if (route.params?.isAdmin !== undefined) {
-      setIsAdmin(route.params.isAdmin);
+      handleRoleSwitch(route.params.isAdmin);
     }
   }, [route.params]);
+
+  const handleRoleSwitch = (targetIsAdmin) => {
+    setIsAdmin(targetIsAdmin);
+    // CRITICAL FIX: Clear all inputs when switching roles to prevent data leak
+    setFormData({
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      password: '',
+      business_name: ''
+    });
+  };
 
   const accentColor = isAdmin ? '#3b82f6' : COLORS.accent;
 
@@ -54,7 +66,7 @@ export default function RegisterScreen({ navigation, route }) {
         password: formData.password,
         role: isAdmin ? 'admin' : 'client',
         business_name: isAdmin ? formData.business_name : null,
-        security_question: "What is your favorite color?", // Default for quick registration
+        security_question: "What is your favorite color?",
         security_answer: "Blue"
       };
 
@@ -86,13 +98,13 @@ export default function RegisterScreen({ navigation, route }) {
           <View style={styles.tabContainer}>
             <TouchableOpacity 
               style={[styles.tab, !isAdmin && { backgroundColor: COLORS.accent }]}
-              onPress={() => setIsAdmin(false)}
+              onPress={() => handleRoleSwitch(false)}
             >
               <Text style={[styles.tabText, !isAdmin && styles.activeTabText]}>Guest</Text>
             </TouchableOpacity>
             <TouchableOpacity 
               style={[styles.tab, isAdmin && { backgroundColor: '#3b82f6' }]}
-              onPress={() => setIsAdmin(true)}
+              onPress={() => handleRoleSwitch(true)}
             >
               <Text style={[styles.tabText, isAdmin && styles.activeTabText]}>Manager</Text>
             </TouchableOpacity>
@@ -100,75 +112,23 @@ export default function RegisterScreen({ navigation, route }) {
 
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 10 }}>
-              <AppInput 
-                label="First Name"
-                placeholder="John"
-                icon={User}
-                value={formData.firstName}
-                onChangeText={(t) => setFormData({...formData, firstName: t})}
-              />
+              <AppInput label="First Name" placeholder="John" icon={User} value={formData.firstName} onChangeText={(t) => setFormData({...formData, firstName: t})} />
             </View>
             <View style={{ flex: 1 }}>
-              <AppInput 
-                label="Last Name"
-                placeholder="Doe"
-                icon={User}
-                value={formData.lastName}
-                onChangeText={(t) => setFormData({...formData, lastName: t})}
-              />
+              <AppInput label="Last Name" placeholder="Doe" icon={User} value={formData.lastName} onChangeText={(t) => setFormData({...formData, lastName: t})} />
             </View>
           </View>
 
           {isAdmin && (
-            <AppInput 
-              label="Business Name"
-              placeholder="e.g. Serengeti Villas"
-              icon={Building2}
-              value={formData.business_name}
-              onChangeText={(t) => setFormData({...formData, business_name: t})}
-            />
+            <AppInput label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} value={formData.business_name} onChangeText={(t) => setFormData({...formData, business_name: t})} />
           )}
 
-          <AppInput 
-            label="Email Address"
-            placeholder="john@example.com"
-            icon={Mail}
-            keyboardType="email-address"
-            value={formData.email}
-            onChangeText={(t) => setFormData({...formData, email: t})}
-          />
+          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => setFormData({...formData, email: t})} />
+          <AppInput label="Phone Number" placeholder="712345678" icon={Phone} keyboardType="phone-pad" value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} />
+          <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={formData.password} onChangeText={(t) => setFormData({...formData, password: t})} />
 
-          <AppInput 
-            label="Phone Number"
-            placeholder="712345678"
-            icon={Phone}
-            keyboardType="phone-pad"
-            value={formData.phone}
-            onChangeText={(t) => setFormData({...formData, phone: t})}
-          />
-
-          <AppInput 
-            label="Password"
-            placeholder="••••••••"
-            icon={Lock}
-            secureTextEntry
-            value={formData.password}
-            onChangeText={(t) => setFormData({...formData, password: t})}
-          />
-
-          <TouchableOpacity 
-            style={[styles.submitBtn, { backgroundColor: accentColor }]}
-            onPress={handleRegister}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={COLORS.cream} />
-            ) : (
-              <>
-                <Text style={styles.submitBtnText}>Create Account</Text>
-                <ChevronRight color={COLORS.cream} size={20} />
-              </>
-            )}
+          <TouchableOpacity style={[styles.submitBtn, { backgroundColor: accentColor }]} onPress={handleRegister} disabled={loading}>
+            {loading ? <ActivityIndicator color={COLORS.cream} /> : <><Text style={styles.submitBtnText}>Create Account</Text><ChevronRight color={COLORS.cream} size={20} /></>}
           </TouchableOpacity>
 
           <View style={styles.footer}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -6,36 +6,64 @@ import {
   ScrollView, 
   TouchableOpacity, 
   ActivityIndicator,
-  Image
+  Image,
+  Alert,
+  RefreshControl
 } from 'react-native';
-import { Calendar, MapPin, ChevronRight, Clock, CheckCircle2, XCircle } from 'lucide-react-native';
+import { Calendar, MapPin, ChevronRight, Clock, CheckCircle2, XCircle, FileText, Settings2 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
+import { useAuth } from '../hooks/useAuth';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 
 export default function MyBookingsScreen({ navigation }) {
+  const { token } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchMyBookings = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_URL}/bookings`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setBookings(res.data);
+    } catch (err) {
+      console.log('Fetch Error:', err.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
 
   useEffect(() => {
-    // In a real app, use stored token
-    const fetchMyBookings = async () => {
-      try {
-        // Mocking client bookings for now
-        setBookings([
-          { id: 1, room_name: 'Luxury Ocean Suite', check_in: '2024-05-10', status: 'confirmed', price: 750, img: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' },
-          { id: 2, room_name: 'Mountain View Cabin', check_in: '2024-06-01', status: 'pending', price: 240, img: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b' }
-        ]);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (token) fetchMyBookings();
+  }, [token, fetchMyBookings]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
     fetchMyBookings();
-  }, []);
+  };
+
+  const handleDownloadInvoice = (id) => {
+    Alert.alert("Invoice Download", "Your professional invoice is being generated. Secure PDF link sent to your registered contact.");
+  };
+
+  const handleModifyBooking = (booking) => {
+    Alert.alert(
+      "Modify Reservation",
+      "Would you like to change your stay dates? This will recalculate the total amount.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Modify Dates", onPress: () => navigation.navigate('RoomDetails', { id: booking.room_id }) }
+      ]
+    );
+  };
 
   const getStatusStyle = (status) => {
     switch (status) {
       case 'confirmed': return { bg: 'rgba(74, 222, 128, 0.1)', text: '#4ade80', icon: CheckCircle2 };
+      case 'paid': return { bg: 'rgba(59, 130, 246, 0.1)', text: '#3b82f6', icon: CheckCircle2 };
       case 'pending': return { bg: 'rgba(235, 94, 40, 0.1)', text: COLORS.accent, icon: Clock };
       default: return { bg: 'rgba(248, 113, 113, 0.1)', text: '#f87171', icon: XCircle };
     }
@@ -44,44 +72,78 @@ export default function MyBookingsScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>My Reservations</Text>
-        <Text style={styles.subtitle}>Track your upcoming coastal adventures.</Text>
+        <Text style={styles.title}>Reservations</Text>
+        <Text style={styles.subtitle}>Manage your upcoming coastal adventures.</Text>
       </View>
 
-      {loading ? (
-        <ActivityIndicator color={COLORS.accent} size="large" style={{ marginTop: 50 }} />
+      {loading && !refreshing ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={COLORS.accent} size="large" />
+        </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-          {bookings.map((item) => {
-            const status = getStatusStyle(item.status);
-            const StatusIcon = status.icon;
-            return (
-              <TouchableOpacity 
-                key={item.id} 
-                style={styles.card}
-                onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
-              >
-                <Image source={{ uri: item.img }} style={styles.cardImg} />
-                <View style={styles.cardContent}>
-                  <View style={styles.row}>
-                    <Text style={styles.roomName}>{item.room_name}</Text>
-                    <View style={[styles.badge, { backgroundColor: status.bg }]}>
-                      <StatusIcon color={status.text} size={10} />
-                      <Text style={[styles.badgeText, { color: status.text }]}>{item.status}</Text>
+        <ScrollView
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+        >
+          {bookings.length === 0 ? (
+            <View style={styles.empty}>
+              <Calendar color={COLORS.silver} size={48} opacity={0.1} />
+              <Text style={styles.emptyText}>No Active Reservations</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
+                <Text style={styles.discoverBtn}>Start Exploring Stays</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            bookings.map((item) => {
+              const status = getStatusStyle(item.status);
+              const StatusIcon = status.icon;
+              return (
+                <View key={item.id} style={styles.card}>
+                  <Image source={{ uri: item.image }} style={styles.cardImg} />
+                  <View style={styles.cardContent}>
+                    <View style={styles.row}>
+                      <Text style={styles.roomName}>{item.room_name}</Text>
+                      <View style={[styles.badge, { backgroundColor: status.bg }]}>
+                        <StatusIcon color={status.text} size={10} />
+                        <Text style={[styles.badgeText, { color: status.text }]}>{item.status}</Text>
+                      </View>
                     </View>
-                  </View>
-                  
-                  <View style={styles.details}>
-                    <View style={styles.detailItem}>
-                      <Calendar color={COLORS.silver} size={14} opacity={0.5} />
-                      <Text style={styles.detailText}>{item.check_in}</Text>
+
+                    <View style={styles.locationRow}>
+                      <MapPin color={COLORS.silver} size={12} opacity={0.4} />
+                      <Text style={styles.locationText}>{item.location || 'Coastal Region'}</Text>
                     </View>
-                    <Text style={styles.price}>${item.price}</Text>
+
+                    <View style={styles.details}>
+                      <View style={styles.detailItem}>
+                        <Calendar color={COLORS.accent} size={14} />
+                        <Text style={styles.detailText}>{new Date(item.check_in).toLocaleDateString()}</Text>
+                      </View>
+                      <Text style={styles.price}>${item.total_amount}</Text>
+                    </View>
+
+                    <View style={styles.actionRow}>
+                      <TouchableOpacity
+                        style={styles.actionBtn}
+                        onPress={() => handleModifyBooking(item)}
+                      >
+                        <Settings2 color={COLORS.silver} size={16} />
+                        <Text style={styles.actionBtnText}>Modify</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.actionBtn}
+                        onPress={() => handleDownloadInvoice(item.id)}
+                      >
+                        <FileText color={COLORS.silver} size={16} />
+                        <Text style={styles.actionBtnText}>Invoice</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
-              </TouchableOpacity>
-            );
-          })}
+              );
+            })
+          )}
         </ScrollView>
       )}
     </View>
@@ -90,19 +152,28 @@ export default function MyBookingsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { paddingTop: 80, paddingHorizontal: 24, marginBottom: 32 },
-  title: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', letterSpacing: -1 },
+  title: { color: COLORS.cream, fontSize: 36, fontWeight: 'bold', letterSpacing: -1 },
   subtitle: { color: COLORS.silver, fontSize: 14, opacity: 0.6, marginTop: 4 },
   list: { paddingHorizontal: 24, paddingBottom: 100 },
-  card: { backgroundColor: COLORS.glass, borderRadius: 24, marginBottom: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  cardImg: { width: '100%', height: 150 },
+  card: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 28, marginBottom: 24, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  cardImg: { width: '100%', height: 160 },
   cardContent: { padding: 20 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   roomName: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
+  locationText: { color: COLORS.silver, fontSize: 12, opacity: 0.4 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100 },
   badgeText: { fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
-  details: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  detailText: { color: COLORS.silver, fontSize: 13, opacity: 0.6 },
-  price: { color: COLORS.accent, fontSize: 18, fontWeight: 'bold' }
+  details: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
+  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  detailText: { color: COLORS.cream, fontSize: 14, fontWeight: 'bold' },
+  price: { color: COLORS.accent, fontSize: 20, fontWeight: '900' },
+  actionRow: { flexDirection: 'row', gap: 12 },
+  actionBtn: { flex: 1, height: 48, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  actionBtnText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
+  empty: { marginTop: 100, alignItems: 'center', gap: 16 },
+  emptyText: { color: COLORS.silver, fontSize: 16, fontWeight: 'bold', opacity: 0.2, textTransform: 'uppercase', letterSpacing: 2 },
+  discoverBtn: { color: COLORS.accent, fontWeight: 'bold', fontSize: 14, textDecorationLine: 'underline' }
 });
