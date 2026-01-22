@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { RoomCard } from '@/components/rooms/RoomCard';
-import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X, ShieldCheck, Building2, ArrowRight } from 'lucide-react';
+import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X, ShieldCheck, Building2, ArrowRight, Compass, Star } from 'lucide-react';
 import { Room } from '@/types';
 import { adminApiService } from '@/services/admin/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -16,7 +17,10 @@ const MapView = dynamic(() => import('@/components/rooms/WebMapView'), {
   loading: () => <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">Initializing Maps...</div>
 });
 
-const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
+const featuredExperiences = [
+  { id: 1, name: 'Maasai Mara Safari', category: 'Safari', price: 450, rating: 4.9, image: 'https://images.unsplash.com/photo-1516422317184-268504999c4d', duration: '3 Days' },
+  { id: 2, name: 'Diani Scuba Diving', category: 'Water Sport', price: 120, rating: 4.8, image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5', duration: '4 Hours' },
+];
 
 export default function RoomsPage() {
   const { user } = useAuth();
@@ -25,27 +29,12 @@ export default function RoomsPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-
-  // Filter States
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 2000]);
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
-  const [capacity, setCapacity] = useState<number | null>(null);
 
   const fetchLiveStays = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (searchQuery) params.append('search', searchQuery);
-      if (priceRange[0] > 0) params.append('min_price', priceRange[0].toString());
-      if (priceRange[1] < 2000) params.append('max_price', priceRange[1].toString());
-      if (capacity) params.append('capacity', capacity.toString());
-      selectedAmenities.forEach(a => params.append('amenities', a));
-
-      const response: any = await adminApiService.getRooms(params.toString());
+      const response: any = await adminApiService.getRooms(`search=${searchQuery}`);
       const liveData = Array.isArray(response) ? response : response?.data || [];
-
-      // Randomize the display from different owners for a fresh experience
       const randomized = [...liveData].sort(() => Math.random() - 0.5);
       setRooms(randomized);
     } catch (err) {
@@ -53,7 +42,7 @@ export default function RoomsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, priceRange, selectedAmenities, capacity]);
+  }, [searchQuery]);
 
   useEffect(() => {
     fetchLiveStays();
@@ -63,90 +52,25 @@ export default function RoomsPage() {
     if (user?.role === 'admin') {
       router.push('/admin/assets');
     } else {
-      // Secure Redirection: Redirect to login with intent to return to Assets tab
       router.push('/login?redirect=/admin/assets');
     }
   };
 
-  const toggleAmenity = (amenity: string) => {
-    setSelectedAmenities(prev =>
-      prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity]
-    );
-  };
-
-  const resetFilters = () => {
-    setSearchQuery('');
-    setPriceRange([0, 2000]);
-    setSelectedAmenities([]);
-    setCapacity(null);
-  };
-
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 md:pt-44 pb-20">
-      {/* Search, Filter, and Map controls - Available to everyone */}
       <div className="sticky top-20 md:top-24 z-30 px-6 sm:px-10 lg:px-16 pb-8 bg-bnb-dark/80 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row gap-6 items-center justify-between pt-8">
-          <form
-            onSubmit={(e) => { e.preventDefault(); fetchLiveStays(); }}
-            className="relative w-full md:w-96 group"
-          >
+          <form onSubmit={(e) => { e.preventDefault(); fetchLiveStays(); }} className="relative w-full md:w-96 group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors" />
-            <input
-              type="text"
-              placeholder="Search coastal stays..."
-              className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+            <input type="text" placeholder="Search coastal stays..." className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </form>
-
-          <div className="flex items-center gap-4 w-full md:w-auto">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={clsx(
-                "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3.5 border rounded-2xl text-xs font-bold uppercase tracking-widest transition-all active:scale-95",
-                showFilters || selectedAmenities.length > 0 || capacity
-                  ? "bg-bnb-accent/10 border-bnb-accent text-bnb-accent"
-                  : "bg-white/5 border-white/5 text-bnb-silver hover:bg-white/10"
-              )}
-            >
-              <SlidersHorizontal className="w-4 h-4 pointer-events-none" />
-              <span className="pointer-events-none">Filters</span>
-            </button>
-
+          <div className="flex items-center gap-4">
             <div className="flex bg-black/20 p-1.5 rounded-2xl border border-white/5">
-              <button onClick={() => setViewMode('list')} className={clsx("px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase transition-all active:scale-95", viewMode === 'list' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>List</button>
-              <button onClick={() => setViewMode('map')} className={clsx("px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase transition-all active:scale-95", viewMode === 'map' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>Map</button>
+              <button onClick={() => setViewMode('list')} className={clsx("px-5 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", viewMode === 'list' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>List</button>
+              <button onClick={() => setViewMode('map')} className={clsx("px-5 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", viewMode === 'map' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>Map</button>
             </div>
           </div>
         </div>
-
-        {/* Expandable Filter Panel */}
-        {showFilters && (
-          <div className="max-w-[1400px] mx-auto mt-8 pt-8 border-t border-white/5 animate-in slide-in-from-top-4 duration-300">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12 pb-8">
-              <div>
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-bnb-silver/40 mb-6">Price Range</h4>
-                <div className="flex items-center gap-4">
-                  <input type="number" value={priceRange[0]} onChange={(e) => setPriceRange([parseInt(e.target.value) || 0, priceRange[1]])} className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-sm text-bnb-cream" placeholder="Min" />
-                  <input type="number" value={priceRange[1]} onChange={(e) => setPriceRange([priceRange[0], parseInt(e.target.value) || 0])} className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-sm text-bnb-cream" placeholder="Max" />
-                </div>
-              </div>
-              <div>
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-bnb-silver/40 mb-6">Min Capacity</h4>
-                <div className="flex gap-2">
-                  {[1, 2, 4, 6].map(num => (
-                    <button key={num} onClick={() => setCapacity(num)} className={clsx("w-10 h-10 rounded-xl border text-xs font-bold transition-all", capacity === num ? "bg-bnb-accent border-bnb-accent text-bnb-cream" : "bg-white/5 border-white/5 text-bnb-silver")}>{num}+</button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-end justify-end gap-4">
-                <Button onClick={resetFilters} variant="ghost" className="text-bnb-silver/40 hover:text-bnb-accent uppercase text-[10px] font-bold tracking-widest">Reset All</Button>
-                <Button onClick={fetchLiveStays} className="btn-primary px-10">Apply Filters</Button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 mt-12">
@@ -155,31 +79,55 @@ export default function RoomsPage() {
             {[1,2,3].map(i => <div key={i} className="h-96 bg-white/5 animate-pulse rounded-[40px]" />)}
           </div>
         ) : rooms.length > 0 ? (
-          viewMode === 'list' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-              {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
-            </div>
-          ) : (
-            <div className="h-[70vh] rounded-[40px] overflow-hidden border border-white/10 shadow-2xl relative">
-              <MapView rooms={rooms} />
-            </div>
-          )
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+            {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
+          </div>
         ) : (
-          /* THE SPECIFIC EMPTY STATE SECTION REQUESTED */
-          <div className="col-span-full py-40 flex flex-col items-center justify-center text-center">
+          <div className="flex flex-col items-center py-20 animate-in fade-in zoom-in-95 duration-700">
             <div className="w-20 h-20 bg-bnb-accent/10 rounded-[30px] flex items-center justify-center mb-6">
               <MapPin className="w-8 h-8 text-bnb-accent" />
             </div>
-            <h3 className="text-xl font-bold text-bnb-cream mb-2">No Stays Found</h3>
-            <p className="text-bnb-silver/40 text-sm max-w-xs mx-auto mb-8">
-              This region is waiting for its first luxury retreat. Log in as an administrator to list your property now.
+            <h3 className="text-2xl font-bold text-bnb-cream mb-2">Coastal Stays Currently Unavailable</h3>
+            <p className="text-bnb-silver/40 text-sm max-w-xs mx-auto mb-12 text-center">
+              All our hand-picked retreats are currently booked. We recommend exploring our curated adventures in the meantime.
             </p>
-            <button
-              onClick={handleAdminAction}
-              className="transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 btn-primary py-3.5 text-sm btn-primary px-12"
-            >
-              Open Management Console
-            </button>
+
+            {/* ADVENTURE RECOMMENDATIONS SECTION */}
+            <div className="w-full max-w-4xl border-t border-white/5 pt-16">
+               <div className="flex items-center justify-between mb-10">
+                  <h4 className="text-xs font-bold text-bnb-cream uppercase tracking-[0.2em] flex items-center gap-3">
+                     <Compass className="w-4 h-4 text-bnb-accent" />
+                     Recommended Adventures
+                  </h4>
+                  <Link href="/experiences" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-[10px] uppercase tracking-widest border-b border-bnb-accent/20 pb-1">
+                     View All —
+                  </Link>
+               </div>
+
+               <div className="grid md:grid-cols-2 gap-8">
+                  {featuredExperiences.map(exp => (
+                    <Link href={`/experiences/${exp.id}`} key={exp.id} className="glass-panel p-6 rounded-[32px] border-white/5 flex gap-6 hover:border-bnb-accent/30 transition-all group">
+                       <div className="w-32 h-32 rounded-2xl overflow-hidden shrink-0">
+                          <img src={exp.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={exp.name} />
+                       </div>
+                       <div className="flex flex-col justify-center">
+                          <div className="flex items-center gap-1 text-bnb-accent mb-1">
+                             <Star size={10} fill="currentColor" />
+                             <span className="text-[10px] font-bold text-bnb-cream">{exp.rating} Verified</span>
+                          </div>
+                          <h5 className="font-bold text-bnb-cream mb-1">{exp.name}</h5>
+                          <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest">{exp.duration} • From ${exp.price}</p>
+                       </div>
+                    </Link>
+                  ))}
+               </div>
+            </div>
+
+            <div className="mt-20 pt-12 border-t border-white/5 w-full flex justify-center">
+               <button onClick={handleAdminAction} className="text-[10px] font-bold text-bnb-silver/20 hover:text-bnb-accent transition-colors uppercase tracking-[0.3em]">
+                  Management Console Login
+               </button>
+            </div>
           </div>
         )}
       </div>

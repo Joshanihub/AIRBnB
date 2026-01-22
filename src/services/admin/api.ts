@@ -45,7 +45,7 @@ export const adminApiService = {
     }
   },
 
-  getRooms: async (queryParams: string = ''): Promise<Room[]> => {
+  getRooms: async (queryParams: string = ''): Promise<{data: Room[], meta: any}> => {
     return await fetchAuth(`/rooms?${queryParams}`);
   },
 
