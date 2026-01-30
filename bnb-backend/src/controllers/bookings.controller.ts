@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient, BookingStatus } from '@prisma/client';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db';
 
 export const createBooking = async (req: Request, res: Response) => {
   const { room_id, check_in, check_out } = req.body;

@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -33,8 +32,9 @@ enum PayoutPreference {
 }
 
 enum SubscriptionPlan {
-  monthly
-  yearly
+  essential
+  pro
+  enterprise
 }
 
 enum ExperienceCategory {
@@ -42,6 +42,12 @@ enum ExperienceCategory {
   activity
   tour
   water_sport
+}
+
+enum OtpType {
+  login
+  password_reset
+  account_verification
 }
 
 model User {
@@ -76,12 +82,18 @@ model User {
   password_resets     PasswordReset[]
   security_tickets    SecurityTicket[]
   account_deletions   AccountDeletion[]
+  audit_logs          AuditLog[]
+  refresh_tokens      RefreshToken[]
 }
 
-model Service {
-  id    Int    @id @default(autoincrement())
-  name  String @unique @db.VarChar(50)
-  rooms RoomService[]
+model RefreshToken {
+  id          Int      @id @default(autoincrement())
+  token       String   @unique
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  device_info String?
+  expires_at  DateTime
+  created_at  DateTime @default(now())
 }
 
 model Room {
@@ -93,6 +105,15 @@ model Room {
   price_per_night Int
   capacity        Int
   is_active       Boolean   @default(true)
+  is_published    Boolean   @default(false)
+  published_at    DateTime?
+  is_eco          Boolean   @default(false)
+
+  // Smart Home States
+  smart_lock_status String   @default("locked") // locked, unlocked
+  climate_temp      Int      @default(22)
+  lights_status     String   @default("off")    // on, off
+
   latitude        Decimal?  @db.Decimal(9, 6)
   longitude       Decimal?  @db.Decimal(9, 6)
   address         String?
@@ -123,30 +144,10 @@ model RoomService {
   @@id([room_id, service_id])
 }
 
-model Experience {
-  id              Int                @id @default(autoincrement())
-  name            String             @db.VarChar(150)
-  description     String?
-  category        ExperienceCategory
-  price           Int
-  duration        String?            @db.VarChar(50)
-  address         String?
-  latitude        Decimal?           @db.Decimal(9, 6)
-  longitude       Decimal?           @db.Decimal(9, 6)
-  is_active       Boolean            @default(true)
-  test_session_id String?            @db.VarChar(100)
-  created_at      DateTime           @default(now())
-
-  images          ExperienceImage[]
-  bookings        Booking[]
-}
-
-model ExperienceImage {
-  id            Int        @id @default(autoincrement())
-  experience_id Int
-  experience    Experience @relation(fields: [experience_id], references: [id], onDelete: Cascade)
-  image_url     String
-  is_primary    Boolean    @default(false)
+model Service {
+  id    Int    @id @default(autoincrement())
+  name  String @unique @db.VarChar(50)
+  rooms RoomService[]
 }
 
 model Booking {
@@ -155,22 +156,16 @@ model Booking {
   user            User          @relation(fields: [user_id], references: [id])
   room_id         Int?
   room            Room?         @relation(fields: [room_id], references: [id])
-  experience_id   Int?
-  experience      Experience?   @relation(fields: [experience_id], references: [id])
   check_in        DateTime      @db.Date
   check_out       DateTime      @db.Date
-  status          BookingStatus
+  status          BookingStatus @default(pending)
   total_amount    Int
-  nav_status      String        @default("idle") @db.VarChar(20)
-  last_known_lat  Decimal?      @db.Decimal(9, 6)
-  last_known_lng  Decimal?      @db.Decimal(9, 6)
-  is_archived     Boolean       @default(false)
-  archived_at     DateTime?
   test_session_id String?       @db.VarChar(100)
   created_at      DateTime      @default(now())
 
   payment         Payment?
   review          Review?
+  invoice         Invoice?
 }
 
 model Payment {
@@ -178,14 +173,42 @@ model Payment {
   booking_id           Int           @unique
   booking              Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
   mpesa_transaction_id String?       @unique @db.VarChar(100)
-  card_last4           String?       @db.VarChar(4)
-  phone                String?       @db.VarChar(20)
+  checkout_request_id  String?       @unique @db.VarChar(100)
   amount               Int
-  method               String?       @db.VarChar(20)
-  status               PaymentStatus
+  status               PaymentStatus @default(pending)
   paid_at              DateTime?
   test_session_id      String?       @db.VarChar(100)
   created_at           DateTime      @default(now())
+}
+
+model Invoice {
+  id              Int      @id @default(autoincrement())
+  booking_id      Int      @unique
+  booking         Booking  @relation(fields: [booking_id], references: [id])
+  invoice_number  String   @unique
+  pdf_url         String?
+  created_at      DateTime @default(now())
+}
+
+model Subscription {
+  id         Int              @id @default(autoincrement())
+  user_id    Int
+  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @default(essential)
+  status     String           @default("active")
+  expires_at DateTime?
+  test_session_id String?     @db.VarChar(100)
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id])
+  action      String
+  entity      String
+  entity_id   Int?
+  details     Json?
+  created_at  DateTime @default(now())
 }
 
 model Expense {
@@ -198,6 +221,16 @@ model Expense {
   notes        String?
   test_session_id String?   @db.VarChar(100)
   created_at   DateTime @default(now())
+}
+
+model MaintenanceRequest {
+  id          Int      @id @default(autoincrement())
+  room_id     Int
+  room        Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  description String
+  status      String   @default("pending")
+  priority    String   @default("medium")
+  created_at  DateTime @default(now())
 }
 
 model Review {
@@ -249,15 +282,15 @@ model Referral {
   created_at      DateTime @default(now())
 }
 
-model Subscription {
-  id         Int              @id @default(autoincrement())
-  user_id    Int
-  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  plan       SubscriptionPlan
-  status     String           @default("active") @db.VarChar(20)
-  started_at DateTime         @default(now())
-  expires_at DateTime?
-  test_session_id String?     @db.VarChar(100)
+model Otp {
+  id         Int      @id @default(autoincrement())
+  identifier String   @db.VarChar(150) // phone or email
+  type       OtpType
+  otp        String   @db.VarChar(10)
+  expires_at DateTime
+  created_at DateTime @default(now())
+
+  @@unique([identifier, type])
 }
 
 model PasswordReset {
@@ -274,7 +307,7 @@ model SecurityTicket {
   user_id    Int
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   message    String
-  status     String   @default("open") @db.VarChar(20)
+  status     String   @default("open")
   created_at DateTime @default(now())
 }
 
@@ -285,22 +318,4 @@ model AccountDeletion {
   token      String
   expires_at DateTime
   created_at DateTime @default(now())
-}
-
-model PhoneOTP {
-  id         Int      @id @default(autoincrement())
-  phone      String   @unique @db.VarChar(20)
-  otp        String   @db.VarChar(6)
-  expires_at DateTime
-  created_at DateTime @default(now())
-}
-
-model MaintenanceRequest {
-  id          Int      @id @default(autoincrement())
-  room_id     Int
-  room        Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
-  description String
-  status      String   @default("pending") @db.VarChar(20)
-  priority    String   @default("medium") @db.VarChar(20)
-  created_at  DateTime @default(now())
 }

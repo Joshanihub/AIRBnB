@@ -1,9 +1,14 @@
 import { Request, Response } from 'express';
 import { PrismaClient, PaymentStatus, BookingStatus } from '@prisma/client';
-import mpesaService from '../services/mpesa.service';
+import { z } from 'zod';
 import logger from '../utils/logger';
+import mpesaService from '../services/mpesa.service';
+import { Queue } from 'bullmq';
+import { connection } from '../config/redis';
+import prisma from '../config/db';
+import socketService from '../services/socket.service';
 
-const prisma = new PrismaClient();
+const invoiceQueue = new Queue('invoice-queue', { connection });
 
 export const initiateStkPush = async (req: Request, res: Response) => {
   const { booking_id, phone } = req.body;
@@ -24,13 +29,11 @@ export const initiateStkPush = async (req: Request, res: Response) => {
       where: { booking_id },
       update: {
         checkout_request_id: response.CheckoutRequestID,
-        phone,
         status: PaymentStatus.pending
       },
       create: {
         booking_id,
         amount: booking.total_amount,
-        phone,
         checkout_request_id: response.CheckoutRequestID,
         status: PaymentStatus.pending,
         test_session_id: (req as any).test_session_id
@@ -59,42 +62,52 @@ export const mpesaCallback = async (req: Request, res: Response) => {
     }
 
     if (result.ResultCode === 0) {
-      // Success
       const mpesa_id = result.CallbackMetadata.Item.find((i: any) => i.Name === 'MpesaReceiptNumber').Value;
 
-      await prisma.$transaction([
-        prisma.payment.update({
+      const booking = await prisma.booking.findUnique({ where: { id: payment.booking_id } });
+      if (!booking) throw new Error('Booking lost');
+
+      await prisma.$transaction(async (tx) => {
+        await tx.payment.update({
           where: { id: payment.id },
           data: {
             status: PaymentStatus.paid,
             mpesa_transaction_id: mpesa_id,
             paid_at: new Date()
           }
-        }),
-        prisma.booking.update({
+        });
+
+        await tx.booking.update({
           where: { id: payment.booking_id },
           data: { status: BookingStatus.paid }
-        }),
-        prisma.invoice.create({
+        });
+
+        await tx.invoice.create({
           data: {
             booking_id: payment.booking_id,
             invoice_number: `INV-${Date.now()}-${payment.booking_id}`
           }
-        }),
-        prisma.notification.create({
+        });
+
+        const notif = await tx.notification.create({
           data: {
-            user_id: (await prisma.booking.findUnique({ where: { id: payment.booking_id } }))?.user_id!,
+            user_id: booking.user_id,
             type: 'PAYMENT_SUCCESS',
             title: 'Payment Confirmed',
             message: `Your payment for booking #${payment.booking_id} was successful.`,
             redirect_url: `/my-bookings`
           }
-        })
-      ]);
+        });
+
+        // 1. Real-time Notification
+        socketService.sendNotification(booking.user_id, notif);
+
+        // 2. Queue Background Job for PDF
+        await invoiceQueue.add('generate-pdf', { bookingId: booking.id });
+      });
 
       logger.info(`Payment successful for booking: ${payment.booking_id}`);
     } else {
-      // Failed
       await prisma.payment.update({
         where: { id: payment.id },
         data: { status: PaymentStatus.failed }

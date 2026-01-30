@@ -7,15 +7,22 @@ import { DataTable } from '@/components/admin/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Expense } from '@/types';
-import { Plus, Trash2, Calendar, Tag, DollarSign, Download, Filter } from 'lucide-react';
+import { Plus, Trash2, Calendar, Tag, DollarSign, Download, Filter, Search, ChevronDown, X } from 'lucide-react';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { clsx } from 'clsx';
 
 export default function ExpensesPage() {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [displaySearch, setDisplaySearch] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
-  
+
+  // Filters
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [filterTimeframe, setFilterTimeframe] = useState('all'); // all, monthly, yearly
+  const [filterSort, setFilterSort] = useState('newest'); // newest, oldest, amount_high, amount_low
+
   // Form State
   const [formData, setFormData] = useState({
     category: '',
@@ -27,17 +34,52 @@ export default function ExpensesPage() {
   const fetchExpenses = useCallback(() => adminApiService.getExpenses(), []);
   const { data: expenses, isLoading, setData } = useAdminData(fetchExpenses);
 
-  const totalExpenses = useMemo(() => 
-    expenses?.reduce((acc, curr) => acc + Number(curr.amount), 0) || 0
-  , [expenses]);
+  const categories = useMemo(() => {
+    if (!expenses) return [];
+    const cats = expenses.map(e => e.category);
+    return Array.from(new Set(cats));
+  }, [expenses]);
 
   const filteredExpenses = useMemo(() => {
     if (!expenses) return [];
-    return expenses.filter(exp => 
-      exp.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exp.notes?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [expenses, searchQuery]);
+    let filtered = expenses.filter(exp => {
+      const matchesSearch =
+        exp.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        exp.notes?.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesCategory = filterCategory === 'all' || exp.category === filterCategory;
+
+      const expDate = new Date(exp.expense_date);
+      const now = new Date();
+      let matchesTime = true;
+      if (filterTimeframe === 'monthly') {
+        matchesTime = expDate.getMonth() === now.getMonth() && expDate.getFullYear() === now.getFullYear();
+      } else if (filterTimeframe === 'yearly') {
+        matchesTime = expDate.getFullYear() === now.getFullYear();
+      }
+
+      return matchesSearch && matchesCategory && matchesTime;
+    });
+
+    // Sorting
+    filtered.sort((a, b) => {
+      if (filterSort === 'newest') return new Date(b.expense_date).getTime() - new Date(a.expense_date).getTime();
+      if (filterSort === 'oldest') return new Date(a.expense_date).getTime() - new Date(b.expense_date).getTime();
+      if (filterSort === 'amount_high') return Number(b.amount) - Number(a.amount);
+      if (filterSort === 'amount_low') return Number(a.amount) - Number(b.amount);
+      return 0;
+    });
+
+    return filtered;
+  }, [expenses, searchQuery, filterCategory, filterTimeframe, filterSort]);
+
+  const totalExpenses = useMemo(() =>
+    filteredExpenses.reduce((acc, curr) => acc + Number(curr.amount), 0)
+  , [filteredExpenses]);
+
+  const handleSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') setSearchQuery(displaySearch);
+  };
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,18 +157,15 @@ export default function ExpensesPage() {
     {
       header: 'Category',
       accessor: (item: Expense) => (
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
-            <Tag className="w-4 h-4 text-bnb-accent" />
-          </div>
-          <span className="font-bold text-bnb-cream text-sm">{item.category}</span>
-        </div>
+        <Badge variant="neutral" className="bg-white/5 text-bnb-accent border-none">
+          {item.category}
+        </Badge>
       )
     },
     {
-      header: 'Notes',
+      header: 'Notes / Description',
       accessor: (item: Expense) => (
-        <p className="text-sm text-bnb-silver/60 max-w-xs truncate">{item.notes || 'No notes provided'}</p>
+        <p className="text-sm text-bnb-silver/60 max-w-xs truncate">{item.notes || 'No description'}</p>
       )
     },
     {
@@ -151,16 +190,16 @@ export default function ExpensesPage() {
   ];
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-8 animate-in fade-in duration-700 pb-20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Business Outflows</h1>
-          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Track utilities, maintenance, and operational costs.</p>
+          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Real-time ledger and expense tracking.</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <div className="glass-panel px-6 py-3 rounded-2xl flex items-center gap-4 border-red-500/10">
             <div>
-              <p className="text-[10px] uppercase font-bold text-bnb-silver/40 tracking-widest">Total Expenses</p>
+              <p className="text-[10px] uppercase font-bold text-bnb-silver/40 tracking-widest">Effective Balance</p>
               <p className="text-xl font-bold text-red-400">-${totalExpenses.toLocaleString()}</p>
             </div>
             <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center text-red-400">
@@ -175,12 +214,15 @@ export default function ExpensesPage() {
 
       {showAddForm && (
         <form onSubmit={handleAddExpense} className="glass-panel p-8 rounded-[32px] border-bnb-accent/10 animate-in slide-in-from-top-4 duration-500">
-          <h2 className="text-xl font-bold mb-8 text-bnb-cream">New Expense Entry</h2>
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-xl font-bold text-bnb-cream">New Expense Entry</h2>
+            <button onClick={() => setShowAddForm(false)} className="text-bnb-silver/40 hover:text-bnb-cream"><X size={20}/></button>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Input label="Category" placeholder="e.g. Electricity" required value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} />
             <Input label="Amount" type="number" placeholder="0.00" required value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} />
             <div className="md:col-span-2">
-              <Input label="Description / Notes" placeholder="Additional details..." value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
+              <Input label="Notes (Description)" placeholder="Additional details..." value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
             </div>
           </div>
           <div className="mt-8 flex justify-end gap-4">
@@ -190,20 +232,55 @@ export default function ExpensesPage() {
         </form>
       )}
 
-      <div className="flex justify-end gap-3">
-        <div className="relative group">
+      {/* Modern Filter Section */}
+      <div className="flex flex-wrap items-center gap-4 glass-panel p-6 rounded-[28px] border-white/5">
+        <div className="flex-1 min-w-[240px] relative group">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30 group-focus-within:text-bnb-accent transition-colors" />
           <input 
             type="text" 
-            placeholder="Search category..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-white/5 border border-white/5 rounded-xl pl-12 pr-6 h-10 text-xs text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
+            placeholder="Search by notes or category (Press Enter)..."
+            value={displaySearch}
+            onChange={(e) => setDisplaySearch(e.target.value)}
+            onKeyDown={handleSearchKeyPress}
+            className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
           />
         </div>
-        <Button variant="ghost" size="sm" className="h-10 gap-2 border border-white/5 bg-white/5 rounded-xl text-bnb-silver" onClick={handleExport}>
-          <Download className="w-4 h-4" /> Export
-        </Button>
+
+        <div className="flex gap-3">
+          <select
+            value={filterCategory}
+            onChange={e => setFilterCategory(e.target.value)}
+            className="bg-white/5 border border-white/5 rounded-2xl px-4 h-12 text-sm text-bnb-silver outline-none focus:ring-1 focus:ring-bnb-accent/50"
+          >
+            <option value="all" className="bg-bnb-dark">All Categories</option>
+            {categories.map(cat => <option key={cat} value={cat} className="bg-bnb-dark">{cat}</option>)}
+          </select>
+
+          <select
+            value={filterTimeframe}
+            onChange={e => setFilterTimeframe(e.target.value)}
+            className="bg-white/5 border border-white/5 rounded-2xl px-4 h-12 text-sm text-bnb-silver outline-none focus:ring-1 focus:ring-bnb-accent/50"
+          >
+            <option value="all" className="bg-bnb-dark">All Time</option>
+            <option value="monthly" className="bg-bnb-dark">This Month</option>
+            <option value="yearly" className="bg-bnb-dark">This Year</option>
+          </select>
+
+          <select
+            value={filterSort}
+            onChange={e => setFilterSort(e.target.value)}
+            className="bg-white/5 border border-white/5 rounded-2xl px-4 h-12 text-sm text-bnb-silver outline-none focus:ring-1 focus:ring-bnb-accent/50"
+          >
+            <option value="newest" className="bg-bnb-dark">Newest First</option>
+            <option value="oldest" className="bg-bnb-dark">Oldest First</option>
+            <option value="amount_high" className="bg-bnb-dark">Highest Amount</option>
+            <option value="amount_low" className="bg-bnb-dark">Lowest Amount</option>
+          </select>
+
+          <Button variant="ghost" className="h-12 w-12 flex items-center justify-center border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10" onClick={handleExport}>
+            <Download className="w-5 h-5" />
+          </Button>
+        </div>
       </div>
 
       <div className="glass-panel rounded-[32px] overflow-hidden border-white/5 shadow-2xl">
@@ -215,7 +292,7 @@ export default function ExpensesPage() {
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={confirmDelete}
         title="Delete Expense"
-        message="This will permanently remove this expense record from your ledger. This action cannot be undone."
+        message="This will permanently remove this expense record. The total balance will be updated automatically."
         confirmText="Delete Record"
         variant="danger"
       />
@@ -223,4 +300,15 @@ export default function ExpensesPage() {
   );
 }
 
-function Search({ className }: { className?: string }) { return <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>; }
+function Badge({ children, variant = 'neutral', className }: any) {
+  const variants = {
+    neutral: 'bg-white/5 text-bnb-silver border-white/10',
+    success: 'bg-green-500/10 text-green-400 border-green-500/20',
+    error: 'bg-red-500/10 text-red-400 border-red-500/20',
+  };
+  return (
+    <span className={clsx("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border", variants[variant as keyof typeof variants], className)}>
+      {children}
+    </span>
+  );
+}

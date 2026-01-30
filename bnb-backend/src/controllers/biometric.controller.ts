@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { generateToken } from '../utils/jwt';
+import { generateAccessToken } from '../utils/jwt';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth.middleware';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db';
 
 /**
  * Enroll Biometrics (Link device token to user account)
@@ -48,7 +47,7 @@ export const loginBiometrics = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Biometric verification failed' });
     }
 
-    const token = generateToken({ id: user.id, role: user.role, email: user.email });
+    const token = generateAccessToken({ id: user.id, role: user.role, email: user.email });
 
     res.json({
       token,

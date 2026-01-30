@@ -17,7 +17,7 @@ const services = [
   { name: 'WiFi', icon: Wifi },
   { name: 'Gym', icon: Dumbbell },
   { name: 'AC', icon: Wind },
-  { name: 'Dining', icon: Utensils },
+  { name: 'Kitchen', icon: Utensils },
 ];
 
 export default function HomeScreen({ navigation }) {
@@ -31,18 +31,18 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.overlay}>
           <View style={styles.heroContent}>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>Premium Coastal Collection</Text>
+              <Text style={styles.badgeText}>Find your next stay</Text>
             </View>
-            <Text style={styles.heroTitle}>Stay & Explore{"\n"}Without Limits</Text>
+            <Text style={styles.heroTitle}>Stays that fit{"\n"}your plans</Text>
             <Text style={styles.heroSubtitle}>
-              Hand-picked coastal retreats and curated adventures designed for the modern traveler.
+              Browse unique homes and experiences.
             </Text>
             <TouchableOpacity 
               activeOpacity={0.8}
               style={styles.ctaButton}
               onPress={() => navigation.navigate('Explore')}
             >
-              <Text style={styles.ctaText}>Explore Stays</Text>
+              <Text style={styles.ctaText}>Browse available homes</Text>
               <ArrowRight color={COLORS.cream} size={20} />
             </TouchableOpacity>
           </View>
@@ -51,11 +51,11 @@ export default function HomeScreen({ navigation }) {
 
       {/* Discovery Quick Access */}
       <View style={styles.discoveryRow}>
-         <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Adventures')}>
+         <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Experiences')}>
             <View style={[styles.iconCircle, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
                <Compass color="#3b82f6" size={24} />
             </View>
-            <Text style={styles.discoveryLabel}>Adventures</Text>
+            <Text style={styles.discoveryLabel}>Experiences</Text>
          </TouchableOpacity>
          <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Explore')}>
             <View style={[styles.iconCircle, { backgroundColor: 'rgba(235, 94, 40, 0.1)' }]}>
@@ -67,15 +67,14 @@ export default function HomeScreen({ navigation }) {
 
       {/* Philosophy Section */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Refined Hospitality</Text>
+        <Text style={styles.sectionTitle}>Stays for every occasion</Text>
         <View style={styles.accentBar} />
         <Text style={styles.description}>
-          Experience a unique blend of natural beauty and high-end design principles.
-          Your perfect stay is just a click away.
+          Find homes and experiences that fit your travel style. From city apartments to rural getaways, we help you discover your next destination.
         </Text>
 
         <View style={styles.glassPanel}>
-          <Text style={styles.panelTitle}>Included Experience</Text>
+          <Text style={styles.panelTitle}>What we offer</Text>
           <View style={styles.servicesGrid}>
             {services.map((s, i) => (
               <View key={i} style={styles.serviceItem}>
@@ -90,9 +89,9 @@ export default function HomeScreen({ navigation }) {
       </View>
 
       {/* Featured Section */}
-      <View style={[styles.section, { paddingBottom: 100 }]}>
+        <View style={[styles.section, { paddingBottom: 100 }]}>
         <View style={styles.row}>
-          <Text style={styles.sectionTitle}>Featured Stays</Text>
+          <Text style={styles.sectionTitle}>Places guests love</Text>
           <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
@@ -112,7 +111,7 @@ export default function HomeScreen({ navigation }) {
               <View style={styles.cardHeader}>
                 <View style={styles.ratingBadge}>
                   <Star color={COLORS.accent} size={12} fill={COLORS.accent} />
-                  <Text style={styles.ratingText}>4.9 Verified</Text>
+                  <Text style={styles.ratingText}>4.9 · Guest favorite</Text>
                 </View>
                 <Text style={styles.priceText}>From $250</Text>
               </View>

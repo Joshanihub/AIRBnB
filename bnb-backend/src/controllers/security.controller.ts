@@ -1,14 +1,13 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, OtpType } from '@prisma/client';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth.middleware';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db';
 
 /**
- * Forgot Password - Send Reset Token
+ * Forgot Password - Send Reset OTP
  */
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
@@ -17,24 +16,20 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
     if (!user) {
       // Don't reveal account existence for security
-      return res.json({ message: 'If an account exists, a reset link has been sent.' });
+      return res.json({ message: 'If an account exists, an OTP has been sent.' });
     }
 
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
-
-    await prisma.passwordReset.create({
-      data: {
-        user_id: user.id,
-        token,
-        expires_at: expiresAt,
-      }
+    const otpValue = Math.floor(100000 + Math.random() * 900000).toString();
+    await prisma.otp.upsert({
+      where: { identifier_type: { identifier: email, type: OtpType.password_reset } },
+      update: { otp: otpValue, expires_at: new Date(Date.now() + 5 * 60 * 1000) },
+      create: { identifier: email, type: OtpType.password_reset, otp: otpValue, expires_at: new Date(Date.now() + 5 * 60 * 1000) }
     });
 
     // In production: Send real email here
-    logger.info(`Password Reset Token for ${email}: ${token}`);
+    logger.info(`Password Reset OTP for ${email}: ${otpValue}`);
 
-    res.json({ message: 'If an account exists, a reset link has been sent.' });
+    res.json({ message: 'If an account exists, an OTP has been sent.' });
   } catch (error: any) {
     logger.error(`Forgot Password Error: ${error.message}`);
     res.status(500).json({ message: 'Internal server error' });
@@ -42,33 +37,31 @@ export const forgotPassword = async (req: Request, res: Response) => {
 };
 
 /**
- * Reset Password with Token
+ * Reset Password with OTP
  */
 export const resetPassword = async (req: Request, res: Response) => {
   try {
-    const { token, newPassword } = req.body;
+    const { email, otp, newPassword } = req.body;
 
-    const resetRecord = await prisma.passwordReset.findFirst({
-      where: {
-        token,
-        expires_at: { gt: new Date() }
-      }
+    const otpRecord = await prisma.otp.findUnique({
+      where: { identifier_type: { identifier: email, type: OtpType.password_reset } }
     });
 
-    if (!resetRecord) {
-      return res.status(400).json({ message: 'Invalid or expired token' });
+    if (!otpRecord || otpRecord.otp !== otp || otpRecord.expires_at < new Date()) {
+      return res.status(401).json({ message: 'Invalid or expired OTP' });
     }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) return res.status(404).json({ message: 'User not found' });
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
 
     await prisma.$transaction([
       prisma.user.update({
-        where: { id: resetRecord.user_id },
+        where: { id: user.id },
         data: { password_hash: passwordHash }
       }),
-      prisma.passwordReset.deleteMany({
-        where: { user_id: resetRecord.user_id }
-      })
+      prisma.otp.delete({ where: { identifier_type: { identifier: email, type: OtpType.password_reset } } })
     ]);
 
     res.json({ message: 'Password updated successfully' });

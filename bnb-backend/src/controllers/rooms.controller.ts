@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
+import prisma from '../config/db';
 
-const prisma = new PrismaClient();
 const MAX_IMAGES = 5;
 
 export const getAllRooms = async (req: Request, res: Response) => {

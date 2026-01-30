@@ -6,6 +6,9 @@ const biometricController = require("../controllers/biometric.controller");
 const authMiddleware = require("../middleware/auth.middleware");
 
 router.post("/register", authController.register);
+router.post("/login", authController.login);
+router.post("/refresh-token", authController.refreshToken);
+router.post("/logout", authController.logout);
 router.post("/phone/request-otp", authController.requestOtp);
 router.post("/phone/verify", authController.verifyOtp);
 router.post("/email/login", authController.loginEmail);

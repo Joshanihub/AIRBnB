@@ -189,3 +189,40 @@ CREATE TABLE IF NOT EXISTS maintenance_requests (
   priority VARCHAR(20) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 1️⃣5️⃣ EXPERIENCES
+CREATE TABLE IF NOT EXISTS experiences (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  description TEXT,
+  category VARCHAR(20) NOT NULL CHECK (category IN ('safari', 'activity', 'tour', 'water_sport')),
+  price INTEGER NOT NULL,
+  duration VARCHAR(50),
+  address TEXT,
+  latitude DECIMAL(9,6),
+  longitude DECIMAL(9,6),
+  is_active BOOLEAN DEFAULT TRUE,
+  test_session_id VARCHAR(100),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 1️⃣6️⃣ EXPERIENCE IMAGES
+CREATE TABLE IF NOT EXISTS experience_images (
+  id SERIAL PRIMARY KEY,
+  experience_id INTEGER REFERENCES experiences(id) ON DELETE CASCADE,
+  image_url TEXT NOT NULL,
+  is_primary BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Update bookings to include experience_id
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS experience_id INTEGER REFERENCES experiences(id);
+
+-- 1️⃣7️⃣ PHONE OTP
+CREATE TABLE IF NOT EXISTS phone_otp (
+  id SERIAL PRIMARY KEY,
+  phone VARCHAR(20) UNIQUE NOT NULL,
+  otp VARCHAR(10) NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

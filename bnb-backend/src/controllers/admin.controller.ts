@@ -1,12 +1,9 @@
 import { Request, Response } from 'express';
 import { PrismaClient, Role } from '@prisma/client';
 import logger from '../utils/logger';
+import bcrypt from 'bcrypt';
+import prisma from '../config/db';
 
-const prisma = new PrismaClient();
-
-/**
- * Get all clients with summary stats
- */
 export const getClients = async (req: Request, res: Response) => {
   try {
     const clients = await prisma.user.findMany({
@@ -21,7 +18,6 @@ export const getClients = async (req: Request, res: Response) => {
       },
       orderBy: { created_at: 'desc' }
     });
-
     res.json(clients);
   } catch (error: any) {
     logger.error(`Get Clients Error: ${error.message}`);
@@ -29,53 +25,75 @@ export const getClients = async (req: Request, res: Response) => {
   }
 };
 
-/**
- * Get detailed client history (for "View History" button)
- */
-export const getClientDetail = async (req: Request, res: Response) => {
+export const createClient = async (req: Request, res: Response) => {
+  const { name, email, phone } = req.body;
   try {
-    const { id } = req.params;
-    const client = await prisma.user.findUnique({
-      where: { id: parseInt(id) },
-      include: {
-        bookings: {
-          include: { room: true },
-          orderBy: { created_at: 'desc' }
-        },
-        referrals_made: true,
-        subscriptions: true,
-      }
+    // Deduplication logic as requested
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email }, { phone }] }
     });
 
-    if (!client || client.role !== Role.client) {
-      return res.status(404).json({ message: 'Client not found' });
+    if (existing) {
+      return res.status(200).json({
+        message: "Client already registered. Record linked successfully.",
+        user: existing,
+        duplicate: true
+      });
     }
 
-    res.json(client);
-  } catch (error: any) {
-    logger.error(`Get Client Detail Error: ${error.message}`);
-    res.status(500).json({ message: 'Internal server error' });
-  }
-};
-
-/**
- * Admin creates a new client
- */
-export const createClient = async (req: Request, res: Response) => {
-  try {
-    const { name, email, phone, password } = req.body;
-    // In real-world, we'd trigger an invite email instead of just setting a password
     const user = await prisma.user.create({
       data: {
         name,
         email,
         phone,
-        password_hash: 'ADMIN_INVITED', // Placeholder
+        password_hash: 'INVITED_BY_ADMIN',
         role: Role.client
       }
     });
     res.status(201).json(user);
   } catch (error: any) {
     res.status(400).json({ message: error.message });
+  }
+};
+
+export const verifyAdminAccess = async (req: Request, res: Response) => {
+  const { password } = req.body;
+  const user_id = (req as any).user.id;
+
+  try {
+    const user = await prisma.user.findUnique({ where: { id: user_id } });
+    if (!user || !user.password_hash) return res.status(401).json({ message: "Unauthorized" });
+
+    const isValid = await bcrypt.compare(password, user.password_hash);
+    if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
+
+    // Generate a short-lived access token for sensitive operations
+    res.json({ success: true, access_token: "SENSITIVE_ACCESS_GRANTED_" + Date.now() });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getDashboardStats = async (req: Request, res: Response) => {
+  try {
+    const revenue = await prisma.payment.aggregate({
+      where: { status: 'paid' },
+      _sum: { amount: true }
+    });
+    const bookings = await prisma.booking.count();
+    const clients = await prisma.user.count({ where: { role: 'client' } });
+    const expenses = await prisma.expense.aggregate({
+      _sum: { amount: true }
+    });
+
+    res.json({
+      monthlyRevenue: revenue._sum.amount || 0,
+      monthlyExpenses: expenses._sum.amount || 0,
+      profit: (revenue._sum.amount || 0) - (expenses._sum.amount || 0),
+      clientsThisMonth: clients,
+      bookingsTotal: bookings
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
   }
 };

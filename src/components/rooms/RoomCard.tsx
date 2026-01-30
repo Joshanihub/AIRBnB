@@ -11,7 +11,7 @@ interface RoomCardProps {
 export const RoomCard = ({ room }: RoomCardProps) => {
   return (
     <div className="group glass-card-premium overflow-hidden border-white/5 h-full flex flex-col">
-      {/* Visual Anchor - Image area now leads to details */}
+      {/* Visual Anchor - Image area leads to details */}
       <Link href={`/rooms/${room.id}`} className="relative h-64 overflow-hidden block">
         {room.images && room.images.length > 0 ? (
           <img 
@@ -42,7 +42,7 @@ export const RoomCard = ({ room }: RoomCardProps) => {
             {room.is_active ? 'Available' : 'Sold Out'}
           </div>
         </div>
-        <p className="text-bnb-silver/60 text-sm mb-6 line-clamp-2 leading-relaxed font-medium">{room.description || 'Experience ultimate luxury in our well-appointed coastal suite with premium amenities.'}</p>
+        <p className="text-bnb-silver/60 text-sm mb-6 line-clamp-2 leading-relaxed font-medium">{room.description || 'Find a place that fits your plans with this unique stay.'}</p>
         
         <div className="flex flex-wrap gap-2 mb-8">
           {room.services?.slice(0, 3).map(service => (
@@ -50,15 +50,15 @@ export const RoomCard = ({ room }: RoomCardProps) => {
               {service.name}
             </span>
           )) || (
-            <span className="text-[10px] text-bnb-silver/30 italic">Elite Collection</span>
+            <span className="text-[10px] text-bnb-silver/30 italic">Featured stay</span>
           )}
         </div>
 
-        {/* Buttons Action Logic - Both direct to the selection process on detail page */}
+        {/* Buttons Action Logic */}
         <div className="flex gap-4 mt-auto">
           <Link href={`/rooms/${room.id}`} className="flex-1">
             <Button variant="ghost" className="btn-glass w-full py-3 text-xs uppercase tracking-widest font-bold">
-              View Info
+              View Details
             </Button>
           </Link>
           {room.is_active && (

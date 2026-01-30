@@ -2,8 +2,7 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
 import storageService from '../services/storage.service';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db';
 
 /**
  * Destructive teardown for a specific test session.

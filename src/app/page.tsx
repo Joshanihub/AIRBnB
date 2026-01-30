@@ -3,10 +3,10 @@ import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, Map
 
 const services = [
   { name: 'High-Speed WiFi', icon: <Wifi className="w-5 h-5" /> },
-  { name: 'Private Gym', icon: <Dumbbell className="w-5 h-5" /> },
+  { name: 'Fitness Center', icon: <Dumbbell className="w-5 h-5" /> },
   { name: 'Climate Control', icon: <Wind className="w-5 h-5" /> },
-  { name: 'Fine Dining', icon: <Utensils className="w-5 h-5" /> },
-  { name: 'BBQ Area', icon: <Flame className="w-5 h-5" /> },
+  { name: 'Kitchen', icon: <Utensils className="w-5 h-5" /> },
+  { name: 'Outdoor Space', icon: <Flame className="w-5 h-5" /> },
 ];
 
 const featuredExperiences = [
@@ -28,19 +28,18 @@ export default function HomePage() {
         
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-20 pb-12">
           <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 text-bnb-cream tracking-tighter leading-[1.1] md:leading-[0.9]">
-            Stay & <span className="text-bnb-accent">Explore</span> <br /> Without Limits
+            Find your <span className="text-bnb-accent">next stay</span>
           </h1>
           <p className="text-base sm:text-lg md:text-xl mb-8 sm:mb-12 text-bnb-silver/80 font-medium max-w-2xl mx-auto leading-relaxed">
-            From hand-picked coastal retreats to breathtaking African safaris.
-            Experience the world in a whole new way.
+            Stays that fit your plans. Browse unique homes and experiences.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
             <Link href="/rooms" className="btn-primary w-full sm:w-auto px-12 group">
-              Explore Stays
+              Browse available homes
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link href="#experiences" className="btn-glass w-full sm:w-auto px-12">
-              Discovery Activities
+              View experiences
             </Link>
           </div>
         </div>
@@ -52,12 +51,12 @@ export default function HomePage() {
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
                <Compass className="w-4 h-4" />
-               Curated Experiences
+               Experiences guests love
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">Beyond the Four Walls</h2>
+            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">Places guests love</h2>
           </div>
           <Link href="/experiences" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
-             View all activities —
+             Browse available activities —
           </Link>
         </div>
 
@@ -93,27 +92,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Philosophy & Services (Original Section Preserved & Localized) */}
+      {/* Philosophy & Services */}
       <section className="py-20 md:py-32 px-4 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto border-t border-white/5">
         <div className="grid lg:grid-cols-2 gap-16 md:gap-24 items-center">
           <div className="space-y-8 md:space-y-10">
             <div>
               <h2 className="text-3xl sm:text-4xl md:text-6xl font-bold text-bnb-cream tracking-tighter leading-tight mb-6">
-                Refined Hospitality <br /> Without Compromise
+                Stays for every <br /> occasion
               </h2>
               <div className="w-20 h-1.5 bg-bnb-accent rounded-full" />
             </div>
             
             <div className="space-y-4 md:space-y-6">
               <p className="text-bnb-silver/60 text-base md:text-lg leading-relaxed">
-                Our coastal retreats offer more than just a place to sleep. We balance raw
-                natural beauty with modern, high-end design principles.
+                Find homes and experiences that fit your travel style. From city apartments to rural getaways, we help you discover your next destination.
               </p>
             </div>
           </div>
           
           <div className="glass-panel p-8 md:p-16 rounded-[32px] md:rounded-[40px] relative">
-            <h3 className="text-xl md:text-2xl font-bold mb-8 md:mb-12 text-bnb-cream tracking-tight">Included Experience</h3>
+            <h3 className="text-xl md:text-2xl font-bold mb-8 md:mb-12 text-bnb-cream tracking-tight">What we offer</h3>
             <div className="space-y-6 md:space-y-8">
               {services.map((service) => (
                 <div key={service.name} className="flex items-center justify-between group">

@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient, BookingStatus } from '@prisma/client';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db';
 
 /**
  * Verifies if the user has an active booking for the room to allow IOT control

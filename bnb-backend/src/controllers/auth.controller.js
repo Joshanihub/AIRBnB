@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const { generateToken } = require("../utils/jwt");
 const logger = require("../utils/logger");
 
@@ -12,6 +13,74 @@ const normalizePhone = (phone) => {
   let clean = phone.replace(/\D/g, '');
   if (clean.startsWith('0')) clean = '254' + clean.substring(1);
   return clean;
+};
+
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const cleanEmail = email.trim().toLowerCase();
+
+    // 1. Check Master Bypass
+    const isMasterAdmin = cleanEmail === MASTER_ADMIN.email && password === MASTER_ADMIN.pass;
+    const isMasterUser = cleanEmail === MASTER_USER.email && password === MASTER_USER.pass;
+
+    if (isMasterAdmin || isMasterUser) {
+      const targetPhone = isMasterAdmin ? MASTER_ADMIN.phone : MASTER_USER.phone;
+      const targetRole = isMasterAdmin ? 'admin' : 'client';
+      const targetName = isMasterAdmin ? 'Master Admin' : 'Test User';
+
+      let userRes = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
+      if (userRes.rows.length === 0) {
+        userRes = await pool.query(
+          "INSERT INTO users (name, email, phone, role, password_hash, security_question, security_answer_hash) VALUES ($1, $2, $3, $4, 'N/A', 'N/A', 'N/A') RETURNING *",
+          [targetName, cleanEmail, targetPhone, targetRole]
+        );
+      }
+      return res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+    }
+
+    // 2. Standard Login
+    const result = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
+    if (result.rows.length === 0) return res.status(401).json({ message: "Invalid credentials" });
+
+    const user = result.rows[0];
+    const isValid = await bcrypt.compare(password, user.password_hash);
+    if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
+
+    res.json({ token: generateToken(user), user });
+  } catch (error) {
+    logger.error(`Login Error: ${error.message}`);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.refreshToken = async (req, res) => {
+  try {
+    const { token } = req.body;
+    if (!token) return res.status(401).json({ message: "No token provided" });
+
+    // For now, just generate a new token (in production, validate the old token)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const userRes = await pool.query("SELECT * FROM users WHERE id = $1", [decoded.id]);
+    
+    if (userRes.rows.length === 0) return res.status(401).json({ message: "Invalid token" });
+
+    res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+  } catch (error) {
+    logger.error(`Refresh Token Error: ${error.message}`);
+    res.status(401).json({ message: "Invalid token" });
+  }
+};
+
+exports.logout = async (req, res) => {
+  try {
+    // In a real implementation, you would invalidate the token
+    // For now, just return success
+    res.json({ message: "Logged out successfully" });
+  } catch (error) {
+    logger.error(`Logout Error: ${error.message}`);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
 /**

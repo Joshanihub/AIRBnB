@@ -12,19 +12,23 @@ import {
   Settings,
   LogOut,
   Building2,
-  X
+  X,
+  Sparkles,
+  Crown
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
 
 const menuItems = [
-  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  { name: 'Overview', href: '/admin', icon: LayoutDashboard },
   { name: 'Bookings', href: '/admin/bookings', icon: CalendarDays },
   { name: 'Payments', href: '/admin/payments', icon: CreditCard },
   { name: 'Expenses', href: '/admin/expenses', icon: TrendingDown },
   { name: 'Reports', href: '/admin/reports', icon: BarChart3 },
   { name: 'Clients', href: '/admin/clients', icon: Users },
   { name: 'Assets', href: '/admin/assets', icon: Building2 },
+  { name: 'AI Concierge', href: '/admin/ai-tools', icon: Sparkles },
+  { name: 'Subscription', href: '/admin/settings/subscription', icon: Crown },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
@@ -49,7 +53,7 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
           </div>
           <div>
             <span className="text-bnb-cream font-bold text-xl tracking-tight">AIRBnb</span>
-            <p className="text-[10px] uppercase tracking-widest font-bold text-bnb-accent">Admin</p>
+            <p className="text-[10px] uppercase tracking-widest font-bold text-bnb-accent">Terminal</p>
           </div>
         </Link>
         <button
@@ -85,12 +89,19 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
       </nav>
 
       <div className="p-6 border-t border-white/5">
-        <button 
+        <div className="bg-bnb-accent/5 border border-bnb-accent/10 rounded-2xl p-4 mb-4">
+           <p className="text-[10px] font-bold text-bnb-accent uppercase tracking-widest mb-1">Trial Period</p>
+           <div className="w-full bg-white/5 h-1 rounded-full overflow-hidden mb-2">
+              <div className="bg-bnb-accent h-full w-[65%]" />
+           </div>
+           <p className="text-[9px] text-bnb-silver/40">12 days remaining on Essential</p>
+        </div>
+        <button
           onClick={logout}
           className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-300"
         >
           <LogOut className="w-5 h-5" />
-          Logout
+          Log out
         </button>
       </div>
     </aside>

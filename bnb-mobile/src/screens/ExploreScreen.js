@@ -21,7 +21,7 @@ import * as Location from 'expo-location';
 import axios from 'axios';
 import { API_URL } from '../config/api';
 
-const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Bar', 'BBQ', 'Pool', 'Parking'];
+const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Kitchen', 'Bar', 'Pool', 'Parking'];
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
@@ -109,7 +109,7 @@ export default function ExploreScreen({ navigation }) {
           <Search color={COLORS.silver} size={18} opacity={0.5} />
           <TextInput 
             style={styles.searchInput}
-            placeholder="Search coastal stays..."
+            placeholder="Search stays..."
             placeholderTextColor={COLORS.silver + '40'}
           />
           <TouchableOpacity 
@@ -136,7 +136,7 @@ export default function ExploreScreen({ navigation }) {
 
             <View style={styles.grid}>
               <View style={styles.filterGroup}>
-                <Text style={styles.filterLabel}>Check In</Text>
+                <Text style={styles.filterLabel}>Check in</Text>
                 <TextInput style={styles.filterInput} placeholder="YYYY-MM-DD" placeholderTextColor={COLORS.silver + '20'} value={filters.check_in} onChangeText={t => setFilters({...filters, check_in: t})} />
               </View>
               <View style={styles.filterGroup}>
@@ -152,11 +152,11 @@ export default function ExploreScreen({ navigation }) {
                >
                  <MapPin color={coords ? COLORS.cream : COLORS.accent} size={16} />
                  <Text style={[styles.locationBtnText, coords && {color: COLORS.cream}]}>
-                   {coords ? 'Near You Active' : 'Use My Location'}
+                   {coords ? 'Near you active' : 'Near me'}
                  </Text>
                </TouchableOpacity>
                <TouchableOpacity style={styles.updateBtn} onPress={() => { fetchRooms(); setShowFilters(false); }}>
-                  <Text style={styles.updateBtnText}>Update Search</Text>
+                  <Text style={styles.updateBtnText}>Update search</Text>
                </TouchableOpacity>
             </View>
           </View>
@@ -167,7 +167,7 @@ export default function ExploreScreen({ navigation }) {
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={COLORS.accent} size="large" />
-            <Text style={styles.loadingText}>Loading stays...</Text>
+            <Text style={styles.loadingText}>Loading...</Text>
           </View>
         ) : viewMode === 'list' ? (
           <FlatList
@@ -186,7 +186,7 @@ export default function ExploreScreen({ navigation }) {
             ListEmptyComponent={
               <View style={styles.empty}>
                 <X color={COLORS.silver} size={40} opacity={0.1} />
-                <Text style={styles.emptyText}>No available stays found</Text>
+                <Text style={styles.emptyText}>No stays available right now</Text>
               </View>
             }
           />

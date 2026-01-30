@@ -29,6 +29,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [timeoutMinutes, setTimeoutMinutes] = useState(5);
   const router = useRouter();
 
+  const login = useCallback((t: string, u: User) => {
+    setToken(t);
+    setUser(u);
+    localStorage.setItem('bnb_token', t);
+    localStorage.setItem('bnb_user', JSON.stringify(u));
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem('bnb_token');
     localStorage.removeItem('bnb_user');
@@ -46,11 +53,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
     }
-    
+
     if (storedTimeout) {
       setTimeoutMinutes(parseInt(storedTimeout));
     }
-    
+
     setIsLoading(false);
   }, []);
 
@@ -82,7 +89,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [token, user, timeoutMinutes, logout]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login: (t, u) => { setToken(t); setUser(u); }, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

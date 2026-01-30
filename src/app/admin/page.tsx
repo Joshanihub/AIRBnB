@@ -43,35 +43,35 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Executive Dashboard</h1>
-        <p className="text-bnb-silver/60 text-sm mt-1">Real-time business intelligence for your BnB properties.</p>
+        <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Overview</h1>
+        <p className="text-bnb-silver/60 text-sm mt-1">Track asset performance and operational metrics.</p>
       </div>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
-          title="Monthly Revenue" 
+          title="Monthly revenue"
           value={`$${dashboardStats.monthlyRevenue.toLocaleString()}`} 
           icon={DollarSign} 
           trend="+12.5%" 
           trendType="up" 
         />
         <StatCard 
-          title="Monthly Expenses" 
+          title="Monthly expenses"
           value={`$${dashboardStats.monthlyExpenses.toLocaleString()}`} 
           icon={TrendingDown} 
           trend="+4.2%" 
           trendType="down" 
         />
         <StatCard 
-          title="Net Profit" 
+          title="Net profit"
           value={`$${dashboardStats.profit.toLocaleString()}`} 
           icon={TrendingUp} 
           trend="+18.3%" 
           trendType="up" 
         />
         <StatCard 
-          title="New Clients" 
+          title="New clients"
           value={dashboardStats.clientsThisMonth} 
           icon={Users} 
           trend="+5.1%" 
@@ -82,7 +82,7 @@ export default function AdminDashboard() {
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Revenue vs Expenses */}
         <div className="glass-panel p-8 rounded-3xl">
-          <h3 className="text-lg font-bold mb-8 text-bnb-cream">Performance Metrics</h3>
+          <h3 className="text-lg font-bold mb-8 text-bnb-cream">Asset performance</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dashboardStats.revenueExpensesData}>
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
 
         {/* Bookings Trend */}
         <div className="glass-panel p-8 rounded-3xl">
-          <h3 className="text-lg font-bold mb-8 text-bnb-cream">Booking Trends</h3>
+          <h3 className="text-lg font-bold mb-8 text-bnb-cream">Booking trends</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={dashboardStats.bookingsTrendData}>

@@ -1,4 +1,4 @@
-import { Server } from 'socket.io';
+import { Server, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import logger from '../utils/logger';
 
@@ -13,7 +13,7 @@ class SocketService {
       },
     });
 
-    this.io.on('connection', (socket) => {
+    this.io.on('connection', (socket: Socket) => {
       const userId = socket.handshake.query.userId;
       if (userId) {
         socket.join(`user_${userId}`);

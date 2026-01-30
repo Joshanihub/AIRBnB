@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { Home, Search, PlusCircle, User, Calendar, Compass } from 'lucide-react-native';
+import { Home, Search, User, Calendar, Compass } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import LottieView from 'lottie-react-native';
 import { AuthProvider, useAuth } from './src/hooks/useAuth';
@@ -45,8 +45,6 @@ function SplashScreen({ onFinish }) {
 }
 
 function MainTabs() {
-  const { isAdmin } = useAuth();
-
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -140,6 +138,36 @@ function ProfileStack() {
   );
 }
 
+const NavigationRoot = () => {
+  const { user, token, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={styles.splashContainer}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
+  return (
+    <NavigationContainer>
+      <StatusBar style="light" />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {token ? (
+          <Stack.Screen name="MainTabs" component={MainTabs} />
+        ) : (
+          <>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+            <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+};
+
 export default function App() {
   const [isReady, setIsReady] = useState(false);
 
@@ -149,16 +177,7 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <NavigationContainer>
-        <StatusBar style="light" />
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="Register" component={RegisterScreen} />
-          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <NavigationRoot />
     </AuthProvider>
   );
 }

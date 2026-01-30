@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Mail, Phone, Lock, ChevronRight, Building2, ShieldQuestion, ShieldCheck } from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Lock, ChevronRight, Building2, ShieldQuestion, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
+import axios from 'axios';
 
 const SECURITY_QUESTIONS = [
   "What was the name of your first pet?",
@@ -21,7 +22,7 @@ export default function RegisterPage() {
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [step, setStep] = useState(1); // 1: Info, 2: Security
+  const [step, setStep] = useState(1);
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -54,22 +55,13 @@ export default function RegisterPage() {
         security_answer: formData.security_answer
       };
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const res = await axios.post('http://localhost:5000/api/v1/auth/signup', payload, { withCredentials: true });
+      const { accessToken, user } = res.data;
 
-      const data = await res.json();
-
-      if (res.ok) {
-        login(data.token, data.user);
-        router.push(data.user.role === 'admin' ? '/admin' : '/');
-      } else {
-        alert(data.message || 'Registration failed');
-      }
-    } catch (err) {
-      console.error(err);
+      login(accessToken, user);
+      router.push(user.role === 'admin' ? '/admin' : '/rooms');
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -97,8 +89,8 @@ export default function RegisterPage() {
             {step === 1 ? (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Input label="First Name" placeholder="John" icon={User} required value={formData.firstName} onChange={(e) => setFormData({...formData, firstName: e.target.value})} />
-                  <Input label="Last Name" placeholder="Doe" icon={User} required value={formData.lastName} onChange={(e) => setFormData({...formData, lastName: e.target.value})} />
+                  <Input label="First Name" placeholder="John" icon={UserIcon} required value={formData.firstName} onChange={(e) => setFormData({...formData, firstName: e.target.value})} />
+                  <Input label="Last Name" placeholder="Doe" icon={UserIcon} required value={formData.lastName} onChange={(e) => setFormData({...formData, lastName: e.target.value})} />
                 </div>
                 {isAdmin && <Input label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} required value={formData.business_name} onChange={(e) => setFormData({...formData, business_name: e.target.value})} />}
                 <Input label="Email Address" type="email" placeholder="john@example.com" icon={Mail} required value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} />

@@ -1,19 +1,22 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useAdminData } from '@/hooks/useAdminData';
 import { adminApiService } from '@/services/admin/api';
 import { DataTable } from '@/components/admin/DataTable';
 import { Badge } from '@/components/admin/Badge';
 import { Room } from '@/types';
-import { Search, Filter, Plus, Edit2, Archive, Trash2, Home, MapPin, DollarSign, Users, X, Upload, CheckCircle2 } from 'lucide-react';
+import { Search, Filter, Plus, Edit2, Trash2, Home, MapPin, DollarSign, Users, X, Upload, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { clsx } from 'clsx';
 
+const MAX_IMAGES = 5;
+
 export default function AssetsManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [displaySearch, setDisplaySearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -35,9 +38,7 @@ export default function AssetsManagementPage() {
   const { data: roomsResponse, isLoading, setData } = useAdminData(fetchRooms);
 
   const filteredRooms = useMemo(() => {
-    // Handle paginated response structure { data: Room[], meta: {...} }
     const roomsList = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data || [];
-
     if (!roomsList || !Array.isArray(roomsList)) return [];
 
     return roomsList.filter(room => {
@@ -53,6 +54,41 @@ export default function AssetsManagementPage() {
     });
   }, [roomsResponse, searchQuery, filterStatus]);
 
+  const handleSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      setSearchQuery(displaySearch);
+    }
+  };
+
+  const executeSearch = () => {
+    setSearchQuery(displaySearch);
+  };
+
+  const handleImageUpload = () => {
+    if (formData.images.length >= MAX_IMAGES) {
+      alert(`You can only upload up to ${MAX_IMAGES} images.`);
+      return;
+    }
+    // Mock upload
+    const mockImages = [
+      'https://images.unsplash.com/photo-1590490360182-c33d57733427',
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945',
+      'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4'
+    ];
+    const randomImg = mockImages[Math.floor(Math.random() * mockImages.length)];
+    setFormData(prev => ({
+      ...prev,
+      images: [...prev.images, randomImg]
+    }));
+  };
+
+  const removeImage = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index)
+    }));
+  };
+
   const handleDelete = (room: Room) => {
     setSelectedRoom(room);
     setIsDeleteModalOpen(true);
@@ -60,7 +96,6 @@ export default function AssetsManagementPage() {
 
   const confirmDelete = async () => {
     if (!selectedRoom) return;
-    // Update local state for paginated structure
     setData(prev => {
       if (Array.isArray(prev)) return prev.filter(r => r.id !== selectedRoom.id);
       if (prev?.data) return { ...prev, data: prev.data.filter((r: Room) => r.id !== selectedRoom.id) };
@@ -71,6 +106,10 @@ export default function AssetsManagementPage() {
 
   const handleAddProperty = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.images.length === 0) {
+      alert('Please add at least one image.');
+      return;
+    }
     setIsSaving(true);
     
     try {
@@ -93,7 +132,6 @@ export default function AssetsManagementPage() {
 
       if (res.ok) {
         const newRoom = await res.json();
-        // Update local state for paginated structure
         setData(prev => {
           if (Array.isArray(prev)) return [newRoom, ...prev];
           if (prev?.data) return { ...prev, data: [newRoom, ...prev.data] };
@@ -179,18 +217,29 @@ export default function AssetsManagementPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Real Estate Assets</h1>
-          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Manage property listings, pricing, and availability status.</p>
+          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Manage property listings and live experience representation.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30 group-focus-within:text-bnb-accent transition-colors" />
+            <button
+              onClick={executeSearch}
+              className="absolute left-4 top-1/2 -translate-y-1/2 hover:text-bnb-accent transition-colors"
+            >
+              <Search className="w-4 h-4 text-bnb-silver/30" />
+            </button>
             <input 
               type="text" 
-              placeholder="Search properties..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Press Enter to search..."
+              value={displaySearch}
+              onChange={(e) => setDisplaySearch(e.target.value)}
+              onKeyDown={handleSearchKeyPress}
               className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
             />
+          </div>
+          <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5">
+            <button onClick={() => setFilterStatus('all')} className={clsx("px-4 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", filterStatus === 'all' ? "bg-bnb-accent text-bnb-cream" : "text-bnb-silver/40")}>All</button>
+            <button onClick={() => setFilterStatus('active')} className={clsx("px-4 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", filterStatus === 'active' ? "bg-bnb-accent text-bnb-cream" : "text-bnb-silver/40")}>Active</button>
+            <button onClick={() => setFilterStatus('inactive')} className={clsx("px-4 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", filterStatus === 'inactive' ? "bg-bnb-accent text-bnb-cream" : "text-bnb-silver/40")}>Inactive</button>
           </div>
           <Button onClick={() => setIsAddModalOpen(true)} className="btn-primary h-12 gap-2 px-8">
             <Plus className="w-4 h-4" /> List New Property
@@ -218,24 +267,42 @@ export default function AssetsManagementPage() {
 
             <form onSubmit={handleAddProperty} className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Input label="Property Title" placeholder="e.g. Royal Ocean Villa" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-                <Input label="Price / Night ($)" type="number" placeholder="0.00" required value={formData.price_per_night} onChange={e => setFormData({...formData, price_per_night: e.target.value})} />
-                <Input label="Capacity (Guests)" type="number" placeholder="1" required value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} />
-                <Input label="Physical Address" placeholder="Mombasa, North Coast" required value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
+                <Input label="Property Title" placeholder="e.g. Royal Ocean Villa" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} aria-required="true" />
+                <Input label="Price / Night ($)" type="number" placeholder="0.00" required value={formData.price_per_night} onChange={e => setFormData({...formData, price_per_night: e.target.value})} aria-required="true" min="1" />
+                <Input label="Capacity (Guests)" type="number" placeholder="1" required value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} aria-required="true" min="1" />
+                <Input label="Physical Address" placeholder="Mombasa, North Coast" required value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} aria-required="true" />
               </div>
 
-              <Input label="Property Description" multiline placeholder="Describe the luxury experience..." required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
+              <Input label="Property Description" multiline placeholder="Describe the luxury experience..." required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} aria-required="true" />
 
               <div className="space-y-4">
-                <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Media Assets</label>
-                <div className="grid grid-cols-4 gap-4">
-                  <button type="button" className="aspect-square rounded-2xl border-2 border-dashed border-white/10 bg-white/5 flex flex-col items-center justify-center gap-2 hover:border-bnb-accent/40 transition-colors group">
-                    <Upload className="w-6 h-6 text-bnb-silver/40 group-hover:text-bnb-accent" />
-                    <span className="text-[8px] font-bold text-bnb-silver/20 uppercase tracking-widest">Add Photo</span>
-                  </button>
-                  <div className="col-span-3 bg-white/5 rounded-2xl border border-white/5 p-4 flex items-center justify-center italic text-xs text-bnb-silver/30">
-                    Image URLs or file upload logic will be integrated here.
-                  </div>
+                <div className="flex items-center justify-between">
+                  <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Media Assets ({formData.images.length}/{MAX_IMAGES})</label>
+                  <span className="text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest">Required</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                  {formData.images.map((img, idx) => (
+                    <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 group">
+                      <img src={img} className="w-full h-full object-cover" alt={`Upload ${idx + 1}`} />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(idx)}
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                  {formData.images.length < MAX_IMAGES && (
+                    <button
+                      type="button"
+                      onClick={handleImageUpload}
+                      className="aspect-square rounded-2xl border-2 border-dashed border-white/10 bg-white/5 flex flex-col items-center justify-center gap-2 hover:border-bnb-accent/40 transition-colors group"
+                    >
+                      <Upload className="w-6 h-6 text-bnb-silver/40 group-hover:text-bnb-accent" />
+                      <span className="text-[8px] font-bold text-bnb-silver/20 uppercase tracking-widest">Add Photo</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -245,7 +312,7 @@ export default function AssetsManagementPage() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-bnb-cream">Ready for Deployment</p>
-                  <p className="text-xs text-bnb-silver/60 mt-1 leading-relaxed">Listing this property will make it instantly available for guest discovery and real-time booking based on your price configuration.</p>
+                  <p className="text-xs text-bnb-silver/60 mt-1 leading-relaxed">Listing this property will make it instantly available for guest discovery and real-time booking based on your configuration.</p>
                 </div>
               </div>
             </form>

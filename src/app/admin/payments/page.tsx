@@ -7,14 +7,17 @@ import { DataTable } from '@/components/admin/DataTable';
 import { Badge } from '@/components/admin/Badge';
 import { Payment } from '@/types';
 import { Button } from '@/components/ui/Button';
-import { CheckCircle2, MoreVertical, Search, Filter, Download, Zap, XCircle } from 'lucide-react';
+import { CheckCircle2, MoreVertical, Search, Filter, Download, Zap, XCircle, Eye, EyeOff, Mail, AlertTriangle, FileText } from 'lucide-react';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { clsx } from 'clsx';
 
 export default function PaymentsManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const [hideAmounts, setHideAmounts] = useState(true);
+  const [activeMenu, setActiveMenu] = useState<number | null>(null);
 
   const fetchPayments = useCallback(() => adminApiService.getPayments(), []);
   const { data: payments, isLoading, setData } = useAdminData(fetchPayments);
@@ -47,6 +50,11 @@ export default function PaymentsManagementPage() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const handleAction = (type: string, payment: Payment) => {
+    alert(`${type} for transaction ${payment.mpesa_transaction_id || payment.id}`);
+    setActiveMenu(null);
   };
 
   const handleExport = () => {
@@ -92,7 +100,7 @@ export default function PaymentsManagementPage() {
     {
       header: 'Amount',
       accessor: (item: Payment) => (
-        <span className="font-bold text-bnb-cream text-sm tracking-tight">
+        <span className={clsx("font-bold text-bnb-cream text-sm tracking-tight transition-all", hideAmounts && "blur-md select-none")}>
           ${item.amount?.toLocaleString()}
         </span>
       )
@@ -119,7 +127,7 @@ export default function PaymentsManagementPage() {
     {
       header: 'Actions',
       accessor: (item: Payment) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 relative">
           {item.status.toLowerCase() === 'pending' && (
             <button 
               onClick={() => handleConfirm(item)}
@@ -128,9 +136,27 @@ export default function PaymentsManagementPage() {
               <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
             </button>
           )}
-          <button className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-bnb-accent/30 text-bnb-silver hover:text-bnb-accent transition-all">
-            <MoreVertical className="w-4 h-4" />
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setActiveMenu(activeMenu === item.id ? null : item.id)}
+              className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-bnb-accent/30 text-bnb-silver hover:text-bnb-accent transition-all"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+            {activeMenu === item.id && (
+              <div className="absolute right-0 top-full mt-2 w-48 glass-panel rounded-2xl overflow-hidden border-white/10 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-200">
+                <button onClick={() => handleAction('Send Receipt', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all">
+                  <Mail className="w-4 h-4" /> Send Receipt
+                </button>
+                <button onClick={() => handleAction('Generate PDF', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all border-t border-white/5">
+                  <FileText className="w-4 h-4" /> Export PDF
+                </button>
+                <button onClick={() => handleAction('Flag Transaction', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5">
+                  <AlertTriangle className="w-4 h-4" /> Flag Fraud
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )
     }
@@ -141,7 +167,7 @@ export default function PaymentsManagementPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Financial Ledger</h1>
-          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Real-time tracking of all M-Pesa transactions and payouts.</p>
+          <p className="text-sm font-medium text-bnb-silver/40 mt-1">Real-time tracking of all transactions and automated payouts.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="relative group">
@@ -154,7 +180,14 @@ export default function PaymentsManagementPage() {
               className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
             />
           </div>
-          <select 
+          <button
+            onClick={() => setHideAmounts(!hideAmounts)}
+            className="h-12 w-12 flex items-center justify-center rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 text-bnb-silver transition-all"
+            title={hideAmounts ? "Show Amounts" : "Hide Amounts"}
+          >
+            {hideAmounts ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+          </button>
+          <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="bg-white/5 border border-white/5 rounded-2xl px-4 h-12 text-sm text-bnb-silver outline-none focus:ring-1 focus:ring-bnb-accent/50 transition-all"
@@ -180,7 +213,7 @@ export default function PaymentsManagementPage() {
         </div>
         <div className="glass-panel p-6 rounded-3xl border-white/5">
           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Pending Clearances</p>
-          <p className="text-2xl font-bold text-bnb-accent">$1,240</p>
+          <p className={clsx("text-2xl font-bold text-bnb-accent transition-all", hideAmounts && "blur-md")}>$1,240</p>
         </div>
         <div className="glass-panel p-6 rounded-3xl border-white/5">
           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Avg. Processing Time</p>

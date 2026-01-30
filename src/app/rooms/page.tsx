@@ -62,7 +62,7 @@ export default function RoomsPage() {
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row gap-6 items-center justify-between pt-8">
           <form onSubmit={(e) => { e.preventDefault(); fetchLiveStays(); }} className="relative w-full md:w-96 group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors" />
-            <input type="text" placeholder="Search coastal stays..." className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <input type="text" placeholder="Search stays..." className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </form>
           <div className="flex items-center gap-4">
             <div className="flex bg-black/20 p-1.5 rounded-2xl border border-white/5">
@@ -87,9 +87,9 @@ export default function RoomsPage() {
             <div className="w-20 h-20 bg-bnb-accent/10 rounded-[30px] flex items-center justify-center mb-6">
               <MapPin className="w-8 h-8 text-bnb-accent" />
             </div>
-            <h3 className="text-2xl font-bold text-bnb-cream mb-2">Coastal Stays Currently Unavailable</h3>
+            <h3 className="text-2xl font-bold text-bnb-cream mb-2">No stays available right now</h3>
             <p className="text-bnb-silver/40 text-sm max-w-xs mx-auto mb-12 text-center">
-              All our hand-picked retreats are currently booked. We recommend exploring our curated adventures in the meantime.
+              Try adjusting your search or browse our recommended experiences.
             </p>
 
             {/* ADVENTURE RECOMMENDATIONS SECTION */}
@@ -97,7 +97,7 @@ export default function RoomsPage() {
                <div className="flex items-center justify-between mb-10">
                   <h4 className="text-xs font-bold text-bnb-cream uppercase tracking-[0.2em] flex items-center gap-3">
                      <Compass className="w-4 h-4 text-bnb-accent" />
-                     Recommended Adventures
+                     Experiences guests love
                   </h4>
                   <Link href="/experiences" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-[10px] uppercase tracking-widest border-b border-bnb-accent/20 pb-1">
                      View All —
@@ -125,7 +125,7 @@ export default function RoomsPage() {
 
             <div className="mt-20 pt-12 border-t border-white/5 w-full flex justify-center">
                <button onClick={handleAdminAction} className="text-[10px] font-bold text-bnb-silver/20 hover:text-bnb-accent transition-colors uppercase tracking-[0.3em]">
-                  Management Console Login
+                  Overview
                </button>
             </div>
           </div>

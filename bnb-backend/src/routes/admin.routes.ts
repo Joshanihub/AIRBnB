@@ -1,16 +1,16 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/admin.controller';
-import { authMiddleware, roleMiddleware } from '../middleware/auth.middleware';
+import auth from '../middleware/auth.middleware';
+import role from '../middleware/role.middleware';
 
 const router = Router();
 
-// Secure all admin routes
-router.use(authMiddleware);
-router.use(roleMiddleware(['admin']));
+// Admin only routes
+router.use(auth, role("admin"));
 
-// Client Management
-router.get('/clients', adminController.getClients);
-router.get('/clients/:id', adminController.getClientDetail);
-router.post('/clients', adminController.createClient);
+router.get("/clients", adminController.getClients);
+router.post("/clients", adminController.createClient);
+router.post("/verify-access", adminController.verifyAdminAccess);
+router.get("/stats", adminController.getDashboardStats);
 
 export default router;

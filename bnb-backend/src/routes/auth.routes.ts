@@ -9,16 +9,14 @@ const router = Router();
 // Core Auth
 router.post('/signup', authController.signup);
 router.post('/login', authController.login);
+router.post('/refresh-token', authController.refreshToken);
+router.post('/logout', authController.logout);
 
 // Phone OTP Auth
 router.post('/phone/request-otp', authController.requestOtp);
 router.post('/phone/verify', authController.verifyOtp);
 
-// Email Login (alias for /login)
-router.post('/email/login', authController.login);
-
 // Google Auth
-router.post('/google/signup', authController.googleSignup);
 router.post('/google/login', authController.googleLogin);
 
 // Biometrics

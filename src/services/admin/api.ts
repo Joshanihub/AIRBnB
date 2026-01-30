@@ -127,4 +127,11 @@ export const adminApiService = {
       return [];
     }
   },
+
+  createClient: async (clientData: { name: string; email: string; phone: string }): Promise<User> => {
+    return await fetchAuth('/admin/clients', {
+      method: 'POST',
+      body: JSON.stringify(clientData)
+    });
+  },
 };

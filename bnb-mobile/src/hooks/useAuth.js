@@ -1,78 +1,91 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert } from 'react-native';
+import axios from 'axios';
+import { API_URL } from '../config/api';
 
 const AuthContext = createContext({});
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
+  const [refreshToken, setRefreshToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  const inactivityTimer = useRef(null);
+  const refreshTimer = useRef(null);
 
-  useEffect(() => {
-    loadStorageData();
-  }, []);
-
-  const loadStorageData = async () => {
+  const performLogout = useCallback(async () => {
     try {
-      const authDataSerialized = await AsyncStorage.getItem('user');
-      const tokenData = await AsyncStorage.getItem('token');
-      if (authDataSerialized && tokenData) {
-        const _user = JSON.parse(authDataSerialized);
-        setUser(_user);
-        setToken(tokenData);
+      const rt = await AsyncStorage.getItem('refreshToken');
+      if (rt) {
+        await axios.post(`${API_URL}/auth/logout`, { refreshToken: rt });
       }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    } catch (e) {}
 
-  const logout = useCallback(async (reason = 'manual') => {
-    if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
     setToken(null);
     setUser(null);
-    await AsyncStorage.clear();
-
-    if (reason === 'timeout') {
-      Alert.alert(
-        "Session Expired",
-        "You have been logged out for security purposes due to inactivity. Please sign back in to continue managing your properties."
-      );
-    }
+    setRefreshToken(null);
+    if (refreshTimer.current) clearInterval(refreshTimer.current);
+    await AsyncStorage.multiRemove(['user', 'token', 'refreshToken']);
   }, []);
 
-  // Admin Inactivity Monitor
+  const performRefresh = useCallback(async () => {
+    try {
+      const rt = await AsyncStorage.getItem('refreshToken');
+      if (!rt) throw new Error('No refresh token');
+
+      const res = await axios.post(`${API_URL}/auth/refresh-token`, { refreshToken: rt });
+      const { accessToken } = res.data;
+
+      setToken(accessToken);
+      await AsyncStorage.setItem('token', accessToken);
+      return accessToken;
+    } catch (error) {
+      await performLogout();
+      return null;
+    }
+  }, [performLogout]);
+
   useEffect(() => {
-    if (!token || user?.role !== 'admin') return;
+    const initAuth = async () => {
+      try {
+        const storedUser = await AsyncStorage.getItem('user');
+        const storedToken = await AsyncStorage.getItem('token');
+        const storedRT = await AsyncStorage.getItem('refreshToken');
 
-    const resetTimer = () => {
-      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
-
-      // 5 Minute Security Timeout
-      inactivityTimer.current = setTimeout(() => {
-        logout('timeout');
-      }, 5 * 60 * 1000);
+        if (storedUser && storedToken && storedRT) {
+          setUser(JSON.parse(storedUser));
+          setToken(storedToken);
+          setRefreshToken(storedRT);
+          // Refresh to verify
+          await performRefresh();
+        }
+      } catch (e) {
+        console.error('Auth Init Error', e);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    // Initial start
-    resetTimer();
+    initAuth();
+  }, [performRefresh]);
 
-    // On mobile, we use a different strategy: since we can't easily listen to global
-    // touch events outside of views, we reset timer on state changes or specific actions.
-    // For production, we also check timer when app returns from background.
-
+  useEffect(() => {
+    if (token) {
+      if (refreshTimer.current) clearInterval(refreshTimer.current);
+      refreshTimer.current = setInterval(() => {
+        performRefresh();
+      }, 14 * 60 * 1000); // 14 mins
+    }
     return () => {
-      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+      if (refreshTimer.current) clearInterval(refreshTimer.current);
     };
-  }, [token, user, logout]);
+  }, [token, performRefresh]);
 
-  const login = async (_token, _user) => {
+  const login = async (_token, _refreshToken, _user) => {
     setToken(_token);
+    setRefreshToken(_refreshToken);
     setUser(_user);
     await AsyncStorage.setItem('token', _token);
+    await AsyncStorage.setItem('refreshToken', _refreshToken);
     await AsyncStorage.setItem('user', JSON.stringify(_user));
   };
 
@@ -82,7 +95,7 @@ export const AuthProvider = ({ children }) => {
       token,
       loading,
       login,
-      logout,
+      logout: performLogout,
       isAdmin: user?.role === 'admin'
     }}>
       {children}

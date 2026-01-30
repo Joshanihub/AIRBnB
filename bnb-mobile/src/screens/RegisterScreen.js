@@ -15,8 +15,10 @@ import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
 import { API_URL } from '../config/api';
 import axios from 'axios';
+import { useAuth } from '../hooks/useAuth';
 
 export default function RegisterScreen({ navigation, route }) {
+  const { login } = useAuth();
   const defaultAdmin = route.params?.isAdmin || false;
 
   const [isAdmin, setIsAdmin] = useState(defaultAdmin);
@@ -38,7 +40,6 @@ export default function RegisterScreen({ navigation, route }) {
 
   const handleRoleSwitch = (targetIsAdmin) => {
     setIsAdmin(targetIsAdmin);
-    // CRITICAL FIX: Clear all inputs when switching roles to prevent data leak
     setFormData({
       firstName: '',
       lastName: '',
@@ -66,15 +67,15 @@ export default function RegisterScreen({ navigation, route }) {
         password: formData.password,
         role: isAdmin ? 'admin' : 'client',
         business_name: isAdmin ? formData.business_name : null,
-        security_question: "What is your favorite color?",
-        security_answer: "Blue"
       };
 
-      const res = await axios.post(`${API_URL}/auth/register`, payload);
+      const res = await axios.post(`${API_URL}/auth/signup`, payload);
       
       if (res.status === 201) {
-        Alert.alert("Success", "Account created successfully!");
-        navigation.replace('MainTabs');
+        const { accessToken, refreshToken, user } = res.data;
+        await login(accessToken, refreshToken, user);
+        Alert.alert("Welcome", "Account created successfully!");
+        // Navigation is handled by Root component
       }
     } catch (err) {
       Alert.alert("Registration Failed", err.response?.data?.message || "Something went wrong.");
@@ -123,7 +124,7 @@ export default function RegisterScreen({ navigation, route }) {
             <AppInput label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} value={formData.business_name} onChangeText={(t) => setFormData({...formData, business_name: t})} />
           )}
 
-          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => setFormData({...formData, email: t})} />
+          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => setFormData({...formData, email: t})} autoCapitalize="none" />
           <AppInput label="Phone Number" placeholder="712345678" icon={Phone} keyboardType="phone-pad" value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} />
           <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={formData.password} onChangeText={(t) => setFormData({...formData, password: t})} />
 
