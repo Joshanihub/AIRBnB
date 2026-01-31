@@ -1,12 +1,16 @@
-const pool = require("../config/db");
+const { PrismaClient } = require('@prisma/client');
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { generateToken } = require("../utils/jwt");
 const logger = require("../utils/logger");
+const { OAuth2Client } = require('google-auth-library');
 
-// MASTER TEST CREDENTIALS
-const MASTER_ADMIN = { email: 'admin@test.com', phone: '254700000000', pass: 'AdminPass123!', otp: '123456' };
-const MASTER_USER = { email: 'user@test.com', phone: '254711111111', pass: 'UserPass123!', otp: '123456' };
+const prisma = new PrismaClient();
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// MASTER TEST CREDENTIALS - Updated
+const MASTER_ADMIN = { email: 'admin@bnb.com', phone: '254700000000', pass: 'BnbAdmin2024!', otp: '123456' };
+const MASTER_USER = { email: 'client@bnb.com', phone: '254711111111', pass: 'BnbClient2024!', otp: '123456' };
 
 const normalizePhone = (phone) => {
   if (!phone) return "";
@@ -20,6 +24,8 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
     const cleanEmail = email.trim().toLowerCase();
 
+    console.log('Login attempt for email:', cleanEmail);
+
     // 1. Check Master Bypass
     const isMasterAdmin = cleanEmail === MASTER_ADMIN.email && password === MASTER_ADMIN.pass;
     const isMasterUser = cleanEmail === MASTER_USER.email && password === MASTER_USER.pass;
@@ -27,28 +33,43 @@ exports.login = async (req, res) => {
     if (isMasterAdmin || isMasterUser) {
       const targetPhone = isMasterAdmin ? MASTER_ADMIN.phone : MASTER_USER.phone;
       const targetRole = isMasterAdmin ? 'admin' : 'client';
-      const targetName = isMasterAdmin ? 'Master Admin' : 'Test User';
+      const targetName = isMasterAdmin ? 'System Administrator' : 'John Guest';
 
-      let userRes = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
-      if (userRes.rows.length === 0) {
-        userRes = await pool.query(
-          "INSERT INTO users (name, email, phone, role, password_hash, security_question, security_answer_hash) VALUES ($1, $2, $3, $4, 'N/A', 'N/A', 'N/A') RETURNING *",
-          [targetName, cleanEmail, targetPhone, targetRole]
-        );
+      let user = await prisma.user.findFirst({ where: { email: cleanEmail } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            name: targetName,
+            email: cleanEmail,
+            phone: targetPhone,
+            role: targetRole,
+            password_hash: await bcrypt.hash(password, 10),
+            business_name: isMasterAdmin ? 'AIRBnB Management' : null
+          }
+        });
       }
-      return res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+
+      console.log('Master login successful for:', cleanEmail);
+      return res.json({ token: generateToken(user), user });
     }
 
     // 2. Standard Login
-    const result = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
-    if (result.rows.length === 0) return res.status(401).json({ message: "Invalid credentials" });
+    const user = await prisma.user.findFirst({ where: { email: cleanEmail } });
+    if (!user) {
+      console.log('User not found:', cleanEmail);
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
 
-    const user = result.rows[0];
     const isValid = await bcrypt.compare(password, user.password_hash);
-    if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
+    if (!isValid) {
+      console.log('Password mismatch for:', cleanEmail);
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
 
+    console.log('Login successful for:', cleanEmail);
     res.json({ token: generateToken(user), user });
   } catch (error) {
+    console.error('Login error:', error);
     logger.error(`Login Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
   }
@@ -61,11 +82,11 @@ exports.refreshToken = async (req, res) => {
 
     // For now, just generate a new token (in production, validate the old token)
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const userRes = await pool.query("SELECT * FROM users WHERE id = $1", [decoded.id]);
-    
-    if (userRes.rows.length === 0) return res.status(401).json({ message: "Invalid token" });
+    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
 
-    res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+    if (!user) return res.status(401).json({ message: "Invalid token" });
+
+    res.json({ token: generateToken(user), user });
   } catch (error) {
     logger.error(`Refresh Token Error: ${error.message}`);
     res.status(401).json({ message: "Invalid token" });
@@ -100,21 +121,26 @@ exports.loginEmail = async (req, res) => {
       const targetRole = isMasterAdmin ? 'admin' : 'client';
       const targetName = isMasterAdmin ? 'Master Admin' : 'Test User';
 
-      let userRes = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
-      if (userRes.rows.length === 0) {
-        userRes = await pool.query(
-          "INSERT INTO users (name, email, phone, role, password_hash, security_question, security_answer_hash) VALUES ($1, $2, $3, $4, 'N/A', 'N/A', 'N/A') RETURNING *",
-          [targetName, cleanEmail, targetPhone, targetRole]
-        );
+      let user = await prisma.user.findFirst({ where: { email: cleanEmail } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            name: targetName,
+            email: cleanEmail,
+            phone: targetPhone,
+            role: targetRole,
+            password_hash: await bcrypt.hash(password, 10),
+            business_name: isMasterAdmin ? 'AIRBnB Management' : null
+          }
+        });
       }
-      return res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+      return res.json({ token: generateToken(user), user });
     }
 
     // 2. Standard Login
-    const result = await pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [cleanEmail]);
-    if (result.rows.length === 0) return res.status(401).json({ message: "Invalid credentials" });
+    const user = await prisma.user.findFirst({ where: { email: cleanEmail } });
+    if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
-    const user = result.rows[0];
     const isValid = await bcrypt.compare(password, user.password_hash);
     if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
 
@@ -130,17 +156,39 @@ exports.loginEmail = async (req, res) => {
  */
 exports.requestOtp = async (req, res) => {
   try {
-    const phone = normalizePhone(req.body.phone);
-    if (phone === MASTER_ADMIN.phone || phone === MASTER_USER.phone) {
-      return res.json({ message: "OTP sent (Master Test Mode)" });
+    const { phone } = req.body;
+    const cleanPhone = normalizePhone(phone);
+
+    // Master bypass
+    if (cleanPhone === MASTER_ADMIN.phone || cleanPhone === MASTER_USER.phone) {
+      const otp = cleanPhone === MASTER_ADMIN.phone ? MASTER_ADMIN.otp : MASTER_USER.otp;
+      console.log(`[AUTH] Master OTP for ${cleanPhone}: ${otp}`);
+      return res.json({ message: "OTP sent", debug: otp });
     }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = new Date(Date.now() + 5 * 60000);
-    await pool.query("INSERT INTO otps (phone, otp_hash, expires_at) VALUES ($1, $2, $3) ON CONFLICT (phone) DO UPDATE SET otp_hash = $2, expires_at = $3",
-      [phone, await bcrypt.hash(otp, 10), expires]);
-    console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+    
+    await prisma.oTP.upsert({
+      where: { identifier: cleanPhone },
+      update: {
+        otp: await bcrypt.hash(otp, 10),
+        expires_at: expires
+      },
+      create: {
+        identifier: cleanPhone,
+        otp: await bcrypt.hash(otp, 10),
+        expires_at: expires,
+        type: 'phone_verification'
+      }
+    });
+    
+    console.log(`[AUTH] OTP for ${cleanPhone}: ${otp}`);
     res.json({ message: "OTP sent" });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (error) {
+    logger.error(`Request OTP Error: ${error.message}`);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
 exports.verifyOtp = async (req, res) => {
@@ -150,19 +198,36 @@ exports.verifyOtp = async (req, res) => {
     const isMaster = (phone === MASTER_ADMIN.phone || phone === MASTER_USER.phone) && otp === MASTER_ADMIN.otp;
 
     if (!isMaster) {
-      const otpRes = await pool.query("SELECT * FROM otps WHERE phone = $1 AND expires_at > NOW()", [phone]);
-      if (otpRes.rows.length === 0 || !(await bcrypt.compare(otp, otpRes.rows[0].otp_hash))) {
+      const otpRecord = await prisma.oTP.findFirst({
+        where: {
+          identifier: phone,
+          type: 'phone_verification',
+          expires_at: { gt: new Date() }
+        }
+      });
+      if (!otpRecord || !(await bcrypt.compare(otp, otpRecord.otp))) {
         return res.status(400).json({ message: "Invalid OTP" });
       }
     }
 
-    let userRes = await pool.query("SELECT * FROM users WHERE phone = $1", [phone]);
-    if (userRes.rows.length === 0) {
+    let user = await prisma.user.findUnique({
+      where: { phone }
+    });
+    if (!user) {
       const role = phone === MASTER_ADMIN.phone ? 'admin' : 'client';
-      userRes = await pool.query("INSERT INTO users (phone, role, name) VALUES ($1, $2, 'Guest') RETURNING *", [phone, role]);
+      user = await prisma.user.create({
+        data: {
+          phone,
+          role,
+          name: 'Guest'
+        }
+      });
     }
-    res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+    res.json({ token: generateToken(user), user });
+  } catch (error) {
+    logger.error(`Verify OTP Error: ${error.message}`);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
 /**
@@ -170,21 +235,58 @@ exports.verifyOtp = async (req, res) => {
  */
 exports.googleAuth = async (req, res) => {
   try {
-    const { google_id, email, name, role = 'client' } = req.body;
-
-    let userRes = await pool.query("SELECT * FROM users WHERE google_id = $1 OR LOWER(email) = LOWER($2)", [google_id, email]);
-
-    if (userRes.rows.length === 0) {
-      userRes = await pool.query(
-        "INSERT INTO users (name, email, google_id, role) VALUES ($1, $2, $3, $4) RETURNING *",
-        [name, email, google_id, role]
-      );
-    } else if (!userRes.rows[0].google_id) {
-      userRes = await pool.query("UPDATE users SET google_id = $1 WHERE id = $2 RETURNING *", [google_id, userRes.rows[0].id]);
+    const { idToken } = req.body;
+    
+    if (!idToken) {
+      return res.status(400).json({ message: "Google ID token required" });
     }
 
-    res.json({ token: generateToken(userRes.rows[0]), user: userRes.rows[0] });
+    // Verify the ID token
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+
+    const payload = ticket.getPayload();
+    const { sub: google_id, email, name, picture: profile_picture_url } = payload;
+
+    if (!email) {
+      return res.status(400).json({ message: "Invalid Google token: email required" });
+    }
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { google_id },
+          { email: { equals: email, mode: 'insensitive' } }
+        ]
+      }
+    });
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          name: name || 'Google User',
+          email,
+          google_id,
+          profile_picture_url,
+          role: 'client'
+        }
+      });
+    } else if (!user.google_id) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { 
+          google_id,
+          profile_picture_url: profile_picture_url || user.profile_picture_url
+        }
+      });
+    }
+
+    res.json({ token: generateToken(user), user });
   } catch (error) {
+    console.error('Google Auth Error:', error);
+    logger.error(`Google Auth Error: ${error.message}`);
     res.status(500).json({ message: "Google authentication failed" });
   }
 };
@@ -196,13 +298,23 @@ exports.register = async (req, res) => {
     const passHash = await bcrypt.hash(password, 10);
     const userRole = role === 'admin' ? 'admin' : 'client';
 
-    const result = await pool.query(`
-      INSERT INTO users (name, email, phone, password_hash, role, business_name)
-      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, name, email, phone, role
-    `, [name, email, normalizedPhone, passHash, userRole, business_name]);
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone: normalizedPhone,
+        password_hash: passHash,
+        role: userRole,
+        business_name
+      },
+      select: { id: true, name: true, email: true, phone: true, role: true }
+    });
 
-    res.status(201).json({ token: generateToken(result.rows[0]), user: result.rows[0] });
-  } catch (e) { res.status(400).json({ message: "Registration failed. User may exist." }); }
+    res.status(201).json({ token: generateToken(user), user });
+  } catch (error) {
+    logger.error(`Register Error: ${error.message}`);
+    res.status(400).json({ message: "Registration failed. User may exist." });
+  }
 };
 
 /**
@@ -213,13 +325,23 @@ exports.updateProfile = async (req, res) => {
     const { name, email, phone } = req.body;
     const userId = req.user.id;
 
-    const result = await pool.query(`
-      UPDATE users SET name = $1, email = $2, phone = $3 WHERE id = $4 RETURNING id, name, email, phone, role
-    `, [name, email, phone, userId]);
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: name || undefined,
+        email: email || undefined,
+        phone: phone || undefined
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true
+      }
+    });
 
-    if (result.rows.length === 0) return res.status(404).json({ message: "User not found" });
-
-    res.json({ user: result.rows[0] });
+    res.json(user);
   } catch (error) {
     logger.error(`Update Profile Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
@@ -234,13 +356,18 @@ exports.updateProfilePicture = async (req, res) => {
     const { profile_picture } = req.body;
     const userId = req.user.id;
 
-    const result = await pool.query(`
-      UPDATE users SET profile_picture = $1 WHERE id = $2 RETURNING id, name, email, profile_picture
-    `, [profile_picture, userId]);
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { profile_picture_url: profile_picture },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        profile_picture_url: true
+      }
+    });
 
-    if (result.rows.length === 0) return res.status(404).json({ message: "User not found" });
-
-    res.json({ user: result.rows[0] });
+    res.json(user);
   } catch (error) {
     logger.error(`Update Profile Picture Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
@@ -254,11 +381,14 @@ exports.getSecurityQuestion = async (req, res) => {
   try {
     const { email } = req.query;
 
-    const result = await pool.query("SELECT security_question FROM users WHERE LOWER(email) = $1", [email.toLowerCase()]);
+    const user = await prisma.user.findFirst({
+      where: { email: email.toLowerCase() },
+      select: { security_question: true }
+    });
 
-    if (result.rows.length === 0) return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
-    res.json({ security_question: result.rows[0].security_question });
+    res.json({ question: user.security_question });
   } catch (error) {
     logger.error(`Get Security Question Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
@@ -268,21 +398,23 @@ exports.getSecurityQuestion = async (req, res) => {
 /**
  * VERIFY SECURITY CHALLENGE
  */
-exports.verifySecurityChallenge = async (req, res) => {
+exports.verifySecurityAnswer = async (req, res) => {
   try {
     const { email, answer } = req.body;
 
-    const result = await pool.query("SELECT security_answer_hash FROM users WHERE LOWER(email) = $1", [email.toLowerCase()]);
+    const user = await prisma.user.findFirst({
+      where: { email: email.toLowerCase() },
+      select: { security_answer_hash: true }
+    });
 
-    if (result.rows.length === 0) return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
-    const isValid = await bcrypt.compare(answer, result.rows[0].security_answer_hash);
-
+    const isValid = await bcrypt.compare(answer, user.security_answer_hash);
     if (!isValid) return res.status(401).json({ message: "Invalid answer" });
 
-    res.json({ message: "Challenge verified" });
+    res.json({ message: "Answer verified" });
   } catch (error) {
-    logger.error(`Verify Security Challenge Error: ${error.message}`);
+    logger.error(`Verify Security Answer Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
   }
 };

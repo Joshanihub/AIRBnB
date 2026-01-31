@@ -9,6 +9,7 @@ router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.post("/refresh-token", authController.refreshToken);
 router.post("/logout", authController.logout);
+router.post("/google/login", authController.googleAuth);
 router.post("/phone/request-otp", authController.requestOtp);
 router.post("/phone/verify", authController.verifyOtp);
 router.post("/email/login", authController.loginEmail);
@@ -19,7 +20,7 @@ router.post("/biometric/enroll", authMiddleware, biometricController.enrollBiome
 router.patch("/profile", authMiddleware, authController.updateProfile);
 router.patch("/profile/picture", authMiddleware, authController.updateProfilePicture);
 router.get("/security-question", authController.getSecurityQuestion);
-router.post("/verify-challenge", authController.verifySecurityChallenge);
+router.post("/verify-challenge", authController.verifySecurityAnswer);
 
 // Password Management
 router.post("/forgot-password", securityController.forgotPassword);

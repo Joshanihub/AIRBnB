@@ -3,6 +3,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const logger = require("./utils/logger");
+const { checkDatabaseConnection } = require("./utils/healthCheck");
 
 const app = express();
 
@@ -47,6 +48,16 @@ app.use("/api/v1/experiences", experiencesRoutes);
 
 app.get("/", (req, res) => {
   res.send("BNB API running 🚀");
+});
+
+// Health check endpoint
+app.get("/api/v1/health/db", async (req, res) => {
+  const dbConnected = await checkDatabaseConnection();
+  if (dbConnected) {
+    res.json({ status: "ok", database: "connected" });
+  } else {
+    res.status(500).json({ status: "error", database: "disconnected" });
+  }
 });
 
 // 404 Handler - Ensure JSON response for all API routes

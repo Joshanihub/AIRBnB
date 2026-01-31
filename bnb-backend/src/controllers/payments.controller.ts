@@ -7,6 +7,9 @@ import { Queue } from 'bullmq';
 import { connection } from '../config/redis';
 import prisma from '../config/db';
 import socketService from '../services/socket.service';
+import { generateInvoice } from '../utils/pdfGenerator';
+import fs from 'fs';
+import path from 'path';
 
 const invoiceQueue = new Queue('invoice-queue', { connection });
 
@@ -64,7 +67,10 @@ export const mpesaCallback = async (req: Request, res: Response) => {
     if (result.ResultCode === 0) {
       const mpesa_id = result.CallbackMetadata.Item.find((i: any) => i.Name === 'MpesaReceiptNumber').Value;
 
-      const booking = await prisma.booking.findUnique({ where: { id: payment.booking_id } });
+      const booking = await prisma.booking.findUnique({
+        where: { id: payment.booking_id },
+        include: { user: true, room: true }
+      });
       if (!booking) throw new Error('Booking lost');
 
       await prisma.$transaction(async (tx) => {
@@ -79,13 +85,34 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
         await tx.booking.update({
           where: { id: payment.booking_id },
-          data: { status: BookingStatus.paid }
+          data: { status: BookingStatus.checked_out }
         });
+
+        // Generate invoice synchronously
+        const invoiceNumber = `INV-${Date.now()}-${payment.booking_id}`;
+        const fileName = `invoice-${payment.booking_id}-${Date.now()}.pdf`;
+        const filePath = path.join(process.cwd(), 'public', 'invoices', fileName);
+
+        const dir = path.dirname(filePath);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+        const stream = fs.createWriteStream(filePath);
+
+        const invoiceData = {
+          user_name: booking.user.name,
+          user_phone: booking.user.phone,
+          room_name: booking.room?.name || 'Experience',
+          check_in: booking.check_in.toLocaleDateString(),
+          check_out: booking.check_out.toLocaleDateString()
+        };
+
+        generateInvoice(invoiceData, payment, stream);
 
         await tx.invoice.create({
           data: {
             booking_id: payment.booking_id,
-            invoice_number: `INV-${Date.now()}-${payment.booking_id}`
+            invoice_number: invoiceNumber,
+            pdf_url: `/invoices/${fileName}`
           }
         });
 
@@ -99,11 +126,8 @@ export const mpesaCallback = async (req: Request, res: Response) => {
           }
         });
 
-        // 1. Real-time Notification
+        // Real-time Notification
         socketService.sendNotification(booking.user_id, notif);
-
-        // 2. Queue Background Job for PDF
-        await invoiceQueue.add('generate-pdf', { bookingId: booking.id });
       });
 
       logger.info(`Payment successful for booking: ${payment.booking_id}`);

@@ -25,6 +25,7 @@ const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
   const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email });
   const refreshToken = generateRefreshToken({ id: user.id });
 
+  // Use Prisma for refresh token storage
   await prisma.refreshToken.create({
     data: {
       token: refreshToken,
@@ -89,12 +90,23 @@ export const signup = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-    const user = await prisma.user.findUnique({ where: { email } });
+    console.log('Login attempt for email:', email);
+    
+    // Use Prisma for user lookup
+    const user = await prisma.user.findUnique({
+      where: { email }
+    });
+    console.log('User found:', !!user);
+    
     if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
+      console.log('Authentication failed');
       return res.status(401).json({ message: 'Invalid credentials' });
     }
+    
+    console.log('Authentication successful for:', user.email);
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
+    console.error('Login error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };

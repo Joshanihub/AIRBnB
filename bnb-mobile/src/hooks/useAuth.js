@@ -30,7 +30,18 @@ export const AuthProvider = ({ children }) => {
   const performRefresh = useCallback(async () => {
     try {
       const rt = await AsyncStorage.getItem('refreshToken');
-      if (!rt) throw new Error('No refresh token');
+      if (!rt) {
+        // Try to refresh using the current token if no refresh token is stored
+        const currentToken = await AsyncStorage.getItem('token');
+        if (!currentToken) throw new Error('No tokens available');
+
+        const res = await axios.post(`${API_URL}/auth/refresh-token`, { token: currentToken });
+        const { token: accessToken } = res.data;
+
+        setToken(accessToken);
+        await AsyncStorage.setItem('token', accessToken);
+        return accessToken;
+      }
 
       const res = await axios.post(`${API_URL}/auth/refresh-token`, { refreshToken: rt });
       const { accessToken } = res.data;
@@ -51,11 +62,11 @@ export const AuthProvider = ({ children }) => {
         const storedToken = await AsyncStorage.getItem('token');
         const storedRT = await AsyncStorage.getItem('refreshToken');
 
-        if (storedUser && storedToken && storedRT) {
+        if (storedUser && storedToken) {
           setUser(JSON.parse(storedUser));
           setToken(storedToken);
-          setRefreshToken(storedRT);
-          // Refresh to verify
+          setRefreshToken(storedRT); // May be null
+          // Try to refresh to verify token is still valid
           await performRefresh();
         }
       } catch (e) {
@@ -82,10 +93,12 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (_token, _refreshToken, _user) => {
     setToken(_token);
-    setRefreshToken(_refreshToken);
+    setRefreshToken(_refreshToken); // May be null/undefined
     setUser(_user);
     await AsyncStorage.setItem('token', _token);
-    await AsyncStorage.setItem('refreshToken', _refreshToken);
+    if (_refreshToken) {
+      await AsyncStorage.setItem('refreshToken', _refreshToken);
+    }
     await AsyncStorage.setItem('user', JSON.stringify(_user));
   };
 

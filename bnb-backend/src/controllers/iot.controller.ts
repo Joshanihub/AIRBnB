@@ -11,7 +11,7 @@ const verifyGuestAccess = async (user_id: number, room_id: number) => {
     where: {
       user_id,
       room_id,
-      status: BookingStatus.confirmed, // Only confirmed/checked_in allowed
+      status: { in: [BookingStatus.confirmed, BookingStatus.checked_in] }, // Only confirmed/checked_in allowed
       check_in: { lte: new Date() },
       check_out: { gte: new Date() }
     }

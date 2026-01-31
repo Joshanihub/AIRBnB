@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { RoomCard } from '@/components/rooms/RoomCard';
 import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X, ShieldCheck, Building2, ArrowRight, Compass, Star } from 'lucide-react';
 import { Room } from '@/types';
-import { adminApiService } from '@/services/admin/api';
+import { roomsAPI } from '@/services/real-api';
 import { useAuth } from '@/hooks/useAuth';
 import { clsx } from 'clsx';
 import dynamic from 'next/dynamic';
@@ -33,11 +33,18 @@ export default function RoomsPage() {
   const fetchLiveStays = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response: any = await adminApiService.getRooms(`search=${searchQuery}`);
-      const liveData = Array.isArray(response) ? response : response?.data || [];
-      const randomized = [...liveData].sort(() => Math.random() - 0.5);
+      const response = await roomsAPI.getRooms();
+      const liveData = response.data?.data || [];
+      const filtered = searchQuery 
+        ? liveData.filter((room: Room) => 
+            room.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            room.description?.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+        : liveData;
+      const randomized = [...filtered].sort(() => Math.random() - 0.5);
       setRooms(randomized);
     } catch (err) {
+      console.error('Failed to fetch rooms:', err);
       setRooms([]);
     } finally {
       setIsLoading(false);

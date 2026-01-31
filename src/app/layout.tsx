@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AuthLoadingWrapper } from "@/components/layout/AuthLoadingWrapper";
 import Link from 'next/link';
+import Script from 'next/script';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -69,6 +70,7 @@ export default function RootLayout({
             </footer>
           </AuthLoadingWrapper>
         </AuthProvider>
+        <Script src="https://accounts.google.com/gsi/client" strategy="beforeInteractive" />
       </body>
     </html>
   );

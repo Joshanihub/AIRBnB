@@ -19,6 +19,10 @@ import { AppInput } from '../components/common/AppInput';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 import { useAuth } from '../hooks/useAuth';
+import {
+  GoogleSignin,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
 
 export default function LoginScreen({ navigation }) {
   const { login, token: currentToken, loading: authLoading } = useAuth();
@@ -41,25 +45,49 @@ export default function LoginScreen({ navigation }) {
     }
   }, [currentToken, authLoading, navigation]);
 
+  // Configure Google Sign-In
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com',
+      offlineAccess: true,
+    });
+  }, []);
+
   const handleLoginSuccess = useCallback(async (data) => {
-    const { accessToken, refreshToken, user } = data;
-    await login(accessToken, refreshToken, user);
+    const token = data.accessToken || data.token; // Handle both response formats
+    const refreshToken = data.refreshToken; // May not be returned by current backend
+    const user = data.user;
+    
+    if (!token || !user) {
+      throw new Error('Invalid authentication response');
+    }
+    
+    await login(token, refreshToken, user);
   }, [login]);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
-      // For testing, we use the mock endpoint setup on the backend
-      const mockGoogleData = {
-        google_id: "google_mobile_test",
-        email: "mobileuser@gmail.com",
-        name: "Mobile Tester",
-        profile_picture_url: "https://ui-avatars.com/api/?name=Mobile+Tester"
-      };
-      const res = await axios.post(`${API_URL}/auth/google/login`, mockGoogleData);
+      await GoogleSignin.hasPlayServices();
+      const userInfo = await GoogleSignin.signIn();
+      
+      // Send the ID token to backend
+      const res = await axios.post(`${API_URL}/auth/google/login`, {
+        idToken: userInfo.idToken
+      });
+      
       await handleLoginSuccess(res.data);
-    } catch (e) {
-      Alert.alert("Google Sign In", "Failed to connect to Google services.");
+    } catch (error) {
+      console.error('Google Sign-In Error:', error);
+      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+        Alert.alert('Sign In Cancelled', 'You cancelled the sign in flow.');
+      } else if (error.code === statusCodes.IN_PROGRESS) {
+        Alert.alert('Sign In In Progress', 'Sign in is already in progress.');
+      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        Alert.alert('Play Services Not Available', 'Google Play Services is not available.');
+      } else {
+        Alert.alert('Google Sign In', 'Failed to sign in with Google.');
+      }
     } finally {
       setLoading(false);
     }

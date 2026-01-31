@@ -1,5 +1,7 @@
-const pool = require("../config/db");
+const { PrismaClient } = require('@prisma/client');
 const logger = require("../utils/logger");
+
+const prisma = new PrismaClient();
 
 /**
  * Get all rooms (with pagination, availability, location, price, capacity, and amenities filtering)
@@ -18,107 +20,74 @@ exports.getAllRooms = async (req, res) => {
     } = req.query;
 
     const offset = (page - 1) * limit;
-    let whereClauses = ["r.is_active = true"];
-    let params = [];
-    let paramIndex = 1;
-
-    // 1. Search Query (Case-insensitive)
+    
+    // Build where clause for Prisma
+    const where = { is_active: true };
+    // Search Query
     if (search) {
-      whereClauses.push(`(r.name ILIKE $${paramIndex} OR r.address ILIKE $${paramIndex})`);
-      params.push(`%${search}%`);
-      paramIndex++;
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { address: { contains: search, mode: 'insensitive' } }
+      ];
     }
-
-    // 2. Price Filtering
-    if (min_price) {
-      whereClauses.push(`r.price_per_night >= $${paramIndex++}`);
-      params.push(min_price);
+    
+    // Price Filtering
+    if (min_price || max_price) {
+      where.price_per_night = {};
+      if (min_price) where.price_per_night.gte = parseInt(min_price);
+      if (max_price) where.price_per_night.lte = parseInt(max_price);
     }
-    if (max_price) {
-      whereClauses.push(`r.price_per_night <= $${paramIndex++}`);
-      params.push(max_price);
-    }
-
-    // 3. Capacity Filtering
+    
+    // Capacity Filtering
     if (capacity) {
-      whereClauses.push(`r.capacity >= $${paramIndex++}`);
-      params.push(capacity);
+      where.capacity = { gte: parseInt(capacity) };
     }
-
-    // 4. Owner & Exclude Filtering
+    
+    // Owner & Exclude Filtering
     if (owner_id) {
-      whereClauses.push(`r.owner_id = $${paramIndex++}`);
-      params.push(owner_id);
+      where.owner_id = parseInt(owner_id);
     }
     if (exclude_id) {
-      whereClauses.push(`r.id != $${paramIndex++}`);
-      params.push(exclude_id);
+      where.id = { not: parseInt(exclude_id) };
     }
-
-    // 5. Availability Filtering
-    if (check_in && check_out) {
-      whereClauses.push(`
-        r.id NOT IN (
-          SELECT room_id FROM bookings
-          WHERE status NOT IN ('cancelled', 'completed')
-          AND (check_in < $${paramIndex++} AND check_out > $${paramIndex++})
-        )
-      `);
-      params.push(check_out, check_in);
-    }
-
-    // 6. Base Query with Grouping
-    let query = `
-      SELECT r.*,
-             COALESCE(json_agg(DISTINCT ri.image_url) FILTER (WHERE ri.image_url IS NOT NULL), '[]') as images,
-             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities_list,
-             COUNT(*) OVER() as total_count
-      FROM rooms r
-      LEFT JOIN room_images ri ON r.id = ri.room_id
-      LEFT JOIN room_services rs ON r.id = rs.room_id
-      LEFT JOIN services s ON rs.service_id = s.id
-      WHERE ${whereClauses.join(" AND ")}
-    `;
-
-    // 7. Amenities Filtering (Must have ALL requested amenities)
-    if (amenities) {
-      const amenitiesArray = Array.isArray(amenities) ? amenities : [amenities];
-      query += `
-        GROUP BY r.id
-        HAVING ARRAY_AGG(s.name) @> $${paramIndex++}::varchar[]
-      `;
-      params.push(amenitiesArray);
-    } else {
-      query += ` GROUP BY r.id `;
-    }
-
-    // 8. Proximity & Sorting
-    if (lat && lng) {
-      const latP = paramIndex++;
-      const lngP = paramIndex++;
-      const radP = paramIndex++;
-      const proximity = `(6371 * acos(cos(radians($${latP})) * cos(radians(r.latitude)) * cos(radians(r.longitude) - radians($${lngP})) + sin(radians($${latP})) * sin(radians(r.latitude))))`;
-      
-      if (amenities) {
-        query += ` AND ${proximity} < $${radP} `;
-      } else {
-        query += ` HAVING ${proximity} < $${radP} `;
-      }
-      params.push(lat, lng, radius);
-      query += ` ORDER BY ${proximity} ASC `;
-    } else {
-      query += ` ORDER BY r.created_at DESC `;
-    }
-
-    // 9. Pagination
-    query += ` LIMIT $${paramIndex++} OFFSET $${paramIndex++} `;
-    params.push(limit, offset);
-
-    const result = await pool.query(query, params);
+    
+    // Get total count for pagination
+    const total = await prisma.room.count({ where });
+    
+    // Fetch rooms with relations
+    const rooms = await prisma.room.findMany({
+      where,
+      include: {
+        images: true,
+        services: {
+          include: {
+            service: true
+          }
+        },
+        owner: {
+          select: {
+            name: true
+          }
+        }
+      },
+      orderBy: {
+        created_at: 'desc'
+      },
+      skip: offset,
+      take: parseInt(limit)
+    });
+    
+    // Format the response to match expected structure
+    const formattedRooms = rooms.map(room => ({
+      ...room,
+      images: room.images.map(img => img.image_url),
+      amenities_list: room.services.map(rs => rs.service.name)
+    }));
+    
     res.json({
-      data: result.rows,
+      data: formattedRooms,
       meta: {
-        total: parseInt(result.rows[0]?.total_count || 0),
+        total,
         page: parseInt(page),
         limit: parseInt(limit)
       }
@@ -136,24 +105,34 @@ exports.getRoomById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const result = await pool.query(`
-      SELECT r.*, u.name as owner_name,
-             COALESCE(json_agg(DISTINCT ri.image_url) FILTER (WHERE ri.image_url IS NOT NULL), '[]') as images,
-             COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') as amenities
-      FROM rooms r
-      JOIN users u ON r.owner_id = u.id
-      LEFT JOIN room_images ri ON r.id = ri.room_id
-      LEFT JOIN room_services rs ON r.id = rs.room_id
-      LEFT JOIN services s ON rs.service_id = s.id
-      WHERE r.id = $1 AND r.is_active = true
-      GROUP BY r.id, u.name
-    `, [id]);
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), is_active: true },
+      include: {
+        owner: {
+          select: { name: true }
+        },
+        images: true,
+        services: {
+          include: {
+            service: true
+          }
+        }
+      }
+    });
 
-    if (result.rows.length === 0) {
+    if (!room) {
       return res.status(404).json({ message: "Stay not found" });
     }
 
-    res.json(result.rows[0]);
+    // Format to match expected structure
+    const formattedRoom = {
+      ...room,
+      owner_name: room.owner.name,
+      images: room.images.map(img => img.image_url),
+      amenities: room.services.map(rs => rs.service.name)
+    };
+
+    res.json(formattedRoom);
   } catch (error) {
     logger.error(`Get Room By ID Error: ${error.message}`);
     res.status(500).json({ message: "Could not retrieve stay details." });
@@ -164,7 +143,6 @@ exports.getRoomById = async (req, res) => {
  * Create a new Room
  */
 exports.createRoom = async (req, res) => {
-  const client = await pool.connect();
   try {
     const owner_id = req.user.id;
     const {
@@ -172,47 +150,59 @@ exports.createRoom = async (req, res) => {
       latitude, longitude, address, images, amenities
     } = req.body;
 
-    await client.query('BEGIN');
-
-    const roomResult = await client.query(`
-      INSERT INTO rooms (owner_id, name, description, price_per_night, capacity, latitude, longitude, address)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING *
-    `, [owner_id, name, description, price_per_night, capacity, latitude, longitude, address]);
-
-    const roomId = roomResult.rows[0].id;
-
-    if (images && images.length > 0) {
-      for (const url of images) {
-        await client.query(
-          "INSERT INTO room_images (room_id, image_url) VALUES ($1, $2)",
-          [roomId, url]
-        );
+    const room = await prisma.room.create({
+      data: {
+        owner_id,
+        name,
+        description,
+        price_per_night,
+        capacity,
+        latitude,
+        longitude,
+        address
+      },
+      include: {
+        images: true,
+        services: {
+          include: {
+            service: true
+          }
+        }
       }
+    });
+
+    // Add images if provided
+    if (images && images.length > 0) {
+      await prisma.roomImage.createMany({
+        data: images.map((url) => ({
+          room_id: room.id,
+          image_url: url
+        }))
+      });
     }
 
+    // Add amenities if provided
     if (amenities && amenities.length > 0) {
       for (const serviceName of amenities) {
-        const serviceRes = await client.query(
-          "INSERT INTO services (name) VALUES ($1) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id",
-          [serviceName]
-        );
-        const serviceId = serviceRes.rows[0].id;
-        await client.query(
-          "INSERT INTO room_services (room_id, service_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-          [roomId, serviceId]
-        );
+        const service = await prisma.service.upsert({
+          where: { name: serviceName },
+          update: {},
+          create: { name: serviceName }
+        });
+        
+        await prisma.roomService.create({
+          data: {
+            room_id: room.id,
+            service_id: service.id
+          }
+        });
       }
     }
 
-    await client.query('COMMIT');
-    res.status(201).json(roomResult.rows[0]);
+    res.status(201).json(room);
   } catch (error) {
-    await client.query('ROLLBACK');
     logger.error(`Create Room Error: ${error.message}`);
     res.status(500).json({ message: "Failed to publish stay. Please try again." });
-  } finally {
-    client.release();
   }
 };
 
@@ -220,7 +210,6 @@ exports.createRoom = async (req, res) => {
  * Update an existing room
  */
 exports.updateRoom = async (req, res) => {
-  const client = await pool.connect();
   try {
     const { id } = req.params;
     const owner_id = req.user.id;
@@ -229,30 +218,32 @@ exports.updateRoom = async (req, res) => {
       latitude, longitude, address, is_active
     } = req.body;
 
-    const result = await client.query(`
-      UPDATE rooms
-      SET name = COALESCE($1, name),
-          description = COALESCE($2, description),
-          price_per_night = COALESCE($3, price_per_night),
-          capacity = COALESCE($4, capacity),
-          latitude = COALESCE($5, latitude),
-          longitude = COALESCE($6, longitude),
-          address = COALESCE($7, address),
-          is_active = COALESCE($8, is_active)
-      WHERE id = $9 AND owner_id = $10
-      RETURNING *
-    `, [name, description, price_per_night, capacity, latitude, longitude, address, is_active, id, owner_id]);
+    const room = await prisma.room.updateMany({
+      where: { id: parseInt(id), owner_id },
+      data: {
+        name: name || undefined,
+        description: description || undefined,
+        price_per_night: price_per_night || undefined,
+        capacity: capacity || undefined,
+        latitude: latitude || undefined,
+        longitude: longitude || undefined,
+        address: address || undefined,
+        is_active: is_active !== undefined ? is_active : undefined
+      }
+    });
 
-    if (result.rows.length === 0) {
+    if (room.count === 0) {
       return res.status(404).json({ message: "Stay not found or not authorized" });
     }
 
-    res.json(result.rows[0]);
+    const updatedRoom = await prisma.room.findUnique({
+      where: { id: parseInt(id) }
+    });
+
+    res.json(updatedRoom);
   } catch (error) {
     logger.error(`Update Room Error: ${error.message}`);
     res.status(500).json({ message: "Failed to update stay. Please try again." });
-  } finally {
-    client.release();
   }
 };
 
@@ -264,14 +255,12 @@ exports.deleteRoom = async (req, res) => {
     const { id } = req.params;
     const owner_id = req.user.id;
 
-    const result = await pool.query(`
-      UPDATE rooms
-      SET is_active = false
-      WHERE id = $1 AND owner_id = $2
-      RETURNING id
-    `, [id, owner_id]);
+    const result = await prisma.room.updateMany({
+      where: { id: parseInt(id), owner_id },
+      data: { is_active: false }
+    });
 
-    if (result.rows.length === 0) {
+    if (result.count === 0) {
       return res.status(404).json({ message: "Stay not found or not authorized" });
     }
 
@@ -294,14 +283,17 @@ exports.becomeOwner = async (req, res) => {
       return res.status(400).json({ message: "Business name required" });
     }
 
-    const result = await pool.query(
-      "UPDATE users SET role = 'admin', business_name = $1 WHERE id = $2 RETURNING *",
-      [business_name, userId]
-    );
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        role: 'admin',
+        business_name
+      }
+    });
 
     res.json({
       message: "Congratulations! You are now a BnB Owner.",
-      user: result.rows[0]
+      user
     });
   } catch (error) {
     res.status(500).json({ message: "Upgrade failed. Please try again later." });

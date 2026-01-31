@@ -11,6 +11,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { User } from '@/types';
 import axios from 'axios';
 
+declare global {
+  interface Window {
+    google: any;
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -28,8 +34,58 @@ export default function LoginPage() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
 
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
 
   const redirectPath = searchParams.get('redirect') || '/rooms';
+
+  const handleLoginSuccess = useCallback((token: string, user: User) => {
+    login(token, user);
+    router.push(isAdminLogin ? '/admin' : redirectPath);
+  }, [login, router, isAdminLogin, redirectPath]);
+
+  // Google Sign In Initialization
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.google) {
+      window.google.accounts.id.initialize({
+        client_id: "178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com",
+        callback: async (response: any) => {
+          setLoading(true);
+          try {
+            const res = await axios.post('http://localhost:5000/api/v1/auth/google/login', {
+              idToken: response.credential
+            }, { withCredentials: true });
+
+            const user = res.data.user;
+            
+            // Store in recognized users
+            localStorage.setItem('bnb_recognized_google_user', JSON.stringify(user));
+            
+            // Store in recent users list
+            const recentUsers = JSON.parse(localStorage.getItem('bnb_recent_users') || '[]');
+            const updatedUsers = [user, ...recentUsers.filter((u: any) => u.email !== user.email)].slice(0, 3);
+            localStorage.setItem('bnb_recent_users', JSON.stringify(updatedUsers));
+            
+            handleLoginSuccess(res.data.token, user);
+          } catch (error) {
+            console.error('Google auth error:', error);
+            alert("Google authentication failed. Please try again.");
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+
+      if (googleButtonRef.current) {
+        window.google.accounts.id.renderButton(googleButtonRef.current, {
+          theme: "outline",
+          size: "large",
+          width: googleButtonRef.current.offsetWidth,
+          text: "continue_with",
+          shape: "pill"
+        });
+      }
+    }
+  }, [handleLoginSuccess]);
 
   // Smart Behavior: Redirect if already logged in
   useEffect(() => {
@@ -40,15 +96,20 @@ export default function LoginPage() {
 
   useEffect(() => {
     const savedUser = localStorage.getItem('bnb_recognized_google_user');
+    const recentUsers = localStorage.getItem('bnb_recent_users');
+    
     if (savedUser) {
       setRecognizedUser(JSON.parse(savedUser));
     }
+    
+    // Store multiple recent users for recognition
+    if (recentUsers) {
+      const users = JSON.parse(recentUsers);
+      if (users.length > 0) {
+        setRecognizedUser(users[0]); // Show most recent
+      }
+    }
   }, []);
-
-  const handleLoginSuccess = useCallback((token: string, user: User) => {
-    login(token, user);
-    router.push(isAdminLogin ? '/admin' : redirectPath);
-  }, [login, router, isAdminLogin, redirectPath]);
 
   const normalizePhone = (input: string) => {
     let cleaned = input.replace(/\D/g, '');
@@ -59,7 +120,10 @@ export default function LoginPage() {
 
   const handleRequestOtp = async () => {
     const fullPhone = normalizePhone(phone);
-    if (!fullPhone) return;
+    if (!fullPhone || fullPhone.length < 12) {
+      alert("Please enter a valid phone number");
+      return;
+    }
     setLoading(true);
     try {
       const res = await axios.post('http://localhost:5000/api/v1/auth/phone/request-otp', { phone: fullPhone });
@@ -98,27 +162,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = () => {
-    setLoading(true);
-    setTimeout(async () => {
-      try {
-        const mockGoogleData = {
-          google_id: "google_12345",
-          email: recognizedUser?.email || "user@gmail.com",
-          name: recognizedUser?.name || "John Doe",
-          profile_picture_url: "https://ui-avatars.com/api/?name=John+Doe"
-        };
-        const res = await axios.post('http://localhost:5000/api/v1/auth/google/login', mockGoogleData, { withCredentials: true });
-        localStorage.setItem('bnb_recognized_google_user', JSON.stringify(res.data.user));
-        handleLoginSuccess(res.data.accessToken, res.data.user);
-      } catch (e) {
-        alert("Google sign in failed");
-      } finally {
-        setLoading(false);
-      }
-    }, 800);
-  };
-
   const loginWithEmail = async () => {
     if (!email || !password) return;
     setLoading(true);
@@ -155,89 +198,113 @@ export default function LoginPage() {
             </h1>
           </div>
 
-          {recognizedUser ? (
-            <div className="space-y-6 mb-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="p-6 rounded-3xl bg-white/5 border border-white/5 flex flex-col items-center text-center">
-                <div className="w-20 h-20 rounded-full border-4 border-bnb-accent overflow-hidden mb-4 shadow-2xl">
-                  <img src={recognizedUser.profile_picture_url} alt={recognizedUser.name} className="w-full h-full object-cover" />
+          {/* Recognized Users Section */}
+          {recognizedUser && !isAdminLogin && (
+            <div className="mb-8 p-4 bg-white/5 rounded-2xl border border-white/10">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  {recognizedUser.profile_picture_url ? (
+                    <img 
+                      src={recognizedUser.profile_picture_url} 
+                      alt={recognizedUser.name}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-bnb-accent/20 rounded-full flex items-center justify-center">
+                      <UserIcon className="w-6 h-6 text-bnb-accent" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-bnb-cream font-semibold">{recognizedUser.name}</p>
+                    <p className="text-bnb-silver/40 text-sm">{recognizedUser.email}</p>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold text-bnb-cream mb-1">Log in as {recognizedUser.name.split(' ')[0]}</h3>
-                <p className="text-xs text-bnb-silver/40 font-medium mb-6 uppercase tracking-widest">{recognizedUser.email}</p>
-                <Button onClick={handleGoogleLogin} isLoading={loading} className="btn-primary w-full py-4 rounded-2xl h-14">
-                  Continue with Google
-                </Button>
-                <button
-                  onClick={() => setRecognizedUser(null)}
-                  className="mt-4 text-xs font-bold text-bnb-silver/40 hover:text-bnb-accent uppercase tracking-widest transition-colors"
+                <button 
+                  onClick={() => {
+                    localStorage.removeItem('bnb_recognized_google_user');
+                    setRecognizedUser(null);
+                  }}
+                  className="text-bnb-silver/40 hover:text-bnb-accent text-sm"
                 >
-                  Use another account
+                  Clear
                 </button>
+              </div>
+              
+              <button 
+                onClick={() => {
+                  // Simulate quick login (in real app, would use stored token or refresh)
+                  alert('Continue as feature would use stored session. For demo, please sign in again.');
+                }}
+                className="w-full py-3 bg-bnb-accent text-bnb-cream rounded-xl font-semibold hover:bg-bnb-accent/90 transition-colors"
+              >
+                Continue as {recognizedUser.name}
+              </button>
+              
+              <div className="mt-3 pt-3 border-t border-white/5">
+                <p className="text-bnb-silver/40 text-xs">Welcome back! Click above to continue, or sign in with a different account.</p>
               </div>
             </div>
-          ) : (
-            <>
-              <div className="space-y-4 mb-10">
-                <button onClick={handleGoogleLogin} className="w-full flex items-center justify-center gap-4 bg-white py-4 rounded-2xl text-bnb-dark font-bold hover:bg-bnb-cream transition-all shadow-xl">
-                  <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" className="w-5 h-5" alt="Google" />
-                  Continue with Google
-                </button>
-                <div className="relative flex items-center py-4">
-                  <div className="flex-grow border-t border-white/5"></div>
-                  <span className="flex-shrink mx-4 text-bnb-silver/20 text-[10px] font-bold uppercase tracking-widest">or</span>
-                  <div className="flex-grow border-t border-white/5"></div>
-                </div>
-              </div>
+          )}
 
-              <div className="flex p-1 bg-white/5 rounded-2xl mb-10 border border-white/5">
-                <button onClick={() => { setMethod('phone'); setStep(1); }} className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", method === 'phone' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>Phone</button>
-                <button onClick={() => { setMethod('email'); setStep(1); }} className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", method === 'email' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>Email</button>
-              </div>
+          <div className="space-y-4 mb-10">
+            {/* Real Google Button Container */}
+            <div ref={googleButtonRef} className="w-full h-14 flex justify-center bg-white rounded-2xl overflow-hidden transition-all hover:opacity-90 active:scale-95 shadow-xl" />
 
-              {method === 'phone' ? (
-                <div className="space-y-6">
-                  {step === 1 ? (
-                    <>
-                      <div className="space-y-2">
-                        <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Phone number</label>
-                        <div className="flex gap-3">
-                          <div className="bg-white/5 px-4 h-14 flex items-center justify-center rounded-2xl border border-white/10 font-bold text-bnb-cream">+254</div>
-                          <div className="flex-1"><Input type="tel" placeholder="712345678" icon={Phone} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-                        </div>
-                      </div>
-                      <Button onClick={handleRequestOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Continue</Button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="space-y-4">
-                        <p className="text-center text-bnb-silver/60 text-sm">Enter the code we sent to +254 {phone}</p>
-                        <div className="flex justify-between gap-2">
-                          {otp.map((digit, i) => (
-                            <input
-                              key={i}
-                              ref={(el) => { otpRefs.current[i] = el; }}
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={1}
-                              value={digit}
-                              onChange={(e) => handleOtpChange(e.target.value, i)}
-                              className="w-12 h-12 bg-white/5 border border-white/10 rounded-xl text-center text-bnb-cream font-bold text-xl focus:border-bnb-accent focus:outline-none"
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <Button onClick={handleVerifyOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Continue</Button>
-                      <button onClick={() => setStep(1)} className="w-full text-center text-bnb-silver/60 text-sm hover:text-bnb-accent">Change phone number</button>
-                    </>
-                  )}
-                </div>
+            <div className="relative flex items-center py-4">
+              <div className="flex-grow border-t border-white/5"></div>
+              <span className="flex-shrink mx-4 text-bnb-silver/20 text-[10px] font-bold uppercase tracking-widest">or</span>
+              <div className="flex-grow border-t border-white/5"></div>
+            </div>
+          </div>
+
+          <div className="flex p-1 bg-white/5 rounded-2xl mb-10 border border-white/5">
+            <button onClick={() => { setMethod('phone'); setStep(1); }} className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", method === 'phone' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>Phone</button>
+            <button onClick={() => { setMethod('email'); setStep(1); }} className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", method === 'email' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>Email</button>
+          </div>
+
+          {method === 'phone' ? (
+            <div className="space-y-6">
+              {step === 1 ? (
+                <>
+                  <div className="space-y-2">
+                    <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Phone number</label>
+                    <div className="flex gap-3">
+                      <div className="bg-white/5 px-4 h-14 flex items-center justify-center rounded-2xl border border-white/10 font-bold text-bnb-cream">+254</div>
+                      <div className="flex-1"><Input type="tel" placeholder="712345678" icon={Phone} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+                    </div>
+                  </div>
+                  <Button onClick={handleRequestOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Continue</Button>
+                </>
               ) : (
-                <div className="space-y-6">
-                  <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} icon={Mail} />
-                  <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} icon={Lock} />
-                  <Button onClick={loginWithEmail} isLoading={loading} className="btn-primary w-full py-4 h-14">Log in</Button>
-                </div>
+                <>
+                  <div className="space-y-4">
+                    <p className="text-center text-bnb-silver/60 text-sm">Enter the code we sent to +254 {phone}</p>
+                    <div className="flex justify-between gap-2">
+                      {otp.map((digit, i) => (
+                        <input
+                          key={i}
+                          ref={(el) => { otpRefs.current[i] = el; }}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={1}
+                          value={digit}
+                          onChange={(e) => handleOtpChange(e.target.value, i)}
+                          className="w-12 h-12 bg-white/5 border border-white/10 rounded-xl text-center text-bnb-cream font-bold text-xl focus:border-bnb-accent focus:outline-none"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <Button onClick={handleVerifyOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Continue</Button>
+                  <button onClick={() => setStep(1)} className="w-full text-center text-bnb-silver/60 text-sm hover:text-bnb-accent">Change phone number</button>
+                </>
               )}
-            </>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} icon={Mail} />
+              <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} icon={Lock} />
+              <Button onClick={loginWithEmail} isLoading={loading} className="btn-primary w-full py-4 h-14">Log in</Button>
+            </div>
           )}
 
           <div className="mt-12 pt-8 border-t border-white/5 flex flex-col gap-4">

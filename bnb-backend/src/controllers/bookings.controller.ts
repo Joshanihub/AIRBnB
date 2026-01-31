@@ -12,7 +12,7 @@ export const createBooking = async (req: Request, res: Response) => {
     const overlap = await prisma.booking.findFirst({
       where: {
         room_id,
-        status: { in: [BookingStatus.confirmed, BookingStatus.paid, BookingStatus.pending] },
+        status: { in: [BookingStatus.confirmed, BookingStatus.pending] },
         OR: [
           { check_in: { lte: new Date(check_out) }, check_out: { gte: new Date(check_in) } }
         ]
@@ -83,7 +83,7 @@ export const updateBookingStatus = async (req: Request, res: Response) => {
     });
 
     await prisma.auditLog.create({
-      data: { user_id, action: 'UPDATE_STATUS', entity: 'booking', entity_id: booking.id, details: { status } }
+      data: { user_id, action: 'UPDATE_STATUS', entity: 'booking', entity_id: booking.id, details: JSON.stringify({ status }) }
     });
 
     res.json(booking);

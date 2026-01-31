@@ -86,13 +86,92 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       _sum: { amount: true }
     });
 
+    // Get monthly data for charts
+    const currentMonth = new Date();
+    const last6Months = Array.from({ length: 6 }, (_, i) => {
+      const date = new Date(currentMonth);
+      date.setMonth(date.getMonth() - i);
+      return date;
+    }).reverse();
+
+    const revenueExpensesData = await Promise.all(
+      last6Months.map(async (month) => {
+        const start = new Date(month.getFullYear(), month.getMonth(), 1);
+        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+
+        const rev = await prisma.payment.aggregate({
+          where: {
+            status: 'paid',
+            paid_at: { gte: start, lte: end }
+          },
+          _sum: { amount: true }
+        });
+
+        const exp = await prisma.expense.aggregate({
+          where: {
+            created_at: { gte: start, lte: end }
+          },
+          _sum: { amount: true }
+        });
+
+        return {
+          name: month.toLocaleString('default', { month: 'short' }),
+          revenue: rev._sum.amount || 0,
+          expenses: exp._sum.amount || 0
+        };
+      })
+    );
+
+    const bookingsTrendData = await Promise.all(
+      last6Months.map(async (month) => {
+        const start = new Date(month.getFullYear(), month.getMonth(), 1);
+        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+
+        const count = await prisma.booking.count({
+          where: {
+            created_at: { gte: start, lte: end }
+          }
+        });
+
+        return {
+          name: month.toLocaleString('default', { month: 'short' }),
+          bookings: count
+        };
+      })
+    );
+
     res.json({
       monthlyRevenue: revenue._sum.amount || 0,
       monthlyExpenses: expenses._sum.amount || 0,
       profit: (revenue._sum.amount || 0) - (expenses._sum.amount || 0),
       clientsThisMonth: clients,
-      bookingsTotal: bookings
+      bookingsTotal: bookings,
+      revenueExpensesData,
+      bookingsTrendData
     });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const resetDemoData = async (req: Request, res: Response) => {
+  try {
+    // Only allow in development or with special header
+    if (process.env.NODE_ENV === 'production' && !req.headers['x-admin-reset']) {
+      return res.status(403).json({ message: 'Reset not allowed in production' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Clear demo/test data
+      await tx.booking.deleteMany({ where: { test_session_id: { not: null } } });
+      await tx.payment.deleteMany({ where: { test_session_id: { not: null } } });
+      await tx.notification.deleteMany({ where: { test_session_id: { not: null } } });
+      await tx.review.deleteMany({ where: { test_session_id: { not: null } } });
+      await tx.expense.deleteMany({ where: { test_session_id: { not: null } } });
+      // Keep users, rooms, etc. intact
+    });
+
+    res.json({ message: 'Demo data reset successfully' });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

@@ -12,5 +12,6 @@ router.get("/clients", adminController.getClients);
 router.post("/clients", adminController.createClient);
 router.post("/verify-access", adminController.verifyAdminAccess);
 router.get("/stats", adminController.getDashboardStats);
+router.post("/reset-demo", adminController.resetDemoData);
 
 export default router;

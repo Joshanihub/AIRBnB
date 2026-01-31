@@ -1,11 +1,5 @@
-const { Pool } = require("pg");
+const { PrismaClient } = require('@prisma/client');
 
-const pool = new Pool({
-  user: 'postgres',
-  host: 'localhost',
-  database: 'bnb_db',
-  password: 'joshgress@24',
-  port: 5432,
-});
+const prisma = new PrismaClient();
 
-module.exports = pool;
+module.exports = prisma;

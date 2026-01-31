@@ -43,7 +43,7 @@ export interface Experience {
   created_at?: string;
 }
 
-export type BookingStatus = 'pending' | 'paid' | 'confirmed' | 'cancelled' | 'completed';
+export type BookingStatus = 'pending' | 'paid' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
 
 export interface Booking {
   id: number;
