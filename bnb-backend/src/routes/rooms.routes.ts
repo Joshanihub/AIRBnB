@@ -1,16 +1,17 @@
 import { Router } from 'express';
 import * as roomsController from '../controllers/rooms.controller';
-import auth from '../middleware/auth.middleware';
-import role from '../middleware/role.middleware';
+import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
 
 router.get("/", roomsController.getAllRooms);
+router.get("/saved", authMiddleware, roomsController.getSavedRooms);
 router.get("/:id", roomsController.getRoomById);
 
-// Admin/Owner only
-router.post("/", auth, role("admin"), roomsController.createRoom);
-router.patch("/:id/publish", auth, role("admin"), roomsController.publishRoom);
-router.post("/become-owner", auth, roomsController.becomeOwner);
+router.post("/", authMiddleware, roomsController.createRoom);
+router.post("/:id/publish", authMiddleware, roomsController.publishRoom);
+router.post("/:id/save", authMiddleware, roomsController.toggleSaveRoom);
+
+router.post("/become-owner", authMiddleware, roomsController.becomeOwner);
 
 export default router;

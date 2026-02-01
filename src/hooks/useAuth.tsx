@@ -17,7 +17,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   token: string | null;
-  login: (token: string, user: User) => void;
+  login: (token: string, refreshToken: string, user: User) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -26,11 +26,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Helper to set cookies for middleware
 const setCookie = (name: string, value: string, days = 7) => {
+  if (typeof document === 'undefined') return;
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
-  document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Lax`;
+  document.cookie = `${name}=${value}; expires=${expires}; path=/;`;
 };
 
 const deleteCookie = (name: string) => {
+  if (typeof document === 'undefined') return;
   document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
 };
 
@@ -41,25 +43,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
   const refreshInterval = useRef<NodeJS.Timeout | null>(null);
 
-  const login = useCallback((t: string, u: User) => {
+  const login = useCallback((t: string, rt: string, u: User) => {
     setToken(t);
     setUser(u);
-    localStorage.setItem('bnb_user', JSON.stringify(u));
     localStorage.setItem('bnb_token', t);
+    localStorage.setItem('bnb_refresh_token', rt);
+    localStorage.setItem('bnb_user', JSON.stringify(u));
 
-    // Set cookies for middleware access
+    // Set cookies for middleware access (Important for Admin protection)
     setCookie('bnb_token', t);
     setCookie('bnb_user', JSON.stringify(u));
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      await axios.post('http://localhost:5000/api/v1/auth/logout', {}, { withCredentials: true });
+      const currentToken = localStorage.getItem('bnb_token');
+      await axios.post('http://localhost:5000/api/v1/auth/logout', { token: currentToken }, { withCredentials: true });
     } catch (e) {
       // Silently handle logout error
     }
     localStorage.removeItem('bnb_token');
+    localStorage.removeItem('bnb_refresh_token');
     localStorage.removeItem('bnb_user');
+    localStorage.removeItem('bnb_recognized_user');
     deleteCookie('bnb_token');
     deleteCookie('bnb_user');
 
@@ -71,11 +77,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const refreshToken = useCallback(async () => {
     try {
-      const currentToken = localStorage.getItem('bnb_token');
-      // If we don't have a token, we still try the refresh endpoint because it uses HttpOnly cookies
-      
-      const res = await axios.post('http://localhost:5000/api/v1/auth/refresh-token', 
-        { refreshToken: currentToken }, // Optional, backend also checks cookies
+      const storedRefreshToken = localStorage.getItem('bnb_refresh_token');
+      if (!storedRefreshToken) return null;
+
+      const res = await axios.post('http://localhost:5000/api/v1/auth/refresh-token',
+        { refreshToken: storedRefreshToken },
         { withCredentials: true }
       );
 
@@ -85,32 +91,55 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setCookie('bnb_token', accessToken);
       return accessToken;
     } catch (e) {
-      // If refresh fails and we were logged in, logout
-      if (localStorage.getItem('bnb_token')) {
-        logout();
-      }
+      // If refresh fails, logout
+      localStorage.removeItem('bnb_token');
+      localStorage.removeItem('bnb_refresh_token');
+      localStorage.removeItem('bnb_user');
+      localStorage.removeItem('bnb_recognized_user');
+      deleteCookie('bnb_token');
+      deleteCookie('bnb_user');
+      setUser(null);
+      setToken(null);
+      if (refreshInterval.current) clearInterval(refreshInterval.current);
+      router.push('/login');
       return null;
     }
-  }, [logout]);
+  }, [router]);
 
-  // Initial Hydration & Auto-Login Logic
+  // Initial Hydration
   useEffect(() => {
     const initAuth = async () => {
       const storedUser = localStorage.getItem('bnb_user');
       const storedToken = localStorage.getItem('bnb_token');
 
       if (storedUser && storedToken) {
-        setUser(JSON.parse(storedUser));
-        setToken(storedToken);
-        // Refresh to get a fresh token
-        await refreshToken();
-      } else {
-        // Try refreshing even without local storage (might have HttpOnly cookie)
-        const newToken = await refreshToken();
-        if (newToken) {
-          // If refresh succeeded, we need to fetch user profile if not in storage
-          // But for now, refreshToken backend returns just token.
-          // Ideally, it should return user too if we want full auto-login from cookies only.
+        try {
+          setUser(JSON.parse(storedUser));
+          setToken(storedToken);
+          // Try to refresh once to see if still valid
+          const newToken = await refreshToken();
+          if (!newToken) {
+            // Refresh failed, token invalid, logout
+            localStorage.removeItem('bnb_token');
+            localStorage.removeItem('bnb_refresh_token');
+            localStorage.removeItem('bnb_user');
+            localStorage.removeItem('bnb_recognized_user');
+            deleteCookie('bnb_token');
+            deleteCookie('bnb_user');
+            setUser(null);
+            setToken(null);
+          }
+        } catch (e) {
+          console.error("Auth hydration error", e);
+          // On error, clear
+          localStorage.removeItem('bnb_token');
+          localStorage.removeItem('bnb_refresh_token');
+          localStorage.removeItem('bnb_user');
+          localStorage.removeItem('bnb_recognized_user');
+          deleteCookie('bnb_token');
+          deleteCookie('bnb_user');
+          setUser(null);
+          setToken(null);
         }
       }
       setIsLoading(false);
@@ -125,7 +154,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (refreshInterval.current) clearInterval(refreshInterval.current);
       refreshInterval.current = setInterval(() => {
         refreshToken();
-      }, 14 * 60 * 1000); // Every 14 mins
+      }, 14 * 60 * 1000); // 14 mins
     }
     return () => {
       if (refreshInterval.current) clearInterval(refreshInterval.current);

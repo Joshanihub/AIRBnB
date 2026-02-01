@@ -180,7 +180,7 @@ export const Navbar = () => {
               >
                 <div className="text-right">
                   <p className="text-xs font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors truncate max-w-[100px]">{user.name || 'Guest User'}</p>
-                  <p className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">Signed In</p>
+                  <p className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">{user.role || 'guest'} • Signed In</p>
                 </div>
                 <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/10 group-hover:border-bnb-accent/30 transition-all">
                   <User className="w-5 h-5 text-bnb-silver group-hover:text-bnb-accent" />

@@ -272,6 +272,84 @@ exports.deleteRoom = async (req, res) => {
 };
 
 /**
+ * Toggle save/unsave a room for a user
+ */
+exports.toggleSaveRoom = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user_id = req.user.id;
+
+    const existing = await prisma.savedRoom.findUnique({
+      where: { user_id_room_id: { user_id, room_id: parseInt(id) } }
+    });
+
+    if (existing) {
+      await prisma.savedRoom.delete({
+        where: { id: existing.id }
+      });
+      return res.json({ saved: false });
+    } else {
+      await prisma.savedRoom.create({
+        data: { user_id, room_id: parseInt(id) }
+      });
+      return res.json({ saved: true });
+    }
+  } catch (error) {
+    logger.error(`Toggle Save Room Error: ${error.message}`);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Get saved rooms for a user
+ */
+exports.getSavedRooms = async (req, res) => {
+  try {
+    const user_id = req.user.id;
+    const saved = await prisma.savedRoom.findMany({
+      where: { user_id },
+      include: {
+        room: {
+          include: { images: true, reviews: true }
+        }
+      }
+    });
+    res.json(saved.map(s => s.room));
+  } catch (error) {
+    logger.error(`Get Saved Rooms Error: ${error.message}`);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Publish a room
+ */
+exports.publishRoom = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user_id = req.user.id;
+
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), owner_id: user_id }
+    });
+
+    if (!room) {
+      return res.status(404).json({ message: "Room not found or you don't own this room" });
+    }
+
+    const updatedRoom = await prisma.room.update({
+      where: { id: parseInt(id) },
+      data: { is_published: true }
+    });
+
+    res.json(updatedRoom);
+  } catch (error) {
+    logger.error(`Publish Room Error: ${error.message}`);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
  * Become a BnB Owner
  */
 exports.becomeOwner = async (req, res) => {

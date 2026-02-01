@@ -1,7 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { generateToken } = require("../utils/jwt");
+const { generateToken, verifyAccessToken } = require("../utils/jwt");
 const logger = require("../utils/logger");
 const { OAuth2Client } = require('google-auth-library');
 
@@ -17,6 +17,41 @@ const normalizePhone = (phone) => {
   let clean = phone.replace(/\D/g, '');
   if (clean.startsWith('0')) clean = '254' + clean.substring(1);
   return clean;
+};
+
+const tokenResponse = async (res, user, deviceInfo) => {
+  const accessToken = generateToken(user);
+  const refreshToken = jwt.sign({ id: user.id }, process.env.REFRESH_SECRET || 'your-super-secret-jwt-key-change-in-production', { expiresIn: '30d' });
+
+  // Store refresh token
+  await prisma.refreshToken.create({
+    data: {
+      token: refreshToken,
+      user_id: user.id,
+      device_info: deviceInfo,
+      expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    }
+  });
+
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 30 * 24 * 60 * 60 * 1000
+  });
+
+  return res.json({
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      profile_picture_url: user.profile_picture_url,
+      business_name: user.business_name
+    }
+  });
 };
 
 exports.login = async (req, res) => {
@@ -50,7 +85,7 @@ exports.login = async (req, res) => {
       }
 
       console.log('Master login successful for:', cleanEmail);
-      return res.json({ token: generateToken(user), user });
+      return tokenResponse(res, user, req.headers['user-agent']);
     }
 
     // 2. Standard Login
@@ -67,7 +102,7 @@ exports.login = async (req, res) => {
     }
 
     console.log('Login successful for:', cleanEmail);
-    res.json({ token: generateToken(user), user });
+    return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error) {
     console.error('Login error:', error);
     logger.error(`Login Error: ${error.message}`);
@@ -77,16 +112,20 @@ exports.login = async (req, res) => {
 
 exports.refreshToken = async (req, res) => {
   try {
-    const { token } = req.body;
+    const token = req.cookies.refreshToken || req.body.refreshToken;
     if (!token) return res.status(401).json({ message: "No token provided" });
 
-    // For now, just generate a new token (in production, validate the old token)
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+    const storedToken = await prisma.refreshToken.findUnique({
+      where: { token },
+      include: { user: true }
+    });
 
-    if (!user) return res.status(401).json({ message: "Invalid token" });
+    if (!storedToken || storedToken.expires_at < new Date()) {
+      return res.status(401).json({ message: 'Token expired or invalid' });
+    }
 
-    res.json({ token: generateToken(user), user });
+    const accessToken = generateToken(storedToken.user);
+    res.json({ accessToken });
   } catch (error) {
     logger.error(`Refresh Token Error: ${error.message}`);
     res.status(401).json({ message: "Invalid token" });
@@ -94,14 +133,10 @@ exports.refreshToken = async (req, res) => {
 };
 
 exports.logout = async (req, res) => {
-  try {
-    // In a real implementation, you would invalidate the token
-    // For now, just return success
-    res.json({ message: "Logged out successfully" });
-  } catch (error) {
-    logger.error(`Logout Error: ${error.message}`);
-    res.status(500).json({ message: "Server error" });
-  }
+  const token = req.cookies.refreshToken || req.body.refreshToken;
+  if (token) await prisma.refreshToken.deleteMany({ where: { token } });
+  res.clearCookie('refreshToken');
+  res.json({ message: 'Logged out successfully' });
 };
 
 /**
@@ -134,7 +169,7 @@ exports.loginEmail = async (req, res) => {
           }
         });
       }
-      return res.json({ token: generateToken(user), user });
+      return tokenResponse(res, user, req.headers['user-agent']);
     }
 
     // 2. Standard Login
@@ -144,7 +179,7 @@ exports.loginEmail = async (req, res) => {
     const isValid = await bcrypt.compare(password, user.password_hash);
     if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
 
-    res.json({ token: generateToken(user), user });
+    return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error) {
     logger.error(`Login Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
@@ -168,7 +203,7 @@ exports.requestOtp = async (req, res) => {
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = new Date(Date.now() + 5 * 60000);
-    
+
     await prisma.oTP.upsert({
       where: { identifier: cleanPhone },
       update: {
@@ -182,7 +217,7 @@ exports.requestOtp = async (req, res) => {
         type: 'phone_verification'
       }
     });
-    
+
     console.log(`[AUTH] OTP for ${cleanPhone}: ${otp}`);
     res.json({ message: "OTP sent" });
   } catch (error) {
@@ -223,7 +258,7 @@ exports.verifyOtp = async (req, res) => {
         }
       });
     }
-    res.json({ token: generateToken(user), user });
+    return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error) {
     logger.error(`Verify OTP Error: ${error.message}`);
     res.status(500).json({ message: "Server error" });
@@ -236,7 +271,7 @@ exports.verifyOtp = async (req, res) => {
 exports.googleAuth = async (req, res) => {
   try {
     const { idToken } = req.body;
-    
+
     if (!idToken) {
       return res.status(400).json({ message: "Google ID token required" });
     }
@@ -276,14 +311,14 @@ exports.googleAuth = async (req, res) => {
     } else if (!user.google_id) {
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { 
+        data: {
           google_id,
           profile_picture_url: profile_picture_url || user.profile_picture_url
         }
       });
     }
 
-    res.json({ token: generateToken(user), user });
+    return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error) {
     console.error('Google Auth Error:', error);
     logger.error(`Google Auth Error: ${error.message}`);
@@ -310,7 +345,7 @@ exports.register = async (req, res) => {
       select: { id: true, name: true, email: true, phone: true, role: true }
     });
 
-    res.status(201).json({ token: generateToken(user), user });
+    return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error) {
     logger.error(`Register Error: ${error.message}`);
     res.status(400).json({ message: "Registration failed. User may exist." });

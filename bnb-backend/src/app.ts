@@ -13,6 +13,9 @@ import adminRoutes from './routes/admin.routes';
 import marketingRoutes from './routes/marketing.routes';
 import searchRoutes from './routes/search.routes';
 import testRoutes from './routes/test.routes';
+import chatRoutes from './routes/chat.routes';
+import reviewsRoutes from './routes/reviews.routes';
+// import shareRoutes from './routes/share.routes';
 
 const app: Application = express();
 
@@ -22,7 +25,7 @@ app.use(contentSecurityPolicy);
 app.use(express.json({ limit: '10kb' }));
 
 const corsOptions = {
-  origin: process.env.NODE_ENV === 'production' ? process.env.FRONTEND_URL : ['http://localhost:3000'],
+  origin: process.env.NODE_ENV === 'production' ? process.env.FRONTEND_URL : ['http://localhost:3000', 'http://localhost:8081'],
   credentials: true,
   optionsSuccessStatus: 200
 };
@@ -51,6 +54,9 @@ app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1/reviews", reviewsRoutes);
+// app.use("/api/v1/share", shareRoutes);
 
 // Dev only routes
 if (process.env.DEV_TEST_MODE === 'true') {

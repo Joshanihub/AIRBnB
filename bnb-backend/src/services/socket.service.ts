@@ -37,6 +37,10 @@ class SocketService {
       this.io.to('admins').emit('admin_notification', payload);
     }
   }
+
+  public getIO() {
+    return this.io;
+  }
 }
 
 export default new SocketService();

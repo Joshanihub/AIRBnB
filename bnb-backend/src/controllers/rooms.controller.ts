@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
 import prisma from '../config/db';
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 10;
 
 export const getAllRooms = async (req: Request, res: Response) => {
   const { search, category } = req.query;
@@ -16,10 +15,30 @@ export const getAllRooms = async (req: Request, res: Response) => {
           { address: { contains: String(search), mode: 'insensitive' } }
         ] : undefined
       },
-      include: { images: true, services: { include: { service: true } } },
+      include: {
+        images: true,
+        services: { include: { service: true } },
+        owner: true,
+        reviews: {
+          where: { is_visible: true }
+        }
+      },
       orderBy: { created_at: 'desc' }
     });
-    res.json(rooms);
+
+    // Calculate guest favorites based on real review data (e.g., rating > 4.5)
+    const roomsWithStats = rooms.map(room => {
+      const avgRating = room.reviews.length > 0
+        ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+        : 0;
+      return {
+        ...room,
+        avgRating,
+        isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5
+      };
+    });
+
+    res.json(roomsWithStats);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -33,18 +52,47 @@ export const getRoomById = async (req: Request, res: Response) => {
       include: {
         images: true,
         services: { include: { service: true } },
-        owner: { select: { name: true, business_name: true, email: true, phone: true } }
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            business_name: true,
+            email: true,
+            phone: true,
+            is_superhost: true,
+            profile_picture_url: true
+          }
+        },
+        reviews: {
+          where: { is_visible: true },
+          include: { user: { select: { name: true, profile_picture_url: true } } },
+          orderBy: { created_at: 'desc' }
+        }
       }
     });
+
     if (!room) return res.status(404).json({ message: "Room not found" });
-    res.json(room);
+
+    const avgRating = room.reviews.length > 0
+      ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+      : 0;
+
+    res.json({
+      ...room,
+      avgRating,
+      isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5
+    });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 };
 
 export const createRoom = async (req: Request, res: Response) => {
-  const { name, description, price_per_night, capacity, address, images } = req.body;
+  const {
+    name, description, about_space, price_per_night, capacity,
+    bedrooms, beds, baths, address, images, self_check_in,
+    house_rules, cancellation_policy
+  } = req.body;
   const owner_id = (req as any).user.id;
 
   if (images && images.length > MAX_IMAGES) {
@@ -57,9 +105,16 @@ export const createRoom = async (req: Request, res: Response) => {
         owner_id,
         name,
         description,
+        about_space,
         price_per_night: parseInt(price_per_night),
         capacity: parseInt(capacity),
+        bedrooms: parseInt(bedrooms),
+        beds: parseInt(beds),
+        baths: parseInt(baths),
         address,
+        self_check_in: Boolean(self_check_in),
+        house_rules: house_rules || { positive: [], negative: [] },
+        cancellation_policy,
         test_session_id: (req as any).test_session_id,
         images: {
           create: images?.map((url: string, index: number) => ({
@@ -77,28 +132,71 @@ export const createRoom = async (req: Request, res: Response) => {
     res.status(201).json(room);
   } catch (error: any) {
     logger.error('Create Room Error: ' + error.message);
-    res.status(500).json({ message: "Failed to create room" });
+    res.status(500).json({ message: "Failed to create room: " + error.message });
+  }
+};
+
+export const toggleSaveRoom = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const user_id = (req as any).user.id;
+
+  try {
+    const existing = await prisma.savedRoom.findUnique({
+      where: { user_id_room_id: { user_id, room_id: parseInt(id) } }
+    });
+
+    if (existing) {
+      await prisma.savedRoom.delete({
+        where: { id: existing.id }
+      });
+      return res.json({ saved: false });
+    } else {
+      await prisma.savedRoom.create({
+        data: { user_id, room_id: parseInt(id) }
+      });
+      return res.json({ saved: true });
+    }
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getSavedRooms = async (req: Request, res: Response) => {
+  const user_id = (req as any).user.id;
+  try {
+    const saved = await prisma.savedRoom.findMany({
+      where: { user_id },
+      include: {
+        room: {
+          include: { images: true, reviews: true }
+        }
+      }
+    });
+    res.json(saved.map(s => s.room));
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
   }
 };
 
 export const publishRoom = async (req: Request, res: Response) => {
   const { id } = req.params;
-  const owner_id = (req as any).user.id;
+  const user_id = (req as any).user.id;
 
   try {
-    const room = await prisma.room.findUnique({ where: { id: parseInt(id) } });
-    if (!room || room.owner_id !== owner_id) return res.status(403).json({ message: "Unauthorized" });
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), owner_id: user_id }
+    });
 
-    const updated = await prisma.room.update({
+    if (!room) {
+      return res.status(404).json({ message: "Room not found or you don't own this room" });
+    }
+
+    const updatedRoom = await prisma.room.update({
       where: { id: parseInt(id) },
-      data: { is_published: true, published_at: new Date() }
+      data: { is_published: true }
     });
 
-    await prisma.auditLog.create({
-      data: { user_id: owner_id, action: 'PUBLISH', entity: 'room', entity_id: updated.id }
-    });
-
-    res.json(updated);
+    res.json(updatedRoom);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -106,18 +204,22 @@ export const publishRoom = async (req: Request, res: Response) => {
 
 export const becomeOwner = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;
-  const { business_name, business_phone } = req.body;
 
   try {
-    const user = await prisma.user.update({
-      where: { id: user_id },
-      data: {
-        role: 'admin',
-        business_name,
-        business_phone
-      }
+    const user = await prisma.user.findUnique({
+      where: { id: user_id }
     });
-    res.json({ message: "Success", user });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: user_id },
+      data: { role: 'admin' }
+    });
+
+    res.json({ message: "You are now an owner", user: updatedUser });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

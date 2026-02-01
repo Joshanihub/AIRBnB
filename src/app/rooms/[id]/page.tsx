@@ -20,34 +20,51 @@ import {
   Clock,
   Ban,
   MessageCircle,
-  Award
+  Award,
+  Lock,
+  CheckCircle2,
+  Check
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, useParams, useRouter } from 'next/navigation';
-import { useAdminData } from '@/hooks/useAdminData';
-import { adminApiService } from '@/services/admin/api';
 import { Button } from '@/components/ui/Button';
 import { Room } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
 import { clsx } from 'clsx';
+import axios from 'axios';
+import { Toast, ToastType } from '@/components/ui/Toast';
 
 export default function RoomDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
-  const { data: roomsResponse, isLoading } = useAdminData(adminApiService.getRooms);
+  const { user, token } = useAuth();
 
+  const [room, setRoom] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
-  const room = useMemo(() => {
-    const roomsList = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data;
-    if (!roomsList || !Array.isArray(roomsList)) return null;
-    return roomsList.find((r: Room) => r.id === parseInt(params.id as string));
-  }, [roomsResponse, params.id]);
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
+    message: '', type: 'info', visible: false
+  });
+
+  useEffect(() => {
+    fetchRoom();
+  }, [params.id]);
+
+  const fetchRoom = async () => {
+    try {
+      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${params.id}`);
+      setRoom(res.data);
+      setLoading(false);
+    } catch (err) {
+      console.error(err);
+      setLoading(false);
+    }
+  };
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
@@ -62,19 +79,65 @@ export default function RoomDetailsPage() {
   const cleaningFee = 15;
   const total = totalBasePrice + serviceFee + cleaningFee;
 
-  const handleBookingStart = () => {
-    if (!user) {
-      router.push(`/login?redirect=/rooms/${params.id}`);
-      return;
-    }
-    if (!checkIn || !checkOut || nights <= 0) {
-      alert("Please select your dates to continue.");
-      return;
-    }
-    router.push(`/checkout/${room?.id}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`);
+  const showToast = (message: string, type: ToastType = 'info') => {
+    setToast({ message, type, visible: true });
   };
 
-  if (isLoading) return (
+  const handleToggleSave = async () => {
+    if (!user) return router.push('/login');
+    try {
+      const res = await axios.post(`http://localhost:5000/api/v1/rooms/${room.id}/save`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setIsFavorite(res.data.saved);
+      showToast(res.data.saved ? "Added to your favorites" : "Removed from favorites", "success");
+    } catch (err) {
+      showToast("Could not save property", "error");
+    }
+  };
+
+  const handleBookingStart = () => {
+    if (!checkIn || !checkOut || nights <= 0) {
+      showToast("Please select your travel dates first.", "info");
+      return;
+    }
+
+    const checkoutPath = `/checkout/${room?.id}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`;
+
+    if (!user) {
+      // Modern App Behavior: Save state in URL redirect to continue seamlessly after login
+      router.push(`/login?redirect=${encodeURIComponent(checkoutPath)}`);
+      return;
+    }
+
+    router.push(checkoutPath);
+  };
+
+  const handleContactHost = () => {
+    if (!user) return router.push(`/login?redirect=${encodeURIComponent('/chat')}`);
+    router.push('/chat');
+  };
+
+  const shareProperty = async () => {
+    const shareData = {
+      title: room.name,
+      text: `Check out this amazing stay: ${room.name}`,
+      url: window.location.href
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        console.error(err);
+      }
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      showToast("Link copied to clipboard!", "success");
+    }
+  };
+
+  if (loading) return (
     <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
       <div className="animate-spin rounded-full h-12 w-12 border-4 border-bnb-accent border-t-transparent" />
     </div>
@@ -82,57 +145,57 @@ export default function RoomDetailsPage() {
 
   if (!room) notFound();
 
-  const reviews = [
-    { name: "Sarah J.", date: "October 2023", text: "Incredible stay! The attention to detail and the digital controls made everything so easy. Highly recommend for a modern getaway.", rating: 5 },
-    { name: "Michael K.", date: "September 2023", text: "Seamless check-in and beautiful views. The smart home features are a game changer.", rating: 5 }
-  ];
-
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
+      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <Link href="/rooms" className="flex items-center gap-2 text-bnb-silver/40 hover:text-bnb-accent transition-all font-bold text-[10px] uppercase tracking-widest">
           <ChevronLeft size={14} /> Back to explore
         </Link>
         <div className="flex gap-4">
-          <button onClick={() => setIsFavorite(!isFavorite)} className={clsx("flex items-center gap-2 px-4 py-2 rounded-xl glass-panel transition-all text-[10px] font-bold uppercase tracking-widest", isFavorite ? "text-red-500" : "text-bnb-silver hover:text-bnb-accent")}>
+          <button onClick={handleToggleSave} className={clsx("flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel transition-all text-[10px] font-bold uppercase tracking-widest", isFavorite ? "text-bnb-accent bg-bnb-accent/5 border-bnb-accent/20" : "text-bnb-silver hover:text-bnb-accent border-white/5")}>
             <Heart size={14} fill={isFavorite ? "currentColor" : "none"} /> {isFavorite ? 'Saved' : 'Save'}
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 rounded-xl glass-panel text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
+          <button onClick={shareProperty} className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
             <Share2 size={14} /> Share
           </button>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-12">
-        {/* Main Content */}
         <div className="lg:col-span-2 space-y-12">
           {/* Gallery */}
           <div className="space-y-4">
-            <div className="aspect-[16/9] rounded-[40px] overflow-hidden glass-panel border-white/5 relative">
-              <img src={room.images?.[activeImage] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover" alt={room.name} />
-              <div className="absolute top-6 left-6 px-4 py-2 bg-bnb-accent rounded-full text-[10px] font-bold text-bnb-cream uppercase tracking-widest shadow-lg">Guest Favorite</div>
+            <div className="aspect-[16/9] rounded-[48px] overflow-hidden glass-panel border-white/5 relative group">
+              <img src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt={room.name} />
+              {room.isGuestFavorite && (
+                <div className="absolute top-8 left-8 flex items-center gap-2 px-5 py-2.5 bg-bnb-accent rounded-full text-[10px] font-bold text-bnb-cream uppercase tracking-widest shadow-2xl animate-in slide-in-from-left-4 duration-500">
+                  <Award size={14} /> Guest Favorite
+                </div>
+              )}
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
-              {(room.images || ['https://images.unsplash.com/photo-1566073771259-6a8506099945']).map((img, i) => (
-                <button key={i} onClick={() => setActiveImage(i)} className={clsx("w-24 h-24 rounded-2xl overflow-hidden shrink-0 border-2 transition-all", activeImage === i ? "border-bnb-accent" : "border-transparent opacity-50 hover:opacity-100")}>
-                  <img src={img} className="w-full h-full object-cover" alt="Preview" />
+            <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
+              {room.images?.map((img: any, i: number) => (
+                <button key={i} onClick={() => setActiveImage(i)} className={clsx("w-28 h-20 rounded-2xl overflow-hidden shrink-0 border-2 transition-all", activeImage === i ? "border-bnb-accent scale-105" : "border-transparent opacity-50 hover:opacity-100")}>
+                  <img src={img.image_url} className="w-full h-full object-cover" alt="Preview" />
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Intro */}
+          {/* Title & Real Stats */}
           <div className="space-y-6">
-            <h1 className="text-5xl font-bold text-bnb-cream tracking-tighter leading-tight">{room.name}</h1>
+            <h1 className="text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">{room.name}</h1>
             <div className="flex flex-wrap items-center gap-8 text-bnb-silver/60">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3 py-2 px-4 bg-white/5 rounded-full">
                 <Users size={18} className="text-bnb-accent" />
-                <span className="text-sm font-medium">{room.capacity} guests · 1 bedroom · 1 bed · 1 bath</span>
+                <span className="text-xs font-bold uppercase tracking-widest">{room.capacity} guests · {room.bedrooms} bed · {room.baths} bath</span>
               </div>
               <div className="flex items-center gap-2">
                 <Star size={18} className="text-bnb-accent fill-bnb-accent" />
-                <span className="text-sm font-bold text-bnb-cream">4.9 · 128 reviews</span>
+                <span className="text-sm font-bold text-bnb-cream">{room.avgRating?.toFixed(1) || 'N/A'} · <Link href={`/rooms/${room.id}/reviews`} className="underline hover:text-bnb-accent">{room.reviews?.length || 0} reviews</Link></span>
               </div>
             </div>
           </div>
@@ -140,215 +203,192 @@ export default function RoomDetailsPage() {
           <div className="h-[1px] w-full bg-white/5" />
 
           {/* Highlights */}
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="flex gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
-                <Award size={24} />
+          <div className="grid md:grid-cols-2 gap-10">
+            <div className="flex gap-5 p-6 rounded-3xl hover:bg-white/5 transition-all">
+              <div className="w-14 h-14 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
+                <ShieldCheck size={28} />
               </div>
               <div>
-                <p className="font-bold text-bnb-cream text-sm">Superhost status</p>
-                <p className="text-xs text-bnb-silver/40 mt-1">Experienced host with exceptional hospitality records.</p>
+                <p className="font-bold text-bnb-cream text-lg">Superhost status</p>
+                <p className="text-sm text-bnb-silver/40 mt-1 leading-relaxed">Experienced host with exceptional hospitality records.</p>
               </div>
             </div>
-            <div className="flex gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
-                <Clock size={24} />
+            {room.self_check_in && (
+              <div className="flex gap-5 p-6 rounded-3xl hover:bg-white/5 transition-all">
+                <div className="w-14 h-14 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
+                  <Lock size={28} />
+                </div>
+                <div>
+                  <p className="font-bold text-bnb-cream text-lg">Self check-in</p>
+                  <p className="text-sm text-bnb-silver/40 mt-1 leading-relaxed">Access the property via smart lock at your convenience.</p>
+                </div>
               </div>
-              <div>
-                <p className="font-bold text-bnb-cream text-sm">Self check-in</p>
-                <p className="text-xs text-bnb-silver/40 mt-1">Access the property via smart lock at your convenience.</p>
-              </div>
-            </div>
+            )}
           </div>
-
-          <div className="h-[1px] w-full bg-white/5" />
 
           {/* Description */}
           <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">About this space</h2>
-            <p className="text-bnb-silver/60 leading-relaxed text-lg">{room.description || "Experience refined comfort in this meticulously designed space. Every corner is curated to provide a balance of style and functionality, perfect for short-term escapes or business travel."}</p>
+            <h2 className="text-3xl font-bold text-bnb-cream tracking-tighter">About this space</h2>
+            <p className="text-bnb-silver/60 leading-relaxed text-xl whitespace-pre-line">{room.about_space || room.description}</p>
           </div>
 
-          {/* Amenities */}
-          <div className="space-y-8">
-            <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">What this place offers</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-               {room.services?.map((s:any) => (
-                 <div key={s.id} className="flex items-center gap-4 text-bnb-silver/60">
-                    <ShieldCheck size={18} className="text-bnb-accent" />
-                    <span className="text-sm font-medium">{s.name}</span>
-                 </div>
-               )) || (
-                 <>
-                   <div className="flex items-center gap-4 text-bnb-silver/60"><Wifi size={18} className="text-bnb-accent" /> <span className="text-sm font-medium">Fast WiFi</span></div>
-                   <div className="flex items-center gap-4 text-bnb-silver/60"><Wind size={18} className="text-bnb-accent" /> <span className="text-sm font-medium">AC</span></div>
-                   <div className="flex items-center gap-4 text-bnb-silver/60"><Utensils size={18} className="text-bnb-accent" /> <span className="text-sm font-medium">Kitchen</span></div>
-                 </>
-               )}
-            </div>
-          </div>
-
-          <div className="h-[1px] w-full bg-white/5" />
-
-          {/* Rules & Policy */}
-          <div className="grid md:grid-cols-2 gap-12">
-            <div className="space-y-6">
-              <h2 className="text-xl font-bold text-bnb-cream tracking-tight">House rules</h2>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 text-bnb-silver/60 text-sm">
-                  <Clock size={16} /> <span>Check-in: After 3:00 PM</span>
+          {/* Rules & Policy Section */}
+          <div className="p-10 rounded-[48px] glass-panel border-white/5 space-y-12">
+            <div className="grid md:grid-cols-2 gap-16">
+              <div className="space-y-8">
+                <h3 className="text-2xl font-bold text-bnb-cream tracking-tight">House rules</h3>
+                <div className="space-y-6">
+                  {room.house_rules?.positive?.map((rule: string, i: number) => (
+                    <div key={i} className="flex items-center gap-4 text-bnb-silver/60 text-base">
+                      <Check className="text-green-400" size={20} /> <span className="font-medium">{rule}</span>
+                    </div>
+                  ))}
+                  {room.house_rules?.negative?.map((rule: string, i: number) => (
+                    <div key={i} className="flex items-center gap-4 text-red-400/80 text-base">
+                      <Ban size={20} /> <span className="font-medium">{rule}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-center gap-3 text-bnb-silver/60 text-sm">
-                  <Clock size={16} /> <span>Checkout: 11:00 AM</span>
-                </div>
-                <div className="flex items-center gap-3 text-bnb-silver/60 text-sm">
-                  <Users size={16} /> <span>{room.capacity} guests maximum</span>
-                </div>
-                <div className="flex items-center gap-3 text-bnb-silver/60 text-sm text-red-400/60">
-                  <Ban size={16} /> <span>No smoking or parties</span>
+              </div>
+              <div className="space-y-8">
+                <h3 className="text-2xl font-bold text-bnb-cream tracking-tight">Cancellation policy</h3>
+                <div className="space-y-6">
+                   <p className="text-base text-bnb-silver/60 leading-relaxed">{room.cancellation_policy || "Full refund for cancellations made within 48 hours of booking."}</p>
+                   <Link href={`/rooms/${room.id}/reviews`} className="inline-flex items-center gap-2 text-xs font-bold text-bnb-accent uppercase tracking-[0.2em] border-b-2 border-bnb-accent/20 pb-1">
+                      Read full policy <ChevronRight size={14} />
+                   </Link>
                 </div>
               </div>
             </div>
-            <div className="space-y-6">
-              <h2 className="text-xl font-bold text-bnb-cream tracking-tight">Cancellation policy</h2>
-              <p className="text-sm text-bnb-silver/60 leading-relaxed">Full refund for cancellations made within 48 hours of booking, if the check-in date is at least 14 days away. 50% refund after that.</p>
-              <button className="text-[10px] font-bold text-bnb-accent uppercase tracking-widest border-b border-bnb-accent/20">Read more</button>
-            </div>
           </div>
 
-          <div className="h-[1px] w-full bg-white/5" />
-
-          {/* Reviews */}
+          {/* Reviews Preview */}
           <div className="space-y-10">
-            <h2 className="text-2xl font-bold text-bnb-cream tracking-tight flex items-center gap-3">
-              <Star className="text-bnb-accent fill-bnb-accent" /> 4.9 · 128 Reviews
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-3xl font-bold text-bnb-cream tracking-tighter flex items-center gap-4">
+                <Star className="text-bnb-accent fill-bnb-accent" /> {room.avgRating?.toFixed(1) || 'N/A'} · {room.reviews?.length || 0} Verified Reviews
+              </h2>
+            </div>
             <div className="grid md:grid-cols-2 gap-8">
-              {reviews.map((r, i) => (
-                <div key={i} className="p-8 rounded-[32px] glass-panel border-white/5 space-y-4">
+              {room.reviews?.slice(0, 2).map((r: any, i: number) => (
+                <div key={i} className="p-10 rounded-[40px] glass-panel border-white/5 space-y-6 group hover:bg-white/[0.02] transition-colors">
                   <div className="flex justify-between items-start">
-                    <div>
-                      <p className="font-bold text-bnb-cream">{r.name}</p>
-                      <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">{r.date}</p>
-                    </div>
-                    <div className="flex gap-0.5">
-                      {[...Array(r.rating)].map((_, i) => <Star key={i} size={10} className="text-bnb-accent fill-bnb-accent" />)}
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full border-2 border-bnb-accent/20 overflow-hidden">
+                        <img src={r.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${r.user?.name}`} alt={r.user?.name} />
+                      </div>
+                      <div>
+                        <p className="font-bold text-bnb-cream">{r.user?.name}</p>
+                        <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">Oct 2023</p>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-sm text-bnb-silver/60 leading-relaxed italic">"{r.text}"</p>
+                  <p className="text-lg text-bnb-silver/60 leading-relaxed italic">"{r.comment}"</p>
                 </div>
               ))}
             </div>
-            <Button variant="ghost" className="w-full h-14 border border-white/5 bg-white/5 rounded-2xl text-bnb-silver hover:text-bnb-accent">Show all reviews</Button>
+            <Link href={`/rooms/${room.id}/reviews`}>
+               <Button variant="ghost" className="w-full h-16 border border-white/5 bg-white/5 rounded-3xl text-bnb-silver hover:text-bnb-accent font-bold uppercase tracking-widest text-xs transition-all">Show all {room.reviews?.length} reviews</Button>
+            </Link>
           </div>
 
           {/* Host Info */}
-          <div className="p-10 rounded-[40px] glass-panel border-white/10 bg-bnb-accent/[0.02] flex flex-col md:flex-row gap-10 items-center">
-             <div className="w-24 h-24 rounded-full border-4 border-bnb-accent/20 overflow-hidden shrink-0">
-                <img src="https://ui-avatars.com/api/?name=Host&background=EB5E28&color=fff" className="w-full h-full object-cover" />
+          <div className="p-12 rounded-[56px] glass-panel border-bnb-accent/10 bg-bnb-accent/[0.02] flex flex-col md:flex-row gap-12 items-center">
+             <div className="w-32 h-32 rounded-full border-4 border-bnb-accent/30 p-1 bg-bnb-dark">
+                <img src={`https://ui-avatars.com/api/?name=${room.owner?.name}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
              </div>
-             <div className="flex-1 text-center md:text-left space-y-4">
+             <div className="flex-1 text-center md:text-left space-y-6">
                 <div>
-                  <h3 className="text-2xl font-bold text-bnb-cream tracking-tight">Hosted by {room.owner?.business_name || 'Premium Host'}</h3>
-                  <p className="text-xs text-bnb-silver/40 font-bold uppercase tracking-widest mt-1">Verified Stay Partner</p>
+                  <h3 className="text-4xl font-black text-bnb-cream tracking-tighter">Hosted by {room.owner?.business_name || room.owner?.name}</h3>
+                  <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-3">
+                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border border-white/5">Joined 2023</span>
+                    <span className="px-3 py-1 bg-bnb-accent/10 rounded-full text-[10px] font-bold text-bnb-accent uppercase tracking-widest border border-bnb-accent/10">Identified</span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                   <button className="flex items-center gap-2 px-6 py-3 rounded-xl bg-bnb-accent text-bnb-cream text-xs font-bold shadow-lg shadow-bnb-accent/20">
-                      <MessageCircle size={16} /> Contact host
+                <div className="flex flex-wrap justify-center md:justify-start gap-4 pt-2">
+                   <button onClick={handleContactHost} className="flex items-center gap-3 px-10 py-5 rounded-2xl bg-bnb-accent text-bnb-cream text-sm font-bold shadow-2xl shadow-bnb-accent/30 hover:scale-105 active:scale-95 transition-all">
+                      <MessageCircle size={20} /> Chat with Host
                    </button>
-                   <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 border border-white/5 text-bnb-silver text-xs font-bold">
-                      <award size={16} className="text-bnb-accent" /> Identity verified
-                   </div>
                 </div>
              </div>
           </div>
         </div>
 
-        {/* Sidebar Selector */}
+        {/* Floating Sidebar */}
         <div className="lg:col-span-1">
-          <div className="sticky top-32 glass-panel p-8 rounded-[40px] border-white/10 shadow-2xl bg-bnb-dark/40 backdrop-blur-2xl">
-            <div className="flex items-end justify-between mb-8">
+          <div className="sticky top-32 glass-panel p-10 rounded-[48px] border-white/10 shadow-2xl bg-bnb-dark/60 backdrop-blur-3xl">
+            <div className="flex items-end justify-between mb-10">
               <div>
-                <p className="text-4xl font-bold text-bnb-cream tracking-tighter">${room.price_per_night}</p>
-                <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest">per night</p>
+                <p className="text-5xl font-black text-bnb-cream tracking-tighter">${room.price_per_night}</p>
+                <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] mt-1">per night</p>
               </div>
               <div className="text-right">
                 <div className="flex items-center gap-1 text-bnb-accent">
-                  <Star size={14} className="fill-bnb-accent" />
-                  <span className="text-sm font-bold">4.9</span>
+                  <Star size={16} className="fill-bnb-accent" />
+                  <span className="text-lg font-bold">{room.avgRating?.toFixed(1) || 'N/A'}</span>
                 </div>
-                <p className="text-[10px] text-bnb-silver/40 font-bold uppercase underline">128 reviews</p>
+                <p className="text-[10px] text-bnb-silver/40 font-bold uppercase underline tracking-tighter">{room.reviews?.length || 0} verified reviews</p>
               </div>
             </div>
 
-            <div className="space-y-4 mb-8">
+            <div className="space-y-4 mb-10">
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white/5 border border-white/5 rounded-2xl p-4 focus-within:border-bnb-accent transition-all">
-                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-2">Check In</label>
-                  <input
-                    type="date"
-                    className="bg-transparent text-bnb-cream text-xs font-bold outline-none w-full"
-                    value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                  />
+                <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check In</label>
+                  <input type="date" className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
                 </div>
-                <div className="bg-white/5 border border-white/5 rounded-2xl p-4 focus-within:border-bnb-accent transition-all">
-                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-2">Check Out</label>
-                  <input
-                    type="date"
-                    className="bg-transparent text-bnb-cream text-xs font-bold outline-none w-full"
-                    value={checkOut}
-                    onChange={(e) => setCheckOut(e.target.value)}
-                  />
+                <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check Out</label>
+                  <input type="date" className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
                 </div>
               </div>
-              <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 flex items-center justify-between">
                 <div>
-                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-1">Guests</label>
-                  <span className="text-xs font-bold text-bnb-cream">{guests} Guest{guests > 1 ? 's' : ''}</span>
+                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-1">Travelers</label>
+                  <span className="text-sm font-bold text-bnb-cream">{guests} Guest{guests > 1 ? 's' : ''}</span>
                 </div>
-                <div className="flex gap-3">
-                  <button onClick={() => setGuests(Math.max(1, guests - 1))} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all">-</button>
-                  <button onClick={() => setGuests(Math.min(room.capacity, guests + 1))} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all">+</button>
+                <div className="flex gap-4">
+                  <button onClick={() => setGuests(Math.max(1, guests - 1))} className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all font-bold">-</button>
+                  <button onClick={() => setGuests(Math.min(room.capacity, guests + 1))} className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-bnb-silver hover:bg-bnb-accent hover:text-bnb-cream transition-all font-bold">+</button>
                 </div>
               </div>
             </div>
 
             {nights > 0 ? (
-              <div className="space-y-4 py-6 border-y border-white/5 mb-8 animate-in fade-in slide-in-from-top-4">
-                <div className="flex justify-between text-sm text-bnb-silver/60">
-                  <span>${room.price_per_night} x {nights} nights</span>
+              <div className="space-y-5 py-8 border-y border-white/5 mb-10 animate-in fade-in slide-in-from-top-4">
+                <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
+                  <span>Stay duration ({nights} nights)</span>
                   <span className="font-bold text-bnb-cream">${totalBasePrice}</span>
                 </div>
-                <div className="flex justify-between text-sm text-bnb-silver/60">
-                  <span>Service fee</span>
+                <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
+                  <span>Platform fee</span>
                   <span className="font-bold text-bnb-cream">${serviceFee}</span>
                 </div>
-                <div className="flex justify-between text-sm text-bnb-silver/60">
-                  <span>Cleaning fee</span>
+                <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
+                  <span>Luxury clean</span>
                   <span className="font-bold text-bnb-cream">${cleaningFee}</span>
                 </div>
-                <div className="flex justify-between text-xl font-bold text-bnb-cream pt-4 border-t border-white/5 mt-2">
-                  <span>Total</span>
+                <div className="flex justify-between text-2xl font-black text-bnb-cream pt-6 border-t border-white/10 mt-2 tracking-tighter">
+                  <span>Total amount</span>
                   <span className="text-bnb-accent">${total}</span>
                 </div>
               </div>
             ) : (
-              <div className="p-6 rounded-3xl bg-bnb-accent/5 border border-bnb-accent/10 mb-8 flex gap-3">
-                 <Info size={16} className="text-bnb-accent shrink-0 mt-0.5" />
-                 <p className="text-[10px] text-bnb-silver/60 leading-relaxed italic">Select your travel dates to see the final price breakdown including fees.</p>
+              <div className="p-6 rounded-[32px] bg-bnb-accent/[0.03] border border-bnb-accent/10 mb-10 flex gap-4">
+                 <Info size={20} className="text-bnb-accent shrink-0" />
+                 <p className="text-xs text-bnb-silver/60 leading-relaxed font-medium">Choose your dates to see final pricing inclusive of all premium services and fees.</p>
               </div>
             )}
 
-            <Button
-              onClick={handleBookingStart}
-              className="btn-primary w-full h-16 text-lg group shadow-xl shadow-bnb-accent/20"
-            >
-              {nights > 0 ? "Reserve Now" : "Check Availability"}
-              <ChevronRight className="ml-2 group-hover:translate-x-1 transition-transform" />
+            <Button onClick={handleBookingStart} className="btn-primary w-full h-20 text-xl font-black group shadow-[0_20px_50px_rgba(235,94,40,0.3)] rounded-[24px]">
+              {nights > 0 ? "Complete Reservation" : "Confirm Availability"}
+              <ChevronRight className="ml-2 group-hover:translate-x-2 transition-transform" />
             </Button>
 
-            <p className="text-[10px] text-bnb-silver/30 text-center mt-6 uppercase font-bold tracking-[0.2em]">You won't be charged yet</p>
+            <div className="mt-8 flex items-center justify-center gap-2">
+               <ShieldCheck size={14} className="text-green-400" />
+               <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Secure Checkout Guarantee</p>
+            </div>
           </div>
         </div>
       </div>

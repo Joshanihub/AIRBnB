@@ -20,7 +20,9 @@ export const sendMessage = async (req: Request, res: Response) => {
 
     // Emit via Socket.io for real-time delivery
     const io = socketService.getIO();
-    io.to(`user_${receiver_id}`).emit('new_message', message);
+if (io) {
+  io.to(`user_${receiver_id}`).emit('new_message', message);
+}
 
     res.status(201).json(message);
   } catch (error: any) {

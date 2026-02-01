@@ -34,8 +34,6 @@ enum OtpType {
   login
 }
 
-
-
 model User {
   id                  Int       @id @default(autoincrement())
   name                String?
@@ -46,6 +44,7 @@ model User {
   profile_picture_url String?
   biometric_token     String?   @unique
   role                Role      @default(client)
+  is_superhost        Boolean   @default(false)
   business_name       String?
   business_phone      String?
   bank_account_number String?
@@ -54,6 +53,8 @@ model User {
   security_question   String?
   security_answer_hash String?
   two_factor_enabled  Boolean   @default(false)
+  referral_credits    Int       @default(0)
+  last_login          DateTime?
   test_session_id     String?
   created_at          DateTime  @default(now())
 
@@ -70,6 +71,14 @@ model User {
   account_deletions   AccountDeletion[]
   audit_logs          AuditLog[]
   refresh_tokens      RefreshToken[]
+  saved_rooms         SavedRoom[]
+  sent_messages       Message[]  @relation("SentMessages")
+  received_messages   Message[]  @relation("ReceivedMessages")
+  helpful_votes       HelpfulVote[]
+  host_replies        HostReply[] @relation("HostReplies")
+  shares              Share[]
+  referral_claims     ReferralClaim[]
+  phone_otps          PhoneOtp[]
 }
 
 model RefreshToken {
@@ -83,33 +92,67 @@ model RefreshToken {
 }
 
 model Room {
-  id              Int       @id @default(autoincrement())
-  owner_id        Int
-  owner           User      @relation(fields: [owner_id], references: [id])
-  name            String
-  description     String?
-  price_per_night Int
-  capacity        Int
-  is_active       Boolean   @default(true)
-  is_published    Boolean   @default(false)
-  published_at    DateTime?
-  is_eco          Boolean   @default(false)
+  id                  Int       @id @default(autoincrement())
+  owner_id            Int
+  owner               User      @relation(fields: [owner_id], references: [id])
+  name                String
+  description         String?
+  about_space         String?   @db.Text
+  price_per_night     Int
+  capacity            Int       @default(2) // Number of guests
+  bedrooms            Int       @default(1)
+  beds                Int       @default(1)
+  baths               Int       @default(1)
+  is_active           Boolean   @default(true)
+  is_published        Boolean   @default(false)
+  published_at        DateTime?
+  is_eco              Boolean   @default(false)
+  self_check_in       Boolean   @default(false)
+  house_rules         Json?     // Store rules as { "negative": [], "positive": [] }
+  cancellation_policy String?   @db.Text
+  avg_rating          Decimal?  @default(0) @db.Decimal(3,2)
+  review_count        Int       @default(0)
 
   // Smart Home States
-  smart_lock_status String   @default("locked") // locked, unlocked
-  climate_temp      Int      @default(22)
-  lights_status     String   @default("off")    // on, off
+  smart_lock_status   String    @default("locked")
+  climate_temp        Int       @default(22)
+  lights_status       String    @default("off")
 
-  latitude        Float?
-  longitude       Float?
-  address         String?
-  test_session_id String?
-  created_at      DateTime  @default(now())
+  latitude            Float?
+  longitude           Float?
+  address             String?
+  test_session_id     String?
+  created_at          DateTime  @default(now())
 
-  images          RoomImage[]
-  services        RoomService[]
-  bookings        Booking[]
-  maintenance     MaintenanceRequest[]
+  images              RoomImage[]
+  services            RoomService[]
+  bookings            Booking[]
+  maintenance         MaintenanceRequest[]
+  saved_by            SavedRoom[]
+  reviews             Review[]
+}
+
+model SavedRoom {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  room_id    Int
+  room       Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  category   String   @default("favorite")
+  created_at DateTime @default(now())
+
+  @@unique([user_id, room_id])
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  sender_id   Int
+  sender      User     @relation("SentMessages", fields: [sender_id], references: [id])
+  receiver_id Int
+  receiver    User     @relation("ReceivedMessages", fields: [receiver_id], references: [id])
+  content     String   @db.Text
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
 }
 
 model RoomImage {
@@ -193,7 +236,10 @@ model AuditLog {
   action      String
   entity      String
   entity_id   Int?
-  details     String?
+  old_values  Json?
+  new_values  Json?
+  ip_address  String?
+  user_agent  String?
   created_at  DateTime @default(now())
 }
 
@@ -223,6 +269,8 @@ model Review {
   id         Int      @id @default(autoincrement())
   booking_id Int      @unique
   booking    Booking  @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  room_id    Int?
+  room       Room?    @relation(fields: [room_id], references: [id])
   user_id    Int
   user       User     @relation(fields: [user_id], references: [id])
   rating     Int
@@ -230,6 +278,9 @@ model Review {
   is_visible Boolean  @default(true)
   test_session_id String?
   created_at DateTime @default(now())
+
+  helpful_votes HelpfulVote[]
+  host_replies  HostReply[]
 }
 
 model Notification {
@@ -264,8 +315,12 @@ model Referral {
   referee_contact String
   referral_code   String   @unique
   used            Boolean  @default(false)
+  reward_amount   Int      @default(10)
+  expires_at      DateTime?
   test_session_id String?
   created_at      DateTime @default(now())
+
+  claims          ReferralClaim[]
 }
 
 model Otp {
@@ -302,6 +357,70 @@ model AccountDeletion {
   user_id    Int
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   token      String
+  expires_at DateTime
+  created_at DateTime @default(now())
+}
+
+model HelpfulVote {
+  id         Int      @id @default(autoincrement())
+  review_id  Int
+  review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at DateTime @default(now())
+
+  @@unique([review_id, user_id])
+}
+
+model HostReply {
+  id         Int      @id @default(autoincrement())
+  review_id  Int
+  review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  host_id    Int
+  host       User     @relation("HostReplies", fields: [host_id], references: [id], onDelete: Cascade)
+  content    String   @db.Text
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+}
+
+model Share {
+  id          String   @id
+  user_id     Int?
+  user        User?    @relation(fields: [user_id], references: [id])
+  type        String
+  entity_id   Int
+  custom_message String?
+  clicks      Int      @default(0)
+  created_at  DateTime @default(now())
+
+  shareClicks ShareClick[] @relation("ShareClicks")
+}
+
+model ShareClick {
+  id         Int      @id @default(autoincrement())
+  share_id   String
+  share      Share    @relation("ShareClicks", fields: [share_id], references: [id])
+  ip_address String?
+  user_agent String?
+  clicked_at DateTime @default(now())
+}
+
+model ReferralClaim {
+  id                Int      @id @default(autoincrement())
+  referral_id       Int
+  referral          Referral @relation(fields: [referral_id], references: [id], onDelete: Cascade)
+  referred_user_id  Int
+  referred_user     User     @relation(fields: [referred_user_id], references: [id], onDelete: Cascade)
+  claimed_at        DateTime @default(now())
+
+  @@unique([referral_id, referred_user_id])
+}
+
+model PhoneOtp {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  otp        String
   expires_at DateTime
   created_at DateTime @default(now())
 }

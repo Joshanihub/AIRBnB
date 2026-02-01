@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { generateAccessToken } from '../utils/jwt';
+import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../config/db';
@@ -37,9 +37,9 @@ export const loginBiometrics = async (req: Request, res: Response) => {
     const { email, biometricToken } = req.body;
 
     const user = await prisma.user.findFirst({
-      where: { 
+      where: {
         email,
-        biometric_token: biometricToken 
+        biometric_token: biometricToken
       }
     });
 
@@ -47,15 +47,37 @@ export const loginBiometrics = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Biometric verification failed' });
     }
 
-    const token = generateAccessToken({ id: user.id, role: user.role, email: user.email });
+    const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email });
+    const refreshToken = generateRefreshToken({ id: user.id });
+
+    // Store refresh token
+    await prisma.refreshToken.create({
+      data: {
+        token: refreshToken,
+        user_id: user.id,
+        device_info: req.headers['user-agent'],
+        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      }
+    });
+
+    // Set refresh token cookie
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60 * 1000
+    });
 
     res.json({
-      token,
+      accessToken,
+      refreshToken,
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
-        role: user.role
+        role: user.role,
+        profile_picture_url: user.profile_picture_url,
+        business_name: user.business_name
       }
     });
   } catch (error: any) {

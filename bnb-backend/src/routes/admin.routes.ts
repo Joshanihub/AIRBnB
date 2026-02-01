@@ -1,12 +1,18 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/admin.controller';
-import auth from '../middleware/auth.middleware';
-import role from '../middleware/role.middleware';
+import { authMiddleware } from '../middleware/auth.middleware';
+import { roleMiddleware } from '../middleware/role.middleware';
 
 const router = Router();
 
+// Test route
+router.get("/test", (req, res) => {
+  res.json({ message: "Admin routes are working!", timestamp: new Date() });
+});
+
 // Admin only routes
-router.use(auth, role("admin"));
+router.use(authMiddleware);
+router.use(roleMiddleware("admin"));
 
 router.get("/clients", adminController.getClients);
 router.post("/clients", adminController.createClient);

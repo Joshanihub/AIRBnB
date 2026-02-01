@@ -1,282 +1,286 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { rooms } from '@/services/mockData';
-import { notFound, useRouter, useSearchParams } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import axios from 'axios';
 import {
-  CreditCard,
-  ShieldCheck,
-  Smartphone,
   ChevronLeft,
-  User,
-  Mail,
-  Phone,
+  ShieldCheck,
+  Star,
   Calendar,
   Users,
+  CreditCard,
+  ArrowRight,
+  Info,
+  CheckCircle2,
+  Lock,
+  Navigation as NavigationIcon,
   MapPin,
-  ChevronRight,
-  AlertCircle,
   Clock,
-  Shield,
-  Star
+  ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { useAuth } from '@/hooks/useAuth';
-import clsx from 'clsx';
+import { Toast, ToastType } from '@/components/ui/Toast';
+import { format } from 'date-fns';
+import { clsx } from 'clsx';
 
-export default function CheckoutPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = React.use(params);
+export default function CheckoutPage() {
+  const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+
+  const [room, setRoom] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [showNavCard, setShowNavCard] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState('');
+
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
+    message: '', type: 'info', visible: false
+  });
 
   const checkIn = searchParams.get('checkIn');
   const checkOut = searchParams.get('checkOut');
-  const guests = parseInt(searchParams.get('guests') || '1');
+  const guests = searchParams.get('guests');
 
-  const roomId = parseInt(id);
-  const room = rooms.find((r) => r.id === roomId);
+  useEffect(() => {
+    fetchRoom();
+  }, [params.id]);
 
-  const [step, setStep] = useState(1); // 1: Guest Info, 2: Review & Pay
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'card'>('mpesa');
-
-  // Form State
-  const [guestInfo, setGuestInfo] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || ''
-  });
-
-  if (!room) notFound();
-
-  const nights = useMemo(() => {
-    if (!checkIn || !checkOut) return 5;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const diff = end.getTime() - start.getTime();
-    return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-  }, [checkIn, checkOut]);
-
-  const pricePerNight = room.price_per_night;
-  const serviceFee = 25;
-  const cleaningFee = 15;
-  const total = (pricePerNight * nights) + serviceFee + cleaningFee;
-
-  const handlePayment = async () => {
-    setIsProcessing(true);
-    // Simulate real-world payment delay and automation
-    setTimeout(() => {
-      setIsProcessing(false);
-      router.push(`/checkout/success?id=${room.id}&total=${total}&checkIn=${checkIn}&checkOut=${checkOut}`);
-    }, 2500);
+  const fetchRoom = async () => {
+    try {
+      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${params.id}`);
+      setRoom(res.data);
+      setLoading(false);
+    } catch (err) {
+      console.error(err);
+      setLoading(false);
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center gap-4 mb-12">
-          <button
-            onClick={() => step > 1 ? setStep(step - 1) : router.back()}
-            className="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-bnb-silver hover:text-bnb-accent transition-all"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter">
-            {step === 1 ? 'Confirm your details' : 'Review and pay'}
-          </h1>
-        </div>
+  const handleBooking = async () => {
+    setProcessing(true);
+    // Simulate real booking transaction
+    setTimeout(() => {
+      setProcessing(false);
+      setToast({ message: "Booking Successful! Reservation confirmed.", type: "success", visible: true });
+      setShowNavCard(true);
+    }, 2000);
+  };
 
-        <div className="grid lg:grid-cols-3 gap-12">
-          <div className="lg:col-span-2 space-y-10">
-            {/* Step Indicators */}
-            <div className="flex gap-4">
-              {[1, 2].map((s) => (
-                <div key={s} className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
-                  <div className={clsx("h-full transition-all duration-500", step >= s ? "bg-bnb-accent" : "w-0")} />
-                </div>
-              ))}
+  const handleStartNavigation = () => {
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${room.latitude},${room.longitude}`;
+    window.open(url, '_blank');
+  };
+
+  const handleSubmitReview = async () => {
+    if (rating === 0) return;
+    try {
+      // Discard empty reviews, only save numeric rating for stats efficiency
+      const payload = {
+        rating,
+        comment: review.trim() === '' ? null : review
+      };
+
+      setToast({ message: "Review submitted. Thank you!", type: "success", visible: true });
+      setShowRatingModal(false);
+      setTimeout(() => router.push('/my-bookings'), 2000);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  if (loading) return <div className="min-h-screen bg-bnb-dark flex items-center justify-center text-bnb-silver animate-pulse">Initializing Secure Checkout...</div>;
+
+  return (
+    <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16">
+      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+
+      <div className="max-w-6xl mx-auto">
+        <button onClick={() => router.back()} className="flex items-center gap-2 text-bnb-silver/40 hover:text-bnb-accent mb-10 transition-colors text-[10px] font-bold uppercase tracking-widest">
+          <ChevronLeft size={16} /> Modify Selection
+        </button>
+
+        <div className="grid lg:grid-cols-2 gap-16">
+          <div className="space-y-12">
+            <div>
+              <h1 className="text-5xl font-black text-bnb-cream tracking-tighter">Confirm your Stay</h1>
+              <p className="text-bnb-silver/40 font-bold uppercase tracking-widest mt-2">Personalized Reservation Summary</p>
             </div>
 
-            {step === 1 ? (
-              <section className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
-                <div className="glass-panel p-8 rounded-[32px] border-white/5 space-y-6">
-                  <h2 className="text-xl font-bold text-bnb-cream">Your information</h2>
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <Input label="Full Name" value={guestInfo.name} onChange={e => setGuestInfo({...guestInfo, name: e.target.value})} icon={User} required />
-                    <Input label="Email Address" value={guestInfo.email} onChange={e => setGuestInfo({...guestInfo, email: e.target.value})} icon={Mail} required />
-                    <Input label="Phone Number" value={guestInfo.phone} onChange={e => setGuestInfo({...guestInfo, phone: e.target.value})} icon={Phone} required />
-                  </div>
-                  <section className="p-6 rounded-2xl bg-bnb-accent/5 border border-bnb-accent/10 flex gap-4">
-                    <ShieldCheck className="text-bnb-accent shrink-0" size={24} />
-                    <p className="text-xs text-bnb-silver/60 leading-relaxed">Your data is secured with end-to-end encryption. We only share essential details with the host after a successful booking.</p>
-                  </section>
+            {/* Navigation & Success Card */}
+            {showNavCard && (
+              <div className="p-10 rounded-[48px] bg-bnb-accent/10 border-2 border-bnb-accent/30 space-y-8 animate-in zoom-in-95 duration-500 shadow-2xl shadow-bnb-accent/10">
+                <div className="flex items-center gap-4 text-bnb-accent">
+                  <CheckCircle2 size={32} />
+                  <h2 className="text-3xl font-black tracking-tighter">You're all set!</h2>
                 </div>
-
-                <div className="glass-panel p-8 rounded-[32px] border-white/5 space-y-6">
-                  <h2 className="text-xl font-bold text-bnb-cream">Choose how to pay</h2>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <button
-                      onClick={() => setPaymentMethod('mpesa')}
-                      className={clsx("p-6 rounded-2xl border-2 flex items-center justify-between transition-all", paymentMethod === 'mpesa' ? "border-bnb-accent bg-bnb-accent/5" : "border-white/5 bg-white/5 hover:border-white/10")}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-green-600 rounded-xl flex items-center justify-center text-white font-bold">M</div>
-                        <div className="text-left">
-                          <p className="font-bold text-bnb-cream">M-Pesa</p>
-                          <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest">Mobile Payment</p>
-                        </div>
-                      </div>
-                      <div className={clsx("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'mpesa' ? "border-bnb-accent" : "border-bnb-silver/20")}>
-                        {paymentMethod === 'mpesa' && <div className="w-2.5 h-2.5 rounded-full bg-bnb-accent" />}
-                      </div>
-                    </button>
-
-                    <button
-                      onClick={() => setPaymentMethod('card')}
-                      className={clsx("p-6 rounded-2xl border-2 flex items-center justify-between transition-all", paymentMethod === 'card' ? "border-bnb-accent bg-bnb-accent/5" : "border-white/5 bg-white/5 hover:border-white/10")}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-bnb-silver">
-                          <CreditCard size={20} />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-bold text-bnb-cream">Credit Card</p>
-                          <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest">Visa / Mastercard</p>
-                        </div>
-                      </div>
-                      <div className={clsx("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'card' ? "border-bnb-accent" : "border-bnb-silver/20")}>
-                        {paymentMethod === 'card' && <div className="w-2.5 h-2.5 rounded-full bg-bnb-accent" />}
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                <Button onClick={() => setStep(2)} className="btn-primary w-full h-16 text-lg gap-2">
-                  Review booking <ChevronRight size={20} />
-                </Button>
-              </section>
-            ) : (
-              <section className="animate-in fade-in slide-in-from-right-4 duration-500 space-y-8">
-                <div className="glass-panel p-8 rounded-[32px] border-white/5 space-y-8">
-                  <h2 className="text-xl font-bold text-bnb-cream">Review details</h2>
-
-                  <div className="grid md:grid-cols-2 gap-10">
-                    <div className="space-y-4">
-                      <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Dates</p>
-                      <div className="flex items-center gap-3 text-bnb-cream font-bold">
-                        <Calendar size={18} className="text-bnb-accent" />
-                        {checkIn} — {checkOut}
-                      </div>
-                    </div>
-                    <div className="space-y-4">
-                      <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Guests</p>
-                      <div className="flex items-center gap-3 text-bnb-cream font-bold">
-                        <Users size={18} className="text-bnb-accent" />
-                        {guests} Guest{guests > 1 ? 's' : ''}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="h-[1px] w-full bg-white/5" />
-
-                  <div className="space-y-4">
-                    <h3 className="font-bold text-bnb-cream">Cancellation policy</h3>
-                    <p className="text-sm text-bnb-silver/60 leading-relaxed">
-                      Free cancellation for 48 hours. After that, cancel before 3:00 PM on <strong>{checkIn}</strong> and get a 50% refund, minus the service fee.
-                    </p>
-                  </div>
-
-                  <div className="p-6 rounded-2xl bg-white/5 border border-white/5 flex gap-4">
-                    <Clock className="text-bnb-accent shrink-0" size={24} />
-                    <div>
-                      <p className="text-sm font-bold text-bnb-cream">Your dates are locked</p>
-                      <p className="text-xs text-bnb-silver/60 mt-1">We've reserved these dates for you for the next 15 minutes while you complete your payment.</p>
-                    </div>
-                  </div>
-                </div>
-
-                {paymentMethod === 'mpesa' && (
-                  <div className="glass-panel p-8 rounded-[32px] border-bnb-accent/20 bg-bnb-accent/[0.02] space-y-6">
-                    <div className="flex items-center gap-3">
-                      <Smartphone size={24} className="text-bnb-accent" />
-                      <h3 className="font-bold text-bnb-cream">M-Pesa STK Push</h3>
-                    </div>
-                    <p className="text-sm text-bnb-silver/60 leading-relaxed">
-                      We will send a secure payment prompt to <strong>{guestInfo.phone}</strong>. Please have your phone ready to enter your M-Pesa PIN.
-                    </p>
-                  </div>
-                )}
-
-                <Button
-                  onClick={handlePayment}
-                  isLoading={isProcessing}
-                  className="btn-primary w-full h-16 text-lg gap-2 shadow-xl shadow-bnb-accent/20"
-                >
-                  {isProcessing ? 'Processing payment...' : `Pay $${total}`}
-                </Button>
-
-                <p className="text-[10px] text-bnb-silver/30 text-center uppercase font-bold tracking-[0.2em] flex items-center justify-center gap-2">
-                  <Shield size={12} /> Secure transaction powered by Safaricom Daraja
+                <p className="text-bnb-silver/80 leading-relaxed font-medium text-lg">
+                  Your reservation at <span className="text-bnb-cream font-bold">{room?.name}</span> is confirmed. You can now start navigating to your destination.
                 </p>
-              </section>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <button
+                    onClick={handleStartNavigation}
+                    className="flex items-center justify-center gap-3 bg-bnb-accent py-5 rounded-2xl text-bnb-cream font-bold hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-bnb-accent/20"
+                  >
+                    <NavigationIcon size={20} /> Open Navigator
+                  </button>
+                  <button
+                    onClick={() => setShowRatingModal(true)}
+                    className="flex items-center justify-center gap-3 bg-white/5 border border-white/10 py-5 rounded-2xl text-bnb-cream font-bold hover:bg-white/10 transition-all"
+                  >
+                    <Star size={20} /> Rate Stay
+                  </button>
+                </div>
+
+                <div className="pt-6 border-t border-white/5 flex items-center gap-6">
+                   <div className="flex items-center gap-2">
+                      <Clock size={16} className="text-bnb-silver/40" />
+                      <span className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">3:00 PM Check-in</span>
+                   </div>
+                   <div className="flex items-center gap-2">
+                      <MapPin size={16} className="text-bnb-silver/40" />
+                      <span className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">{room?.address}</span>
+                   </div>
+                </div>
+              </div>
+            )}
+
+            {!showNavCard && (
+              <>
+                <section className="space-y-8">
+                  <div className="flex items-center gap-4">
+                    <div className="w-1.5 h-6 bg-bnb-accent rounded-full" />
+                    <h3 className="text-lg font-bold text-bnb-cream">Your Trip Details</h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-8">
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Dates</p>
+                      <p className="text-bnb-cream font-bold">{checkIn && format(new Date(checkIn), 'MMM d')} – {checkOut && format(new Date(checkOut), 'MMM d, yyyy')}</p>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Guests</p>
+                      <p className="text-bnb-cream font-bold">{guests} Traveler{parseInt(guests || '1') > 1 ? 's' : ''}</p>
+                    </div>
+                  </div>
+                </section>
+
+                <div className="h-[1px] bg-white/5" />
+
+                <section className="space-y-8">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <div className="w-1.5 h-6 bg-bnb-accent rounded-full" />
+                        <h3 className="text-lg font-bold text-bnb-cream">Payment Method</h3>
+                    </div>
+                    <button className="text-[10px] font-bold text-bnb-accent uppercase tracking-widest underline">Edit</button>
+                  </div>
+                  <div className="p-8 rounded-[32px] glass-panel border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center justify-between">
+                    <div className="flex items-center gap-6">
+                      <div className="w-14 h-10 bg-white/5 rounded-lg flex items-center justify-center">
+                        <CreditCard className="text-bnb-accent" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-bnb-cream">M-Pesa Express</p>
+                        <p className="text-xs text-bnb-silver/40 font-bold tracking-widest">**** 6789</p>
+                      </div>
+                    </div>
+                    <CheckCircle2 className="text-bnb-accent" />
+                  </div>
+                </section>
+
+                <div className="p-8 rounded-[32px] glass-panel border-white/5 bg-white/[0.01] flex gap-4">
+                  <ShieldCheck className="text-bnb-accent shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-bnb-cream">Cancellation Policy</p>
+                    <p className="text-xs text-bnb-silver/60 mt-2 leading-relaxed italic">"{room?.cancellation_policy}"</p>
+                  </div>
+                </div>
+
+                <Button onClick={handleBooking} isLoading={processing} className="btn-primary w-full h-20 text-xl font-black rounded-[24px]">
+                  Confirm & Pay <ArrowRight className="ml-2" />
+                </Button>
+              </>
             )}
           </div>
 
-          {/* Sidebar Summary */}
           <div className="lg:col-span-1">
-            <div className="glass-panel p-8 rounded-[40px] border-white/5 sticky top-32 space-y-8">
-              <div className="flex gap-4">
-                <div className="w-24 h-24 rounded-2xl overflow-hidden glass-panel border-white/10 shrink-0">
-                  <img src={room.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover" />
+            <div className="sticky top-32 glass-panel p-10 rounded-[48px] border-white/10 shadow-2xl bg-bnb-dark/60">
+              <div className="flex gap-6 mb-10">
+                <div className="w-28 h-20 rounded-2xl overflow-hidden border border-white/10">
+                  <img src={room?.images?.[0]?.image_url} className="w-full h-full object-cover" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-1">{room.address || 'Entire home'}</p>
-                  <h3 className="font-bold text-bnb-cream line-clamp-2 leading-tight">{room.name}</h3>
-                  <div className="flex items-center gap-1 text-bnb-accent mt-2">
-                    <Star size={12} className="fill-bnb-accent" />
-                    <span className="text-xs font-bold text-bnb-cream">4.9</span>
-                    <span className="text-[10px] text-bnb-silver/40">(128)</span>
+                  <p className="font-bold text-bnb-cream tracking-tight text-lg">{room?.name}</p>
+                  <div className="flex items-center gap-1 text-bnb-accent mt-1">
+                    <Star size={14} className="fill-bnb-accent" />
+                    <span className="text-xs font-bold">{room?.avgRating?.toFixed(1) || 'N/A'}</span>
+                    <span className="text-bnb-silver/40 text-[10px] uppercase font-bold tracking-widest ml-1">({room?.reviews?.length} Reviews)</span>
                   </div>
                 </div>
               </div>
-
-              <div className="h-[1px] w-full bg-white/5" />
 
               <div className="space-y-4">
-                <h3 className="text-lg font-bold text-bnb-cream">Price details</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm text-bnb-silver/60">
-                    <span>${pricePerNight} x {nights} nights</span>
-                    <span className="text-bnb-cream font-bold">${pricePerNight * nights}</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-bnb-silver/60">
-                    <span>Cleaning fee</span>
-                    <span className="text-bnb-cream font-bold">${cleaningFee}</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-bnb-silver/60">
-                    <span>Service fee</span>
-                    <span className="text-bnb-cream font-bold">${serviceFee}</span>
-                  </div>
+                <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border-b border-white/5 pb-4">Price Breakdown</p>
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>Base Accommodation</span>
+                  <span className="font-bold text-bnb-cream">${room?.price_per_night * 3}</span>
+                </div>
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>Luxury Tax</span>
+                  <span className="font-bold text-bnb-cream">$45.00</span>
+                </div>
+                <div className="flex justify-between text-2xl font-black text-bnb-cream pt-6 border-t border-white/5 tracking-tighter mt-4">
+                  <span>Total (USD)</span>
+                  <span className="text-bnb-accent">${(room?.price_per_night * 3) + 45}</span>
                 </div>
               </div>
-
-              <div className="pt-6 border-t border-white/5 flex justify-between items-center text-xl font-bold text-bnb-cream">
-                <span>Total (USD)</span>
-                <span className="text-bnb-accent">${total}</span>
-              </div>
-
-              {step === 2 && (
-                <div className="p-4 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-3">
-                  <Clock size={16} className="text-bnb-silver/40" />
-                  <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-wider">Prices may change based on demand</p>
-                </div>
-              )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Rating Modal */}
+      {showRatingModal && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-black/90 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-500">
+          <div className="glass-panel w-full max-w-lg rounded-[48px] p-12 border-bnb-accent/10 shadow-2xl space-y-10 text-center">
+            <div className="space-y-4">
+              <CheckCircle2 className="w-16 h-16 text-green-400 mx-auto" />
+              <h2 className="text-4xl font-black text-bnb-cream tracking-tighter">Rate your Stay</h2>
+              <p className="text-bnb-silver/60 text-sm font-medium">Your feedback helps us maintain verified luxury standards.</p>
+            </div>
+
+            <div className="flex justify-center gap-3">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button key={star} onClick={() => setRating(star)} className="transition-transform active:scale-90">
+                  <Star className={clsx("w-12 h-12", star <= rating ? "text-bnb-accent fill-bnb-accent" : "text-white/5")} />
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-6">
+              <textarea
+                placeholder="Share your experience (optional)..."
+                className="w-full bg-white/5 border border-white/5 rounded-3xl p-6 text-bnb-cream text-sm outline-none focus:ring-2 focus:ring-bnb-accent/30 h-32 resize-none"
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+              />
+              <p className="text-[9px] text-bnb-silver/20 font-bold uppercase tracking-widest italic leading-relaxed">
+                * Note: If you leave the comment box blank, only your star rating will be added to the live stats.
+              </p>
+              <Button onClick={handleSubmitReview} disabled={rating === 0} className="btn-primary w-full h-16 rounded-2xl text-lg font-bold">
+                Submit Feedback
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

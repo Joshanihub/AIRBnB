@@ -26,6 +26,10 @@ export interface Room {
   description?: string;
   images?: string[];
   services?: Service[];
+  is_saved?: boolean;
+  isGuestFavorite?: boolean;
+  avgRating?: number;
+  bedrooms?: number;
 }
 
 export interface Experience {

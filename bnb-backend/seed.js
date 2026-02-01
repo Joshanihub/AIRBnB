@@ -8,11 +8,11 @@ const seedData = async () => {
   try {
     console.log('🌱 Starting comprehensive database seed...');
 
-    // Clear existing data (in development mode only)
+    // Clear existing data (in development mode only) - in correct order due to foreign keys
     if (process.env.NODE_ENV !== 'production') {
-      await prisma.booking.deleteMany();
-      await prisma.payment.deleteMany();
       await prisma.invoice.deleteMany();
+      await prisma.payment.deleteMany();
+      await prisma.booking.deleteMany();
       await prisma.review.deleteMany();
       await prisma.notification.deleteMany();
       await prisma.expense.deleteMany();

@@ -31,16 +31,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const rt = await AsyncStorage.getItem('refreshToken');
       if (!rt) {
-        // Try to refresh using the current token if no refresh token is stored
-        const currentToken = await AsyncStorage.getItem('token');
-        if (!currentToken) throw new Error('No tokens available');
-
-        const res = await axios.post(`${API_URL}/auth/refresh-token`, { token: currentToken });
-        const { token: accessToken } = res.data;
-
-        setToken(accessToken);
-        await AsyncStorage.setItem('token', accessToken);
-        return accessToken;
+        throw new Error('No refresh token available');
       }
 
       const res = await axios.post(`${API_URL}/auth/refresh-token`, { refreshToken: rt });
