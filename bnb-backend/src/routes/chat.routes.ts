@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import * as chatController from '../controllers/chat.controller';
+import { authMiddleware } from '../middleware/auth.middleware';
+
+const router = Router();
+
+router.use(authMiddleware);
+
+router.get("/conversations", chatController.getConversations);
+router.get("/:otherUserId", chatController.getMessages);
+router.post("/send", chatController.sendMessage);
+
+export default router;
