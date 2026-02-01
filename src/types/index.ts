@@ -1,3 +1,10 @@
+export interface TrustFactor {
+  hostScore: number;
+  hostVerified: boolean;
+  listingScore: number;
+  badges?: string[];
+}
+
 export interface User {
   id: number;
   name: string;
@@ -6,6 +13,10 @@ export interface User {
   role: 'client' | 'admin';
   profile_picture_url?: string;
   preferred_language?: string;
+  preferred_currency?: string;
+  trust_score?: number;
+  is_verified?: boolean;
+  loyalty_points?: number;
   created_at?: string;
 }
 
@@ -18,6 +29,7 @@ export interface Room {
   id: number;
   name: string;
   price_per_night: number;
+  currency: string;
   capacity: number;
   is_active: boolean;
   address?: string;
@@ -30,6 +42,13 @@ export interface Room {
   isGuestFavorite?: boolean;
   avgRating?: number;
   bedrooms?: number;
+  beds?: number;
+  baths?: number;
+  experience_tags?: string[];
+  outcomes?: Record<string, number>;
+  trustFactor?: TrustFactor;
+  owner?: Partial<User>;
+  reviews?: Review[];
 }
 
 export interface Experience {
@@ -58,14 +77,16 @@ export interface Booking {
   check_out: string;
   status: BookingStatus;
   total_amount: number;
+  currency: string;
   created_at?: string;
   room_name?: string;
   experience_name?: string;
   user_name?: string;
   payment_status?: string;
+  guest_feedback_tags?: string[];
 }
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 
 export interface Payment {
   id: number;
@@ -73,17 +94,10 @@ export interface Payment {
   mpesa_transaction_id: string;
   phone: string;
   amount: number;
+  currency: string;
   status: PaymentStatus;
   paid_at?: string;
   user_name?: string;
-}
-
-export interface Expense {
-  id: number;
-  category: string;
-  amount: number;
-  expense_date: string;
-  notes?: string;
 }
 
 export interface Review {
@@ -93,15 +107,22 @@ export interface Review {
   rating: number;
   comment: string;
   is_visible: boolean;
+  is_detailed: boolean;
+  sentiment_score?: number;
   created_at?: string;
-  user_name?: string;
+  user?: Partial<User>;
+  host_replies?: HostReply[];
 }
 
-export interface DashboardStats {
-  monthlyRevenue: number;
-  monthlyExpenses: number;
-  profit: number;
-  clientsThisMonth: number;
-  revenueExpensesData: { name: string; revenue: number; expenses: number }[];
-  bookingsTrendData: { name: string; bookings: number }[];
+export interface HostReply {
+  id: number;
+  content: string;
+  created_at: string;
+  host: { name: string };
+}
+
+export interface OutcomeCategory {
+  id: string;
+  label: string;
+  icon: string;
 }

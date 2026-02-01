@@ -46,7 +46,9 @@ export default function ChatPage() {
       const res = await axios.get('http://localhost:5000/api/v1/chat/conversations', {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setConversations(res.data);
+      // Ensure we always set an array
+      const data = Array.isArray(res.data) ? res.data : [];
+      setConversations(data);
       setLoading(false);
     } catch (err: any) {
       console.error('Error fetching conversations:', err);
@@ -67,6 +69,9 @@ export default function ChatPage() {
             profile_picture_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'
           }
         ]);
+      } else {
+        // Ensure we always have an array even on other errors
+        setConversations([]);
       }
       setLoading(false);
     }
@@ -77,7 +82,9 @@ export default function ChatPage() {
       const res = await axios.get(`http://localhost:5000/api/v1/chat/${otherUserId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setMessages(res.data);
+      // Ensure we always set an array
+      const data = Array.isArray(res.data) ? res.data : [];
+      setMessages(data);
     } catch (err: any) {
       console.error('Error fetching messages:', err);
       if (err.response?.status === 404) {
@@ -97,6 +104,9 @@ export default function ChatPage() {
             created_at: new Date(Date.now() - 1800000).toISOString()
           }
         ]);
+      } else {
+        // Ensure we always have an array even on other errors
+        setMessages([]);
       }
     }
   };

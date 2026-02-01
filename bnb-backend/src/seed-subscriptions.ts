@@ -6,20 +6,22 @@ async function main() {
   // 1. Define Features
   const features = [
     // Client Features
-    { code: 'BASIC_BOOKING', name: 'Standard Booking', category: 'client' },
-    { code: 'ADVANCED_FILTERS', name: 'Advanced Search Filters', category: 'client' },
-    { code: 'PRICE_DROP_ALERTS', name: 'Price Drop Alerts', category: 'client' },
-    { code: 'PERSONALIZED_ITINERARY', name: 'AI Personalized Itineraries', category: 'client' },
-    { code: 'LOYALTY_REWARDS', name: 'Loyalty Points & Rewards', category: 'client' },
-    { code: 'PRIORITY_SUPPORT', name: '24/7 Priority Support', category: 'client' },
+    { code: 'BASIC_BOOKING', name: 'Standard Booking', category: 'client', description: 'Basic booking and messaging' },
+    { code: 'ADVANCED_FILTERS', name: 'Advanced Search Filters', category: 'client', description: 'Filter by vibe, work-readiness, and more' },
+    { code: 'PRICE_DROP_ALERTS', name: 'Price Drop Alerts', category: 'client', description: 'Real-time notifications on wishlist price changes' },
+    { code: 'PERSONALIZED_ITINERARY', name: 'AI Personalized Itineraries', category: 'client', description: 'Custom daily plans based on stay outcome' },
+    { code: 'LOYALTY_REWARDS', name: 'Loyalty Points & Rewards', category: 'client', description: 'Earn points for every stay' },
+    { code: 'PRIORITY_SUPPORT', name: '24/7 Priority Support', category: 'client', description: 'Direct line to dedicated support' },
+    { code: 'SMART_STAY_INTELLIGENCE_CLIENT', name: 'Smart Stay Intelligence™', category: 'client', description: 'Predictive match scores and booking insights' },
 
     // Admin/Host Features
-    { code: 'BASIC_LISTING', name: 'Basic Property Listing', category: 'admin' },
-    { code: 'SMART_PRICING', name: 'AI Smart Pricing Suggestions', category: 'admin' },
-    { code: 'ADVANCED_ANALYTICS', name: 'Revenue & Occupancy Analytics', category: 'admin' },
-    { code: 'AUTO_MESSAGING', name: 'Automated Guest Messaging', category: 'admin' },
-    { code: 'MAINTENANCE_TRACKING', name: 'Maintenance & Task Tracking', category: 'admin' },
-    { code: 'ENTERPRISE_REPORTING', name: 'Custom Enterprise Reporting', category: 'admin' },
+    { code: 'BASIC_LISTING', name: 'Basic Property Listing', category: 'admin', description: 'List and manage properties manually' },
+    { code: 'SMART_PRICING', name: 'AI Smart Pricing Suggestions', category: 'admin', description: 'Dynamic rate optimization' },
+    { code: 'ADVANCED_ANALYTICS', name: 'Business-Grade Analytics', category: 'admin', description: 'Deep dive into revenue and occupancy' },
+    { code: 'AUTO_MESSAGING', name: 'Automated Guest Messaging', category: 'admin', description: 'Scale communications' },
+    { code: 'MAINTENANCE_TRACKING', name: 'Maintenance Predictor', category: 'admin', description: 'Track and predict property upkeep' },
+    { code: 'ENTERPRISE_REPORTING', name: 'Custom Enterprise Reporting', category: 'admin', description: 'White-label reporting tools' },
+    { code: 'SMART_STAY_INTELLIGENCE_ADMIN', name: 'Smart Stay Intelligence™ Pro', category: 'admin', description: 'Predictive revenue leak and occupancy forecasting' },
   ];
 
   for (const f of features) {
@@ -48,7 +50,7 @@ async function main() {
       name: 'Premium',
       type: 'CLIENT',
       price: 19,
-      features: ['BASIC_BOOKING', 'ADVANCED_FILTERS', 'PRICE_DROP_ALERTS', 'PERSONALIZED_ITINERARY', 'LOYALTY_REWARDS', 'PRIORITY_SUPPORT'],
+      features: ['BASIC_BOOKING', 'ADVANCED_FILTERS', 'PRICE_DROP_ALERTS', 'PERSONALIZED_ITINERARY', 'LOYALTY_REWARDS', 'PRIORITY_SUPPORT', 'SMART_STAY_INTELLIGENCE_CLIENT'],
     },
   ];
 
@@ -64,13 +66,13 @@ async function main() {
       name: 'Pro',
       type: 'ADMIN',
       price: 49,
-      features: ['BASIC_LISTING', 'SMART_PRICING', 'ADVANCED_ANALYTICS', 'AUTO_MESSAGING', 'MAINTENANCE_TRACKING'],
+      features: ['BASIC_LISTING', 'SMART_PRICING', 'ADVANCED_ANALYTICS', 'AUTO_MESSAGING', 'MAINTENANCE_TRACKING', 'SMART_STAY_INTELLIGENCE_ADMIN'],
     },
     {
       name: 'Enterprise',
       type: 'ADMIN',
-      price: 199,
-      features: ['BASIC_LISTING', 'SMART_PRICING', 'ADVANCED_ANALYTICS', 'AUTO_MESSAGING', 'MAINTENANCE_TRACKING', 'ENTERPRISE_REPORTING'],
+      price: 99,
+      features: ['BASIC_LISTING', 'SMART_PRICING', 'ADVANCED_ANALYTICS', 'AUTO_MESSAGING', 'MAINTENANCE_TRACKING', 'ENTERPRISE_REPORTING', 'SMART_STAY_INTELLIGENCE_ADMIN'],
     },
   ];
 

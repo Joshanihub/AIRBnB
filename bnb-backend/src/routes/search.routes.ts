@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import * as searchController from '../controllers/search.controller';
+import { optionalAuthMiddleware } from '../middleware/optional-auth.middleware';
 
 const router = Router();
 
-router.get("/", searchController.searchRooms);
-router.get("/suggestions", searchController.getSuggestions);
-router.get("/destinations", searchController.getPopularDestinations);
+// Apply optional auth middleware to all search routes
+router.use(optionalAuthMiddleware);
+
+router.get("/rooms", searchController.searchRooms);
+router.get("/outcomes", searchController.getOutcomeCategories);
 
 export default router;

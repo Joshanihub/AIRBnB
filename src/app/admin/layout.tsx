@@ -1,33 +1,60 @@
 'use client';
 
-import { useState } from 'react';
-import { AdminSidebar } from "@/components/layout/AdminSidebar";
-import { AdminTopbar } from "@/components/layout/AdminTopbar";
+import { ReactNode } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useSubscription } from '@/hooks/useSubscription';
+import { useRouter } from 'next/navigation';
+import { AdminSidebar } from '@/components/layout/AdminSidebar';
+import { AdminTopbar } from '@/components/layout/AdminTopbar';
+import { Lock, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, isLoading: authLoading } = useAuth();
+  const { subscription, isLoading: subLoading, hasFeature } = useSubscription();
+  const router = useRouter();
+
+  if (authLoading || subLoading) {
+    return (
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-bnb-accent border-t-transparent" />
+      </div>
+    );
+  }
+
+  // Mandatory Role Check
+  if (!user || user.role !== 'admin') {
+    router.push('/login?redirect=/admin');
+    return null;
+  }
 
   return (
-    <div className="flex bg-bnb-dark min-h-screen text-bnb-cream relative overflow-hidden">
-      {/* Sidebar - Hidden on mobile by default, absolutely positioned when open */}
-      <AdminSidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <div className="min-h-screen bg-[#1C1917] flex overflow-hidden">
+      <AdminSidebar />
       
-      {/* Overlay for mobile sidebar */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        <AdminTopbar />
 
-      <div className="flex-1 flex flex-col min-w-0 w-full">
-        <AdminTopbar onMenuClick={() => setIsSidebarOpen(true)} />
-        <main className="p-4 sm:p-8 lg:p-12 overflow-y-auto">
-          <div className="max-w-[1400px] mx-auto w-full">
+        <main className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
+          {/* Subscription Status Banner for Admins */}
+          {!subLoading && subscription?.plan?.name === 'Starter' && (
+            <div className="mb-8 p-6 rounded-[32px] bg-bnb-accent/10 border border-bnb-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-bnb-accent/20 flex items-center justify-center text-bnb-accent">
+                  <Lock size={24} />
+                </div>
+                <div>
+                  <h4 className="font-bold text-bnb-cream">You are on the Starter Plan</h4>
+                  <p className="text-xs text-bnb-silver/60">Unlock Smart Pricing, Advanced Analytics, and Multi-property tools with Pro.</p>
+                </div>
+              </div>
+              <Button onClick={() => router.push('/pricing')} className="btn-primary h-12 px-8 whitespace-nowrap gap-2">
+                <Sparkles size={16} /> Upgrade to Pro
+              </Button>
+            </div>
+          )}
+
+          <div className="max-w-[1600px] mx-auto">
             {children}
           </div>
         </main>

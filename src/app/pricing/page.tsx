@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription, Plan } from '@/hooks/useSubscription';
 import api from '@/services/api';
-import { Check, Zap, Shield, Sparkles, Star, ChevronRight, Lock } from 'lucide-react';
+import { Check, Zap, Shield, Sparkles, Star, ChevronRight, Lock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { clsx } from 'clsx';
 import { Toast, ToastType } from '@/components/ui/Toast';
@@ -15,6 +15,7 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubscribing, setIsSubscribing] = useState<number | null>(null);
+  const [isFetchingPlans, setIsFetchingPlans] = useState(false);
   const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
     message: '', type: 'info', visible: false
   });
@@ -25,6 +26,9 @@ export default function PricingPage() {
 
   useEffect(() => {
     const fetchPlans = async () => {
+      if (isFetchingPlans) return;
+      
+      setIsFetchingPlans(true);
       try {
         const type = user?.role === 'admin' ? 'ADMIN' : 'CLIENT';
         const res = await api.get(`/subscriptions/plans?type=${type}`);
@@ -33,6 +37,7 @@ export default function PricingPage() {
         console.error('Failed to fetch plans', err);
       } finally {
         setLoading(false);
+        setIsFetchingPlans(false);
       }
     };
     fetchPlans();

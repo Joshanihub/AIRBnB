@@ -64,11 +64,16 @@ export const mpesaCallback = async (req: Request, res: Response) => {
       return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
     }
 
+    if (!payment.booking_id) {
+      logger.error(`Payment ${payment.id} has no booking_id`);
+      return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+    }
+
     if (result.ResultCode === 0) {
       const mpesa_id = result.CallbackMetadata.Item.find((i: any) => i.Name === 'MpesaReceiptNumber').Value;
 
       const booking = await prisma.booking.findUnique({
-        where: { id: payment.booking_id },
+        where: { id: payment.booking_id! },
         include: { user: true, room: true }
       });
       if (!booking) throw new Error('Booking lost');
@@ -84,13 +89,13 @@ export const mpesaCallback = async (req: Request, res: Response) => {
         });
 
         await tx.booking.update({
-          where: { id: payment.booking_id },
+          where: { id: payment.booking_id! },
           data: { status: BookingStatus.checked_out }
         });
 
         // Generate invoice synchronously
-        const invoiceNumber = `INV-${Date.now()}-${payment.booking_id}`;
-        const fileName = `invoice-${payment.booking_id}-${Date.now()}.pdf`;
+        const invoiceNumber = `INV-${Date.now()}-${payment.booking_id!}`;
+        const fileName = `invoice-${payment.booking_id!}-${Date.now()}.pdf`;
         const filePath = path.join(process.cwd(), 'public', 'invoices', fileName);
 
         const dir = path.dirname(filePath);
@@ -110,7 +115,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
         await tx.invoice.create({
           data: {
-            booking_id: payment.booking_id,
+            booking_id: payment.booking_id!,
             invoice_number: invoiceNumber,
             pdf_url: `/invoices/${fileName}`
           }
@@ -121,7 +126,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
             user_id: booking.user_id,
             type: 'PAYMENT_SUCCESS',
             title: 'Payment Confirmed',
-            message: `Your payment for booking #${payment.booking_id} was successful.`,
+            message: `Your payment for booking #${payment.booking_id!} was successful.`,
             redirect_url: `/my-bookings`
           }
         });
@@ -130,7 +135,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
         socketService.sendNotification(booking.user_id, notif);
       });
 
-      logger.info(`Payment successful for booking: ${payment.booking_id}`);
+      logger.info(`Payment successful for booking: ${payment.booking_id!}`);
     } else {
       await prisma.payment.update({
         where: { id: payment.id },

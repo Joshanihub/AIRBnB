@@ -5,7 +5,7 @@ import helmet from 'helmet';
 // Rate Limiting for Auth/Payment Endpoints
 export const strictLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // limit each IP to 20 requests per windowMs
+  max: process.env.NODE_ENV === 'development' ? 1000 : 50, // Much higher limit for development
   message: { message: "Security threshold reached. Please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -13,7 +13,7 @@ export const strictLimiter = rateLimit({
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: process.env.NODE_ENV === 'development' ? 5000 : 500, // Much higher limit for development
   message: { message: "Too many requests from this IP" },
 });
 

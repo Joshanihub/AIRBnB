@@ -15,7 +15,8 @@ import searchRoutes from './routes/search.routes';
 import testRoutes from './routes/test.routes';
 import chatRoutes from './routes/chat.routes';
 import reviewsRoutes from './routes/reviews.routes';
-// import shareRoutes from './routes/share.routes';
+import subscriptionRoutes from './routes/subscription.routes';
+import intelligenceRoutes from './routes/intelligence.routes';
 
 const app: Application = express();
 
@@ -56,7 +57,8 @@ app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/search", searchRoutes);
 app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/reviews", reviewsRoutes);
-// app.use("/api/v1/share", shareRoutes);
+app.use("/api/v1/subscriptions", subscriptionRoutes);
+app.use("/api/v1/intelligence", intelligenceRoutes);
 
 // Dev only routes
 if (process.env.DEV_TEST_MODE === 'true') {

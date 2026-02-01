@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient, Role } from '@prisma/client';
 import logger from '../utils/logger';
-import bcrypt from 'bcrypt';
+import * as bcrypt from 'bcrypt';
 import prisma from '../config/db';
 
 export const getClients = async (req: Request, res: Response) => {

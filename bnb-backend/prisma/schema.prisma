@@ -34,6 +34,11 @@ enum OtpType {
   login
 }
 
+enum PlanType {
+  CLIENT
+  ADMIN
+}
+
 model User {
   id                  Int       @id @default(autoincrement())
   name                String?
@@ -44,12 +49,23 @@ model User {
   profile_picture_url String?
   biometric_token     String?   @unique
   role                Role      @default(client)
+
+  // Trust Infrastructure
+  trust_score         Float     @default(0.0)
+  is_verified         Boolean   @default(false)
+  verification_data   Json?
+  identity_doc_type   String?
+
   is_superhost        Boolean   @default(false)
   business_name       String?
   business_phone      String?
   bank_account_number String?
   payout_preference   String    @default("mpesa")
+
+  // Global Design
   preferred_language  String?   @default("en")
+  preferred_currency  String?   @default("USD")
+
   security_question   String?
   security_answer_hash String?
   two_factor_enabled  Boolean   @default(false)
@@ -58,6 +74,7 @@ model User {
   test_session_id     String?
   created_at          DateTime  @default(now())
 
+  // Relationships
   rooms               Room[]
   bookings            Booking[]
   expenses            Expense[]
@@ -79,6 +96,73 @@ model User {
   shares              Share[]
   referral_claims     ReferralClaim[]
   phone_otps          PhoneOtp[]
+  itineraries         Itinerary[]
+  usage_records       UsageRecord[]
+  loyalty_points      Int        @default(0)
+}
+
+model Plan {
+  id            Int            @id @default(autoincrement())
+  name          String
+  type          PlanType       @default(CLIENT)
+  price         Int            @default(0)
+  currency      String         @default("USD")
+  interval      String         @default("monthly") // monthly, yearly
+  description   String?
+  is_active     Boolean        @default(true)
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+  created_at    DateTime       @default(now())
+}
+
+model Feature {
+  id          Int            @id @default(autoincrement())
+  code        String         @unique
+  name        String
+  description String?
+  category    String?
+  plans       PlanFeature[]
+  usage_records UsageRecord[]
+}
+
+model PlanFeature {
+  plan_id    Int
+  feature_id Int
+  limit      Int?
+  plan       Plan            @relation(fields: [plan_id], references: [id], onDelete: Cascade)
+  feature    Feature         @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+
+  @@id([plan_id, feature_id])
+}
+
+model Subscription {
+  id                   Int       @id @default(autoincrement())
+  user_id              Int
+  user                 User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  plan_id              Int
+  plan                 Plan      @relation(fields: [plan_id], references: [id])
+  status               String    @default("active")
+  current_period_start DateTime  @default(now())
+  current_period_end   DateTime
+  cancel_at_period_end Boolean   @default(false)
+  test_session_id      String?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+}
+
+model UsageRecord {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  feature_id  Int
+  feature     Feature  @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+  count       Int      @default(0)
+  period_start DateTime @default(now())
+  period_end   DateTime
+  updated_at  DateTime @updatedAt
+
+  @@unique([user_id, feature_id, period_start])
 }
 
 model RefreshToken {
@@ -99,21 +183,29 @@ model Room {
   description         String?
   about_space         String?   @db.Text
   price_per_night     Int
-  capacity            Int       @default(2) // Number of guests
+  currency            String    @default("USD")
+  capacity            Int       @default(2)
   bedrooms            Int       @default(1)
   beds                Int       @default(1)
   baths               Int       @default(1)
   is_active           Boolean   @default(true)
   is_published        Boolean   @default(false)
   published_at        DateTime?
+
+  outcomes            Json?
+  experience_tags     String[]
+  smart_pricing_enabled Boolean @default(false)
+  base_price          Int?
+  min_price           Int?
+  max_price           Int?
+
   is_eco              Boolean   @default(false)
   self_check_in       Boolean   @default(false)
-  house_rules         Json?     // Store rules as { "negative": [], "positive": [] }
+  house_rules         Json?
   cancellation_policy String?   @db.Text
   avg_rating          Decimal?  @default(0) @db.Decimal(3,2)
   review_count        Int       @default(0)
 
-  // Smart Home States
   smart_lock_status   String    @default("locked")
   climate_temp        Int       @default(22)
   lights_status       String    @default("off")
@@ -130,6 +222,19 @@ model Room {
   maintenance         MaintenanceRequest[]
   saved_by            SavedRoom[]
   reviews             Review[]
+  translations        RoomTranslation[]
+}
+
+model RoomTranslation {
+  id          Int      @id @default(autoincrement())
+  room_id     Int
+  room        Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  language    String
+  name        String
+  description String?
+  about_space String?  @db.Text
+
+  @@unique([room_id, language])
 }
 
 model SavedRoom {
@@ -152,6 +257,8 @@ model Message {
   receiver    User     @relation("ReceivedMessages", fields: [receiver_id], references: [id])
   content     String   @db.Text
   is_read     Boolean  @default(false)
+  context_id  String?
+  translation Json?
   created_at  DateTime @default(now())
 }
 
@@ -189,21 +296,39 @@ model Booking {
   check_out       DateTime
   status          BookingStatus @default(pending)
   total_amount    Int
+  currency        String        @default("USD")
+
+  loyalty_points_earned Int     @default(0)
+  guest_feedback_tags String[]
+
   test_session_id String?
   created_at      DateTime      @default(now())
 
   payment         Payment?
   review          Review?
   invoice         Invoice?
+  itinerary       Itinerary?
+}
+
+model Itinerary {
+  id          Int      @id @default(autoincrement())
+  booking_id  Int      @unique
+  booking     Booking  @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id])
+  plan        Json
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 }
 
 model Payment {
   id                   Int           @id @default(autoincrement())
-  booking_id           Int           @unique
-  booking              Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  booking_id           Int?           @unique
+  booking              Booking?       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
   mpesa_transaction_id String?       @unique
   checkout_request_id  String?       @unique
   amount               Int
+  currency             String        @default("USD")
   status               PaymentStatus @default(pending)
   paid_at              DateTime?
   test_session_id      String?
@@ -217,16 +342,6 @@ model Invoice {
   invoice_number  String   @unique
   pdf_url         String?
   created_at      DateTime @default(now())
-}
-
-model Subscription {
-  id         Int              @id @default(autoincrement())
-  user_id    Int
-  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  plan       String           @default("essential")
-  status     String           @default("active")
-  expires_at DateTime?
-  test_session_id String?
 }
 
 model AuditLog {
@@ -275,6 +390,10 @@ model Review {
   user       User     @relation(fields: [user_id], references: [id])
   rating     Int
   comment    String?
+
+  is_detailed Boolean @default(false)
+  sentiment_score Float?
+
   is_visible Boolean  @default(true)
   test_session_id String?
   created_at DateTime @default(now())
@@ -325,7 +444,7 @@ model Referral {
 
 model Otp {
   id         Int      @id @default(autoincrement())
-  identifier String   // phone or email
+  identifier String
   type       OtpType
   otp        String
   expires_at DateTime

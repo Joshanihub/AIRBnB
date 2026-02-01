@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { SubscriptionService } from '../services/subscription.service';
 import logger from '../utils/logger';
+import prisma from '../config/db';
 
 export const getMySubscription = async (req: Request, res: Response) => {
     try {
@@ -32,7 +33,7 @@ export const subscribe = async (req: Request, res: Response) => {
         const subscription = await SubscriptionService.subscribe(userId, parseInt(planId));
 
         // Log the plan change for audit
-        await (require('../config/db')).auditLog.create({
+        await prisma.auditLog.create({
             data: {
                 user_id: userId,
                 action: 'PLAN_CHANGE',

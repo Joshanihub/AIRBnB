@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import prisma from '../config/db';
 import logger from '../utils/logger';
+import { AIOpsService } from '../services/ai-ops.service';
+import { TrustService } from '../services/trust.service';
 
 export const getRoomReviews = async (req: Request, res: Response) => {
   const { roomId } = req.params;
@@ -42,7 +44,9 @@ export const getRoomReviews = async (req: Request, res: Response) => {
           select: {
             id: true,
             name: true,
-            profile_picture_url: true
+            profile_picture_url: true,
+            is_verified: true,
+            trust_score: true
           }
         },
         host_replies: {
@@ -193,7 +197,8 @@ export const createReview = async (req: Request, res: Response) => {
           booking_id: booking.id,
           rating: Number(rating),
           comment: comment?.trim() || null,
-          is_visible: true
+          is_visible: true,
+          is_detailed: (comment?.trim().length || 0) > 50
         },
         include: {
           user: {
@@ -224,6 +229,14 @@ export const createReview = async (req: Request, res: Response) => {
           review_count: allReviews.length
         }
       });
+
+      // 6️⃣ POST-STAY INTELLIGENCE: Trigger AI analysis
+      await AIOpsService.analyzePostStayIntelligence(booking.id);
+
+      // 1️⃣ TRUST AS A PRODUCT: Recalculate trust scores for both guest and host
+      await TrustService.recalculateUserTrustScore(user_id);
+      const room = await tx.room.findUnique({ where: { id: parseInt(roomId) }, select: { owner_id: true } });
+      if (room) await TrustService.recalculateUserTrustScore(room.owner_id);
 
       // Create audit log
       await tx.auditLog.create({

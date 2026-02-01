@@ -3,11 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { 
   Wifi, 
-  Dumbbell, 
-  Wind, 
-  Utensils, 
-  Flame, 
-  MapPin, 
+  MapPin,
   Star, 
   ChevronLeft, 
   ShieldCheck,
@@ -17,22 +13,24 @@ import {
   Heart,
   Share2,
   Calendar as CalendarIcon,
-  Clock,
   Ban,
   MessageCircle,
   Award,
   Lock,
-  CheckCircle2,
-  Check
+  Check,
+  Verified,
+  Sparkles,
+  Zap,
+  Briefcase
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { Room } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
 import { clsx } from 'clsx';
-import axios from 'axios';
+import api from '@/services/api';
 import { Toast, ToastType } from '@/components/ui/Toast';
+import { SmartStayIntelligence } from '@/components/intelligence/SmartStayIntelligence';
 
 export default function RoomDetailsPage() {
   const params = useParams();
@@ -57,8 +55,9 @@ export default function RoomDetailsPage() {
 
   const fetchRoom = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${params.id}`);
+      const res = await api.get(`/rooms/${params.id}`);
       setRoom(res.data);
+      setIsFavorite(res.data.is_saved || false);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -86,9 +85,7 @@ export default function RoomDetailsPage() {
   const handleToggleSave = async () => {
     if (!user) return router.push('/login');
     try {
-      const res = await axios.post(`http://localhost:5000/api/v1/rooms/${room.id}/save`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.post(`/rooms/${room.id}/save`, {});
       setIsFavorite(res.data.saved);
       showToast(res.data.saved ? "Added to your favorites" : "Removed from favorites", "success");
     } catch (err) {
@@ -103,38 +100,16 @@ export default function RoomDetailsPage() {
     }
 
     const checkoutPath = `/checkout/${room?.id}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`;
-
     if (!user) {
-      // Modern App Behavior: Save state in URL redirect to continue seamlessly after login
       router.push(`/login?redirect=${encodeURIComponent(checkoutPath)}`);
       return;
     }
-
     router.push(checkoutPath);
   };
 
   const handleContactHost = () => {
     if (!user) return router.push(`/login?redirect=${encodeURIComponent('/chat')}`);
-    router.push('/chat');
-  };
-
-  const shareProperty = async () => {
-    const shareData = {
-      title: room.name,
-      text: `Check out this amazing stay: ${room.name}`,
-      url: window.location.href
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch (err) {
-        console.error(err);
-      }
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      showToast("Link copied to clipboard!", "success");
-    }
+    router.push(`/chat?otherUserId=${room.owner.id}&context_id=${room.id}`);
   };
 
   if (loading) return (
@@ -158,7 +133,7 @@ export default function RoomDetailsPage() {
           <button onClick={handleToggleSave} className={clsx("flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel transition-all text-[10px] font-bold uppercase tracking-widest", isFavorite ? "text-bnb-accent bg-bnb-accent/5 border-bnb-accent/20" : "text-bnb-silver hover:text-bnb-accent border-white/5")}>
             <Heart size={14} fill={isFavorite ? "currentColor" : "none"} /> {isFavorite ? 'Saved' : 'Save'}
           </button>
-          <button onClick={shareProperty} className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
+          <button className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
             <Share2 size={14} /> Share
           </button>
         </div>
@@ -185,7 +160,7 @@ export default function RoomDetailsPage() {
             </div>
           </div>
 
-          {/* Title & Real Stats */}
+          {/* Title & Stats */}
           <div className="space-y-6">
             <h1 className="text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">{room.name}</h1>
             <div className="flex flex-wrap items-center gap-8 text-bnb-silver/60">
@@ -200,31 +175,62 @@ export default function RoomDetailsPage() {
             </div>
           </div>
 
-          <div className="h-[1px] w-full bg-white/5" />
+          {/* FLAGSHIP: Smart Stay Intelligence™ Integration */}
+          <section className="space-y-6">
+              <h3 className="text-sm font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Advanced Stay Prediction</h3>
+              <SmartStayIntelligence roomId={room.id} mode="client" />
+          </section>
 
-          {/* Highlights */}
-          <div className="grid md:grid-cols-2 gap-10">
-            <div className="flex gap-5 p-6 rounded-3xl hover:bg-white/5 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
-                <ShieldCheck size={28} />
-              </div>
-              <div>
-                <p className="font-bold text-bnb-cream text-lg">Superhost status</p>
-                <p className="text-sm text-bnb-silver/40 mt-1 leading-relaxed">Experienced host with exceptional hospitality records.</p>
-              </div>
-            </div>
-            {room.self_check_in && (
-              <div className="flex gap-5 p-6 rounded-3xl hover:bg-white/5 transition-all">
-                <div className="w-14 h-14 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0">
-                  <Lock size={28} />
+          {/* Trust Badge Section */}
+          <div className="p-8 rounded-[40px] bg-white/[0.02] border border-white/5 flex flex-wrap gap-8 items-center">
+             <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
+                   <ShieldCheck size={24} />
                 </div>
                 <div>
-                  <p className="font-bold text-bnb-cream text-lg">Self check-in</p>
-                  <p className="text-sm text-bnb-silver/40 mt-1 leading-relaxed">Access the property via smart lock at your convenience.</p>
+                   <p className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Trust Score</p>
+                   <p className="text-xl font-black text-bnb-accent">{room.owner.trust_score}%</p>
                 </div>
-              </div>
-            )}
+             </div>
+             {room.owner.is_verified && (
+                <div className="flex items-center gap-3">
+                   <div className="w-12 h-12 rounded-2xl bg-green-400/10 flex items-center justify-center text-green-400">
+                      <Verified size={24} />
+                   </div>
+                   <div>
+                      <p className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Identity</p>
+                      <p className="text-sm font-bold text-bnb-silver/60">Fully Verified</p>
+                   </div>
+                </div>
+             )}
+             <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-blue-400/10 flex items-center justify-center text-blue-400">
+                   <Sparkles size={24} />
+                </div>
+                <div>
+                   <p className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Reliability</p>
+                   <p className="text-sm font-bold text-bnb-silver/60">0 Cancellations</p>
+                </div>
+             </div>
           </div>
+
+          <div className="h-[1px] w-full bg-white/5" />
+
+          {/* Outcome Highlights */}
+          {room.experience_tags && room.experience_tags.length > 0 && (
+            <div className="space-y-6">
+                <h3 className="text-sm font-bold text-bnb-silver/40 uppercase tracking-[0.2em]">Designed for your outcomes</h3>
+                <div className="grid md:grid-cols-3 gap-4">
+                    {room.experience_tags.map((tag: string) => (
+                        <div key={tag} className="p-6 rounded-[32px] glass-panel border-white/5 flex flex-col gap-4">
+                            {tag === 'remote-work' && <Briefcase className="text-bnb-accent" />}
+                            {tag === 'wellness' && <Zap className="text-bnb-accent" />}
+                            <p className="font-bold text-bnb-cream capitalize">{tag.replace('-', ' ')}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+          )}
 
           {/* Description */}
           <div className="space-y-6">
@@ -254,9 +260,6 @@ export default function RoomDetailsPage() {
                 <h3 className="text-2xl font-bold text-bnb-cream tracking-tight">Cancellation policy</h3>
                 <div className="space-y-6">
                    <p className="text-base text-bnb-silver/60 leading-relaxed">{room.cancellation_policy || "Full refund for cancellations made within 48 hours of booking."}</p>
-                   <Link href={`/rooms/${room.id}/reviews`} className="inline-flex items-center gap-2 text-xs font-bold text-bnb-accent uppercase tracking-[0.2em] border-b-2 border-bnb-accent/20 pb-1">
-                      Read full policy <ChevronRight size={14} />
-                   </Link>
                 </div>
               </div>
             </div>
@@ -270,7 +273,7 @@ export default function RoomDetailsPage() {
               </h2>
             </div>
             <div className="grid md:grid-cols-2 gap-8">
-              {room.reviews?.slice(0, 2).map((r: any, i: number) => (
+              {room.reviews?.slice(0, 4).map((r: any, i: number) => (
                 <div key={i} className="p-10 rounded-[40px] glass-panel border-white/5 space-y-6 group hover:bg-white/[0.02] transition-colors">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-4">
@@ -278,12 +281,22 @@ export default function RoomDetailsPage() {
                         <img src={r.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${r.user?.name}`} alt={r.user?.name} />
                       </div>
                       <div>
-                        <p className="font-bold text-bnb-cream">{r.user?.name}</p>
-                        <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">Oct 2023</p>
+                        <div className="flex items-center gap-2">
+                           <p className="font-bold text-bnb-cream">{r.user?.name}</p>
+                           {r.user.is_verified && <Verified size={12} className="text-bnb-accent" />}
+                        </div>
+                        <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">Trust: {r.user.trust_score}%</p>
                       </div>
                     </div>
                   </div>
                   <p className="text-lg text-bnb-silver/60 leading-relaxed italic">"{r.comment}"</p>
+
+                  {r.host_replies?.map((reply: any) => (
+                    <div key={reply.id} className="mt-4 p-4 rounded-2xl bg-bnb-accent/5 border-l-2 border-bnb-accent">
+                        <p className="text-xs font-bold text-bnb-accent uppercase mb-1">Host Reply</p>
+                        <p className="text-sm text-bnb-silver/80">{reply.content}</p>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
@@ -295,13 +308,16 @@ export default function RoomDetailsPage() {
           {/* Host Info */}
           <div className="p-12 rounded-[56px] glass-panel border-bnb-accent/10 bg-bnb-accent/[0.02] flex flex-col md:flex-row gap-12 items-center">
              <div className="w-32 h-32 rounded-full border-4 border-bnb-accent/30 p-1 bg-bnb-dark">
-                <img src={`https://ui-avatars.com/api/?name=${room.owner?.name}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
+                <img src={room.owner.profile_picture_url || `https://ui-avatars.com/api/?name=${room.owner?.name}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
              </div>
              <div className="flex-1 text-center md:text-left space-y-6">
                 <div>
-                  <h3 className="text-4xl font-black text-bnb-cream tracking-tighter">Hosted by {room.owner?.business_name || room.owner?.name}</h3>
+                  <div className="flex items-center justify-center md:justify-start gap-3">
+                     <h3 className="text-4xl font-black text-bnb-cream tracking-tighter">Hosted by {room.owner?.business_name || room.owner?.name}</h3>
+                     {room.owner.is_superhost && <Award className="text-bnb-accent" size={32} />}
+                  </div>
                   <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-3">
-                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border border-white/5">Joined 2023</span>
+                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border border-white/5">Trust Score: {room.owner.trust_score}%</span>
                     <span className="px-3 py-1 bg-bnb-accent/10 rounded-full text-[10px] font-bold text-bnb-accent uppercase tracking-widest border border-bnb-accent/10">Identified</span>
                   </div>
                 </div>
@@ -365,7 +381,7 @@ export default function RoomDetailsPage() {
                   <span className="font-bold text-bnb-cream">${serviceFee}</span>
                 </div>
                 <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
-                  <span>Luxury clean</span>
+                  <span>Premium Care</span>
                   <span className="font-bold text-bnb-cream">${cleaningFee}</span>
                 </div>
                 <div className="flex justify-between text-2xl font-black text-bnb-cream pt-6 border-t border-white/10 mt-2 tracking-tighter">
@@ -381,13 +397,13 @@ export default function RoomDetailsPage() {
             )}
 
             <Button onClick={handleBookingStart} className="btn-primary w-full h-20 text-xl font-black group shadow-[0_20px_50px_rgba(235,94,40,0.3)] rounded-[24px]">
-              {nights > 0 ? "Complete Reservation" : "Confirm Availability"}
+              {nights > 0 ? "Reserve Outcome" : "Confirm Availability"}
               <ChevronRight className="ml-2 group-hover:translate-x-2 transition-transform" />
             </Button>
 
             <div className="mt-8 flex items-center justify-center gap-2">
                <ShieldCheck size={14} className="text-green-400" />
-               <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Secure Checkout Guarantee</p>
+               <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Global Trust Protection</p>
             </div>
           </div>
         </div>

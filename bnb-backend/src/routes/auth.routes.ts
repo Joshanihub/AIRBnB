@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as authController from '../controllers/auth.controller';
 import * as securityController from '../controllers/security.controller';
 import * as biometricController from '../controllers/biometric.controller';
-import { authMiddleware } from '../middleware/auth.middleware';
+import authMiddleware from '../middleware/auth.middleware';
 
 const router = Router();
 
@@ -11,6 +11,8 @@ router.post('/signup', authController.signup);
 router.post('/login', authController.login);
 router.post('/refresh-token', authController.refreshToken);
 router.post('/logout', authController.logout);
+router.get('/me', authMiddleware, authController.getMe);
+router.patch('/profile', authMiddleware, authController.updateProfile);
 
 // Phone OTP Auth
 router.post('/phone/request-otp', authController.requestOtp);

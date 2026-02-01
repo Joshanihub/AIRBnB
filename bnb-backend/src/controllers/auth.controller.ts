@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcrypt';
+import * as bcrypt from 'bcrypt';
 import { PrismaClient, Role, OtpType } from '@prisma/client';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import logger from '../utils/logger';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 import communicationService from '../services/communication.service';
 import prisma from '../config/db';
 import { OAuth2Client } from 'google-auth-library';
+import { TrustService } from '../services/trust.service';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -25,7 +26,6 @@ const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
   const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email });
   const refreshToken = generateRefreshToken({ id: user.id });
 
-  // Use Prisma for refresh token storage
   await prisma.refreshToken.create({
     data: {
       token: refreshToken,
@@ -51,7 +51,10 @@ const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
       name: user.name,
       role: user.role,
       profile_picture_url: user.profile_picture_url,
-      business_name: user.business_name
+      business_name: user.business_name,
+      trust_score: user.trust_score,
+      is_verified: user.is_verified,
+      loyalty_points: user.loyalty_points
     }
   });
 };
@@ -81,6 +84,9 @@ export const signup = async (req: Request, res: Response) => {
       }
     });
 
+    // Recalculate trust for new user
+    await TrustService.recalculateUserTrustScore(user.id);
+
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
     res.status(400).json({ message: error.message });
@@ -90,32 +96,63 @@ export const signup = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-    console.log('Login attempt for email:', email);
-    
-    // Use Prisma for user lookup
+
     const user = await prisma.user.findUnique({
       where: { email }
     });
-    console.log('User found:', !!user);
-    
+
     if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
-      console.log('Authentication failed');
       return res.status(401).json({ message: 'Invalid credentials' });
     }
     
-    console.log('Authentication successful for:', user.email);
+    // Update last login
+    await prisma.user.update({
+        where: { id: user.id },
+        data: { last_login: new Date() }
+    });
+
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
-    console.error('Login error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
+export const getMe = async (req: Request, res: Response) => {
+    try {
+        const user = await prisma.user.findUnique({
+            where: { id: (req as any).user.id }
+        });
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.json(user);
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const updateProfile = async (req: Request, res: Response) => {
+    const userId = (req as any).user.id;
+    const { name, email, phone, preferred_language, preferred_currency } = req.body;
+
+    try {
+        const user = await prisma.user.update({
+            where: { id: userId },
+            data: { name, email, phone, preferred_language }
+        });
+
+        // 1️⃣ TRUST AS A PRODUCT: Verification update might trigger recalculation
+        await TrustService.recalculateUserTrustScore(userId);
+
+        res.json({ message: "Profile updated", user });
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+}
 
 export const googleLogin = async (req: Request, res: Response) => {
   try {
     const { idToken } = req.body;
 
-    // For testing/development: if no token is provided but we are in dev, allow the mock flow
+    // For testing/development
     if (!idToken && process.env.NODE_ENV !== 'production') {
       const { email, name, google_id, profile_picture_url } = req.body;
       let user = await prisma.user.findUnique({ where: { google_id } });
@@ -129,7 +166,6 @@ export const googleLogin = async (req: Request, res: Response) => {
       return tokenResponse(res, user, req.headers['user-agent']);
     }
 
-    // Real production flow: Verify Google ID Token
     const ticket = await googleClient.verifyIdToken({
       idToken,
       audience: process.env.GOOGLE_CLIENT_ID,

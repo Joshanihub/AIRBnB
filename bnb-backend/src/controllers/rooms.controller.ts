@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import logger from '../utils/logger';
 import prisma from '../config/db';
+import { AIOpsService } from '../services/ai-ops.service';
 
 const MAX_IMAGES = 10;
 
@@ -18,7 +19,15 @@ export const getAllRooms = async (req: Request, res: Response) => {
       include: {
         images: true,
         services: { include: { service: true } },
-        owner: true,
+        owner: {
+            select: {
+                id: true,
+                name: true,
+                is_superhost: true,
+                trust_score: true,
+                is_verified: true
+            }
+        },
         reviews: {
           where: { is_visible: true }
         }
@@ -26,7 +35,6 @@ export const getAllRooms = async (req: Request, res: Response) => {
       orderBy: { created_at: 'desc' }
     });
 
-    // Calculate guest favorites based on real review data (e.g., rating > 4.5)
     const roomsWithStats = rooms.map(room => {
       const avgRating = room.reviews.length > 0
         ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
@@ -60,12 +68,17 @@ export const getRoomById = async (req: Request, res: Response) => {
             email: true,
             phone: true,
             is_superhost: true,
-            profile_picture_url: true
+            profile_picture_url: true,
+            trust_score: true,
+            is_verified: true
           }
         },
         reviews: {
           where: { is_visible: true },
-          include: { user: { select: { name: true, profile_picture_url: true } } },
+          include: {
+              user: { select: { name: true, profile_picture_url: true, is_verified: true, trust_score: true } },
+              host_replies: { include: { host: { select: { name: true } } } }
+          },
           orderBy: { created_at: 'desc' }
         }
       }
@@ -91,7 +104,7 @@ export const createRoom = async (req: Request, res: Response) => {
   const {
     name, description, about_space, price_per_night, capacity,
     bedrooms, beds, baths, address, images, self_check_in,
-    house_rules, cancellation_policy
+    house_rules, cancellation_policy, outcomes, experience_tags
   } = req.body;
   const owner_id = (req as any).user.id;
 
@@ -115,6 +128,8 @@ export const createRoom = async (req: Request, res: Response) => {
         self_check_in: Boolean(self_check_in),
         house_rules: house_rules || { positive: [], negative: [] },
         cancellation_policy,
+        outcomes: outcomes || {},
+        experience_tags: experience_tags || [],
         test_session_id: (req as any).test_session_id,
         images: {
           create: images?.map((url: string, index: number) => ({
@@ -134,6 +149,23 @@ export const createRoom = async (req: Request, res: Response) => {
     logger.error('Create Room Error: ' + error.message);
     res.status(500).json({ message: "Failed to create room: " + error.message });
   }
+};
+
+export const getSmartPricing = async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const user_id = (req as any).user.id;
+
+    try {
+        const room = await prisma.room.findUnique({ where: { id: parseInt(id) } });
+        if (!room || room.owner_id !== user_id) {
+            return res.status(403).json({ message: "Unauthorized or room not found" });
+        }
+
+        const pricing = await AIOpsService.getSmartPricing(parseInt(id));
+        res.json(pricing);
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
 };
 
 export const toggleSaveRoom = async (req: Request, res: Response) => {

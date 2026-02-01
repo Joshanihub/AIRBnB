@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
-import bcrypt from 'bcrypt';
+import * as bcrypt from 'bcrypt';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../config/db';

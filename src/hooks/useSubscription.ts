@@ -31,13 +31,18 @@ export const useSubscription = () => {
   const { user, token } = useAuth();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
 
   const fetchSubscription = useCallback(async () => {
-    if (!token) {
-        setSubscription(null);
-        setIsLoading(false);
+    if (!token || isFetching) {
+        if (!token) {
+            setSubscription(null);
+            setIsLoading(false);
+        }
         return;
     }
+    
+    setIsFetching(true);
     try {
       const res = await api.get('/subscriptions/me');
       setSubscription(res.data);
@@ -45,6 +50,7 @@ export const useSubscription = () => {
       console.error('Failed to fetch subscription', err);
     } finally {
       setIsLoading(false);
+      setIsFetching(false);
     }
   }, [token]);
 

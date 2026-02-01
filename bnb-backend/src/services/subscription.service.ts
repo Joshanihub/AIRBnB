@@ -3,11 +3,69 @@ import logger from '../utils/logger';
 
 export class SubscriptionService {
   /**
-   * Checks if a user has access to a specific feature based on their current active subscription.
+   * Checks if a user has access to a specific feature.
    */
   static async checkFeatureAccess(userId: number, featureCode: string): Promise<boolean> {
     try {
-      const activeSubscription = await prisma.subscription.findFirst({
+      const activeSubscription = await this.getActiveSubscription(userId);
+
+      if (!activeSubscription) {
+        return this.checkDefaultAccess(userId, featureCode);
+      }
+
+      const featureEntry = activeSubscription.plan.features.find(f => f.feature.code === featureCode);
+      if (!featureEntry) return false;
+
+      // Check for usage limits
+      if (featureEntry.limit !== null) {
+          const currentUsage = await this.getFeatureUsage(userId, featureEntry.feature.id, activeSubscription.current_period_start, activeSubscription.current_period_end);
+          if (currentUsage >= featureEntry.limit) {
+              logger.warn(`User ${userId} reached limit for feature ${featureCode}`);
+              return false;
+          }
+      }
+
+      return true;
+    } catch (error: any) {
+      logger.error(`Feature access check failed: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
+   * Increments usage for a specific feature.
+   */
+  static async recordFeatureUsage(userId: number, featureCode: string) {
+      try {
+          const sub = await this.getActiveSubscription(userId);
+          const feature = await prisma.feature.findUnique({ where: { code: featureCode } });
+
+          if (!sub || !feature) return;
+
+          await prisma.usageRecord.upsert({
+              where: {
+                  user_id_feature_id_period_start: {
+                      user_id: userId,
+                      feature_id: feature.id,
+                      period_start: sub.current_period_start
+                  }
+              },
+              update: { count: { increment: 1 } },
+              create: {
+                  user_id: userId,
+                  feature_id: feature.id,
+                  period_start: sub.current_period_start,
+                  period_end: sub.current_period_end,
+                  count: 1
+              }
+          });
+      } catch (error: any) {
+          logger.error(`Usage recording failed: ${error.message}`);
+      }
+  }
+
+  private static async getActiveSubscription(userId: number) {
+      return prisma.subscription.findFirst({
         where: {
           user_id: userId,
           status: 'active',
@@ -25,18 +83,17 @@ export class SubscriptionService {
           }
         }
       });
+  }
 
-      if (!activeSubscription) {
-        // Fallback to "Free" or "Starter" defaults if no subscription exists
-        // This logic assumes we auto-create free subscriptions or handle them as 'null'
-        return this.checkDefaultAccess(userId, featureCode);
-      }
-
-      return activeSubscription.plan.features.some(f => f.feature.code === featureCode);
-    } catch (error: any) {
-      logger.error(`Feature access check failed: ${error.message}`);
-      return false;
-    }
+  private static async getFeatureUsage(userId: number, featureId: number, start: Date, end: Date) {
+      const record = await prisma.usageRecord.findFirst({
+          where: {
+              user_id: userId,
+              feature_id: featureId,
+              period_start: start
+          }
+      });
+      return record?.count || 0;
   }
 
   private static async checkDefaultAccess(userId: number, featureCode: string): Promise<boolean> {
@@ -52,9 +109,6 @@ export class SubscriptionService {
       return defaultPlan?.features.some(f => f.feature.code === featureCode) || false;
   }
 
-  /**
-   * Gets current user subscription details with full feature map.
-   */
   static async getUserSubscription(userId: number) {
     const sub = await prisma.subscription.findFirst({
       where: { user_id: userId, status: 'active' },
@@ -68,14 +122,13 @@ export class SubscriptionService {
     });
 
     if (!sub) {
-        // Return default plan details
         const user = await prisma.user.findUnique({ where: { id: userId } });
         const defaultPlanName = user?.role === 'admin' ? 'Starter' : 'Free';
         const plan = await prisma.plan.findFirst({
             where: { name: defaultPlanName },
             include: { features: { include: { feature: true } } }
         });
-        return { plan, status: 'none', is_default: true };
+        return { plan, status: 'none', is_default: true, current_period_end: new Date(Date.now() + 365*24*60*60*1000) };
     }
 
     return sub;
@@ -88,15 +141,9 @@ export class SubscriptionService {
       });
   }
 
-  /**
-   * Processes a plan upgrade/purchase.
-   */
   static async subscribe(userId: number, planId: number) {
       const plan = await prisma.plan.findUnique({ where: { id: planId } });
       if (!plan) throw new Error('Plan not found');
-
-      // In a real app, this would integrate with a payment provider (Stripe/MPESA)
-      // Here we simulate successful payment and activation
 
       const expiration = new Date();
       if (plan.interval === 'monthly') expiration.setMonth(expiration.getMonth() + 1);

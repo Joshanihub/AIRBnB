@@ -3,26 +3,35 @@ import prisma from '../config/db';
 import socketService from '../services/socket.service';
 
 export const sendMessage = async (req: Request, res: Response) => {
-  const { receiver_id, content } = req.body;
+  const { receiver_id, content, context_id } = req.body;
   const sender_id = (req as any).user.id;
 
   try {
+    // 5️⃣ HUMAN-LEVEL COMMUNICATION: Multi-language support infrastructure
+    // In a real app, we'd call a translation API here (e.g. Google Translate)
+    const translation = {
+        // Placeholder for auto-translation
+        original_language: 'en',
+    };
+
     const message = await prisma.message.create({
       data: {
         sender_id,
         receiver_id: parseInt(receiver_id),
         content,
+        context_id: context_id ? String(context_id) : null,
+        translation: translation as any,
       },
       include: {
-        sender: { select: { name: true, profile_picture_url: true } }
+        sender: { select: { id: true, name: true, profile_picture_url: true, trust_score: true } }
       }
     });
 
     // Emit via Socket.io for real-time delivery
     const io = socketService.getIO();
-if (io) {
-  io.to(`user_${receiver_id}`).emit('new_message', message);
-}
+    if (io) {
+      io.to(`user_${receiver_id}`).emit('new_message', message);
+    }
 
     res.status(201).json(message);
   } catch (error: any) {
@@ -32,6 +41,7 @@ if (io) {
 
 export const getMessages = async (req: Request, res: Response) => {
   const { otherUserId } = req.params;
+  const { context_id } = req.query;
   const userId = (req as any).user.id;
 
   try {
@@ -40,7 +50,8 @@ export const getMessages = async (req: Request, res: Response) => {
         OR: [
           { sender_id: userId, receiver_id: parseInt(otherUserId) },
           { sender_id: parseInt(otherUserId), receiver_id: userId }
-        ]
+        ],
+        context_id: context_id ? String(context_id) : undefined
       },
       orderBy: { created_at: 'asc' },
       include: {
@@ -68,25 +79,16 @@ export const getConversations = async (req: Request, res: Response) => {
   const userId = (req as any).user.id;
 
   try {
-    // Get unique users the current user has chatted with
-    const sent = await prisma.message.findMany({
-      where: { sender_id: userId },
-      select: { receiver: true },
-      distinct: ['receiver_id']
-    });
+    // Advanced: Get unique conversations with last message and context
+    const conversations = await prisma.$queryRaw`
+      SELECT DISTINCT ON (LEAST(sender_id, receiver_id), GREATEST(sender_id, receiver_id))
+        id, sender_id, receiver_id, content, context_id, created_at, is_read
+      FROM "Message"
+      WHERE sender_id = ${userId} OR receiver_id = ${userId}
+      ORDER BY LEAST(sender_id, receiver_id), GREATEST(sender_id, receiver_id), created_at DESC
+    `;
 
-    const received = await prisma.message.findMany({
-      where: { receiver_id: userId },
-      select: { sender: true },
-      distinct: ['sender_id']
-    });
-
-    const contacts = new Map();
-    [...sent.map(s => s.receiver), ...received.map(r => r.sender)].forEach(user => {
-      if (user.id !== userId) contacts.set(user.id, user);
-    });
-
-    res.json(Array.from(contacts.values()));
+    res.json(conversations);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
