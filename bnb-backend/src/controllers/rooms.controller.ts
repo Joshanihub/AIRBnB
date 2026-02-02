@@ -26,18 +26,18 @@ export const getAllRooms = async (req: Request, res: Response) => {
                 is_superhost: true,
                 trust_score: true,
                 is_verified: true
-            }
+            } as any
         },
         reviews: {
           where: { is_visible: true }
         }
       },
       orderBy: { created_at: 'desc' }
-    });
+    }) as any[];
 
     const roomsWithStats = rooms.map(room => {
       const avgRating = room.reviews.length > 0
-        ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+        ? room.reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / room.reviews.length
         : 0;
       return {
         ...room,
@@ -47,6 +47,76 @@ export const getAllRooms = async (req: Request, res: Response) => {
     });
 
     res.json(roomsWithStats);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateRoom = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const owner_id = (req as any).user.id;
+  const updateData = req.body;
+
+  try {
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), owner_id }
+    });
+    if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
+
+    const updated = await prisma.room.update({
+      where: { id: parseInt(id) },
+      data: updateData
+    });
+    res.json(updated);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const deleteRoom = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const owner_id = (req as any).user.id;
+  try {
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), owner_id }
+    });
+    if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
+
+    await prisma.room.update({
+      where: { id: parseInt(id) },
+      data: { is_active: false }
+    });
+    res.json({ message: 'Room archived' });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const addRoomImages = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const owner_id = (req as any).user.id;
+  const files = (req as any).files as any[] | undefined;
+
+  try {
+    const room = await prisma.room.findFirst({
+      where: { id: parseInt(id), owner_id }
+    });
+    if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
+
+    if (!files || files.length === 0) {
+      return res.status(400).json({ message: 'No images uploaded' });
+    }
+
+    const baseUrl = process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
+    const images = await prisma.roomImage.createMany({
+      data: files.map((file, index) => ({
+        room_id: parseInt(id),
+        image_url: `${baseUrl}/uploads/stays/${file.filename}`,
+        is_primary: index === 0
+      }))
+    });
+
+    res.status(201).json({ message: 'Images uploaded', count: images.count });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -71,12 +141,12 @@ export const getRoomById = async (req: Request, res: Response) => {
             profile_picture_url: true,
             trust_score: true,
             is_verified: true
-          }
+          } as any
         },
         reviews: {
           where: { is_visible: true },
           include: {
-              user: { select: { name: true, profile_picture_url: true, is_verified: true, trust_score: true } },
+              user: { select: { name: true, profile_picture_url: true, is_verified: true, trust_score: true } as any },
               host_replies: { include: { host: { select: { name: true } } } }
           },
           orderBy: { created_at: 'desc' }
@@ -87,7 +157,7 @@ export const getRoomById = async (req: Request, res: Response) => {
     if (!room) return res.status(404).json({ message: "Room not found" });
 
     const avgRating = room.reviews.length > 0
-      ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+      ? room.reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / room.reviews.length
       : 0;
 
     res.json({
@@ -137,7 +207,7 @@ export const createRoom = async (req: Request, res: Response) => {
             is_primary: index === 0
           }))
         }
-      }
+      } as any
     });
 
     await prisma.auditLog.create({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import {
   BarChart3,
   Download,
@@ -27,14 +27,19 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
-import { dashboardStats, rooms } from '@/services/mockData';
 import { clsx } from 'clsx';
 import { Room } from '@/types';
+import { useAdminData } from '@/hooks/useAdminData';
+import { adminApiService } from '@/services/admin/api';
 
 export default function ReportsPage() {
   const [timeframe, setTimeframe] = useState<'30days' | 'quarterly' | 'yearly'>('30days');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<Room | null>(null);
+
+  const { data: stats } = useAdminData(adminApiService.getDashboardStats);
+  const { data: roomsResponse } = useAdminData(adminApiService.getRooms);
+  const rooms = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data || [];
 
   // Advanced Filters
   const [assetType, setAssetType] = useState('all');
@@ -42,7 +47,7 @@ export default function ReportsPage() {
 
   const reportData = useMemo(() => {
     // Logic to adjust data based on timeframe
-    let data = [...dashboardStats.revenueExpensesData];
+    let data = [...(stats?.revenueExpensesData || [])];
     if (timeframe === 'quarterly') {
        // Mock aggregation
        data = data.slice(0, 3);

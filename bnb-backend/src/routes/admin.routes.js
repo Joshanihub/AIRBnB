@@ -1,13 +1,14 @@
 const express = require("express");
 const router = express.Router();
 const auth = require("../middleware/auth.middleware");
-const role = require("../middleware/role.middleware");
+const { role } = require("../middleware/role.middleware");
 const adminController = require("../controllers/admin.controller");
 
 // All routes here are admin only
 router.use(auth);
 router.use(role("admin"));
 
+router.get("/stats", adminController.getDashboardStats);
 router.get("/users", adminController.getAllUsers);
 router.post("/users", adminController.createUser);
 

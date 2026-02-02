@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CreditCard,
@@ -18,10 +18,16 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
+import { bookingsAPI, paymentsAPI } from '@/services/real-api';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const { id } = React.use(params);
+  const { token } = useAuth();
+
+  const [booking, setBooking] = useState<any>(null);
+  const [isFetching, setIsFetching] = useState(true);
 
   const [method, setMethod] = useState<'mpesa' | 'card'>('mpesa');
   const [loading, setLoading] = useState(false);
@@ -30,19 +36,44 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
   
   const [phone, setPhone] = useState('0712345678');
 
-  const totalAmount = 750;
+  useEffect(() => {
+    const loadBooking = async () => {
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+      setIsFetching(true);
+      try {
+        const res = await bookingsAPI.getBooking(Number(id));
+        setBooking(res.data);
+      } catch (err) {
+        setError('Unable to load booking details.');
+      } finally {
+        setIsFetching(false);
+      }
+    };
+    loadBooking();
+  }, [id, token, router]);
+
+  const totalAmount = booking?.total_amount || 0;
 
   const handleMpesaPayment = async () => {
     setLoading(true);
     setError(null);
     try {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      const isCancelled = Math.random() > 0.7; 
-      
-      if (isCancelled) {
-        setError("Transaction cancelled by user. Would you like to try again?");
-      } else {
+      const paymentRes = await paymentsAPI.initiateMpesaPayment(booking.id, phone);
+      const paymentId = booking.payment?.id || paymentRes.data?.payment_id;
+
+      if (!paymentId) {
+        setError('Payment initiated, but status ID missing. Please retry.');
+        return;
+      }
+
+      const statusRes = await paymentsAPI.getPaymentStatus(paymentId);
+      if (statusRes.data?.status === 'paid') {
         setSuccess(true);
+      } else {
+        setError('Payment pending. Complete the M-Pesa prompt, then retry.');
       }
     } catch (err) {
       setError("M-Pesa system timeout. Please check your network.");
@@ -52,10 +83,7 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
   };
 
   const handleCardPayment = async () => {
-    setLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setSuccess(true);
-    setLoading(false);
+    setError('Card payments require a live payment gateway setup.');
   };
 
   if (success) {
@@ -69,10 +97,18 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
           <p className="text-bnb-silver/60 leading-relaxed mb-10 text-lg">
             Your coastal retreat is now secured. Check your reservations for the check-in guide.
           </p>
-          <Button onClick={() => router.push('/my-bookings')} className="btn-primary w-full py-5 text-lg">
+          <Button onClick={() => router.push(`/checkout/success?bookingId=${booking?.id}`)} className="btn-primary w-full py-5 text-lg">
             Go to Reservations
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  if (isFetching) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-bnb-dark px-6 text-bnb-silver animate-pulse">
+        Loading payment details...
       </div>
     );
   }
@@ -157,9 +193,9 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
           <div className="glass-panel p-8 rounded-[40px] border-white/5 sticky top-40 shadow-2xl">
             <h3 className="text-lg font-bold text-bnb-cream mb-8">Reservation Details</h3>
             <div className="space-y-6 pb-8 border-b border-white/5">
-              <DetailRow label="Property" value="Luxury Ocean Suite" />
-              <DetailRow label="Reference" value={`BNB-${id}`} />
-              <DetailRow label="Nights" value="3 Nights" />
+              <DetailRow label="Property" value={booking?.room?.name || 'Reservation'} />
+              <DetailRow label="Reference" value={`BNB-${booking?.id || id}`} />
+              <DetailRow label="Nights" value={booking ? `${Math.max(1, Math.ceil((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / (1000 * 60 * 60 * 24)))} Nights` : 'N/A'} />
             </div>
             <div className="pt-8 flex justify-between items-end mb-10">
               <div>

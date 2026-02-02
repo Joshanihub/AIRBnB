@@ -24,16 +24,20 @@ export default function ReviewsModerationPage() {
 
   const confirmAction = async () => {
     if (!selectedReview) return;
-    
-    // In a real app, call API here
-    // For now, update local state
-    if (modalType === 'hide') {
-      setData(prev => prev?.map(r => r.id === selectedReview.id ? { ...r, is_visible: !r.is_visible } : r) || null);
-    } else {
-      setData(prev => prev?.filter(r => r.id !== selectedReview.id) || null);
+
+    try {
+      if (modalType === 'hide') {
+        const updated = await adminApiService.setReviewVisibility(selectedReview.id, !selectedReview.is_visible);
+        setData(prev => prev?.map(r => r.id === selectedReview.id ? { ...r, ...updated } : r) || null);
+      } else {
+        await adminApiService.deleteReview(selectedReview.id);
+        setData(prev => prev?.filter(r => r.id !== selectedReview.id) || null);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsModalOpen(false);
     }
-    
-    setIsModalOpen(false);
   };
 
   const columns = [

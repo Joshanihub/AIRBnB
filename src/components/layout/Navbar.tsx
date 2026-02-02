@@ -94,16 +94,31 @@ export const Navbar = () => {
             <span className="font-bold text-2xl tracking-tighter transition-colors duration-500 leading-none text-bnb-cream">
               AIRBnb
             </span>
-            <div className="flex items-center gap-1 mt-0.5">
+            <div className="flex items-center gap-2 mt-0.5">
               {user ? (
-                <>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1">
+                    {user.is_verified ? (
+                      <>
+                        <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
+                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Verified Access</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-2.5 h-2.5 text-bnb-accent" />
+                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">
+                          {user.role === 'admin' ? 'Admin Not Verified' : 'Access Not Verified'}
+                        </span>
+                      </>
+                    )}
+                  </div>
                   <PlanBadge planName={subscription?.plan?.name} />
-                </>
+                </div>
               ) : (
-                <>
+                <div className="flex items-center gap-1">
                   <XCircle className="w-2.5 h-2.5 text-red-400" />
                   <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-red-400/80">Guest Access</span>
-                </>
+                </div>
               )}
             </div>
           </div>

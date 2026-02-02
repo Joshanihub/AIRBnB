@@ -1,4 +1,4 @@
-const pool = require("../config/db");
+const prisma = require("../config/db");
 const { createNotification } = require("./notifications.controller");
 
 const allowedTransitions = {
@@ -203,16 +203,33 @@ exports.getUserBookings = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const result = await pool.query(`
-      SELECT b.*, r.name as room_name, r.address as location,
-             COALESCE((SELECT image_url FROM room_images WHERE room_id = r.id LIMIT 1), 'https://images.unsplash.com/photo-1566073771259-6a8506099945') as image
-      FROM bookings b
-      JOIN rooms r ON b.room_id = r.id
-      WHERE b.user_id = $1 AND b.is_archived = false
-      ORDER BY b.created_at DESC
-    `, [userId]);
+    const bookings = await prisma.booking.findMany({
+      where: { user_id: userId },
+      include: {
+        room: {
+          select: {
+            name: true,
+            address: true,
+            images: {
+              take: 1,
+              select: { image_url: true }
+            }
+          }
+        }
+      },
+      orderBy: { created_at: 'desc' }
+    });
 
-    res.json(result.rows);
+    // Transform to match frontend expectations
+    const transformedBookings = bookings.map(booking => ({
+      ...booking,
+      room: booking.room ? {
+        ...booking.room,
+        images: booking.room.images.length > 0 ? booking.room.images : [{ image_url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }]
+      } : null
+    }));
+
+    res.json(transformedBookings);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

@@ -1,23 +1,25 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { Room } from '@/types';
 import { Button } from '../ui/Button';
-import { ArrowRight, Star, Heart, Share2, MapPin, Sparkles, Lock } from 'lucide-react';
+import { ArrowRight, Star, Heart, MapPin, Sparkles, Lock, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useShareModal } from '@/hooks/useShareModal';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useTranslation } from '@/hooks/useTranslation';
 import api from '@/services/api';
+import { clsx } from 'clsx';
 
 interface RoomCardProps {
   room: Room;
   showSaveButton?: boolean;
-  showShareButton?: boolean;
 }
 
-export const RoomCard = ({ room, showSaveButton = true, showShareButton = true }: RoomCardProps) => {
+export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
   const { token } = useAuth();
   const { hasFeature } = useSubscription();
-  const { openShareModal } = useShareModal();
+  const { t, formatPrice } = useTranslation();
   const [isSaved, setIsSaved] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -48,12 +50,21 @@ export const RoomCard = ({ room, showSaveButton = true, showShareButton = true }
   const hasIntelligence = hasFeature('SMART_STAY_INTELLIGENCE_CLIENT');
 
   return (
-    <div className="group glass-card-premium overflow-hidden border-white/5 h-full flex flex-col relative">
+    <div className={clsx(
+        "group glass-card-premium overflow-hidden border-white/5 h-full flex flex-col relative transition-all duration-500",
+        room.is_spotlight && "border-bnb-accent/30 shadow-[0_0_40px_rgba(235,94,40,0.1)] ring-1 ring-bnb-accent/20"
+    )} aria-labelledby={`room-title-${room.id}`}>
+
+      {/* 🚀 SPOTLIGHT BADGE */}
+      {room.is_spotlight && (
+          <div className="absolute top-0 left-0 right-0 z-20 h-1 bg-gradient-to-r from-transparent via-bnb-accent to-transparent animate-pulse" />
+      )}
+
       <Link href={`/rooms/${room.id}`} className="relative h-64 overflow-hidden block">
         {room.images && room.images.length > 0 ? (
           <img 
             src={(room.images[0] as any).image_url || room.images[0]}
-            alt={room.name}
+            alt={`${room.name} — main view.`}
             className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
           />
         ) : (
@@ -62,16 +73,11 @@ export const RoomCard = ({ room, showSaveButton = true, showShareButton = true }
           </div>
         )}
         
-        {/* Intelligence Preview - LOSS AVERSION PSYCHOLOGY */}
+        {/* Intelligence Preview */}
         {!hasIntelligence && (
             <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 group/intel">
                 <Sparkles size={12} className="text-bnb-accent animate-pulse" />
-                <span className="text-[10px] font-black text-white uppercase tracking-widest">AI Insight Available</span>
-                <div className="absolute left-0 top-full mt-2 w-48 p-3 bg-bnb-dark rounded-xl border border-white/10 opacity-0 group-hover/intel:opacity-100 transition-opacity z-50 pointer-events-none">
-                    <p className="text-[9px] text-bnb-silver/60 leading-relaxed">
-                        Upgrade to <span className="text-bnb-accent font-bold">Premium</span> to unlock 98% accurate match scores and value analysis for this stay.
-                    </p>
-                </div>
+                <span className="text-[10px] font-black text-white uppercase tracking-widest">AI Insight</span>
             </div>
         )}
 
@@ -80,58 +86,61 @@ export const RoomCard = ({ room, showSaveButton = true, showShareButton = true }
             <button
               onClick={handleSaveToggle}
               disabled={isSaving}
-              className={`w-10 h-10 bg-bnb-dark/80 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center transition-all ${
-                isSaved ? 'bg-red-500 border-red-500' : 'hover:bg-bnb-accent'
-              }`}
+              aria-label={isSaved ? t('common.removed') : t('common.save')}
+              className={clsx(
+                "w-10 h-10 bg-bnb-dark/80 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center transition-all",
+                isSaved ? 'bg-red-500 border-red-500 shadow-lg shadow-red-500/20' : 'hover:bg-bnb-accent'
+              )}
             >
-              <Heart className={`w-4 h-4 ${isSaved ? 'fill-white text-white' : 'text-bnb-cream'}`} />
+              <Heart className={clsx("w-4 h-4", isSaved ? "fill-white text-white" : "text-bnb-cream")} />
             </button>
           )}
         </div>
         
+        {/* 💰 DYNAMIC CURRENCY */}
         <div className="absolute bottom-4 left-4 bg-bnb-dark/80 backdrop-blur-md border border-white/10 px-4 py-1.5 rounded-full text-sm font-bold shadow-2xl text-bnb-cream">
-          ${room.price_per_night} <span className="text-bnb-silver/60 font-medium text-[10px] uppercase ml-1">/ night</span>
+          {formatPrice(room.price_per_night, room.currency)} <span className="text-bnb-silver/60 font-medium text-[10px] uppercase ml-1">{t('card.per_night')}</span>
         </div>
+
+        {room.is_spotlight && (
+            <div className="absolute top-4 left-4 flex items-center gap-1.5 bg-bnb-accent px-3 py-1 rounded-full shadow-lg border border-white/10">
+                <Zap size={10} className="fill-white text-white" />
+                <span className="text-[9px] font-black text-white uppercase tracking-widest">Spotlight</span>
+            </div>
+        )}
       </Link>
 
       <div className="p-8 flex-1 flex flex-col">
         <div className="flex justify-between items-start mb-3">
           <Link href={`/rooms/${room.id}`}>
-            <h3 className="text-xl font-bold text-bnb-cream tracking-tight group-hover:text-bnb-accent transition-colors">{room.name}</h3>
+            <h3 id={`room-title-${room.id}`} className="text-xl font-bold text-bnb-cream tracking-tight group-hover:text-bnb-accent transition-colors">
+                {room.name}
+            </h3>
           </Link>
-          <div className={room.is_active ? 'status-badge badge-success' : 'status-badge badge-error'}>
-            {room.is_active ? 'Available' : 'Sold Out'}
-          </div>
         </div>
         
-        <div className="flex items-center gap-2 mb-2">
-          <MapPin className="w-3 h-3 text-bnb-silver/40" />
-          <p className="text-bnb-silver/40 text-sm truncate">{room.address || 'Global Destination'}</p>
-        </div>
+        <p className="text-bnb-silver/40 text-xs font-bold uppercase tracking-widest mb-4">
+            {t('card.entire_place')} · {t('card.guests', { guests: room.capacity })}
+        </p>
 
-        <div className="flex flex-wrap gap-2 mb-8 mt-4">
+        <div className="flex flex-wrap gap-2 mb-8">
           {room.experience_tags?.slice(0, 2).map(tag => (
-            <span key={tag} className="text-[10px] bg-bnb-accent/10 border border-bnb-accent/20 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-accent tracking-wider">
+            <span key={tag} className="text-[10px] bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
               {tag.replace('-', ' ')}
             </span>
           ))}
-          {room.capacity && (
-            <span className="text-[10px] bg-white/5 border border-white/5 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
-              {room.capacity} Guests
-            </span>
-          )}
         </div>
 
         <div className="flex gap-4 mt-auto">
           <Link href={`/rooms/${room.id}`} className="flex-1">
-            <Button variant="ghost" className="btn-glass w-full py-3 text-xs uppercase tracking-widest font-bold">
-              Explore
+            <Button variant="ghost" size="sm" className="w-full border-white/10" aria-label={`${t('common.details')} for ${room.name}`}>
+              {t('common.details')}
             </Button>
           </Link>
           {room.is_active && (
             <Link href={`/rooms/${room.id}`} className="flex-1">
-              <Button className="btn-primary w-full py-3 text-xs uppercase tracking-widest font-bold group/btn">
-                Book
+              <Button size="sm" className="w-full group/btn" aria-label={`${t('common.book')} ${room.name}`}>
+                {t('common.book')}
                 <ArrowRight className="w-3 h-3 ml-2 group-hover/btn:translate-x-1 transition-transform" />
               </Button>
             </Link>

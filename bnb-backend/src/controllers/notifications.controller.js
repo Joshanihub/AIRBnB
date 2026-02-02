@@ -1,4 +1,4 @@
-const pool = require("../config/db");
+const prisma = require("../config/db");
 const logger = require("../utils/logger");
 
 /**
@@ -7,11 +7,11 @@ const logger = require("../utils/logger");
 exports.getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
-    const result = await pool.query(
-      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC",
-      [userId]
-    );
-    res.json(result.rows);
+    const notifications = await prisma.notification.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' }
+    });
+    res.json(notifications);
   } catch (error) {
     console.error("NOTIFICATION ERROR:", error.message); // This will show in your terminal
     res.status(500).json({ message: error.message }); // This will show in your browser
@@ -25,10 +25,10 @@ exports.markAsRead = async (req, res) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    await pool.query(
-      "UPDATE notifications SET is_read = true WHERE id = $1 AND user_id = $2",
-      [id, userId]
-    );
+    await prisma.notification.updateMany({
+      where: { id: parseInt(id), user_id: userId },
+      data: { is_read: true }
+    });
     res.json({ message: "Notification marked as read" });
   } catch (error) {
     logger.error(`Mark Notification Error: ${error.message}`);
@@ -42,10 +42,10 @@ exports.markAsRead = async (req, res) => {
 exports.markAllAsRead = async (req, res) => {
   try {
     const userId = req.user.id;
-    await pool.query(
-      "UPDATE notifications SET is_read = true WHERE user_id = $1",
-      [userId]
-    );
+    await prisma.notification.updateMany({
+      where: { user_id: userId },
+      data: { is_read: true }
+    });
     res.json({ message: "All notifications marked as read" });
   } catch (error) {
     logger.error(`Mark All Read Error: ${error.message}`);
@@ -59,10 +59,9 @@ exports.markAllAsRead = async (req, res) => {
  */
 exports.createNotification = async (userId, type, title, message, redirectUrl = null) => {
   try {
-    await pool.query(
-      "INSERT INTO notifications (user_id, type, title, message, redirect_url) VALUES ($1, $2, $3, $4, $5)",
-      [userId, type, title, message, redirectUrl]
-    );
+    await prisma.notification.create({
+      data: { user_id: userId, type, title, message, redirect_url: redirectUrl }
+    });
   } catch (error) {
     logger.error(`Create Notification Internal Error: ${error.message}`);
   }

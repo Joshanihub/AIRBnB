@@ -6,7 +6,7 @@ import { RecommendationService } from '../services/recommendation.service';
 import { GlobalService } from '../services/global.service';
 
 export const createBooking = async (req: Request, res: Response) => {
-  const { room_id, check_in, check_out, guests, currency = 'USD' } = req.body;
+  const { room_id, check_in, check_out, guests, currency = 'USD', includeInsurance = false } = req.body;
   const user_id = (req as any).user.id;
 
   try {
@@ -16,12 +16,6 @@ export const createBooking = async (req: Request, res: Response) => {
     });
 
     if (!room) return res.status(404).json({ message: "Property not found" });
-
-    if (guests > room.capacity) {
-      return res.status(400).json({
-        message: `This property only accommodates ${room.capacity} guests.`
-      });
-    }
 
     const overlap = await prisma.booking.findFirst({
       where: {
@@ -34,20 +28,19 @@ export const createBooking = async (req: Request, res: Response) => {
       }
     });
 
-    if (overlap) {
-      return res.status(400).json({ message: "Selected dates are unavailable." });
-    }
+    if (overlap) return res.status(400).json({ message: "Selected dates are unavailable." });
 
     const start = new Date(check_in);
     const end = new Date(check_out);
     const nights = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
 
-    // 4️⃣ GLOBAL-READY: Handle Multi-currency conversion
+    // 💰 PRICING PSYCHOLOGY: Handle Premium Insurance
     const priceInUsd = room.price_per_night * nights;
     const serviceFeeUsd = 25;
     const cleaningFeeUsd = 15;
-    const totalUsd = priceInUsd + serviceFeeUsd + cleaningFeeUsd;
+    const insuranceFeeUsd = includeInsurance ? 1.5 : 0; // $1.5 flat per booking as per SaaS requirement
 
+    const totalUsd = priceInUsd + serviceFeeUsd + cleaningFeeUsd + insuranceFeeUsd;
     const finalAmount = GlobalService.convertCurrency(totalUsd, 'USD', currency);
 
     const booking = await prisma.$transaction(async (tx) => {
@@ -59,6 +52,7 @@ export const createBooking = async (req: Request, res: Response) => {
           check_out: end,
           total_amount: finalAmount,
           currency: currency,
+          is_insured: includeInsurance,
           status: BookingStatus.pending,
           test_session_id: (req as any).test_session_id
         }
@@ -74,9 +68,7 @@ export const createBooking = async (req: Request, res: Response) => {
         }
       });
 
-      // 2️⃣ EXPERIENCE-FIRST: Pre-generate itinerary stub
       await RecommendationService.generateSmartItinerary(newBooking.id);
-
       return newBooking;
     });
 
@@ -96,7 +88,7 @@ export const getMyBookings = async (req: Request, res: Response) => {
         room: {
           include: {
             images: { where: { is_primary: true } },
-            owner: { select: { id: true, name: true, trust_score: true } }
+            owner: { select: { id: true, name: true } }
           }
         },
         payment: true
@@ -112,16 +104,9 @@ export const getMyBookings = async (req: Request, res: Response) => {
 export const getItinerary = async (req: Request, res: Response) => {
     const { id } = req.params;
     const user_id = (req as any).user.id;
-
     try {
-        const itinerary = await prisma.itinerary.findUnique({
-            where: { booking_id: parseInt(id) }
-        });
-
-        if (!itinerary || (itinerary.user_id !== user_id && (req as any).user.role !== 'admin')) {
-            return res.status(404).json({ message: "Itinerary not found or unauthorized" });
-        }
-
+        const itinerary = await prisma.itinerary.findUnique({ where: { booking_id: parseInt(id) } });
+        if (!itinerary || itinerary.user_id !== user_id) return res.status(404).json({ message: "Itinerary not found" });
         res.json(itinerary);
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -133,10 +118,10 @@ export const getBookingById = async (req: Request, res: Response) => {
     try {
         const booking = await prisma.booking.findUnique({
             where: { id: parseInt(id) },
-            include: { room: true }
+            include: { room: true, payment: true }
         });
         res.json(booking);
     } catch (error: any) {
         res.status(500).json({ message: error.message });
     }
-}
+};

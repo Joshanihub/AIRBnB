@@ -3,22 +3,28 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1',
   withCredentials: true,
+  timeout: 10000,
 });
 
 // Request interceptor to add access token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('bnb_token');
+  const token = typeof window !== 'undefined' ? localStorage.getItem('bnb_token') : null;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
-// Response interceptor to handle expired tokens
+// Response interceptor to handle expired tokens and global error logging
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    // Handle Network Errors (AxiosError: Network Error)
+    if (!error.response && error.code === 'ERR_NETWORK') {
+        console.warn('🌐 Global Network Warning: The API server at ' + api.defaults.baseURL + ' is currently unreachable. Check server status.');
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;

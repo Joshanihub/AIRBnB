@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter } from 'next/navigation';
@@ -11,8 +11,15 @@ import { Button } from '@/components/ui/Button';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
-  const { subscription, isLoading: subLoading, hasFeature } = useSubscription();
+  const { subscription, isLoading: subLoading } = useSubscription();
   const router = useRouter();
+
+  useEffect(() => {
+    // Side effect for navigation must happen inside useEffect to avoid render-cycle errors
+    if (!authLoading && (!user || user.role !== 'admin')) {
+      router.push('/login?redirect=/admin');
+    }
+  }, [user, authLoading, router]);
 
   if (authLoading || subLoading) {
     return (
@@ -22,9 +29,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Mandatory Role Check
+  // Prevent flash of content if user is unauthorized
   if (!user || user.role !== 'admin') {
-    router.push('/login?redirect=/admin');
     return null;
   }
 

@@ -4,9 +4,8 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AuthProvider } from "@/hooks/useAuth";
-import { ShareModalProvider } from "@/hooks/useShareModal";
-import { GlobalShareModal } from "@/components/GlobalShareModal";
 import { Providers } from "./providers";
+import { LanguageDetectionPrompt } from "@/components/common/LanguageDetectionPrompt";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -24,16 +23,14 @@ export default function RootLayout({
     <html lang="en" className="dark scroll-smooth">
       <body className={`${inter.className} bg-bnb-dark text-bnb-cream selection:bg-bnb-accent selection:text-white`}>
         <AuthProvider>
-          <ShareModalProvider>
-            <Providers>
-              <Header />
-              <main className="min-h-screen">
-                {children}
-              </main>
-              <Footer />
-              <GlobalShareModal />
-            </Providers>
-          </ShareModalProvider>
+          <Providers>
+            <Header />
+            <main className="min-h-screen">
+              {children}
+            </main>
+            <LanguageDetectionPrompt />
+            <Footer />
+          </Providers>
         </AuthProvider>
       </body>
     </html>

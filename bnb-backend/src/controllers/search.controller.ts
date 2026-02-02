@@ -24,7 +24,6 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
     if (outcomeList.length > 0 && userId) {
         const hasAdvancedFilters = await SubscriptionService.checkFeatureAccess(userId, 'ADVANCED_FILTERS');
         if (!hasAdvancedFilters) {
-            // We allow the search but mark it as a "Plus" feature in the UI or limit results
             logger.info(`User ${userId} using advanced filters without Plus plan`);
         }
     }
@@ -46,7 +45,7 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
           minPrice ? { price_per_night: { gte: parseInt(String(minPrice)) } } : {},
           maxPrice ? { price_per_night: { lte: parseInt(String(maxPrice)) } } : {},
           capacity ? { capacity: { gte: parseInt(String(capacity)) } } : {},
-          tagList.length > 0 ? {} : {},
+          tagList.length > 0 ? { experience_tags: { hasSome: tagList } } : {},
         ]
       },
       include: {
@@ -54,15 +53,22 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
         services: { include: { service: true } },
         reviews: {
           where: { is_visible: true },
-          include: { user: { select: { name: true, profile_picture_url: true } } }
+          include: { user: { select: { name: true, profile_picture_url: true, trust_score: true } } }
         },
         owner: {
           select: {
             name: true,
-            is_superhost: true
+            is_superhost: true,
+            trust_score: true,
+            is_verified: true
           }
         }
-      }
+      },
+      // 🚀 SPOTLIGHT BOOST: Prioritize boosted listings
+      orderBy: [
+          { is_spotlight: 'desc' },
+          { created_at: 'desc' }
+      ]
     });
 
     let processedRooms = rooms.map(room => {
@@ -70,17 +76,24 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
         ? room.reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / room.reviews.length
         : 0;
 
+      let outcomeMatchScore = 0;
+      if (outcomeList.length > 0 && room.outcomes) {
+        const roomOutcomes = room.outcomes as Record<string, number>;
+        outcomeList.forEach(outcome => {
+          outcomeMatchScore += roomOutcomes[outcome] || 0;
+        });
+      }
+
       return {
         ...room,
         avgRating: Number(avgRating.toFixed(2)),
         isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5,
-        outcomeMatchScore: 0,
+        outcomeMatchScore,
         trustFactor: {
-            hostScore: 0,
-            hostVerified: false,
+            hostScore: room.owner.trust_score,
+            hostVerified: room.owner.is_verified,
             listingScore: avgRating * 20
         },
-        // 1️⃣ LOSS AVERSION: Signal that intelligence is available but hidden
         premiumMeta: {
             hasSmartIntelligence: true,
             matchPrecision: "High",
@@ -90,7 +103,10 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
     });
 
     if (outcomeList.length > 0) {
-        processedRooms.sort((a, b) => b.outcomeMatchScore - a.outcomeMatchScore);
+        processedRooms.sort((a, b) => {
+            if (a.is_spotlight === b.is_spotlight) return b.outcomeMatchScore - a.outcomeMatchScore;
+            return a.is_spotlight ? -1 : 1;
+        });
     }
 
     res.json({ data: processedRooms });
@@ -100,7 +116,7 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
   }
 };
 
-export const getOutcomeCategories = async (req: OptionalAuthRequest, res: Response) => {
+export const getOutcomeCategories = async (req: Request, res: Response) => {
     const categories = [
         { id: 'remote_work', label: 'Perfect for Remote Work', icon: 'laptop', isPremium: false },
         { id: 'wellness', label: 'Wellness & Recovery', icon: 'heart', isPremium: true },

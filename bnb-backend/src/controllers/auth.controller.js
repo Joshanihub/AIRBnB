@@ -410,6 +410,22 @@ exports.updateProfilePicture = async (req, res) => {
 };
 
 /**
+ * GET ME
+ */
+exports.getMe = async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id }
+    });
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json(user);
+  } catch (error) {
+    logger.error(`Get Me Error: ${error.message}`);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+/**
  * GET SECURITY QUESTION
  */
 exports.getSecurityQuestion = async (req, res) => {

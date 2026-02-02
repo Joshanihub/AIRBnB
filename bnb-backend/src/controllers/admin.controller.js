@@ -3,14 +3,57 @@ const bcrypt = require("bcrypt");
 
 exports.getDashboardStats = async (req, res) => {
   try {
-    const revenue = await pool.query("SELECT SUM(total_amount) FROM bookings WHERE status = 'paid'");
+    const revenue = await pool.query("SELECT SUM(amount) as sum FROM payments WHERE status = 'paid'");
     const bookings = await pool.query("SELECT COUNT(*) FROM bookings");
-    const users = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'client'");
-    
+    const expenses = await pool.query("SELECT SUM(amount) as sum FROM expenses");
+    const clients = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'client'");
+
+    // Get monthly data for charts
+    const currentMonth = new Date();
+    const last6Months = Array.from({ length: 6 }, (_, i) => {
+      const date = new Date(currentMonth);
+      date.setMonth(date.getMonth() - i);
+      return date;
+    }).reverse();
+
+    const revenueExpensesData = await Promise.all(
+      last6Months.map(async (month) => {
+        const start = new Date(month.getFullYear(), month.getMonth(), 1);
+        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+
+        const rev = await pool.query("SELECT SUM(amount) as sum FROM payments WHERE status = 'paid' AND paid_at >= $1 AND paid_at <= $2", [start, end]);
+        const exp = await pool.query("SELECT SUM(amount) as sum FROM expenses WHERE created_at >= $1 AND created_at <= $2", [start, end]);
+
+        return {
+          name: month.toLocaleString('default', { month: 'short' }),
+          revenue: parseFloat(rev.rows[0].sum) || 0,
+          expenses: parseFloat(exp.rows[0].sum) || 0
+        };
+      })
+    );
+
+    const bookingsTrendData = await Promise.all(
+      last6Months.map(async (month) => {
+        const start = new Date(month.getFullYear(), month.getMonth(), 1);
+        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+
+        const count = await pool.query("SELECT COUNT(*) as count FROM bookings WHERE created_at >= $1 AND created_at <= $2", [start, end]);
+
+        return {
+          name: month.toLocaleString('default', { month: 'short' }),
+          bookings: parseInt(count.rows[0].count) || 0
+        };
+      })
+    );
+
     res.json({
-      monthlyRevenue: revenue.rows[0].sum || 0,
-      totalBookings: bookings.rows[0].count,
-      activeClients: users.rows[0].count
+      monthlyRevenue: parseFloat(revenue.rows[0].sum) || 0,
+      monthlyExpenses: parseFloat(expenses.rows[0].sum) || 0,
+      profit: (parseFloat(revenue.rows[0].sum) || 0) - (parseFloat(expenses.rows[0].sum) || 0),
+      clientsThisMonth: parseInt(clients.rows[0].count) || 0,
+      bookingsTotal: parseInt(bookings.rows[0].count) || 0,
+      revenueExpensesData,
+      bookingsTrendData
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

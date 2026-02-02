@@ -1,5 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
+import { Button } from '@/components/ui/Button';
 
 const services = [
   { name: 'High-Speed WiFi', icon: <Wifi className="w-5 h-5" /> },
@@ -16,6 +20,8 @@ const featuredExperiences = [
 ];
 
 export default function HomePage() {
+  const { t } = useTranslation();
+
   return (
     <div className="w-full overflow-hidden">
       {/* Hero Section */}
@@ -28,18 +34,22 @@ export default function HomePage() {
         
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-20 pb-12">
           <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 text-bnb-cream tracking-tighter leading-[1.1] md:leading-[0.9]">
-            Find your <span className="text-bnb-accent">next stay</span>
+            {t('home.hero')}
           </h1>
           <p className="text-base sm:text-lg md:text-xl mb-8 sm:mb-12 text-bnb-silver/80 font-medium max-w-2xl mx-auto leading-relaxed">
-            Stays that fit your plans. Browse unique homes and experiences.
+            {t('home.heroSubtitle')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
-            <Link href="/rooms" className="btn-primary w-full sm:w-auto px-12 group">
-              Browse available homes
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+            <Link href="/rooms">
+              <Button variant="primary" size="xl" className="w-full sm:w-auto group">
+                {t('common.explore')}
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
             </Link>
-            <Link href="#experiences" className="btn-glass w-full sm:w-auto px-12">
-              View experiences
+            <Link href="#experiences">
+              <Button variant="glass" size="xl" className="w-full sm:w-auto">
+                {t('common.learn_more')}
+              </Button>
             </Link>
           </div>
         </div>
@@ -51,12 +61,12 @@ export default function HomePage() {
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
                <Compass className="w-4 h-4" />
-               Experiences guests love
+               {t('home.experiencesTitle')}
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">Places guests love</h2>
+            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">{t('home.experiencesSubtitle')}</h2>
           </div>
-          <Link href="/experiences" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
-             Browse available activities —
+          <Link href="/rooms" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
+             {t('common.explore')} —
           </Link>
         </div>
 
@@ -89,45 +99,6 @@ export default function HomePage() {
               </div>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Philosophy & Services */}
-      <section className="py-20 md:py-32 px-4 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto border-t border-white/5">
-        <div className="grid lg:grid-cols-2 gap-16 md:gap-24 items-center">
-          <div className="space-y-8 md:space-y-10">
-            <div>
-              <h2 className="text-3xl sm:text-4xl md:text-6xl font-bold text-bnb-cream tracking-tighter leading-tight mb-6">
-                Stays for every <br /> occasion
-              </h2>
-              <div className="w-20 h-1.5 bg-bnb-accent rounded-full" />
-            </div>
-            
-            <div className="space-y-4 md:space-y-6">
-              <p className="text-bnb-silver/60 text-base md:text-lg leading-relaxed">
-                Find homes and experiences that fit your travel style. From city apartments to rural getaways, we help you discover your next destination.
-              </p>
-            </div>
-          </div>
-          
-          <div className="glass-panel p-8 md:p-16 rounded-[32px] md:rounded-[40px] relative">
-            <h3 className="text-xl md:text-2xl font-bold mb-8 md:mb-12 text-bnb-cream tracking-tight">What we offer</h3>
-            <div className="space-y-6 md:space-y-8">
-              {services.map((service) => (
-                <div key={service.name} className="flex items-center justify-between group">
-                  <div className="flex items-center gap-4 md:gap-6">
-                    <div className="w-10 h-10 md:w-12 md:h-12 glass-card-premium flex items-center justify-center text-bnb-accent group-hover:bg-bnb-accent group-hover:text-bnb-cream transition-all duration-500">
-                      {service.icon}
-                    </div>
-                    <span className="text-sm md:text-base font-bold text-bnb-silver group-hover:text-bnb-cream transition-colors">
-                      {service.name}
-                    </span>
-                  </div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-white/10 group-hover:bg-bnb-accent transition-colors" />
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
     </div>

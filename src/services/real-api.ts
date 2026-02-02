@@ -78,6 +78,9 @@ export const paymentsAPI = {
     api.post('/payments/mpesa/initiate', { booking_id: bookingId, phone }),
   
   getPaymentStatus: (paymentId: number) => api.get(`/payments/${paymentId}/status`),
+
+  getInvoice: (paymentId: number) =>
+    api.get(`/payments/invoice/${paymentId}`, { responseType: 'blob' }),
 };
 
 // Reviews API
@@ -136,7 +139,7 @@ export const notificationsAPI = {
   getNotifications: (userId?: number) =>
     api.get('/notifications', { params: { user_id: userId } }),
   
-  markAsRead: (id: number) => api.put(`/notifications/${id}`, { is_read: true }),
-  
-  deleteNotification: (id: number) => api.delete(`/notifications/${id}`),
+  markAsRead: (id: number) => api.patch(`/notifications/${id}/read`),
+
+  markAllAsRead: () => api.patch('/notifications/read-all'),
 };

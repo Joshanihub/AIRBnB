@@ -59,6 +59,36 @@ class MpesaService {
       throw new Error('M-Pesa service unavailable');
     }
   };
+
+  public queryStkStatus = async (checkoutRequestId: string) => {
+    if (process.env.EXTERNAL_PROVIDER_MODE === 'mock') {
+      logger.info(`[MOCK] STK Query for ${checkoutRequestId}`);
+      return { ResultCode: '0', ResultDesc: 'Mocked success' };
+    }
+
+    const token = await this.getAuthToken();
+    const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
+    const password = Buffer.from(
+      process.env.MPESA_SHORTCODE + process.env.MPESA_PASSKEY! + timestamp
+    ).toString('base64');
+
+    try {
+      const response = await axios.post(
+        'https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query',
+        {
+          BusinessShortCode: process.env.MPESA_SHORTCODE,
+          Password: password,
+          Timestamp: timestamp,
+          CheckoutRequestID: checkoutRequestId
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    } catch (error: any) {
+      logger.error('STK Query Error: ' + (error.response?.data?.errorMessage || error.message));
+      throw new Error('M-Pesa query unavailable');
+    }
+  };
 }
 
 export default new MpesaService();

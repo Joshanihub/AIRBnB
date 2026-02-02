@@ -18,6 +18,7 @@ export interface User {
   is_verified?: boolean;
   loyalty_points?: number;
   created_at?: string;
+  bookings?: Booking[];
 }
 
 export interface Service {
@@ -110,6 +111,7 @@ export interface Review {
   is_detailed: boolean;
   sentiment_score?: number;
   created_at?: string;
+  user_name?: string;
   user?: Partial<User>;
   host_replies?: HostReply[];
 }
@@ -119,6 +121,24 @@ export interface HostReply {
   content: string;
   created_at: string;
   host: { name: string };
+}
+
+export interface Expense {
+  id: number;
+  owner_id: number;
+  category: string;
+  amount: number;
+  expense_date: string;
+  notes?: string;
+  created_at?: string;
+}
+
+export interface DashboardStats {
+  total_users: number;
+  total_rooms: number;
+  total_bookings: number;
+  total_payments: number;
+  total_revenue: number;
 }
 
 export interface OutcomeCategory {

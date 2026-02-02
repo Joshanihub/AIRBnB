@@ -116,8 +116,8 @@ export default function AssetsManagementPage() {
 
       if (res.status === 201) {
         setData(prev => {
-          const list = Array.isArray(prev) ? prev : prev?.data || [];
-          return [res.data, ...list];
+          const list = prev?.data || [];
+          return { ...prev, data: [res.data, ...list] };
         });
         setIsAddModalOpen(false);
       }

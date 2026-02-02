@@ -1,7 +1,7 @@
 import * as jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
-const REFRESH_SECRET = process.env.REFRESH_SECRET || 'your-super-secret-jwt-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET as string;
+const REFRESH_SECRET = process.env.REFRESH_SECRET as string;
 
 export const generateAccessToken = (payload: object): string => {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' }); // Short-lived

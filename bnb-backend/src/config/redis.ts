@@ -1,3 +1,5 @@
+import IORedis from 'ioredis';
+
 // Mock Redis for development when Redis is not available
 const mockRedis = {
   get: () => Promise.resolve(null),
@@ -13,7 +15,8 @@ const mockRedis = {
   emit: () => {},
 };
 
-// Use mock Redis when DISABLE_REDIS is true
-export const connection = process.env.DISABLE_REDIS === 'true' 
-  ? mockRedis as any 
-  : mockRedis as any; // For now, always use mock until Redis is set up
+const shouldDisableRedis = process.env.DISABLE_REDIS === 'true';
+
+export const connection = shouldDisableRedis
+  ? (mockRedis as any)
+  : new IORedis(process.env.REDIS_URL as string, { maxRetriesPerRequest: null });

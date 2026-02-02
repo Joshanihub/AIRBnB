@@ -1,5 +1,5 @@
 const axios = require("axios");
-const pool = require("../config/db");
+const prisma = require("../config/db");
 const { getTimestamp } = require("../utils/mpesa");
 const { generateInvoice } = require("../utils/pdfGenerator");
 
@@ -10,16 +10,20 @@ exports.initiateStkPush = async (req, res) => {
   try {
     const { booking_id, phone, amount } = req.body;
 
-    if (!booking_id || !phone || !amount) {
+    if (!booking_id || !phone) {
       return res.status(400).json({ message: "Missing required payment data" });
     }
 
-    // IDEMPOTENCY: Check if a successful payment already exists for this booking
-    const existing = await pool.query(
-      "SELECT id FROM payments WHERE booking_id = $1 AND status = 'paid'",
-      [booking_id]
-    );
-    if (existing.rows.length > 0) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: parseInt(booking_id) },
+      include: { payment: true }
+    });
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    if (booking.payment?.status === 'paid') {
       return res.status(400).json({ message: "This booking has already been paid for." });
     }
 
@@ -46,7 +50,7 @@ exports.initiateStkPush = async (req, res) => {
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
-      Amount: Math.round(amount),
+      Amount: Math.round(amount || booking.total_amount),
       PartyA: phone,
       PartyB: process.env.MPESA_SHORTCODE,
       PhoneNumber: phone,
@@ -61,11 +65,20 @@ exports.initiateStkPush = async (req, res) => {
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
 
-    // Save initial transaction state with CheckoutRequestID for reconciliation
-    await pool.query(
-      "INSERT INTO payments (booking_id, amount, phone, status, method, mpesa_checkout_id) VALUES ($1, $2, $3, $4, $5, $6)",
-      [booking_id, amount, phone, 'pending', 'mpesa', stkResponse.data.CheckoutRequestID]
-    );
+    await prisma.payment.upsert({
+      where: { booking_id: booking.id },
+      update: {
+        amount: Math.round(amount || booking.total_amount),
+        status: 'pending',
+        checkout_request_id: stkResponse.data.CheckoutRequestID
+      },
+      create: {
+        booking_id: booking.id,
+        amount: Math.round(amount || booking.total_amount),
+        status: 'pending',
+        checkout_request_id: stkResponse.data.CheckoutRequestID
+      }
+    });
 
     res.json(stkResponse.data);
   } catch (err) {
@@ -85,23 +98,19 @@ exports.updatePaymentStatus = async (req, res) => {
       return res.status(400).json({ message: "Invalid status provided" });
     }
 
-    const result = await pool.query(`
-      UPDATE payments
-      SET status = $1, paid_at = CASE WHEN $1 = 'paid' THEN CURRENT_TIMESTAMP ELSE paid_at END
-      WHERE id = $2
-      RETURNING booking_id, status
-    `, [status, payment_id]);
+    const payment = await prisma.payment.update({
+      where: { id: parseInt(payment_id) },
+      data: { status, paid_at: status === 'paid' ? new Date() : undefined }
+    });
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ message: "Payment record not found" });
+    if (status === 'paid' && payment.booking_id) {
+      await prisma.booking.update({
+        where: { id: payment.booking_id },
+        data: { status: 'confirmed' }
+      });
     }
 
-    // Sync booking status if marked as paid
-    if (status === 'paid') {
-      await pool.query("UPDATE bookings SET status = 'paid' WHERE id = $1", [result.rows[0].booking_id]);
-    }
-
-    res.json({ message: `Payment status manually updated to ${status}`, payment: result.rows[0] });
+    res.json({ message: `Payment status manually updated to ${status}`, payment });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -115,10 +124,9 @@ exports.reconcilePayment = async (req, res) => {
   try {
     const { payment_id } = req.params;
 
-    const paymentRes = await pool.query("SELECT * FROM payments WHERE id = $1", [payment_id]);
-    if (paymentRes.rows.length === 0) return res.status(404).json({ message: "Payment not found" });
+    const payment = await prisma.payment.findUnique({ where: { id: parseInt(payment_id) } });
+    if (!payment) return res.status(404).json({ message: "Payment not found" });
 
-    const payment = paymentRes.rows[0];
     if (payment.status === 'paid') return res.json({ message: "Already settled", status: 'paid' });
 
     // 1. Get OAuth Token
@@ -135,17 +143,23 @@ exports.reconcilePayment = async (req, res) => {
       BusinessShortCode: process.env.MPESA_SHORTCODE,
       Password: password,
       Timestamp: timestamp,
-      CheckoutRequestID: payment.mpesa_checkout_id
+      CheckoutRequestID: payment.checkout_request_id
     }, {
       headers: { Authorization: `Bearer ${tokenRes.data.access_token}` }
     });
 
     // 3. Update if result is successful
     if (queryRes.data.ResultCode === "0") {
-      await pool.query(`
-        UPDATE payments SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = $1
-      `, [payment_id]);
-      await pool.query("UPDATE bookings SET status = 'paid' WHERE id = $1", [payment.booking_id]);
+      await prisma.payment.update({
+        where: { id: parseInt(payment_id) },
+        data: { status: 'paid', paid_at: new Date() }
+      });
+      if (payment.booking_id) {
+        await prisma.booking.update({
+          where: { id: payment.booking_id },
+          data: { status: 'confirmed' }
+        });
+      }
       return res.json({ message: "Reconciled successfully", status: 'paid' });
     }
 
@@ -166,19 +180,27 @@ exports.mpesaCallback = async (req, res) => {
     if (ResultCode === 0) {
       const metadata = data.CallbackMetadata.Item;
       const receipt = metadata.find(i => i.Name === "MpesaReceiptNumber")?.Value;
+      const paymentUpdate = await prisma.payment.updateMany({
+        where: { checkout_request_id: CheckoutRequestID, status: 'pending' },
+        data: { status: 'paid', mpesa_transaction_id: receipt, paid_at: new Date() }
+      });
 
-      const paymentUpdate = await pool.query(`
-        UPDATE payments 
-        SET status = 'paid', mpesa_transaction_id = $1, paid_at = CURRENT_TIMESTAMP
-        WHERE mpesa_checkout_id = $2 AND status = 'pending'
-        RETURNING booking_id
-      `, [receipt, CheckoutRequestID]);
-
-      if (paymentUpdate.rows.length > 0) {
-        await pool.query("UPDATE bookings SET status = 'paid' WHERE id = $1", [paymentUpdate.rows[0].booking_id]);
+      if (paymentUpdate.count > 0) {
+        const updatedPayment = await prisma.payment.findFirst({
+          where: { checkout_request_id: CheckoutRequestID }
+        });
+        if (updatedPayment?.booking_id) {
+          await prisma.booking.update({
+            where: { id: updatedPayment.booking_id },
+            data: { status: 'confirmed' }
+          });
+        }
       }
     } else {
-      await pool.query("UPDATE payments SET status = 'failed' WHERE mpesa_checkout_id = $1", [CheckoutRequestID]);
+      await prisma.payment.updateMany({
+        where: { checkout_request_id: CheckoutRequestID },
+        data: { status: 'failed' }
+      });
     }
 
     res.status(200).json({ message: "Callback processed" });
@@ -189,14 +211,18 @@ exports.mpesaCallback = async (req, res) => {
 
 exports.getAllPayments = async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT p.*, u.name as user_name, b.room_id
-      FROM payments p
-      JOIN bookings b ON p.booking_id = b.id
-      JOIN users u ON b.user_id = u.id
-      ORDER BY p.created_at DESC
-    `);
-    res.json(result.rows);
+    const payments = await prisma.payment.findMany({
+      include: {
+        booking: {
+          include: {
+            user: { select: { id: true, name: true } },
+            room: { select: { id: true, name: true } }
+          }
+        }
+      },
+      orderBy: { created_at: 'desc' }
+    });
+    res.json(payments);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -204,14 +230,30 @@ exports.getAllPayments = async (req, res) => {
 
 exports.getPaymentStats = async (req, res) => {
   try {
-    const stats = await pool.query(`
-      SELECT
-        (SELECT COUNT(*) FROM payments WHERE status = 'paid')::float / NULLIF(COUNT(*), 0) * 100 as success_rate,
-        SUM(amount) FILTER (WHERE status = 'pending') as pending_clearances,
-        '45s' as avg_processing_time
-      FROM payments
-    `);
-    res.json(stats.rows[0]);
+    const total = await prisma.payment.count();
+    const paid = await prisma.payment.count({ where: { status: 'paid' } });
+    const pendingSum = await prisma.payment.aggregate({
+      where: { status: 'pending' },
+      _sum: { amount: true }
+    });
+    res.json({
+      success_rate: total ? (paid / total) * 100 : 0,
+      pending_clearances: pendingSum._sum.amount || 0,
+      avg_processing_time: '45s'
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getPaymentStatus = async (req, res) => {
+  try {
+    const { payment_id } = req.params;
+    const payment = await prisma.payment.findUnique({
+      where: { id: parseInt(payment_id) }
+    });
+    if (!payment) return res.status(404).json({ message: "Payment not found" });
+    res.json({ status: payment.status, payment });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -221,22 +263,19 @@ exports.downloadInvoice = async (req, res) => {
   try {
     const { payment_id } = req.params;
 
-    const paymentRes = await pool.query("SELECT * FROM payments WHERE id = $1", [payment_id]);
-    if (paymentRes.rows.length === 0) return res.status(404).json({ message: "Payment not found" });
+    const payment = await prisma.payment.findUnique({
+      where: { id: parseInt(payment_id) }
+    });
+    if (!payment) return res.status(404).json({ message: "Payment not found" });
 
-    const payment = paymentRes.rows[0];
-
-    const bookingRes = await pool.query(`
-      SELECT b.*, r.name as room_name, u.name as user_name, u.phone as user_phone
-      FROM bookings b
-      JOIN rooms r ON b.room_id = r.id
-      JOIN users u ON b.user_id = u.id
-      WHERE b.id = $1
-    `, [payment.booking_id]);
-
-    if (bookingRes.rows.length === 0) return res.status(404).json({ message: "Booking not found" });
-
-    const booking = bookingRes.rows[0];
+    const booking = await prisma.booking.findUnique({
+      where: { id: payment.booking_id },
+      include: {
+        room: { select: { name: true } },
+        user: { select: { name: true, phone: true } }
+      }
+    });
+    if (!booking) return res.status(404).json({ message: "Booking not found" });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename=invoice-${payment_id}.pdf`);

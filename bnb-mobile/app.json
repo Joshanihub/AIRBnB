@@ -3,6 +3,7 @@
     "name": "AIRBnb",
     "slug": "bnb-mobile",
     "version": "1.0.0",
+    "scheme": "bnb-mobile",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -45,6 +46,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }

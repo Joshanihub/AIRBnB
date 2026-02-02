@@ -47,7 +47,7 @@ export const getRoomReviews = async (req: Request, res: Response) => {
             profile_picture_url: true,
             is_verified: true,
             trust_score: true
-          }
+          } as any
         },
         host_replies: {
           include: {
@@ -199,7 +199,7 @@ export const createReview = async (req: Request, res: Response) => {
           comment: comment?.trim() || null,
           is_visible: true,
           is_detailed: (comment?.trim().length || 0) > 50
-        },
+        } as any,
         include: {
           user: {
             select: {
@@ -555,6 +555,50 @@ export const updateHostReply = async (req: Request, res: Response) => {
     res.json(updatedReply);
   } catch (error: any) {
     logger.error('Update host reply error: ' + error.message);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getAllReviewsAdmin = async (req: Request, res: Response) => {
+  try {
+    const reviews = await prisma.review.findMany({
+      include: {
+        user: { select: { id: true, name: true, profile_picture_url: true } },
+        room: { select: { id: true, name: true } }
+      },
+      orderBy: { created_at: 'desc' }
+    });
+    res.json(reviews);
+  } catch (error: any) {
+    logger.error('Get all reviews error: ' + error.message);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const setReviewVisibility = async (req: Request, res: Response) => {
+  const { reviewId } = req.params;
+  const { is_visible } = req.body;
+  try {
+    const review = await prisma.review.update({
+      where: { id: parseInt(reviewId) },
+      data: { is_visible: Boolean(is_visible) }
+    });
+    res.json(review);
+  } catch (error: any) {
+    logger.error('Set review visibility error: ' + error.message);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const deleteReviewAdmin = async (req: Request, res: Response) => {
+  const { reviewId } = req.params;
+  try {
+    await prisma.review.delete({
+      where: { id: parseInt(reviewId) }
+    });
+    res.json({ message: 'Review deleted' });
+  } catch (error: any) {
+    logger.error('Admin delete review error: ' + error.message);
     res.status(500).json({ message: error.message });
   }
 };

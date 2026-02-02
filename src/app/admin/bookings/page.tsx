@@ -31,8 +31,8 @@ export default function BookingsManagementPage() {
   // Auto-confirmation logic simulation
   useEffect(() => {
     if (bookings) {
-      const hasUnconfirmedPaidBookings = bookings.some(b => b.status === 'pending' && b.is_paid); // Assuming is_paid comes from backend sync
-      if (hasUnconfirmedPaidBookings) {
+      const hasUnconfirmedBookings = bookings.some(b => b.status === 'pending');
+      if (hasUnconfirmedBookings) {
         // In a real app, the backend handles this, but we'll show the admin they can sync
         console.log("Found bookings that could be auto-confirmed");
       }
@@ -47,7 +47,7 @@ export default function BookingsManagementPage() {
         booking.room_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         booking.id.toString().includes(searchQuery);
       
-      const isArchivedMatch = viewMode === 'archived' ? booking.is_archived : !booking.is_archived;
+      const isArchivedMatch = viewMode === 'archived' ? false : true;
       const matchesStatus = filterStatus === 'all' || booking.status === filterStatus;
       
       return matchesSearch && matchesStatus && isArchivedMatch;

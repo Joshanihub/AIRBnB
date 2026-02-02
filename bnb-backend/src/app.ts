@@ -17,6 +17,7 @@ import chatRoutes from './routes/chat.routes';
 import reviewsRoutes from './routes/reviews.routes';
 import subscriptionRoutes from './routes/subscription.routes';
 import intelligenceRoutes from './routes/intelligence.routes';
+import addonRoutes from './routes/addon.routes';
 
 const app: Application = express();
 
@@ -25,8 +26,11 @@ app.use(helmet());
 app.use(contentSecurityPolicy);
 app.use(express.json({ limit: '10kb' }));
 
+// 🌐 Permissive CORS for Development
 const corsOptions = {
-  origin: process.env.NODE_ENV === 'production' ? process.env.FRONTEND_URL : ['http://localhost:3000', 'http://localhost:8081'],
+  origin: process.env.NODE_ENV === 'production'
+    ? process.env.FRONTEND_URL
+    : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:8081', 'http://localhost:8082'],
   credentials: true,
   optionsSuccessStatus: 200
 };
@@ -59,6 +63,7 @@ app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/reviews", reviewsRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);
 app.use("/api/v1/intelligence", intelligenceRoutes);
+app.use("/api/v1/addons", addonRoutes);
 
 // Dev only routes
 if (process.env.DEV_TEST_MODE === 'true') {

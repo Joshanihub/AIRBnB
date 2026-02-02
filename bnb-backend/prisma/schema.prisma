@@ -99,6 +99,12 @@ model User {
   itineraries         Itinerary[]
   usage_records       UsageRecord[]
   loyalty_points      Int        @default(0)
+
+  // SaaS Add-ons
+  purchased_addons    UserAddOn[]
+  team_owner          User?      @relation("TeamMembers", fields: [team_owner_id], references: [id])
+  team_owner_id       Int?
+  team_members        User[]     @relation("TeamMembers")
 }
 
 model Plan {
@@ -134,6 +140,30 @@ model PlanFeature {
   feature    Feature         @relation(fields: [feature_id], references: [id], onDelete: Cascade)
 
   @@id([plan_id, feature_id])
+}
+
+model AddOn {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique // TEAM_EXPANSION, PREMIUM_INSURANCE, SPOTLIGHT_BOOST
+  name        String
+  description String?
+  price       Float
+  currency    String      @default("USD")
+  interval    String      @default("once") // monthly, weekly, per_booking, once
+  users       UserAddOn[]
+}
+
+model UserAddOn {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  addon_id    Int
+  addon       AddOn    @relation(fields: [addon_id], references: [id], onDelete: Cascade)
+  status      String   @default("active") // active, expired
+  expires_at  DateTime?
+  created_at  DateTime @default(now())
+
+  @@unique([user_id, addon_id])
 }
 
 model Subscription {
@@ -206,6 +236,7 @@ model Room {
   avg_rating          Decimal?  @default(0) @db.Decimal(3,2)
   review_count        Int       @default(0)
 
+  // Smart Home States
   smart_lock_status   String    @default("locked")
   climate_temp        Int       @default(22)
   lights_status       String    @default("off")
@@ -215,6 +246,10 @@ model Room {
   address             String?
   test_session_id     String?
   created_at          DateTime  @default(now())
+
+  // Boost Feature
+  is_spotlight        Boolean   @default(false)
+  spotlight_expires_at DateTime?
 
   images              RoomImage[]
   services            RoomService[]
@@ -300,6 +335,9 @@ model Booking {
 
   loyalty_points_earned Int     @default(0)
   guest_feedback_tags String[]
+
+  // Insurance
+  is_insured      Boolean       @default(false)
 
   test_session_id String?
   created_at      DateTime      @default(now())
@@ -499,7 +537,7 @@ model HostReply {
   host       User     @relation("HostReplies", fields: [host_id], references: [id], onDelete: Cascade)
   content    String   @db.Text
   created_at DateTime @default(now())
-  updated_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 }
 
 model Share {

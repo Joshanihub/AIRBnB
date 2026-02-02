@@ -19,10 +19,8 @@ import { AppInput } from '../components/common/AppInput';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 import { useAuth } from '../hooks/useAuth';
-import {
-  GoogleSignin,
-  statusCodes,
-} from '@react-native-google-signin/google-signin';
+import * as WebBrowser from 'expo-web-browser';
+import * as AuthSession from 'expo-auth-session';
 
 export default function LoginScreen({ navigation }) {
   const { login, token: currentToken, loading: authLoading } = useAuth();
@@ -45,13 +43,31 @@ export default function LoginScreen({ navigation }) {
     }
   }, [currentToken, authLoading, navigation]);
 
-  // Configure Google Sign-In
+  // Configure Expo Auth Session
   useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com',
-      offlineAccess: true,
-    });
+    WebBrowser.warmUpAsync();
+    return () => {
+      WebBrowser.coolDownAsync();
+    };
   }, []);
+
+  const discovery = {
+    authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenEndpoint: 'https://www.googleapis.com/oauth2/v4/token',
+    revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
+  };
+
+  const [request, response, promptAsync] = AuthSession.useAuthRequest(
+    {
+      clientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com',
+      scopes: ['openid', 'profile', 'email'],
+      redirectUri: AuthSession.makeRedirectUri({
+        scheme: undefined,
+      }),
+      responseType: AuthSession.ResponseType.IdToken,
+    },
+    discovery
+  );
 
   const handleLoginSuccess = useCallback(async (data) => {
     const token = data.accessToken || data.token; // Handle both response formats
@@ -68,26 +84,21 @@ export default function LoginScreen({ navigation }) {
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
+      const result = await promptAsync();
       
-      // Send the ID token to backend
-      const res = await axios.post(`${API_URL}/auth/google/login`, {
-        idToken: userInfo.idToken
-      });
-      
-      await handleLoginSuccess(res.data);
+      if (result.type === 'success') {
+        // Send the ID token to backend
+        const res = await axios.post(`${API_URL}/auth/google/login`, {
+          idToken: result.params.id_token
+        });
+        
+        await handleLoginSuccess(res.data);
+      } else {
+        Alert.alert('Sign In Cancelled', 'You cancelled the sign in flow.');
+      }
     } catch (error) {
       console.error('Google Sign-In Error:', error);
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        Alert.alert('Sign In Cancelled', 'You cancelled the sign in flow.');
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        Alert.alert('Sign In In Progress', 'Sign in is already in progress.');
-      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        Alert.alert('Play Services Not Available', 'Google Play Services is not available.');
-      } else {
-        Alert.alert('Google Sign In', 'Failed to sign in with Google.');
-      }
+      Alert.alert('Google Sign In', 'Failed to sign in with Google.');
     } finally {
       setLoading(false);
     }

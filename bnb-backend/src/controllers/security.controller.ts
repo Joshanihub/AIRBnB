@@ -159,10 +159,12 @@ export const enableTwoFactor = async (req: AuthRequest, res: Response) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    await prisma.phoneOtp.upsert({
-      where: { id: phoneNumber },
-      update: { otp, expires_at: expiresAt },
-      create: { id: phoneNumber, otp, expires_at: expiresAt, user: { connect: { id: user_id! } } }
+    await prisma.phoneOtp.deleteMany({
+      where: { user_id }
+    });
+
+    await prisma.phoneOtp.create({
+      data: { user_id, otp, expires_at: expiresAt }
     });
 
     // Log 2FA setup attempt

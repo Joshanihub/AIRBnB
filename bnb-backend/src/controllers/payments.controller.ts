@@ -50,6 +50,98 @@ export const initiateStkPush = async (req: Request, res: Response) => {
   }
 };
 
+export const updatePaymentStatus = async (req: Request, res: Response) => {
+  try {
+    const { payment_id } = req.params;
+    const { status } = req.body;
+
+    if (!['paid', 'failed', 'pending'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status provided' });
+    }
+
+    const payment = await prisma.payment.update({
+      where: { id: parseInt(payment_id) },
+      data: { status: status as any, paid_at: status === 'paid' ? new Date() : undefined }
+    });
+
+    if (status === 'paid' && payment.booking_id) {
+      await prisma.booking.update({
+        where: { id: payment.booking_id },
+        data: { status: BookingStatus.confirmed }
+      });
+    }
+
+    res.json({ message: `Payment status manually updated to ${status}`, payment });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const reconcilePayment = async (req: Request, res: Response) => {
+  try {
+    const { payment_id } = req.params;
+    const payment = await prisma.payment.findUnique({ where: { id: parseInt(payment_id) } });
+    if (!payment) return res.status(404).json({ message: 'Payment not found' });
+    if (payment.status === PaymentStatus.paid) {
+      return res.json({ message: 'Already settled', status: 'paid' });
+    }
+
+    const queryRes = await mpesaService.queryStkStatus(payment.checkout_request_id!);
+    if (queryRes.ResultCode === '0') {
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: PaymentStatus.paid, paid_at: new Date() }
+      });
+      if (payment.booking_id) {
+        await prisma.booking.update({
+          where: { id: payment.booking_id },
+          data: { status: BookingStatus.confirmed }
+        });
+      }
+      return res.json({ message: 'Reconciled successfully', status: 'paid' });
+    }
+
+    res.json({ message: `M-Pesa still reports as ${queryRes.ResultDesc}`, status: 'pending' });
+  } catch (error: any) {
+    res.status(500).json({ message: `Reconciliation failed: ${error.message}` });
+  }
+};
+
+export const getPaymentStatus = async (req: Request, res: Response) => {
+  try {
+    const { payment_id } = req.params;
+    const payment = await prisma.payment.findUnique({ where: { id: parseInt(payment_id) } });
+    if (!payment) return res.status(404).json({ message: 'Payment not found' });
+    res.json({ status: payment.status, payment });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const downloadInvoice = async (req: Request, res: Response) => {
+  try {
+    const { payment_id } = req.params;
+    const payment = await prisma.payment.findUnique({ where: { id: parseInt(payment_id) } });
+    if (!payment) return res.status(404).json({ message: 'Payment not found' });
+
+    const booking = await prisma.booking.findUnique({
+      where: { id: payment.booking_id || undefined },
+      include: {
+        room: { select: { name: true } },
+        user: { select: { name: true, phone: true } }
+      }
+    });
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=invoice-${payment_id}.pdf`);
+
+    generateInvoice(booking, payment, res);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 export const mpesaCallback = async (req: Request, res: Response) => {
   const { Body } = req.body;
   const result = Body.stkCallback;
@@ -90,7 +182,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
         await tx.booking.update({
           where: { id: payment.booking_id! },
-          data: { status: BookingStatus.checked_out }
+          data: { status: BookingStatus.confirmed }
         });
 
         // Generate invoice synchronously

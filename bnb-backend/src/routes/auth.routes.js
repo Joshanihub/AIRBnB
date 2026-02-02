@@ -9,6 +9,7 @@ router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.post("/refresh-token", authController.refreshToken);
 router.post("/logout", authController.logout);
+router.get("/me", authMiddleware, authController.getMe);
 router.post("/google/login", authController.googleAuth);
 router.post("/phone/request-otp", authController.requestOtp);
 router.post("/phone/verify", authController.verifyOtp);

@@ -14,31 +14,69 @@ import {
   CreditCard
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { rooms } from '@/services/mockData';
+import { bookingsAPI, paymentsAPI } from '@/services/real-api';
 import Link from 'next/link';
 
 export default function BookingSuccessPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [booking, setBooking] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const id = searchParams.get('id');
-  const total = searchParams.get('total');
-  const checkIn = searchParams.get('checkIn');
-  const checkOut = searchParams.get('checkOut');
+  const bookingIdParam = searchParams.get('bookingId');
 
-  const room = rooms.find(r => r.id === parseInt(id || '0'));
-  const bookingId = `BNB-${Math.floor(100000 + Math.random() * 900000)}`;
+  useEffect(() => {
+    const loadBooking = async () => {
+      if (!bookingIdParam) {
+        router.push('/my-bookings');
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const res = await bookingsAPI.getBooking(Number(bookingIdParam));
+        setBooking(res.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadBooking();
+  }, [bookingIdParam, router]);
 
-  const handleDownloadInvoice = () => {
+  const handleDownloadInvoice = async () => {
     setIsDownloading(true);
-    setTimeout(() => {
+    try {
+      const paymentId = booking?.payment?.id;
+      if (!paymentId) {
+        alert('Invoice not available yet.');
+        return;
+      }
+      const res = await paymentsAPI.getInvoice(paymentId);
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `invoice-${paymentId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      alert('Failed to download invoice.');
+    } finally {
       setIsDownloading(false);
-      alert("Invoice downloaded successfully!");
-    }, 1500);
+    }
   };
 
-  if (!room) return null;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-bnb-dark pt-40 pb-20 px-6 flex items-center justify-center text-bnb-silver animate-pulse">
+        Loading booking details...
+      </div>
+    );
+  }
+
+  if (!booking) return null;
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-40 pb-20 px-6 flex items-center justify-center">
@@ -55,7 +93,7 @@ export default function BookingSuccessPage() {
           <div className="p-8 border-b border-white/5 bg-white/[0.02] flex justify-between items-center">
             <div>
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Booking ID</p>
-              <p className="text-lg font-bold text-bnb-cream font-mono">{bookingId}</p>
+              <p className="text-lg font-bold text-bnb-cream font-mono">BNB-{booking.id}</p>
             </div>
             <div className="text-right">
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Payment Status</p>
@@ -69,13 +107,13 @@ export default function BookingSuccessPage() {
           <div className="p-8 space-y-8">
             <div className="flex gap-6 items-center">
               <div className="w-24 h-24 rounded-3xl overflow-hidden glass-panel border-white/10 shrink-0">
-                <img src={room.images?.[0]} className="w-full h-full object-cover" alt={room.name} />
+                <img src={booking.room?.images?.[0]?.image_url || booking.room?.images?.[0]} className="w-full h-full object-cover" alt={booking.room?.name} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xl font-bold text-bnb-cream">{room.name}</h3>
+                <h3 className="text-xl font-bold text-bnb-cream">{booking.room?.name}</h3>
                 <div className="flex items-center gap-2 text-bnb-silver/40 text-sm">
                   <MapPin size={14} className="text-bnb-accent" />
-                  {room.address || 'Coastal Region'}
+                  {booking.room?.address || 'Coastal Region'}
                 </div>
               </div>
             </div>
@@ -83,11 +121,11 @@ export default function BookingSuccessPage() {
             <div className="grid grid-cols-2 gap-8 py-8 border-y border-white/5">
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">Check In</p>
-                <p className="text-lg font-bold text-bnb-cream">{checkIn}</p>
+                <p className="text-lg font-bold text-bnb-cream">{new Date(booking.check_in).toLocaleDateString()}</p>
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">Check Out</p>
-                <p className="text-lg font-bold text-bnb-cream">{checkOut}</p>
+                <p className="text-lg font-bold text-bnb-cream">{new Date(booking.check_out).toLocaleDateString()}</p>
               </div>
             </div>
 
@@ -98,7 +136,7 @@ export default function BookingSuccessPage() {
                 </div>
                 <div>
                   <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Total Paid</p>
-                  <p className="text-xl font-bold text-bnb-accent">${total}</p>
+                  <p className="text-xl font-bold text-bnb-accent">${booking.total_amount}</p>
                 </div>
               </div>
               <Button

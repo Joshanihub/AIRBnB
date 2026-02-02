@@ -25,9 +25,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
 import api from '@/services/api';
+import { useTranslation, LanguageCode, CurrencyCode } from '@/hooks/useTranslation';
 
 export default function ProfilePage() {
   const { user, token, login, logout } = useAuth();
+  const { lang, changeLanguage, currency, changeCurrency, t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fullUser, setFullUser] = useState<any>(null);
@@ -40,8 +42,8 @@ export default function ProfilePage() {
     name: '',
     email: '',
     phone: '',
-    preferred_language: 'en',
-    preferred_currency: 'USD'
+    preferred_language: lang,
+    preferred_currency: currency
   });
 
   useEffect(() => {
@@ -53,15 +55,15 @@ export default function ProfilePage() {
                 name: res.data.name || '',
                 email: res.data.email || '',
                 phone: res.data.phone || '',
-                preferred_language: res.data.preferred_language || 'en',
-                preferred_currency: res.data.preferred_currency || 'USD'
+                preferred_language: (res.data.preferred_language as LanguageCode) || lang,
+                preferred_currency: (res.data.preferred_currency as CurrencyCode) || currency
             });
         } catch (err) {
             console.error(err);
         }
     };
     fetchMe();
-  }, []);
+  }, [lang, currency]);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +71,11 @@ export default function ProfilePage() {
     try {
       const res = await api.patch('/auth/profile', formData);
       setFullUser(res.data.user);
+
+      // Sync global state
+      changeLanguage(formData.preferred_language as LanguageCode);
+      changeCurrency(formData.preferred_currency as CurrencyCode);
+
       setShowSuccessToast(true);
       setIsEditing(false);
       setTimeout(() => setShowSuccessToast(false), 3000);
@@ -172,6 +179,8 @@ export default function ProfilePage() {
                         <option value="es">Español</option>
                         <option value="fr">Français</option>
                         <option value="zh">Mandarin</option>
+                        <option value="de">Deutsch</option>
+                        <option value="ja">日本語</option>
                     </select>
                 </div>
                 <div className="space-y-2">
@@ -186,6 +195,8 @@ export default function ProfilePage() {
                         <option value="EUR">EUR - Euro</option>
                         <option value="KES">KES - Kenya Shilling</option>
                         <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="GBP">GBP - British Pound</option>
+                        <option value="CNY">CNY - Chinese Yuan</option>
                     </select>
                 </div>
               </div>
