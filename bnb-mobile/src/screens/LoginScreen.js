@@ -16,8 +16,7 @@ import { Phone, Mail, ChevronRight, Lock, ShieldCheck } from 'lucide-react-nativ
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
-import { API_URL } from '../config/api';
-import axios from 'axios';
+import { API_URL, apiClient } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
@@ -45,10 +44,12 @@ export default function LoginScreen({ navigation }) {
 
   // Configure Expo Auth Session
   useEffect(() => {
-    WebBrowser.warmUpAsync();
-    return () => {
-      WebBrowser.coolDownAsync();
-    };
+    if (Platform.OS !== 'web') {
+      WebBrowser.warmUpAsync();
+      return () => {
+        WebBrowser.coolDownAsync();
+      };
+    }
   }, []);
 
   const discovery = {
@@ -62,7 +63,8 @@ export default function LoginScreen({ navigation }) {
       clientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com',
       scopes: ['openid', 'profile', 'email'],
       redirectUri: AuthSession.makeRedirectUri({
-        scheme: undefined,
+        scheme: 'bnb-mobile',
+        path: 'auth',
       }),
       responseType: AuthSession.ResponseType.IdToken,
     },
@@ -70,8 +72,8 @@ export default function LoginScreen({ navigation }) {
   );
 
   const handleLoginSuccess = useCallback(async (data) => {
-    const token = data.accessToken || data.token; // Handle both response formats
-    const refreshToken = data.refreshToken; // May not be returned by current backend
+    const token = data.accessToken || data.token;
+    const refreshToken = data.refreshToken;
     const user = data.user;
     
     if (!token || !user) {
@@ -86,59 +88,80 @@ export default function LoginScreen({ navigation }) {
     try {
       const result = await promptAsync();
       
-      if (result.type === 'success') {
-        // Send the ID token to backend
-        const res = await axios.post(`${API_URL}/auth/google/login`, {
+      if (result.type === 'success' && result.params.id_token) {
+        const res = await apiClient.post(`/auth/google/login`, {
           idToken: result.params.id_token
         });
-        
         await handleLoginSuccess(res.data);
-      } else {
+      } else if (result.type === 'cancel') {
         Alert.alert('Sign In Cancelled', 'You cancelled the sign in flow.');
+      } else {
+        throw new Error('No valid response from Google');
       }
     } catch (error) {
       console.error('Google Sign-In Error:', error);
-      Alert.alert('Google Sign In', 'Failed to sign in with Google.');
+      Alert.alert('Google Sign In', 'Failed to sign in with Google. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleEmailLogin = async () => {
-    if (!email || !password) return;
+    if (!email || !password) {
+      Alert.alert('Missing Fields', 'Please enter both email and password.');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/auth/login`, { email: email.trim().toLowerCase(), password });
+      const res = await apiClient.post(`/auth/login`, { 
+        email: email.trim().toLowerCase(), 
+        password 
+      });
+      
       if (isAdminLogin && res.data.user.role !== 'admin') {
         Alert.alert("Unauthorized", "Admin access only.");
         setLoading(false);
         return;
       }
+      
       await handleLoginSuccess(res.data);
     } catch (err) {
-      Alert.alert("Login Failed", err.response?.data?.message || "Invalid credentials");
+      const errorMessage = err.response?.data?.message || "Invalid credentials";
+      Alert.alert("Login Failed", errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   const handleRequestOtp = async () => {
+    if (!phone || phone.length < 9) {
+      Alert.alert('Invalid Phone', 'Please enter a valid phone number.');
+      return;
+    }
+    
     let fullPhone = phone.replace(/\D/g, '');
     if (fullPhone.startsWith('0')) fullPhone = fullPhone.substring(1);
     if (!fullPhone.startsWith('254')) fullPhone = `254${fullPhone}`;
 
     setLoading(true);
     try {
-      await axios.post(`${API_URL}/auth/phone/request-otp`, { phone: fullPhone });
+      await apiClient.post(`/auth/phone/request-otp`, { phone: fullPhone });
       setStep(2);
+      Alert.alert('Code Sent', 'Please check your phone for the verification code.');
     } catch (err) {
-      Alert.alert("Error", "User not found or service unavailable.");
+      const errorMessage = err.response?.data?.message || "Failed to send verification code";
+      Alert.alert("Error", errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
+    if (!phone || otp.some(digit => !digit)) {
+      Alert.alert('Invalid Input', 'Please enter the complete verification code.');
+      return;
+    }
+    
     let fullPhone = phone.replace(/\D/g, '');
     if (fullPhone.startsWith('0')) fullPhone = fullPhone.substring(1);
     if (!fullPhone.startsWith('254')) fullPhone = `254${fullPhone}`;
@@ -146,10 +169,18 @@ export default function LoginScreen({ navigation }) {
     const otpCode = otp.join('');
     setLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/auth/phone/verify`, { phone: fullPhone, otp: otpCode });
+      const res = await apiClient.post(`/auth/phone/verify`, { phone: fullPhone, otp: otpCode });
+      
+      if (isAdminLogin && res.data.user.role !== 'admin') {
+        Alert.alert("Unauthorized", "Admin access only.");
+        setLoading(false);
+        return;
+      }
+      
       await handleLoginSuccess(res.data);
     } catch (err) {
-      Alert.alert("Verification Failed", "Invalid code.");
+      const errorMessage = err.response?.data?.message || "Invalid verification code";
+      Alert.alert("Verification Failed", errorMessage);
     } finally {
       setLoading(false);
     }

@@ -20,6 +20,21 @@
   }
 }
 
+/* Google Sign-In Button Fixes */
+@layer utilities {
+  .google-signin-container {
+    @apply w-full h-14 min-h-[56px] flex justify-center items-center bg-white rounded-2xl overflow-hidden shadow-xl relative;
+  }
+  
+  .google-signin-container iframe {
+    @apply absolute inset-0 w-full h-full;
+  }
+  
+  .google-signin-container > div {
+    @apply relative z-10;
+  }
+}
+
 @layer components {
   /* High-Performance Glassmorphism */
   .glass-panel {

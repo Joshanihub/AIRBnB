@@ -113,20 +113,32 @@ export default function RegisterScreen({ navigation, route }) {
 
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 10 }}>
-              <AppInput label="First Name" placeholder="John" icon={User} value={formData.firstName} onChangeText={(t) => setFormData({...formData, firstName: t})} />
+              <AppInput label="First Name" placeholder="John" icon={User} value={formData.firstName} onChangeText={(t) => {
+                setFormData({...formData, firstName: t});
+              }} />
             </View>
             <View style={{ flex: 1 }}>
-              <AppInput label="Last Name" placeholder="Doe" icon={User} value={formData.lastName} onChangeText={(t) => setFormData({...formData, lastName: t})} />
+              <AppInput label="Last Name" placeholder="Doe" icon={User} value={formData.lastName} onChangeText={(t) => {
+                setFormData({...formData, lastName: t});
+              }} />
             </View>
           </View>
 
           {isAdmin && (
-            <AppInput label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} value={formData.business_name} onChangeText={(t) => setFormData({...formData, business_name: t})} />
+            <AppInput label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} value={formData.business_name} onChangeText={(t) => {
+              setFormData({...formData, business_name: t});
+            }} />
           )}
 
-          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => setFormData({...formData, email: t})} autoCapitalize="none" />
-          <AppInput label="Phone Number" placeholder="712345678" icon={Phone} keyboardType="phone-pad" value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} />
-          <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={formData.password} onChangeText={(t) => setFormData({...formData, password: t})} />
+          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => {
+            setFormData({...formData, email: t});
+          }} autoCapitalize="none" />
+          <AppInput label="Phone Number" placeholder="712345678" icon={Phone} keyboardType="phone-pad" value={formData.phone} onChangeText={(t) => {
+            setFormData({...formData, phone: t});
+          }} />
+          <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={formData.password} onChangeText={(t) => {
+            setFormData({...formData, password: t});
+          }} />
 
           <TouchableOpacity style={[styles.submitBtn, { backgroundColor: accentColor }]} onPress={handleRegister} disabled={loading}>
             {loading ? <ActivityIndicator color={COLORS.cream} /> : <><Text style={styles.submitBtnText}>Create Account</Text><ChevronRight color={COLORS.cream} size={20} /></>}

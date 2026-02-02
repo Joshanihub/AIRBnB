@@ -152,7 +152,7 @@ export default function SecurityCenterPage() {
             <div className="glass-panel p-8 rounded-[40px] border-white/5">
               <h3 className="text-lg font-bold text-bnb-cream mb-6">Security Actions</h3>
               <div className="space-y-4">
-                <Link href="/forgot-password" disable-nprogress>
+                <Link href="/forgot-password" disable-nprogress="true">
                   <Button variant="ghost" className="w-full justify-between h-14 bg-white/5 hover:bg-white/10 border-white/5 px-6 rounded-2xl group">
                     <div className="flex items-center gap-3">
                       <Lock className="w-4 h-4 text-bnb-accent" />

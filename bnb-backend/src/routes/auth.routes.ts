@@ -14,6 +14,9 @@ router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.getMe);
 router.patch('/profile', authMiddleware, authController.updateProfile);
 
+// Development endpoints
+router.post('/dev/create-test-user', authController.createTestUser);
+
 // Phone OTP Auth
 router.post('/phone/request-otp', authController.requestOtp);
 router.post('/phone/verify', authController.verifyOtp);

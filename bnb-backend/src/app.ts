@@ -30,7 +30,14 @@ app.use(express.json({ limit: '10kb' }));
 const corsOptions = {
   origin: process.env.NODE_ENV === 'production'
     ? process.env.FRONTEND_URL
-    : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:8081', 'http://localhost:8082'],
+    : [
+        'http://localhost:3000', 
+        'http://localhost:3001', 
+        'http://localhost:8081', 
+        'http://localhost:8082',
+        'exp://192.168.1.100:19000', // Expo development
+        'exp://localhost:19000'      // Expo simulator
+      ],
   credentials: true,
   optionsSuccessStatus: 200
 };

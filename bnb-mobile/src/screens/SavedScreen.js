@@ -73,10 +73,10 @@ export default function SavedScreen({ navigation }) {
     
     // Filter by search
     if (searchQuery) {
-      filtered = filtered.filter(item => 
-        item.room.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.room.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      filtered = filtered.filter(item => {
+        return item.room.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+               item.room.description?.toLowerCase().includes(searchQuery.toLowerCase());
+      });
     }
     
     // Sort
@@ -96,11 +96,11 @@ export default function SavedScreen({ navigation }) {
   };
 
   const toggleItemSelection = (itemId) => {
-    setSelectedItems(prev => 
-      prev.includes(itemId) 
+    setSelectedItems(prev => {
+      return prev.includes(itemId) 
         ? prev.filter(id => id !== itemId)
-        : [...prev, itemId]
-    );
+        : [...prev, itemId];
+    });
   };
 
   const removeSelectedItems = async () => {
@@ -115,11 +115,11 @@ export default function SavedScreen({ navigation }) {
           onPress: async () => {
             try {
               await Promise.all(
-                selectedItems.map(itemId => 
-                  axios.delete(`${API_URL}/rooms/${itemId}/save`, {
+                selectedItems.map(itemId => {
+                  return axios.delete(`${API_URL}/rooms/${itemId}/save`, {
                     headers: { Authorization: `Bearer ${token}` }
-                  })
-                )
+                  });
+                })
               );
               setSavedItems(prev => prev.filter(item => !selectedItems.includes(item.room.id)));
               setSelectedItems([]);

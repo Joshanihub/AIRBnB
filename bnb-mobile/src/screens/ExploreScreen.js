@@ -97,9 +97,9 @@ export default function ExploreScreen({ navigation }) {
   };
 
   const toggleAmenity = (amenity) => {
-    setSelectedAmenities(prev => 
-      prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity]
-    );
+    setSelectedAmenities(prev => {
+      return prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity];
+    });
   };
 
   return (
@@ -137,11 +137,15 @@ export default function ExploreScreen({ navigation }) {
             <View style={styles.grid}>
               <View style={styles.filterGroup}>
                 <Text style={styles.filterLabel}>Check in</Text>
-                <TextInput style={styles.filterInput} placeholder="YYYY-MM-DD" placeholderTextColor={COLORS.silver + '20'} value={filters.check_in} onChangeText={t => setFilters({...filters, check_in: t})} />
+                <TextInput style={styles.filterInput} placeholder="YYYY-MM-DD" placeholderTextColor={COLORS.silver + '20'} value={filters.check_in} onChangeText={t => {
+                  setFilters({...filters, check_in: t});
+                }} />
               </View>
               <View style={styles.filterGroup}>
                 <Text style={styles.filterLabel}>Guests</Text>
-                <TextInput style={styles.filterInput} placeholder="1" keyboardType="numeric" placeholderTextColor={COLORS.silver + '20'} value={filters.capacity} onChangeText={t => setFilters({...filters, capacity: t})} />
+                <TextInput style={styles.filterInput} placeholder="1" keyboardType="numeric" placeholderTextColor={COLORS.silver + '20'} value={filters.capacity} onChangeText={t => {
+                  setFilters({...filters, capacity: t});
+                }} />
               </View>
             </View>
 

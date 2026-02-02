@@ -171,9 +171,15 @@ export default function ProfileScreen({ navigation }) {
           </View>
 
           <View style={styles.form}>
-            <AppInput label="Full Name" value={user.name} editable={isEditing} onChangeText={(t) => setUser({...user, name: t})} />
-            <AppInput label="Email" value={user.email} editable={isEditing} onChangeText={(t) => setUser({...user, email: t})} />
-            <AppInput label="Phone" value={user.phone} editable={isEditing} onChangeText={(t) => setUser({...user, phone: t})} />
+            <AppInput label="Full Name" value={user.name} editable={isEditing} onChangeText={(t) => {
+              setUser({...user, name: t});
+            }} />
+            <AppInput label="Email" value={user.email} editable={isEditing} onChangeText={(t) => {
+              setUser({...user, email: t});
+            }} />
+            <AppInput label="Phone" value={user.phone} editable={isEditing} onChangeText={(t) => {
+              setUser({...user, phone: t});
+            }} />
           </View>
 
           {isEditing && (

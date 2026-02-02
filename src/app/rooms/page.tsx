@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { RoomCard } from '@/components/rooms/RoomCard';
+import ViewToggle from '@/components/common/ViewToggle';
 import { Search, MapPin, Compass, Star, Laptop, Heart, Users, Mountain, Calendar, SlidersHorizontal } from 'lucide-react';
 import { Room, OutcomeCategory } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
@@ -72,7 +73,8 @@ function RoomsContent() {
       if (capacity) params.append('capacity', capacity);
 
       const response = await api.get(`/search/rooms?${params.toString()}`);
-      setRooms(response.data.data || []);
+      const roomsData = response.data.data || [];
+      setRooms(roomsData);
     } catch (err) {
       console.error('Failed to fetch rooms:', err);
       setRooms([]);
@@ -120,10 +122,7 @@ function RoomsContent() {
             </div>
 
             <div className="flex items-center gap-4">
-                <div className="flex bg-black/20 p-1.5 rounded-2xl border border-white/5">
-                <button onClick={() => setViewMode('list')} className={clsx("px-5 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", viewMode === 'list' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>List</button>
-                <button onClick={() => setViewMode('map')} className={clsx("px-5 py-2 rounded-xl text-[10px] font-bold uppercase transition-all", viewMode === 'map' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>Map</button>
-                </div>
+                <ViewToggle view={viewMode} onViewChange={setViewMode} />
             </div>
           </div>
 
@@ -198,13 +197,27 @@ function RoomsContent() {
 
       <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 mt-12">
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {[1,2,3].map(i => <div key={i} className="h-96 bg-white/5 animate-pulse rounded-[40px]" />)}
+          <div className={viewMode === 'map' ? "h-[600px] glass-panel rounded-[40px] flex items-center justify-center" : "grid grid-cols-1 md:grid-cols-3 gap-10"}>
+            {viewMode === 'map' ? (
+              <div className="text-bnb-silver/40 uppercase tracking-widest font-bold animate-pulse">
+                Loading map...
+              </div>
+            ) : (
+              [1,2,3].map(i => <div key={i} className="h-96 bg-white/5 animate-pulse rounded-[40px]" />)
+            )}
           </div>
         ) : rooms.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
-          </div>
+          <>
+            {viewMode === 'map' ? (
+              <div className="h-[600px] glass-panel rounded-[40px] overflow-hidden border border-white/5">
+                <MapView rooms={rooms} />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
+              </div>
+            )}
+          </>
         ) : (
           <div className="flex flex-col items-center py-20 animate-in fade-in zoom-in-95 duration-700">
             <div className="w-20 h-20 bg-bnb-accent/10 rounded-[30px] flex items-center justify-center mb-6">

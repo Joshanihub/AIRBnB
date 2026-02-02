@@ -6,6 +6,7 @@ import { requireFeature } from '../middleware/subscription.middleware';
 const router = Router();
 
 router.get("/", roomsController.getAllRooms);
+router.get("/featured", roomsController.getFeaturedRooms);
 router.get("/saved", authMiddleware, roomsController.getSavedRooms);
 router.get("/:id", roomsController.getRoomById);
 

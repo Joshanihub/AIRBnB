@@ -102,14 +102,16 @@ export const Footer = () => {
               <div className="pl-6 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors">
                 <Mail size={20} />
               </div>
-              <input
-                type="email"
-                placeholder="Enter your email for insights..."
-                className="bg-transparent flex-1 px-4 py-5 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
-              />
-              <button className="bg-bnb-accent hover:bg-bnb-accent/90 text-white px-8 py-5 rounded-[24px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-bnb-accent/20">
-                Subscribe
-              </button>
+              <div className="flex-1 relative">
+                <input
+                  type="email"
+                  placeholder="Enter your email for insights..."
+                  className="bg-transparent w-full px-4 py-5 pr-24 sm:pr-32 lg:pr-40 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
+                />
+                <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 lg:py-4 rounded-[20px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-bnb-accent/20">
+                  Subscribe
+                </button>
+              </div>
             </div>
             <p className="mt-4 text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest text-center lg:text-left px-4">
               Zero spam. Only world-class experiences. Unsubscribe anytime.

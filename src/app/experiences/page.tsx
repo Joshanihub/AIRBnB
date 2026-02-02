@@ -5,28 +5,36 @@ import { Compass, Search, Map as MapIcon, List, Clock, Star, Filter, ArrowRight 
 import { clsx } from 'clsx';
 import { Button } from '@/components/ui/Button';
 import { roomsAPI } from '@/services/real-api';
-
-const CATEGORIES = [
-  { name: 'All', icon: <Compass className="w-4 h-4" /> },
-  { name: 'Safari', icon: <Compass className="w-4 h-4" /> },
-  { name: 'Water Sport', icon: <Compass className="w-4 h-4" /> },
-  { name: 'Tour', icon: <Compass className="w-4 h-4" /> },
-  { name: 'Activity', icon: <Compass className="w-4 h-4" /> },
-];
+import api from '@/services/api';
 
 export default function ExperiencesPage() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [rooms, setRooms] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [categories, setCategories] = useState([
+    { name: 'All', icon: <Compass className="w-4 h-4" /> }
+  ]);
 
   useEffect(() => {
     const loadRooms = async () => {
       setIsLoading(true);
       try {
         const res = await roomsAPI.getRooms();
-        setRooms(res.data || []);
+        const roomsData = res?.data;
+        setRooms(Array.isArray(roomsData) ? roomsData : []);
+        
+        // Extract unique categories from rooms
+        if (Array.isArray(roomsData)) {
+          const uniqueCategories = [...new Set(roomsData.map(room => room.experience_tags?.[0]).filter(Boolean))];
+          const dynamicCategories = [
+            { name: 'All', icon: <Compass className="w-4 h-4" /> },
+            ...uniqueCategories.map(cat => ({ name: cat, icon: <Compass className="w-4 h-4" /> }))
+          ];
+          setCategories(dynamicCategories);
+        }
       } catch (err) {
+        console.error('Failed to load rooms:', err);
         setRooms([]);
       } finally {
         setIsLoading(false);
@@ -36,6 +44,7 @@ export default function ExperiencesPage() {
   }, []);
 
   const filtered = useMemo(() => {
+    if (!Array.isArray(rooms)) return [];
     return rooms.filter(room => {
       const category = room.experience_tags?.[0] || 'Activity';
       const matchesCategory = activeCategory === 'All' || category.toLowerCase() === activeCategory.toLowerCase();
@@ -68,7 +77,7 @@ export default function ExperiencesPage() {
           </div>
 
           <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-2">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.name}
                 onClick={() => setActiveCategory(cat.name)}

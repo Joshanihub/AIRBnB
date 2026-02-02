@@ -86,10 +86,10 @@ export default function UserManagementScreen({ navigation }) {
     }
   };
 
-  const filteredUsers = Array.isArray(users) ? users.filter(u =>
-    u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    u.email?.toLowerCase().includes(searchQuery.toLowerCase())
-  ) : [];
+  const filteredUsers = Array.isArray(users) ? users.filter(u => {
+    return u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+           u.email?.toLowerCase().includes(searchQuery.toLowerCase());
+  }) : [];
 
   const UserItem = ({ item }) => (
     <View style={styles.userCard}>
@@ -178,25 +178,39 @@ export default function UserManagementScreen({ navigation }) {
               <View style={styles.tabRow}>
                 <TouchableOpacity
                   style={[styles.tab, formData.role === 'client' && styles.activeTab]}
-                  onPress={() => setFormData({...formData, role: 'client'})}
+                  onPress={() => {
+                    setFormData({...formData, role: 'client'});
+                  }}
                 >
                   <Text style={[styles.tabLabel, formData.role === 'client' && styles.activeTabLabel]}>Client</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.tab, formData.role === 'admin' && styles.activeTabAdmin]}
-                  onPress={() => setFormData({...formData, role: 'admin'})}
+                  onPress={() => {
+                    setFormData({...formData, role: 'admin'});
+                  }}
                 >
                   <Text style={[styles.tabLabel, formData.role === 'admin' && styles.activeTabLabel]}>Admin</Text>
                 </TouchableOpacity>
               </View>
 
-              <AppInput label="Full Name" value={formData.name} onChangeText={t => setFormData({...formData, name: t})} />
-              <AppInput label="Email" value={formData.email} keyboardType="email-address" onChangeText={t => setFormData({...formData, email: t})} />
-              <AppInput label="Phone" value={formData.phone} keyboardType="phone-pad" onChangeText={t => setFormData({...formData, phone: t})} />
-              <AppInput label="Password" value={formData.password} secureTextEntry onChangeText={t => setFormData({...formData, password: t})} />
+              <AppInput label="Full Name" value={formData.name} onChangeText={t => {
+                setFormData({...formData, name: t});
+              }} />
+              <AppInput label="Email" value={formData.email} keyboardType="email-address" onChangeText={t => {
+                setFormData({...formData, email: t});
+              }} />
+              <AppInput label="Phone" value={formData.phone} keyboardType="phone-pad" onChangeText={t => {
+                setFormData({...formData, phone: t});
+              }} />
+              <AppInput label="Password" value={formData.password} secureTextEntry onChangeText={t => {
+                setFormData({...formData, password: t});
+              }} />
 
               {formData.role === 'admin' && (
-                <AppInput label="Business Name" value={formData.business_name} onChangeText={t => setFormData({...formData, business_name: t})} />
+                <AppInput label="Business Name" value={formData.business_name} onChangeText={t => {
+                  setFormData({...formData, business_name: t});
+                }} />
               )}
 
               <TouchableOpacity style={styles.submitBtn} onPress={handleCreateUser}>

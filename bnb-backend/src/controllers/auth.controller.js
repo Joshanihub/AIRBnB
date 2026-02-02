@@ -8,9 +8,7 @@ const { OAuth2Client } = require('google-auth-library');
 const prisma = new PrismaClient();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// MASTER TEST CREDENTIALS - Updated
-const MASTER_ADMIN = { email: 'admin@bnb.com', phone: '254700000000', pass: 'BnbAdmin2024!', otp: '123456' };
-const MASTER_USER = { email: 'client@bnb.com', phone: '254711111111', pass: 'BnbClient2024!', otp: '123456' };
+// Master credentials removed for security
 
 const normalizePhone = (phone) => {
   if (!phone) return "";
@@ -61,34 +59,7 @@ exports.login = async (req, res) => {
 
     console.log('Login attempt for email:', cleanEmail);
 
-    // 1. Check Master Bypass
-    const isMasterAdmin = cleanEmail === MASTER_ADMIN.email && password === MASTER_ADMIN.pass;
-    const isMasterUser = cleanEmail === MASTER_USER.email && password === MASTER_USER.pass;
-
-    if (isMasterAdmin || isMasterUser) {
-      const targetPhone = isMasterAdmin ? MASTER_ADMIN.phone : MASTER_USER.phone;
-      const targetRole = isMasterAdmin ? 'admin' : 'client';
-      const targetName = isMasterAdmin ? 'System Administrator' : 'John Guest';
-
-      let user = await prisma.user.findFirst({ where: { email: cleanEmail } });
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            name: targetName,
-            email: cleanEmail,
-            phone: targetPhone,
-            role: targetRole,
-            password_hash: await bcrypt.hash(password, 10),
-            business_name: isMasterAdmin ? 'AIRBnB Management' : null
-          }
-        });
-      }
-
-      console.log('Master login successful for:', cleanEmail);
-      return tokenResponse(res, user, req.headers['user-agent']);
-    }
-
-    // 2. Standard Login
+    // Standard Login only
     const user = await prisma.user.findFirst({ where: { email: cleanEmail } });
     if (!user) {
       console.log('User not found:', cleanEmail);
@@ -147,32 +118,7 @@ exports.loginEmail = async (req, res) => {
     const { email, password } = req.body;
     const cleanEmail = email.trim().toLowerCase();
 
-    // 1. Check Master Bypass
-    const isMasterAdmin = cleanEmail === MASTER_ADMIN.email && password === MASTER_ADMIN.pass;
-    const isMasterUser = cleanEmail === MASTER_USER.email && password === MASTER_USER.pass;
-
-    if (isMasterAdmin || isMasterUser) {
-      const targetPhone = isMasterAdmin ? MASTER_ADMIN.phone : MASTER_USER.phone;
-      const targetRole = isMasterAdmin ? 'admin' : 'client';
-      const targetName = isMasterAdmin ? 'Master Admin' : 'Test User';
-
-      let user = await prisma.user.findFirst({ where: { email: cleanEmail } });
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            name: targetName,
-            email: cleanEmail,
-            phone: targetPhone,
-            role: targetRole,
-            password_hash: await bcrypt.hash(password, 10),
-            business_name: isMasterAdmin ? 'AIRBnB Management' : null
-          }
-        });
-      }
-      return tokenResponse(res, user, req.headers['user-agent']);
-    }
-
-    // 2. Standard Login
+    // Standard Login only
     const user = await prisma.user.findFirst({ where: { email: cleanEmail } });
     if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
@@ -194,12 +140,7 @@ exports.requestOtp = async (req, res) => {
     const { phone } = req.body;
     const cleanPhone = normalizePhone(phone);
 
-    // Master bypass
-    if (cleanPhone === MASTER_ADMIN.phone || cleanPhone === MASTER_USER.phone) {
-      const otp = cleanPhone === MASTER_ADMIN.phone ? MASTER_ADMIN.otp : MASTER_USER.otp;
-      console.log(`[AUTH] Master OTP for ${cleanPhone}: ${otp}`);
-      return res.json({ message: "OTP sent", debug: otp });
-    }
+    // Standard OTP only
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = new Date(Date.now() + 5 * 60000);
@@ -230,30 +171,26 @@ exports.verifyOtp = async (req, res) => {
   try {
     const { otp } = req.body;
     const phone = normalizePhone(req.body.phone);
-    const isMaster = (phone === MASTER_ADMIN.phone || phone === MASTER_USER.phone) && otp === MASTER_ADMIN.otp;
 
-    if (!isMaster) {
-      const otpRecord = await prisma.oTP.findFirst({
-        where: {
-          identifier: phone,
-          type: 'phone_verification',
-          expires_at: { gt: new Date() }
-        }
-      });
-      if (!otpRecord || !(await bcrypt.compare(otp, otpRecord.otp))) {
-        return res.status(400).json({ message: "Invalid OTP" });
+    const otpRecord = await prisma.oTP.findFirst({
+      where: {
+        identifier: phone,
+        type: 'phone_verification',
+        expires_at: { gt: new Date() }
       }
+    });
+    if (!otpRecord || !(await bcrypt.compare(otp, otpRecord.otp))) {
+      return res.status(400).json({ message: "Invalid OTP" });
     }
 
     let user = await prisma.user.findUnique({
       where: { phone }
     });
     if (!user) {
-      const role = phone === MASTER_ADMIN.phone ? 'admin' : 'client';
       user = await prisma.user.create({
         data: {
           phone,
-          role,
+          role: 'client',
           name: 'Guest'
         }
       });

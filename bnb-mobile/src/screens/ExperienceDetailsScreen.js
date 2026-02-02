@@ -40,9 +40,9 @@ export default function ExperienceDetailsScreen({ route, navigation }) {
       ]);
       setExperience(expRes.data);
       // Filter recommendations by category
-      setRecommendations(allRes.data.filter(e =>
-        e.category === expRes.data.category && e.id !== id
-      ).slice(0, 3));
+      setRecommendations(allRes.data.filter(e => {
+        return e.category === expRes.data.category && e.id !== id;
+      }).slice(0, 3));
     } catch (err) {
       console.error(err);
     } finally {

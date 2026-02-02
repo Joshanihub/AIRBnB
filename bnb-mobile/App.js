@@ -138,13 +138,23 @@ function ProfileStack() {
   );
 }
 
-const NavigationRoot = () => {
-  const { user, token, loading } = useAuth();
+const NavigationRoot = ({ isSplashFinished }) => {
+  const { user, token, loading, isFirstTime } = useAuth();
 
-  if (loading) {
+  // Wait for both Auth initialization and Splash animation to finish
+  if (loading || !isSplashFinished) {
     return (
       <View style={styles.splashContainer}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        {!isSplashFinished ? (
+          <LottieView
+            source={require('./assets/animation.json')}
+            autoPlay
+            loop={false}
+            style={styles.lottie}
+          />
+        ) : (
+          <ActivityIndicator size="large" color={COLORS.accent} />
+        )}
       </View>
     );
   }
@@ -154,8 +164,10 @@ const NavigationRoot = () => {
       <StatusBar style="light" />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {token ? (
+          // If already logged in, show the main experience
           <Stack.Screen name="MainTabs" component={MainTabs} />
         ) : (
+          // If not logged in (First time, Signed out, or Switching)
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
@@ -169,15 +181,14 @@ const NavigationRoot = () => {
 };
 
 export default function App() {
-  const [isReady, setIsReady] = useState(false);
-
-  if (!isReady) {
-    return <SplashScreen onFinish={() => setIsReady(true)} />;
-  }
+  const [isSplashFinished, setIsSplashFinished] = useState(false);
 
   return (
     <AuthProvider>
-      <NavigationRoot />
+      <NavigationRoot
+        isSplashFinished={isSplashFinished}
+        onSplashFinish={() => setIsSplashFinished(true)}
+      />
     </AuthProvider>
   );
 }

@@ -60,7 +60,8 @@ export default function RoomDetailsPage() {
       setIsFavorite(res.data.is_saved || false);
       setLoading(false);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to fetch room:', err);
+      setRoom(null);
       setLoading(false);
     }
   };

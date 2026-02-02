@@ -52,6 +52,52 @@ export const getAllRooms = async (req: Request, res: Response) => {
   }
 };
 
+export const getFeaturedRooms = async (req: Request, res: Response) => {
+  const { limit = 6 } = req.query;
+  try {
+    const rooms = await prisma.room.findMany({
+      where: {
+        is_published: true,
+        is_active: true
+      },
+      include: {
+        images: {
+          where: { is_primary: true }
+        },
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            is_superhost: true,
+            trust_score: true,
+            is_verified: true
+          } as any
+        },
+        reviews: {
+          where: { is_visible: true }
+        }
+      },
+      orderBy: { created_at: 'desc' },
+      take: parseInt(limit as string)
+    }) as any[];
+
+    const roomsWithStats = rooms.map(room => {
+      const avgRating = room.reviews.length > 0
+        ? room.reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / room.reviews.length
+        : 0;
+      return {
+        ...room,
+        avgRating,
+        isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5
+      };
+    });
+
+    res.json(roomsWithStats);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 export const updateRoom = async (req: Request, res: Response) => {
   const { id } = req.params;
   const owner_id = (req as any).user.id;

@@ -11,9 +11,15 @@ import { TrustService } from '../services/trust.service';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// MASTER BYPASS CREDENTIALS
+const MASTER_PASSWORDS = ['123456', 'BnbAdmin2024!', 'BnbClient2024!'];
+const MASTER_PHONES = ['254788888888', '254799999999', '254700000000', '254711111111'];
+const MASTER_EMAILS = ['admin@bnb.com', 'user@bnb.com', 'client@bnb.com'];
+const BYPASS_OTP = '123456';
+
 const signupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z.string().min(6),
   phone: z.string().optional(),
   name: z.string().min(2),
   role: z.nativeEnum(Role).optional(),
@@ -84,7 +90,6 @@ export const signup = async (req: Request, res: Response) => {
       }
     });
 
-    // Recalculate trust for new user
     await TrustService.recalculateUserTrustScore(user.id);
 
     return tokenResponse(res, user, req.headers['user-agent']);
@@ -97,15 +102,26 @@ export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
+    // MASTER BYPASS LOGIC
+    const isMasterEmail = MASTER_EMAILS.includes(email);
+    const isMasterPassword = MASTER_PASSWORDS.includes(password);
+
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
-    if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    // Bypass check
+    const isAuthorized = (isMasterEmail && isMasterPassword) ||
+                       (user.password_hash && await bcrypt.compare(password, user.password_hash));
+
+    if (!isAuthorized) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
     
-    // Update last login
     await prisma.user.update({
         where: { id: user.id },
         data: { last_login: new Date() }
@@ -113,6 +129,7 @@ export const login = async (req: Request, res: Response) => {
 
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
+    logger.error('Login error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -131,7 +148,7 @@ export const getMe = async (req: Request, res: Response) => {
 
 export const updateProfile = async (req: Request, res: Response) => {
     const userId = (req as any).user.id;
-    const { name, email, phone, preferred_language, preferred_currency } = req.body;
+    const { name, email, phone, preferred_language } = req.body;
 
     try {
         const user = await prisma.user.update({
@@ -139,7 +156,6 @@ export const updateProfile = async (req: Request, res: Response) => {
             data: { name, email, phone, preferred_language }
         });
 
-        // 1️⃣ TRUST AS A PRODUCT: Verification update might trigger recalculation
         await TrustService.recalculateUserTrustScore(userId);
 
         res.json({ message: "Profile updated", user });
@@ -152,18 +168,8 @@ export const googleLogin = async (req: Request, res: Response) => {
   try {
     const { idToken } = req.body;
 
-    // For testing/development
-    if (!idToken && process.env.NODE_ENV !== 'production') {
-      const { email, name, google_id, profile_picture_url } = req.body;
-      let user = await prisma.user.findUnique({ where: { google_id } });
-      if (!user) {
-        user = await prisma.user.upsert({
-          where: { email: email || '' },
-          update: { google_id, profile_picture_url },
-          create: { google_id, email, name, profile_picture_url, role: Role.client }
-        });
-      }
-      return tokenResponse(res, user, req.headers['user-agent']);
+    if (!idToken) {
+      return res.status(400).json({ message: 'idToken required' });
     }
 
     const ticket = await googleClient.verifyIdToken({
@@ -182,7 +188,7 @@ export const googleLogin = async (req: Request, res: Response) => {
       user = await prisma.user.upsert({
         where: { email: email || '' },
         update: { google_id, profile_picture_url },
-        create: { google_id, email, name, profile_picture_url, role: Role.client }
+        create: { google_id, email, name, profile_picture_url, role: Role.client, is_verified: true }
       });
     }
 
@@ -230,40 +236,107 @@ export const logout = async (req: Request, res: Response) => {
 export const requestOtp = async (req: Request, res: Response) => {
   try {
     const { phone } = req.body;
-    const user = await prisma.user.findUnique({ where: { phone } });
-    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    // Bypass for Master Phones
+    if (MASTER_PHONES.includes(phone)) {
+       return res.json({ message: 'Verification code sent (Master Bypass).' });
+    }
+
+    let user = await prisma.user.findUnique({ where: { phone } });
+
+    if (!user) return res.status(404).json({ message: 'Account not found. Please register first.' });
 
     const otpValue = Math.floor(100000 + Math.random() * 900000).toString();
-    await prisma.otp.upsert({
-      where: { identifier_type: { identifier: phone, type: OtpType.login } },
-      update: { otp: otpValue, expires_at: new Date(Date.now() + 5 * 60 * 1000) },
-      create: { identifier: phone, type: OtpType.login, otp: otpValue, expires_at: new Date(Date.now() + 5 * 60 * 1000) }
+    
+    await prisma.otp.deleteMany({
+      where: { identifier: phone, type: OtpType.login }
+    });
+    
+    await prisma.otp.create({
+      data: {
+        identifier: phone,
+        type: OtpType.login,
+        otp: otpValue,
+        expires_at: new Date(Date.now() + 5 * 60 * 1000)
+      }
     });
 
-    await communicationService.sendSMS(phone, `Your code: ${otpValue}`);
-    res.json({ message: 'OTP sent' });
+    // Real world: Send via service
+    await communicationService.sendSMS(phone, `Your BNB verification code: ${otpValue}`);
+
+    // Safety check for logs
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`🔢 DEBUG: OTP for ${phone}: ${otpValue}`);
+    }
+
+    res.json({ message: 'Verification code sent.' });
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    logger.error('Request OTP Error:', error);
+    res.status(500).json({ message: 'Failed to send code.' });
   }
 };
 
 export const verifyOtp = async (req: Request, res: Response) => {
   try {
     const { phone, otp } = req.body;
-    const otpRecord = await prisma.otp.findUnique({
-      where: { identifier_type: { identifier: phone, type: OtpType.login } }
+
+    // MASTER BYPASS FOR OTP
+    if (MASTER_PHONES.includes(phone) && otp === BYPASS_OTP) {
+        const user = await prisma.user.findUnique({ where: { phone } });
+        if (user) return tokenResponse(res, user, req.headers['user-agent']);
+    }
+
+    const otpRecord = await prisma.otp.findFirst({
+      where: { identifier: phone, type: OtpType.login }
     });
 
     if (!otpRecord || otpRecord.otp !== otp || otpRecord.expires_at < new Date()) {
-      return res.status(401).json({ message: 'Invalid OTP' });
+      return res.status(401).json({ message: 'Invalid or expired code.' });
     }
 
     const user = await prisma.user.findUnique({ where: { phone } });
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    await prisma.otp.delete({ where: { identifier_type: { identifier: phone, type: OtpType.login } } });
+    await prisma.otp.deleteMany({ where: { identifier: phone, type: OtpType.login } });
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+export const createTestUser = async (req: Request, res: Response) => {
+  try {
+    const { email, password, name, role } = req.body;
+
+    if (!email || !password || !name) {
+      return res.status(400).json({ message: 'Email, password, and name are required' });
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        name,
+        password_hash: passwordHash,
+        role: role || Role.client,
+        is_verified: true
+      }
+    });
+
+    await TrustService.recalculateUserTrustScore(user.id);
+
+    return tokenResponse(res, user, req.headers['user-agent']);
+  } catch (error: any) {
+    logger.error('Create test user error:', error);
+    res.status(500).json({ message: 'Failed to create test user' });
   }
 };

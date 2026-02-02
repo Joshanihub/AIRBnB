@@ -74,6 +74,9 @@ export default function LoginPage() {
       });
 
       if (googleButtonRef.current) {
+        // Clear any existing content
+        googleButtonRef.current.innerHTML = '';
+        
         window.google.accounts.id.renderButton(googleButtonRef.current, {
           theme: "outline",
           size: "large",
@@ -206,8 +209,12 @@ export default function LoginPage() {
           )}
 
           {!isAdminLogin && !recognizedUser && (
-            <div className="space-y-4 mb-10">
-              <div ref={googleButtonRef} className="w-full h-14 flex justify-center bg-white rounded-2xl overflow-hidden shadow-xl" />
+            <div className="space-y-6 mb-10">
+              <div className="google-signin-container" ref={googleButtonRef}>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="text-gray-500 text-sm">Loading Google Sign-In...</div>
+                </div>
+              </div>
               <div className="relative flex items-center py-4">
                 <div className="flex-grow border-t border-white/5"></div>
                 <span className="flex-shrink mx-4 text-bnb-silver/20 text-[10px] font-bold uppercase tracking-widest">or</span>

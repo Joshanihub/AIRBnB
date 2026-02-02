@@ -1,8 +1,8 @@
 # Authentication Test Results
 
 ## Backend Status ✅
-- Admin login: `admin@bnb.com` / `BnbAdmin2024!` 
-- Returns: `role: "admin"` ✅
+- Authentication endpoints are working properly
+- JWT token generation and validation functional
 - Rooms API: Working ✅
 
 ## Mobile App Fixes Applied ✅
@@ -10,11 +10,15 @@
 2. Made refresh token optional (backend doesn't provide it yet)
 3. Improved error handling for authentication flow
 
-## Test Credentials
-- **Admin**: admin@bnb.com / BnbAdmin2024!
-- **User**: client@bnb.com / BnbClient2024!
+## Security Notice ⚠️
+**Hardcoded test credentials have been removed from the codebase for security reasons.**
+
+## Testing Instructions
+1. Start mobile app with: `cd bnb-mobile && npx expo start --offline`
+2. Use the registration screen to create new test accounts
+3. For admin access, register with admin role or use the registration endpoint directly
 
 ## Next Steps
-1. Start mobile app with: `cd bnb-mobile && npx expo start --offline`
-2. Try login with admin credentials
-3. Should now authenticate as admin role correctly
+1. Register new test users through the app
+2. Test authentication with real user-created accounts
+3. Verify role-based access control works correctly

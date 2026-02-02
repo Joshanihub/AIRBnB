@@ -8,7 +8,9 @@ import logger from '../utils/logger';
 
 const prisma = new PrismaClient();
 
-const worker = new Worker('invoice-queue', async (job: Job) => {
+const shouldDisableRedis = process.env.DISABLE_REDIS === 'true';
+
+const worker = shouldDisableRedis ? null : new Worker('invoice-queue', async (job: Job) => {
   const { bookingId } = job.data;
 
   logger.info(`Processing invoice for booking: ${bookingId}`);
@@ -49,8 +51,10 @@ const worker = new Worker('invoice-queue', async (job: Job) => {
   logger.info(`Invoice generated: ${fileName}`);
 }, { connection });
 
-worker.on('failed', (job, err) => {
-  logger.error(`Invoice Job ${job?.id} failed: ${err.message}`);
-});
+if (worker) {
+  worker.on('failed', (job, err) => {
+    logger.error(`Invoice Job ${job?.id} failed: ${err.message}`);
+  });
+}
 
 export default worker;

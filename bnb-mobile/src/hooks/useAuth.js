@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import { API_URL } from '../config/api';
+import { API_URL, apiClient } from '../config/api';
 
 const AuthContext = createContext({});
 
@@ -10,38 +9,56 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [refreshToken, setRefreshToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isFirstTime, setIsFirstTime] = useState(false);
   const refreshTimer = useRef(null);
 
   const performLogout = useCallback(async () => {
     try {
       const rt = await AsyncStorage.getItem('refreshToken');
       if (rt) {
-        await axios.post(`${API_URL}/auth/logout`, { refreshToken: rt });
+        // Optional: notify backend about logout
+        await apiClient.post(`/auth/logout`, { refreshToken: rt }).catch(() => {});
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error('Logout error:', e);
+    }
 
     setToken(null);
     setUser(null);
     setRefreshToken(null);
     if (refreshTimer.current) clearInterval(refreshTimer.current);
+
+    // We keep 'hasLaunched' to know they are no longer a "first time" user
     await AsyncStorage.multiRemove(['user', 'token', 'refreshToken']);
   }, []);
 
-  const performRefresh = useCallback(async () => {
+  const performRefresh = useCallback(async (existingRT) => {
     try {
-      const rt = await AsyncStorage.getItem('refreshToken');
+      const rt = existingRT || await AsyncStorage.getItem('refreshToken');
       if (!rt) {
         throw new Error('No refresh token available');
       }
 
-      const res = await axios.post(`${API_URL}/auth/refresh-token`, { refreshToken: rt });
-      const { accessToken } = res.data;
+      const res = await apiClient.post(`/auth/refresh-token`, { refreshToken: rt });
+      const { accessToken, user: updatedUser } = res.data;
+
+      if (!accessToken) {
+        throw new Error('No access token returned');
+      }
 
       setToken(accessToken);
+      if (updatedUser) setUser(updatedUser);
+
       await AsyncStorage.setItem('token', accessToken);
+      if (updatedUser) await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
+
       return accessToken;
     } catch (error) {
-      await performLogout();
+      console.error('Token refresh error:', error);
+      // If refresh fails, we only logout if it's a "real" error (not network)
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        await performLogout();
+      }
       return null;
     }
   }, [performLogout]);
@@ -49,16 +66,24 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       try {
+        const hasLaunched = await AsyncStorage.getItem('hasLaunched');
+        if (!hasLaunched) {
+          setIsFirstTime(true);
+          await AsyncStorage.setItem('hasLaunched', 'true');
+        }
+
         const storedUser = await AsyncStorage.getItem('user');
         const storedToken = await AsyncStorage.getItem('token');
         const storedRT = await AsyncStorage.getItem('refreshToken');
 
-        if (storedUser && storedToken) {
+        if (storedToken && storedUser) {
+          // Optimistically set the user and token from storage for immediate UI response
           setUser(JSON.parse(storedUser));
           setToken(storedToken);
-          setRefreshToken(storedRT); // May be null
-          // Try to refresh to verify token is still valid
-          await performRefresh();
+          setRefreshToken(storedRT);
+
+          // Verify/Refresh in background without blocking the UI
+          performRefresh(storedRT);
         }
       } catch (e) {
         console.error('Auth Init Error', e);
@@ -68,8 +93,9 @@ export const AuthProvider = ({ children }) => {
     };
 
     initAuth();
-  }, [performRefresh]);
+  }, []); // Only once on mount
 
+  // Setup refresh timer
   useEffect(() => {
     if (token) {
       if (refreshTimer.current) clearInterval(refreshTimer.current);
@@ -83,14 +109,21 @@ export const AuthProvider = ({ children }) => {
   }, [token, performRefresh]);
 
   const login = async (_token, _refreshToken, _user) => {
+    if (!_token || !_user) {
+      throw new Error('Token and user are required for login');
+    }
+    
     setToken(_token);
-    setRefreshToken(_refreshToken); // May be null/undefined
+    setRefreshToken(_refreshToken);
     setUser(_user);
+    setIsFirstTime(false);
+
     await AsyncStorage.setItem('token', _token);
     if (_refreshToken) {
       await AsyncStorage.setItem('refreshToken', _refreshToken);
     }
     await AsyncStorage.setItem('user', JSON.stringify(_user));
+    await AsyncStorage.setItem('hasLaunched', 'true');
   };
 
   return (
@@ -98,6 +131,7 @@ export const AuthProvider = ({ children }) => {
       user,
       token,
       loading,
+      isFirstTime,
       login,
       logout: performLogout,
       isAdmin: user?.role === 'admin'

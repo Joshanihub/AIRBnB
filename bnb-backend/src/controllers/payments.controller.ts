@@ -11,7 +11,8 @@ import { generateInvoice } from '../utils/pdfGenerator';
 import fs from 'fs';
 import path from 'path';
 
-const invoiceQueue = new Queue('invoice-queue', { connection });
+const shouldDisableRedis = process.env.DISABLE_REDIS === 'true';
+const invoiceQueue = shouldDisableRedis ? null : new Queue('invoice-queue', { connection });
 
 export const initiateStkPush = async (req: Request, res: Response) => {
   const { booking_id, phone } = req.body;

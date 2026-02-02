@@ -5,7 +5,9 @@ import {
   TrendingDown, 
   Users, 
   DollarSign, 
-  CalendarCheck 
+  CalendarCheck,
+  Zap,
+  Sparkles
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -21,6 +23,10 @@ import {
 } from 'recharts';
 import { useEffect, useState } from 'react';
 import { adminAPI } from '@/services/real-api';
+import { useTranslation } from '@/hooks/useTranslation';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
 
 const StatCard = ({ title, value, icon: Icon, trend, trendType }: any) => (
   <div className="glass-card-premium p-6">
@@ -41,6 +47,8 @@ const StatCard = ({ title, value, icon: Icon, trend, trendType }: any) => (
 );
 
 export default function AdminDashboard() {
+  const { t, formatPrice } = useTranslation();
+  const { subscription } = useSubscription();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -68,30 +76,48 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">Overview</h1>
-        <p className="text-bnb-silver/60 text-sm mt-1">Track asset performance and operational metrics.</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div>
+          <h1 className="text-3xl font-bold text-bnb-cream tracking-tight">{t('admin.overview')}</h1>
+          <p className="text-bnb-silver/60 text-sm mt-1">Track asset performance and operational metrics.</p>
+        </div>
+
+        {/* SaaS Upsell Card */}
+        {subscription?.plan?.name === 'Starter' && (
+            <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4">
+                <div className="flex items-center gap-3">
+                    <Sparkles className="text-bnb-accent" size={20} />
+                    <div>
+                        <p className="text-xs font-bold text-bnb-cream">Unlock AI Forecasting</p>
+                        <p className="text-[10px] text-bnb-silver/40 uppercase">Pro Plan Required</p>
+                    </div>
+                </div>
+                <Link href="/pricing">
+                    <Button variant="primary" size="sm" className="h-10 px-6">Upgrade</Button>
+                </Link>
+            </div>
+        )}
       </div>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Monthly revenue"
-          value={`$${stats.monthlyRevenue?.toLocaleString() || 0}`}
+          value={formatPrice(stats.monthlyRevenue || 0)}
           icon={DollarSign}
           trend="+12.5%"
           trendType="up"
         />
         <StatCard
           title="Monthly expenses"
-          value={`$${stats.monthlyExpenses?.toLocaleString() || 0}`}
+          value={formatPrice(stats.monthlyExpenses || 0)}
           icon={TrendingDown}
           trend="+4.2%"
           trendType="down"
         />
         <StatCard
           title="Net profit"
-          value={`$${stats.profit?.toLocaleString() || 0}`}
+          value={formatPrice(stats.profit || 0)}
           icon={TrendingUp}
           trend="+18.3%"
           trendType="up"
@@ -106,9 +132,8 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
-        {/* Revenue vs Expenses */}
         <div className="glass-panel p-8 rounded-3xl">
-          <h3 className="text-lg font-bold mb-8 text-bnb-cream">Asset performance</h3>
+          <h3 className="text-lg font-bold mb-8 text-bnb-cream">{t('admin.performance')}</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.revenueExpensesData || []}>
@@ -146,7 +171,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Bookings Trend */}
         <div className="glass-panel p-8 rounded-3xl">
           <h3 className="text-lg font-bold mb-8 text-bnb-cream">Booking trends</h3>
           <div className="h-80 w-full">

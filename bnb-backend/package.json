@@ -15,12 +15,14 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
     "@prisma/adapter-pg": "^7.3.0",
+    "@prisma/client": "^5.22.0",
     "@sendgrid/mail": "^8.1.6",
+    "@types/bcryptjs": "^2.4.6",
     "africastalking": "^0.7.8",
     "axios": "^1.6.2",
     "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.3",
     "bullmq": "^4.17.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
