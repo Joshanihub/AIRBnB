@@ -4,8 +4,8 @@ async function testAdminEndpoint() {
   try {
     // First, try to login as admin (you'll need to replace with actual admin credentials)
     const loginResponse = await axios.post('http://localhost:5000/api/v1/auth/login', {
-      email: 'admin@bnb.test',
-      password: 'admin123456'
+      email: 'admin@example.com',
+      password: 'admin123'
     });
 
     const { accessToken } = loginResponse.data;

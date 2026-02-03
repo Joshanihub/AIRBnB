@@ -9,13 +9,7 @@ import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
 
-const services = [
-  { name: 'High-Speed WiFi', icon: <Wifi className="w-5 h-5" /> },
-  { name: 'Fitness Center', icon: <Dumbbell className="w-5 h-5" /> },
-  { name: 'Climate Control', icon: <Wind className="w-5 h-5" /> },
-  { name: 'Kitchen', icon: <Utensils className="w-5 h-5" /> },
-  { name: 'Outdoor Space', icon: <Flame className="w-5 h-5" /> },
-];
+// Services are now fetched dynamically from API
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -88,7 +82,7 @@ export default function HomePage() {
               className="px-8 py-4 glass-panel rounded-2xl font-black text-bnb-cream uppercase tracking-[0.1em] text-sm hover:bg-white/5 border border-white/10 active:scale-[0.98] transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap"
             >
               <MapPin className="w-5 h-5" />
-              {location ? 'Change Location' : 'Set Location'}
+              {location ? t('location.change_location') : t('location.set_location')}
             </button>
             <Link href="#experiences">
               <Button variant="glass" size="xl" className="w-full sm:w-auto">
@@ -106,14 +100,14 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
                  <MapPin className="w-4 h-4" />
-                 Near You
+                 {t('location.near_you')}
               </div>
               <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">
                 Properties in {location.city || location.address}
               </h2>
             </div>
             <Link href="/rooms" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
-               View All —
+               {t('location.view_all')} —
             </Link>
           </div>
 
@@ -129,7 +123,7 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
                   <div className="absolute top-6 left-6 flex gap-2">
                     <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                      {property.distance?.toFixed(1)} km away
+                      {t('location.km_away', { distance: property.distance?.toFixed(1) })}
                     </div>
                   </div>
                   <div className="absolute bottom-8 left-8 right-8">
@@ -178,13 +172,13 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
                   <div className="absolute top-6 left-6 flex gap-2">
                     <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                      {exp.experience_tags?.[0] || 'Activity'}
+                      {exp.experience_tags?.[0] || t('location.activity')}
                     </div>
                   </div>
                   <div className="absolute bottom-8 left-8 right-8">
                     <div className="flex items-center gap-2 text-bnb-accent mb-2">
                       <Star className="w-4 h-4 fill-bnb-accent" />
-                      <span className="text-xs font-bold text-bnb-cream">{exp.avg_rating?.toFixed(1) || '0.0'}</span>
+                      <span className="text-xs font-bold text-bnb-cream">{Number(exp.avg_rating)?.toFixed(1) || '0.0'}</span>
                     </div>
                     <h3 className="text-2xl font-bold text-bnb-cream mb-2">{exp.name}</h3>
                     <div className="flex items-center justify-between">

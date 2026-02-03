@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { adminAPI } from '@/services/real-api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 
@@ -49,10 +50,13 @@ const StatCard = ({ title, value, icon: Icon, trend, trendType }: any) => (
 export default function AdminDashboard() {
   const { t, formatPrice } = useTranslation();
   const { subscription } = useSubscription();
+  const { hasAccess, isLoading } = useRoleAccess(['super_admin', 'host']);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!hasAccess) return; // Don't fetch data if user doesn't have access
+    
     const fetchStats = async () => {
       try {
         const response = await adminAPI.getDashboard();
@@ -64,10 +68,14 @@ export default function AdminDashboard() {
       }
     };
     fetchStats();
-  }, []);
+  }, [hasAccess]);
 
-  if (loading) {
+  if (isLoading || loading) {
     return <div className="text-bnb-cream">Loading...</div>;
+  }
+
+  if (!hasAccess) {
+    return <div className="text-bnb-cream">Access denied. Insufficient permissions.</div>;
   }
 
   if (!stats) {

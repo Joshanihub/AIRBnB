@@ -29,16 +29,34 @@ export default function PricingPage() {
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      
       try {
-        const type = user?.role === 'admin' ? 'ADMIN' : 'CLIENT';
+        const type = user?.role === 'super_admin' ? 'ADMIN' : 'CLIENT';
         const [plansRes, addonsRes] = await Promise.all([
             api.get(`/subscriptions/plans?type=${type}`),
             api.get('/addons')
         ]);
         setPlans(plansRes.data);
         setAddons(addonsRes.data);
-      } catch (err) {
+      } catch (err: any) {
         console.error('Failed to fetch data', err);
+        // If 403 error, try with CLIENT type as fallback
+        if (err.response?.status === 403) {
+          try {
+            const [plansRes, addonsRes] = await Promise.all([
+                api.get('/subscriptions/plans?type=CLIENT'),
+                api.get('/addons')
+            ]);
+            setPlans(plansRes.data);
+            setAddons(addonsRes.data);
+          } catch (fallbackErr) {
+            console.error('Fallback also failed', fallbackErr);
+          }
+        }
       } finally {
         setLoading(false);
       }
@@ -91,7 +109,7 @@ export default function PricingPage() {
             <Zap size={14} className="fill-bnb-accent" /> {t('common.upgrade')}
         </div>
         <h1 className="text-5xl md:text-7xl font-black text-bnb-cream tracking-tighter leading-[0.9]">
-            {user?.role === 'admin' ? 'Scale your operations' : 'Unlock global experiences'}
+            {user?.role === 'super_admin' ? 'Scale your operations' : 'Unlock global experiences'}
         </h1>
         <p className="text-bnb-silver/40 text-lg font-medium">
             Choose a plan that fits your growth. Manage bookings, analytics, and smart hosting features.
@@ -133,7 +151,7 @@ export default function PricingPage() {
                     </div>
                     <div>
                         <p className="text-sm font-bold text-bnb-cream">{feature.name}</p>
-                        <p className="text-[10px] text-bnb-silver/40 font-medium leading-relaxed">{feature.description}</p>
+                        <p className="text-[10px] text-bnb-silver/40 font-medium leading-relaxed">{feature.category}</p>
                     </div>
                   </div>
                 ))}

@@ -21,10 +21,11 @@ const startServer = async () => {
     process.exit(1);
   }
 
-  server.listen(PORT, () => {
+  server.listen(PORT, '0.0.0.0', () => {
     logger.info(`🚀 Terminal API running on port ${PORT}`);
     logger.info(`🛠️  Mode: ${env.NODE_ENV}`);
     logger.info(`🔒 Security Hardening: Active`);
+    logger.info(`🌐 Server accessible at: http://0.0.0.0:${PORT}`);
     if (!dbConnected) {
       logger.warn('⚠️ Server running with DB connection issues (Dev Mode)');
     }

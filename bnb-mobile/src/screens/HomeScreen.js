@@ -1,48 +1,79 @@
-import React from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  ImageBackground, 
-  TouchableOpacity, 
-  Dimensions 
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ImageBackground,
+  TouchableOpacity,
+  Dimensions,
+  ActivityIndicator
 } from 'react-native';
 import { Wifi, Dumbbell, Wind, Utensils, ArrowRight, Star, Compass } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
+import { contentService } from '../services/contentService';
+import { useTranslation } from '../hooks/useTranslation';
 
 const { width } = Dimensions.get('window');
 
-const services = [
-  { name: 'WiFi', icon: Wifi },
-  { name: 'Gym', icon: Dumbbell },
-  { name: 'AC', icon: Wind },
-  { name: 'Kitchen', icon: Utensils },
-];
-
 export default function HomeScreen({ navigation }) {
+  const { t } = useTranslation();
+  const [services, setServices] = useState([]);
+  const [featuredContent, setFeaturedContent] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const [servicesResponse, featuredResponse] = await Promise.all([
+          contentService.getServices(),
+          contentService.getFeaturedContent()
+        ]);
+        setServices(servicesResponse.data || []);
+        setFeaturedContent(featuredResponse.data || []);
+      } catch (error) {
+        console.error('Failed to fetch content:', error);
+        // Fallback to empty arrays
+        setServices([]);
+        setFeaturedContent([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchContent();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Hero Section */}
       <ImageBackground 
-        source={{ uri: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb' }}
+        source={{ uri: featuredContent[0]?.hero_image_url || 'https://images.unsplash.com/photo-1493809842364-78817add7ffb' }}
         style={styles.hero}
       >
         <View style={styles.overlay}>
           <View style={styles.heroContent}>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>Find your next stay</Text>
+              <Text style={styles.badgeText}>{t('home.find_next_stay')}</Text>
             </View>
-            <Text style={styles.heroTitle}>Stays that fit{"\n"}your plans</Text>
+            <Text style={styles.heroTitle}>{t('home.stays_fit_plans')}</Text>
             <Text style={styles.heroSubtitle}>
-              Browse unique homes and experiences.
+              {t('home.browse_unique')}
             </Text>
             <TouchableOpacity 
               activeOpacity={0.8}
               style={styles.ctaButton}
               onPress={() => navigation.navigate('Explore')}
             >
-              <Text style={styles.ctaText}>Browse available homes</Text>
+              <Text style={styles.ctaText}>{t('common.explore')}</Text>
               <ArrowRight color={COLORS.cream} size={20} />
             </TouchableOpacity>
           </View>
@@ -55,35 +86,37 @@ export default function HomeScreen({ navigation }) {
             <View style={[styles.iconCircle, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
                <Compass color="#3b82f6" size={24} />
             </View>
-            <Text style={styles.discoveryLabel}>Experiences</Text>
+            <Text style={styles.discoveryLabel}>{t('home.experiences')}</Text>
          </TouchableOpacity>
          <TouchableOpacity style={styles.discoveryCard} onPress={() => navigation.navigate('Explore')}>
             <View style={[styles.iconCircle, { backgroundColor: 'rgba(235, 94, 40, 0.1)' }]}>
                <Star color={COLORS.accent} size={24} />
             </View>
-            <Text style={styles.discoveryLabel}>Stays</Text>
+            <Text style={styles.discoveryLabel}>{t('common.stays')}</Text>
          </TouchableOpacity>
       </View>
 
       {/* Philosophy Section */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Stays for every occasion</Text>
+        <Text style={styles.sectionTitle}>{t('philosophy.stays_for_every_occasion')}</Text>
         <View style={styles.accentBar} />
         <Text style={styles.description}>
-          Find homes and experiences that fit your travel style. From city apartments to rural getaways, we help you discover your next destination.
+          {t('philosophy.find_homes_description')}
         </Text>
 
         <View style={styles.glassPanel}>
           <Text style={styles.panelTitle}>What we offer</Text>
           <View style={styles.servicesGrid}>
-            {services.map((s, i) => (
+            {services.length > 0 ? services.map((s, i) => (
               <View key={i} style={styles.serviceItem}>
                 <View style={styles.iconBox}>
-                  <s.icon color={COLORS.accent} size={20} />
+                  <Text style={{ color: COLORS.accent, fontSize: 20 }}>{s.icon}</Text>
                 </View>
                 <Text style={styles.serviceName}>{s.name}</Text>
               </View>
-            ))}
+            )) : (
+              <Text style={styles.serviceName}>No services available yet.</Text>
+            )}
           </View>
         </View>
       </View>
@@ -96,29 +129,33 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
         </View>
-        
-        <TouchableOpacity 
-          activeOpacity={0.9}
-          style={styles.featuredCard}
-          onPress={() => navigation.navigate('Explore', { screen: 'RoomDetails', params: { id: 1 } })}
-        >
-          <ImageBackground 
-            source={{ uri: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }}
-            style={styles.featuredImg}
-            imageStyle={{ borderRadius: 32 }}
+
+        {featuredContent.length > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.9}
+            style={styles.featuredCard}
+            onPress={() => navigation.navigate('Explore', { screen: 'RoomDetails', params: { id: featuredContent[0]?.id || 1 } })}
           >
-            <View style={styles.cardOverlay}>
-              <View style={styles.cardHeader}>
-                <View style={styles.ratingBadge}>
-                  <Star color={COLORS.accent} size={12} fill={COLORS.accent} />
-                  <Text style={styles.ratingText}>4.9 · Guest favorite</Text>
+            <ImageBackground
+              source={{ uri: featuredContent[0].image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }}
+              style={styles.featuredImg}
+              imageStyle={{ borderRadius: 32 }}
+            >
+              <View style={styles.cardOverlay}>
+                <View style={styles.cardHeader}>
+                  <View style={styles.ratingBadge}>
+                    <Star color={COLORS.accent} size={12} fill={COLORS.accent} />
+                    <Text style={styles.ratingText}>{featuredContent[0].rating?.toFixed(1) || '0.0'} · Guest favorite</Text>
+                  </View>
+                  <Text style={styles.priceText}>{featuredContent[0].price || 'From $250'}</Text>
                 </View>
-                <Text style={styles.priceText}>From $250</Text>
+                <Text style={styles.cardTitle}>{featuredContent[0].title}</Text>
               </View>
-              <Text style={styles.cardTitle}>Luxury Ocean Suite</Text>
-            </View>
-          </ImageBackground>
-        </TouchableOpacity>
+            </ImageBackground>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.serviceName}>No featured content available yet.</Text>
+        )}
       </View>
     </ScrollView>
   );

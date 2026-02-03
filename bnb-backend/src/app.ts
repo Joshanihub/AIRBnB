@@ -5,6 +5,9 @@ import logger from './utils/logger';
 import { strictLimiter, generalLimiter, contentSecurityPolicy } from './middleware/security.middleware';
 
 import authRoutes from './routes/auth.routes';
+import hostRoutes from './routes/host.routes';
+import superAdminRoutes from './routes/super-admin.routes';
+import clientRoutes from './routes/client.routes';
 import roomRoutes from './routes/rooms.routes';
 import bookingRoutes from './routes/bookings.routes';
 import paymentRoutes from './routes/payments.routes';
@@ -30,14 +33,7 @@ app.use(express.json({ limit: '10kb' }));
 const corsOptions = {
   origin: process.env.NODE_ENV === 'production'
     ? process.env.FRONTEND_URL
-    : [
-        'http://localhost:3000', 
-        'http://localhost:3001', 
-        'http://localhost:8081', 
-        'http://localhost:8082',
-        'exp://192.168.1.100:19000', // Expo development
-        'exp://localhost:19000'      // Expo simulator
-      ],
+    : true, // Allow all origins in development
   credentials: true,
   optionsSuccessStatus: 200
 };
@@ -59,6 +55,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // 4. Routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/host", hostRoutes);
+app.use("/api/v1/super-admin", superAdminRoutes);
+app.use("/api/v1/client", clientRoutes);
 app.use("/api/v1/rooms", roomRoutes);
 app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/payments", paymentRoutes);

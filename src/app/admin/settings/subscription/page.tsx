@@ -5,6 +5,7 @@ import { Check, Zap, Shield, Crown, ArrowRight, Star, CreditCard, Calendar, User
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { clsx } from 'clsx';
 import api from '@/services/api';
 
@@ -103,18 +104,20 @@ const tiers: SubscriptionPlan[] = [
 export default function SubscriptionPage() {
   const { user } = useAuth();
   const { subscription, isLoading: subLoading, refreshSubscription } = useSubscription();
+  const { hasAccess, isLoading } = useRoleAccess(['super_admin', 'host']);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [usage, setUsage] = useState<UsageStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasAccess) return; // Don't fetch data if user doesn't have access
     fetchUsageStats();
-  }, [subscription]);
+  }, [subscription, hasAccess]);
 
   const fetchUsageStats = async () => {
     try {
-      const response = await api.get('/admin/subscription/usage');
+      const response = await api.get('/subscriptions/admin/usage');
       setUsage(response.data);
     } catch (error) {
       console.error('Failed to fetch usage stats:', error);
@@ -128,10 +131,18 @@ export default function SubscriptionPage() {
     }
   };
 
+  if (isLoading || subLoading) {
+    return <div className="text-bnb-cream">Loading...</div>;
+  }
+
+  if (!hasAccess) {
+    return <div className="text-bnb-cream">Access denied. Insufficient permissions.</div>;
+  }
+
   const handleUpgrade = async (planId: string) => {
     setLoading(true);
     try {
-      await api.post('/admin/subscription/upgrade', { planId, billingCycle });
+      await api.post('/subscriptions/admin/upgrade', { planId, billingCycle });
       await refreshSubscription();
       await fetchUsageStats();
     } catch (error) {
@@ -149,7 +160,7 @@ export default function SubscriptionPage() {
     
     setLoading(true);
     try {
-      await api.post('/admin/subscription/cancel');
+      await api.post('/subscriptions/admin/cancel');
       await refreshSubscription();
     } catch (error) {
       console.error('Failed to cancel subscription:', error);

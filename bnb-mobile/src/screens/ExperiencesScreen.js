@@ -16,13 +16,13 @@ import { Compass, Search, Clock, Star, ArrowRight, X, Navigation2 } from 'lucide
 import { COLORS } from '../theme/colors';
 import axios from 'axios';
 import { API_URL } from '../config/api';
+import { categoryService } from '../services/categoryService';
 
 const { width } = Dimensions.get('window');
 
-const CATEGORIES = ['All', 'Safari', 'Water Sport', 'Tour', 'Activity'];
-
 export default function ExperiencesScreen({ navigation }) {
   const [experiences, setExperiences] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,6 +42,18 @@ export default function ExperiencesScreen({ navigation }) {
   };
 
   useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await categoryService.getAll();
+        const categoryList = response.data.map(cat => cat.name);
+        setCategories(['All', ...categoryList]);
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+        setCategories(['All']);
+      }
+    };
+
+    fetchCategories();
     fetchExperiences();
   }, [activeCategory]);
 
@@ -68,7 +80,7 @@ export default function ExperiencesScreen({ navigation }) {
           style={styles.categoryScroll}
           contentContainerStyle={{ gap: 10 }}
         >
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <TouchableOpacity
               key={cat}
               onPress={() => setActiveCategory(cat)}

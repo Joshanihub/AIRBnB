@@ -12,7 +12,7 @@ router.post("/callback", paymentsController.mpesaCallback);
 router.post("/mpesa/callback", paymentsController.mpesaCallback);
 router.get("/invoice/:payment_id", auth, paymentsController.downloadInvoice);
 router.get("/:payment_id/status", auth, paymentsController.getPaymentStatus);
-router.post("/:payment_id/reconcile", auth, roleMiddleware('admin'), paymentsController.reconcilePayment);
-router.patch("/:payment_id/status", auth, roleMiddleware('admin'), paymentsController.updatePaymentStatus);
+router.post("/:payment_id/reconcile", auth, roleMiddleware('super_admin'), paymentsController.reconcilePayment);
+router.patch("/:payment_id/status", auth, roleMiddleware('super_admin'), paymentsController.updatePaymentStatus);
 
 export default router;

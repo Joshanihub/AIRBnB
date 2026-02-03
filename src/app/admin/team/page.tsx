@@ -20,7 +20,7 @@ export default function TeamManagementPage() {
     message: '', type: 'info', visible: false
   });
 
-  const fetchTeam = useCallback(() => api.get('/admin/clients'), []); // Reusing clients endpoint for now or create specific one
+  const fetchTeam = useCallback(() => api.get('/admin/clients').then(res => res.data), []); // Reusing clients endpoint for now or create specific one
   const { data: team, isLoading, setData } = useAdminData(fetchTeam);
 
   const showToast = (message: string, type: ToastType = 'info') => {

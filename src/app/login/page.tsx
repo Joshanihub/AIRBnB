@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Phone, Mail, ChevronRight, Lock, ShieldCheck, User as UserIcon, ArrowLeft } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
+import { useTranslation } from '@/hooks/useTranslation';
 import { User } from '@/types';
 import axios from 'axios';
 
@@ -17,10 +18,11 @@ declare global {
   }
 }
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, user: currentAuthUser, isLoading: authLoading } = useAuth();
+  const { t } = useTranslation();
 
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [isAdminLogin, setIsAdminLogin] = useState(searchParams.get('admin') === 'true');
@@ -42,8 +44,8 @@ export default function LoginPage() {
     login(token, refreshToken, user);
     localStorage.removeItem('bnb_recognized_user');
 
-    // Strict Redirection Logic: Admins ALWAYS go to dashboard first
-    if (user.role === 'admin') {
+    // Strict Redirection Logic: Super Admins and Hosts ALWAYS go to dashboard first
+    if (user.role === 'super_admin' || user.role === 'host') {
       router.push('/admin');
     } else {
       router.push(redirectPath);
@@ -98,7 +100,7 @@ export default function LoginPage() {
   // Redirect if already authenticated
   useEffect(() => {
     if (currentAuthUser) {
-      if (currentAuthUser.role === 'admin') {
+      if (['super_admin', 'host'].includes(currentAuthUser.role)) {
         router.push('/admin');
       } else {
         router.push('/rooms');
@@ -130,8 +132,8 @@ export default function LoginPage() {
     try {
       const res = await axios.post('http://localhost:5000/api/v1/auth/phone/verify', { phone: fullPhone, otp: otpCode }, { withCredentials: true });
 
-      // If logging in through Admin Console but account is not admin
-      if (isAdminLogin && res.data.user.role !== 'admin') {
+      // If logging in through Admin Console but account is not super_admin or host
+      if (isAdminLogin && !['super_admin', 'host'].includes(res.data.user.role)) {
         alert("Access Denied: This account does not have management privileges.");
         setLoading(false);
         return;
@@ -151,8 +153,8 @@ export default function LoginPage() {
     try {
       const res = await axios.post('http://localhost:5000/api/v1/auth/login', { email, password }, { withCredentials: true });
 
-      // If logging in through Admin Console but account is not admin
-      if (isAdminLogin && res.data.user.role !== 'admin') {
+      // If logging in through Admin Console but account is not super_admin or host
+      if (isAdminLogin && !['super_admin', 'host'].includes(res.data.user.role)) {
         alert("Access Denied: This account does not have management privileges.");
         setLoading(false);
         return;
@@ -171,7 +173,7 @@ export default function LoginPage() {
     setLoading(true);
     // Logic to resume session would go here, for now we prompt for re-auth if token is missing
     // or just switch back to the login method they used.
-    setIsAdminLogin(recognizedUser.role === 'admin');
+    setIsAdminLogin(['super_admin', 'host'].includes(recognizedUser.role));
     setRecognizedUser(null);
     setLoading(false);
   };
@@ -186,11 +188,11 @@ export default function LoginPage() {
           <div className="text-center mb-10">
             {isAdminLogin && (
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full text-blue-400 text-[10px] font-bold uppercase tracking-widest mb-4">
-                <ShieldCheck className="w-3 h-3" /> Management Mode
+                <ShieldCheck className="w-3 h-3" /> {t('login.management_mode')}
               </div>
             )}
             <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">
-              {isAdminLogin ? "Manager Login" : "Sign in to continue"}
+              {isAdminLogin ? t('login.manager_login') : t('login.sign_in_to_continue')}
             </h1>
           </div>
 
@@ -204,7 +206,7 @@ export default function LoginPage() {
               <Button onClick={handleContinueAs} isLoading={loading} className="btn-primary w-full py-4 h-14">
                 Continue as {recognizedUser.name.split(' ')[0]}
               </Button>
-              <button onClick={() => setRecognizedUser(null)} className="mt-4 text-[10px] font-bold text-bnb-silver/20 hover:text-bnb-accent uppercase tracking-widest transition-colors">Use another account</button>
+              <button onClick={() => setRecognizedUser(null)} className="mt-4 text-[10px] font-bold text-bnb-silver/20 hover:text-bnb-accent uppercase tracking-widest transition-colors">{t('login.use_another_account')}</button>
             </div>
           )}
 
@@ -212,12 +214,12 @@ export default function LoginPage() {
             <div className="space-y-6 mb-10">
               <div className="google-signin-container" ref={googleButtonRef}>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-gray-500 text-sm">Loading Google Sign-In...</div>
+                  <div className="text-gray-500 text-sm">{t('login.loading_google_signin')}</div>
                 </div>
               </div>
               <div className="relative flex items-center py-4">
                 <div className="flex-grow border-t border-white/5"></div>
-                <span className="flex-shrink mx-4 text-bnb-silver/20 text-[10px] font-bold uppercase tracking-widest">or</span>
+                <span className="flex-shrink mx-4 text-bnb-silver/20 text-[10px] font-bold uppercase tracking-widest">{t('login.or')}</span>
                 <div className="flex-grow border-t border-white/5"></div>
               </div>
             </div>
@@ -233,13 +235,13 @@ export default function LoginPage() {
               {step === 1 ? (
                 <>
                   <div className="space-y-2">
-                    <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Phone number</label>
+                    <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">{t('login.phone_number')}</label>
                     <div className="flex gap-3">
                       <div className="bg-white/5 px-4 h-14 flex items-center justify-center rounded-2xl border border-white/10 font-bold text-bnb-cream">+254</div>
                       <div className="flex-1"><Input type="tel" placeholder="712345678" value={phone} onChange={(e) => setPhone(e.target.value)} icon={Phone} /></div>
                     </div>
                   </div>
-                  <Button onClick={handleRequestOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Get Code</Button>
+                  <Button onClick={handleRequestOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">{t('login.get_code')}</Button>
                 </>
               ) : (
                 <>
@@ -263,29 +265,41 @@ export default function LoginPage() {
                       />
                     ))}
                   </div>
-                  <Button onClick={handleVerifyOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">Verify & Sign In</Button>
-                  <button onClick={() => setStep(1)} className="w-full text-center text-bnb-silver/40 text-xs mt-4">Change phone number</button>
+                  <Button onClick={handleVerifyOtp} isLoading={loading} className="btn-primary w-full py-4 h-14">{t('login.verify_and_sign_in')}</Button>
+                  <button onClick={() => setStep(1)} className="w-full text-center text-bnb-silver/40 text-xs mt-4">{t('login.change_phone_number')}</button>
                 </>
               )}
             </div>
           ) : (
             <div className="space-y-6">
-              <Input label="Email Address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} icon={Mail} />
-              <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} icon={Lock} />
-              <Button onClick={loginWithEmail} isLoading={loading} className="btn-primary w-full py-4 h-14">Access Account</Button>
+              <Input label={t('login.email_address')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} icon={Mail} />
+              <Input label={t('login.password')} type="password" value={password} onChange={(e) => setPassword(e.target.value)} icon={Lock} />
+              <Button onClick={loginWithEmail} isLoading={loading} className="btn-primary w-full py-4 h-14">{t('login.access_account')}</Button>
             </div>
           )}
 
           <div className="mt-12 pt-8 border-t border-white/5 flex flex-col gap-4">
             <button onClick={() => setIsAdminLogin(!isAdminLogin)} className="text-sm font-bold text-bnb-silver/60 hover:text-bnb-cream">
-              {isAdminLogin ? "Switch to Guest Login" : "Are you a Property Manager?"}
+              {isAdminLogin ? t('login.switch_to_guest_login') : t('login.are_you_property_manager')}
             </button>
             <p className="text-sm text-bnb-silver/60 text-center">
-              Don't have an account? <Link href="/register" className="text-bnb-accent font-bold">Sign up</Link>
+              {t('login.dont_have_account')} <Link href="/register" className="text-bnb-accent font-bold">{t('login.sign_up')}</Link>
             </p>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center text-bnb-silver animate-pulse">
+        Loading login...
+      </div>
+    }>
+      <LoginPageContent />
+    </Suspense>
   );
 }

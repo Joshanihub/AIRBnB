@@ -23,8 +23,8 @@ import {
 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
-import { API_URL } from '../config/api';
-import axios from 'axios';
+import { useAdminData } from '../hooks/useAdminData';
+import { roomsAPI, experiencesAPI } from '../services/api';
 
 export default function AdminAssetsScreen({ navigation }) {
   const { token } = useAuth();
@@ -35,17 +35,16 @@ export default function AdminAssetsScreen({ navigation }) {
   const fetchAssets = useCallback(async () => {
     setLoading(true);
     try {
-      const endpoint = mode === 'stays' ? '/rooms' : '/experiences';
-      const res = await axios.get(`${API_URL}${endpoint}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setAssets(res.data);
+      const res = mode === 'stays' 
+        ? await roomsAPI.getAll({ owner: true })
+        : await experiencesAPI.getAll({ owner: true });
+      setAssets(res.data || []);
     } catch (err) {
       Alert.alert("Sync Error", "Failed to load assets.");
     } finally {
       setLoading(false);
     }
-  }, [token, mode]);
+  }, [mode]);
 
   useEffect(() => {
     fetchAssets();

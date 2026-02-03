@@ -28,11 +28,15 @@ import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 import { API_URL } from '../config/api';
-import axios from 'axios';
+import { authAPI } from '../services/api';
+import { useSubscription } from '../hooks/useSubscription';
 
 export default function ProfileScreen({ navigation }) {
   const { user: authUser, logout, token } = useAuth();
+  const { subscription, getCurrentPlan, getStatus } = useSubscription();
+  const { t } = useTranslation();
   const [user, setUser] = useState({
     name: 'Guest',
     email: '',
@@ -52,15 +56,13 @@ export default function ProfileScreen({ navigation }) {
   const handleUpdate = async () => {
     setLoading(true);
     try {
-      const res = await axios.patch(`${API_URL}/auth/profile`, user, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await authAPI.updateProfile(user, token);
       if (res.status === 200) {
-        Alert.alert("Success", "Your profile has been synchronized.");
+        Alert.alert(t('success.success'), t('success.profile_synchronized'));
         setIsEditing(false);
       }
     } catch (err) {
-      Alert.alert("Error", "Failed to update profile.");
+      Alert.alert(t('errors.error'), t('errors.failed_update_profile'));
     } finally {
       setLoading(false);
     }
@@ -75,14 +77,34 @@ export default function ProfileScreen({ navigation }) {
     });
 
     if (!result.canceled) {
-      Alert.alert("Image Selected", "Uploading to secure storage...");
+      Alert.alert(t('success.image_selected'), t('success.uploading_to_storage'));
     }
   };
 
   const handleSignOut = () => {
-    Alert.alert("Sign Out", "Are you sure?", [
-      { text: "Cancel" },
-      { text: "Log Out", onPress: () => { logout(); navigation.replace('Login'); }, style: 'destructive' }
+    Alert.alert(t('alerts.sign_out'), t('alerts.choose_option'), [
+      { text: t('alerts.cancel') },
+      { 
+        text: t('alerts.sign_out'), 
+        onPress: () => { 
+          logout(); 
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'Login' }],
+          });
+        }, 
+        style: 'destructive' 
+      },
+      { 
+        text: "Switch Account", 
+        onPress: () => { 
+          logout(); 
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'Login' }],
+          });
+        }
+      }
     ]);
   };
 
@@ -94,7 +116,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.header}>
           <View style={styles.avatarWrapper}>
             <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80' }} 
+              source={{ uri: user.avatar_url || `https://ui-avatars.com/api/?name=${user.name}&background=EB5E28&color=fff` }} 
               style={styles.avatar} 
             />
             <TouchableOpacity style={styles.cameraBtn} onPress={pickImage}>
@@ -151,9 +173,9 @@ export default function ProfileScreen({ navigation }) {
             <Calendar color={COLORS.accent} size={24} />
             <Text style={styles.tabLabel}>History</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.tabItem}>
+          <TouchableOpacity style={styles.tabItem} onPress={() => navigation.navigate('Subscription')}>
             <CreditCard color={COLORS.accent} size={24} />
-            <Text style={styles.tabLabel}>Payments</Text>
+            <Text style={styles.tabLabel}>Plans</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.tabItem} onPress={() => navigation.navigate('SecurityCenter')}>
             <Lock color={COLORS.accent} size={24} />
@@ -193,7 +215,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.footer}>
           <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
             <LogOut color={COLORS.silver} size={20} opacity={0.5} />
-            <Text style={styles.signOutText}>Sign Out of Device</Text>
+            <Text style={styles.signOutText}>Sign Out or Switch Account</Text>
           </TouchableOpacity>
         </View>
 

@@ -18,7 +18,7 @@ export function middleware(request: NextRequest) {
 
     try {
       const user = JSON.parse(userCookie);
-      if (user.role !== 'admin') {
+      if (!['super_admin', 'host'].includes(user.role)) {
         const loginUrl = new URL('/login', request.url);
         loginUrl.searchParams.set('admin', 'true');
         return NextResponse.redirect(loginUrl);

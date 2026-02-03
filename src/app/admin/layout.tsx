@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter } from 'next/navigation';
@@ -13,10 +13,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
   const { subscription, isLoading: subLoading } = useSubscription();
   const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleMenuClick = () => setSidebarOpen(!sidebarOpen);
+  const handleSidebarClose = () => setSidebarOpen(false);
 
   useEffect(() => {
     // Side effect for navigation must happen inside useEffect to avoid render-cycle errors
-    if (!authLoading && (!user || user.role !== 'admin')) {
+    if (!authLoading && (!user || !['super_admin', 'host'].includes(user.role))) {
       router.push('/login?redirect=/admin');
     }
   }, [user, authLoading, router]);
@@ -30,16 +34,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   // Prevent flash of content if user is unauthorized
-  if (!user || user.role !== 'admin') {
+  if (!user || !['super_admin', 'host'].includes(user.role)) {
     return null;
   }
 
   return (
     <div className="min-h-screen bg-[#1C1917] flex overflow-hidden">
-      <AdminSidebar />
+      <AdminSidebar isOpen={sidebarOpen} onClose={handleSidebarClose} />
       
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <AdminTopbar />
+        <AdminTopbar onMenuClick={handleMenuClick} />
 
         <main className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
           {/* Subscription Status Banner for Admins */}

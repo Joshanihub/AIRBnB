@@ -20,7 +20,7 @@ export const BookingCard = ({ booking, onPay }: BookingCardProps) => {
     <div className="border rounded-2xl p-6 bg-white flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm hover:shadow-md transition">
       <div className="flex-1">
         <div className="flex items-center gap-3 mb-2">
-          <h2 className="text-xl font-bold">{booking.roomName}</h2>
+          <h2 className="text-xl font-bold">{booking.room_name}</h2>
           <span className={`text-[10px] uppercase font-bold px-2.5 py-1 rounded-full ${statusColors[booking.status]}`}>
             {booking.status}
           </span>
@@ -28,15 +28,15 @@ export const BookingCard = ({ booking, onPay }: BookingCardProps) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-gray-400" />
-            <span>{booking.checkIn} — {booking.checkOut}</span>
+            <span>{booking.check_in} — {booking.check_out}</span>
           </div>
           <div className="flex items-center gap-2">
             <Tag className="w-4 h-4 text-gray-400" />
-            <span className="font-semibold text-gray-900">${booking.totalPrice} Total</span>
+            <span className="font-semibold text-gray-900">${booking.total_amount} Total</span>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-gray-400" />
-            <span>Booked {new Date(booking.dateBooked).toLocaleDateString()}</span>
+            <span>Booked {new Date(booking.created_at || '').toLocaleDateString()}</span>
           </div>
         </div>
       </div>
@@ -44,8 +44,8 @@ export const BookingCard = ({ booking, onPay }: BookingCardProps) => {
         <Button variant="secondary" size="sm">
           Details
         </Button>
-        {booking.status === 'Pending' && onPay && (
-          <Button size="sm" onClick={() => onPay(booking.id)}>
+        {booking.status === 'pending' && onPay && (
+          <Button size="sm" onClick={() => onPay(booking.id.toString())}>
             Pay Now
           </Button>
         )}

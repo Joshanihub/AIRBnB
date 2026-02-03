@@ -364,7 +364,7 @@ export const becomeOwner = async (req: Request, res: Response) => {
 
     const updatedUser = await prisma.user.update({
       where: { id: user_id },
-      data: { role: 'admin' }
+      data: { role: 'host' as any }
     });
 
     res.json({ message: "You are now an owner", user: updatedUser });

@@ -6,6 +6,6 @@ import { roleMiddleware } from '../middleware/role.middleware';
 const router = Router();
 
 router.get("/offers", authMiddleware, marketingController.getPersonalizedOffers);
-router.get("/trends", authMiddleware, roleMiddleware("admin"), marketingController.getMarketTrends);
+router.get("/trends", authMiddleware, roleMiddleware("super_admin"), marketingController.getMarketTrends);
 
 export default router;

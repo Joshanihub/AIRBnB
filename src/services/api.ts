@@ -26,6 +26,22 @@ api.interceptors.response.use(
         console.warn('🌐 Global Network Warning: The API server at ' + api.defaults.baseURL + ' is currently unreachable. Check server status.');
     }
 
+    // Handle 403 Forbidden errors
+    if (error.response?.status === 403) {
+      console.warn('🔒 Access Forbidden: Insufficient permissions for this resource.');
+      // Optional: Redirect to login or show permission denied message
+      if (typeof window !== 'undefined') {
+        const currentPath = window.location.pathname;
+        if (currentPath.startsWith('/admin')) {
+          // If trying to access admin routes without proper role, redirect to login
+          localStorage.removeItem('bnb_token');
+          localStorage.removeItem('bnb_refresh_token');
+          localStorage.removeItem('bnb_user');
+          window.location.href = '/login?redirect=' + encodeURIComponent(currentPath) + '&error=insufficient_permissions';
+        }
+      }
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 

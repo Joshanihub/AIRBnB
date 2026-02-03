@@ -117,12 +117,29 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
 };
 
 export const getOutcomeCategories = async (req: Request, res: Response) => {
-    const categories = [
-        { id: 'remote_work', label: 'Perfect for Remote Work', icon: 'laptop', isPremium: false },
-        { id: 'wellness', label: 'Wellness & Recovery', icon: 'heart', isPremium: true },
-        { id: 'family', label: 'Family Bonding', icon: 'users', isPremium: false },
-        { id: 'adventure', label: 'Adventure Basecamp', icon: 'mountain', isPremium: true },
-        { id: 'long_stay', label: 'Designed for Long Stays', icon: 'calendar', isPremium: true }
-    ];
-    res.json(categories);
+    try {
+        const categories = await prisma.outcomeCategory.findMany({
+            where: { is_active: true },
+            select: {
+                id: true,
+                name: true,
+                label: true,
+                icon: true,
+                is_premium: true
+            },
+            orderBy: { created_at: 'asc' }
+        });
+
+        const formattedCategories = categories.map((cat: any) => ({
+            id: cat.name,
+            label: cat.label,
+            icon: cat.icon,
+            isPremium: cat.is_premium
+        }));
+
+        res.json(formattedCategories);
+    } catch (error: any) {
+        logger.error('Get outcome categories error: ' + error.message);
+        res.status(500).json({ message: error.message });
+    }
 };

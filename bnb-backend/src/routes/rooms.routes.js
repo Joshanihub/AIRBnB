@@ -4,6 +4,7 @@ const auth = require("../middleware/auth.middleware");
 const roomsController = require("../controllers/rooms.controller");
 
 router.get("/", roomsController.getAllRooms);
+router.get("/featured", roomsController.getFeaturedRooms);
 router.get("/saved", auth, roomsController.getSavedRooms);
 router.get("/:id", roomsController.getRoomById);
 

@@ -9,7 +9,8 @@ datasource db {
 
 enum Role {
   client
-  admin
+  host
+  super_admin
 }
 
 enum BookingStatus {
@@ -35,8 +36,8 @@ enum OtpType {
 }
 
 enum PlanType {
-  CLIENT
-  ADMIN
+  HOST
+  SUPER_ADMIN
 }
 
 model User {
@@ -50,17 +51,20 @@ model User {
   biometric_token     String?   @unique
   role                Role      @default(client)
 
-  // Trust Infrastructure
-  trust_score         Float     @default(0.0)
-  is_verified         Boolean   @default(false)
-  verification_data   Json?
-  identity_doc_type   String?
-
+  // Host-specific fields
   is_superhost        Boolean   @default(false)
   business_name       String?
   business_phone      String?
   bank_account_number String?
   payout_preference   String    @default("mpesa")
+  host_approved       Boolean   @default(false)
+  host_approved_at    DateTime?
+  host_approved_by    Int?
+  // Trust Infrastructure
+  trust_score         Float     @default(0.0)
+  is_verified         Boolean   @default(false)
+  verification_data   Json?
+  identity_doc_type   String?
 
   // Global Design
   preferred_language  String?   @default("en")
@@ -105,12 +109,16 @@ model User {
   team_owner          User?      @relation("TeamMembers", fields: [team_owner_id], references: [id])
   team_owner_id       Int?
   team_members        User[]     @relation("TeamMembers")
+
+  // Host approval relationship
+  approved_by         User?      @relation("HostApprovals", fields: [host_approved_by], references: [id])
+  approved_hosts      User[]     @relation("HostApprovals")
 }
 
 model Plan {
   id            Int            @id @default(autoincrement())
   name          String
-  type          PlanType       @default(CLIENT)
+  type          PlanType       @default(HOST)
   price         Int            @default(0)
   currency      String         @default("USD")
   interval      String         @default("monthly") // monthly, yearly
@@ -309,16 +317,16 @@ model RoomImage {
 model RoomService {
   room_id    Int
   service_id Int
-  room       Room    @relation(fields: [room_id], references: [id], onDelete: Cascade)
-  service    Service @relation(fields: [service_id], references: [id], onDelete: Cascade)
+  room       Room        @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  service    RoomAmenity @relation(fields: [service_id], references: [id], onDelete: Cascade)
 
   @@id([room_id, service_id])
 }
 
-model Service {
-  id    Int    @id @default(autoincrement())
-  name  String @unique
-  rooms RoomService[]
+model RoomAmenity {
+  id     Int          @id @default(autoincrement())
+  name   String       @unique
+  rooms  RoomService[]
 }
 
 model Booking {
@@ -580,4 +588,38 @@ model PhoneOtp {
   otp        String
   expires_at DateTime
   created_at DateTime @default(now())
+}
+
+model OutcomeCategory {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  label       String
+  icon        String
+  is_premium  Boolean  @default(false)
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model BusinessService {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  icon        String
+  description String?
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model FeaturedContent {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  image_url   String
+  price       String?
+  rating      Float?
+  type        String   @default("room") // room, experience, etc.
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 }

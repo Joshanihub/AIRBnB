@@ -26,11 +26,13 @@ import {
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 
 export default function UserManagementScreen({ navigation }) {
   const { token } = useAuth();
+  const { t } = useTranslation();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -54,7 +56,7 @@ export default function UserManagementScreen({ navigation }) {
       setUsers(res.data);
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Could not fetch users list.");
+      Alert.alert(t('errors.error'), t('errors.could_not_fetch_users'));
     } finally {
       setLoading(false);
     }
@@ -66,7 +68,7 @@ export default function UserManagementScreen({ navigation }) {
 
   const handleCreateUser = async () => {
     if (!formData.name || !formData.email || !formData.phone || !formData.password) {
-      Alert.alert("Required", "Please fill in all mandatory fields.");
+      Alert.alert(t('errors.missing_fields'), t('errors.fill_mandatory_fields'));
       return;
     }
 
@@ -76,13 +78,13 @@ export default function UserManagementScreen({ navigation }) {
       });
 
       if (res.status === 201) {
-        Alert.alert("Success", "Account created successfully.");
+        Alert.alert(t('success.success'), t('success.account_created_successfully'));
         setModalVisible(false);
         setFormData({ name: '', email: '', phone: '', role: 'client', password: '', business_name: '' });
         fetchUsers();
       }
     } catch (err) {
-      Alert.alert("Failed", err.response?.data?.message || "Error creating user.");
+      Alert.alert(t('errors.error'), err.response?.data?.message || t('errors.failed_create_user'));
     }
   };
 

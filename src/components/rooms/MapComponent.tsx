@@ -29,36 +29,22 @@ interface MapComponentProps {
 }
 
 export default function MapComponent({ rooms }: MapComponentProps) {
-  // Get coordinates for rooms, with better fallbacks
+  // Get coordinates for rooms - only use real coordinates
   const getCoords = (room: Room): [number, number] => {
-    // First try to use actual coordinates from the room
+    // Only use actual coordinates from the room
     if (room.latitude && room.longitude) {
       return [room.latitude, room.longitude];
     }
     
-    // Try to extract from address if available
-    if (room.address) {
-      // Simple geocoding fallback - use default Kenya coastal area with slight variations
-      const hash = room.name.length + room.id;
-      const lat = -4.0 + (hash % 10) * 0.1;
-      const lng = 39.5 + (hash % 8) * 0.2;
-      return [lat, lng];
-    }
-    
-    // Final fallback - use room ID to generate consistent coordinates
-    const baseLat = -3.5;
-    const baseLng = 40.0;
-    const latOffset = (room.id % 20 - 10) * 0.15;
-    const lngOffset = (room.id % 15 - 7) * 0.25;
-    
-    return [baseLat + latOffset, baseLng + lngOffset];
+    // If no coordinates, don't show on map
+    return null;
   };
 
   // Calculate map center based on available rooms
   const getMapCenter = (): [number, number] => {
-    if (rooms.length === 0) return [-3.5, 40.0];
+    const validCoords = rooms.map(room => getCoords(room)).filter(coords => coords !== null);
+    if (validCoords.length === 0) return [-3.5, 40.0];
     
-    const validCoords = rooms.map(room => getCoords(room));
     const avgLat = validCoords.reduce((sum, coords) => sum + coords[0], 0) / validCoords.length;
     const avgLng = validCoords.reduce((sum, coords) => sum + coords[1], 0) / validCoords.length;
     
@@ -104,33 +90,38 @@ export default function MapComponent({ rooms }: MapComponentProps) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
       />
 
-      {rooms.map((room) => (
-        <Marker
-          key={room.id}
-          position={getCoords(room)}
-          icon={customIcon}
-        >
-          <Popup className="bnb-popup">
-            <div className="p-2 min-w-[200px] bg-bnb-dark text-bnb-cream">
-              {room.images && room.images.length > 0 && (
-                <img
-                  src={(room.images[0] as any).image_url || room.images[0] || '/placeholder-property.jpg'}
-                  alt={room.name}
-                  className="w-full h-24 object-cover rounded-xl mb-3"
-                />
-              )}
-              <h4 className="font-bold text-bnb-cream text-sm mb-1">{room.name}</h4>
-              <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} / night</p>
-              <Link
-                href={`/rooms/${room.id}`}
-                className="block w-full py-2 bg-bnb-accent text-bnb-cream text-center rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-bnb-accent/90 transition-colors"
-              >
-                View Details
-              </Link>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+      {rooms.map((room) => {
+        const coords = getCoords(room);
+        if (!coords) return null;
+        
+        return (
+          <Marker
+            key={room.id}
+            position={coords}
+            icon={customIcon}
+          >
+            <Popup className="bnb-popup">
+              <div className="p-2 min-w-[200px] bg-bnb-dark text-bnb-cream">
+                {room.images && room.images.length > 0 && (
+                  <img
+                    src={(room.images[0] as any).image_url || room.images[0] || '/placeholder-property.jpg'}
+                    alt={room.name}
+                    className="w-full h-24 object-cover rounded-xl mb-3"
+                  />
+                )}
+                <h4 className="font-bold text-bnb-cream text-sm mb-1">{room.name}</h4>
+                <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} / night</p>
+                <Link
+                  href={`/rooms/${room.id}`}
+                  className="block w-full py-2 bg-bnb-accent text-bnb-cream text-center rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-bnb-accent/90 transition-colors"
+                >
+                  View Details
+                </Link>
+              </div>
+            </Popup>
+          </Marker>
+        );
+      })}
     </MapContainer>
   );
 }

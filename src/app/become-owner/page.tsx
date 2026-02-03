@@ -36,7 +36,7 @@ export default function BecomeOwnerPage() {
 
       if (res.ok) {
         const data = await res.json();
-        login(token, data.user);
+        login(token, token, data.user);
         router.push('/admin');
       }
     } catch (err) {

@@ -6,7 +6,7 @@ async function testDB() {
     console.log('Users in DB:', count);
     
     const admin = await prisma.user.findFirst({
-      where: { role: 'admin' }
+      where: { role: 'super_admin' }
     });
     console.log('Admin user:', admin?.email);
   } catch (error: any) {

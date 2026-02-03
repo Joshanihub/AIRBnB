@@ -118,9 +118,12 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
         }
       } else if (error instanceof Error) {
         console.log('Location error:', error.message);
+      } else {
+        console.log('Unexpected location error format:', typeof error, error);
       }
       
-      // Don't set userLocation on error, let user manually enter
+      // Set a default fallback location or clear it
+      setUserLocation(null);
     } finally {
       setIsLoading(false);
     }

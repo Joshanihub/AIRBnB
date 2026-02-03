@@ -100,7 +100,7 @@ export class SubscriptionService {
       const user = await prisma.user.findUnique({ where: { id: userId } });
       if (!user) return false;
 
-      const defaultPlanName = user.role === 'admin' ? 'Starter' : 'Free';
+      const defaultPlanName = (user.role as any) === 'super_admin' ? 'Starter' : 'Free';
       const defaultPlan = await prisma.plan.findFirst({
           where: { name: defaultPlanName, is_active: true },
           include: { features: { include: { feature: true } } }
@@ -123,7 +123,7 @@ export class SubscriptionService {
 
     if (!sub) {
         const user = await prisma.user.findUnique({ where: { id: userId } });
-        const defaultPlanName = user?.role === 'admin' ? 'Starter' : 'Free';
+        const defaultPlanName = (user?.role as any) === 'super_admin' ? 'Starter' : 'Free';
         const plan = await prisma.plan.findFirst({
             where: { name: defaultPlanName },
             include: { features: { include: { feature: true } } }
@@ -136,7 +136,7 @@ export class SubscriptionService {
 
   static async getAvailablePlans(type: 'CLIENT' | 'ADMIN') {
       return prisma.plan.findMany({
-          where: { type, is_active: true },
+          where: { type: 'HOST' as any, is_active: true },
           include: { features: { include: { feature: true } } }
       });
   }

@@ -43,7 +43,7 @@ export const createBooking = async (req: Request, res: Response) => {
     const totalUsd = priceInUsd + serviceFeeUsd + cleaningFeeUsd + insuranceFeeUsd;
     const finalAmount = GlobalService.convertCurrency(totalUsd, 'USD', currency);
 
-const booking = await prisma.$transaction(async (tx) => {
+    const booking = await prisma.$transaction(async (tx) => {
       const newBooking = await tx.booking.create({
         data: {
           user_id,
@@ -67,7 +67,7 @@ const booking = await prisma.$transaction(async (tx) => {
         }
       });
 
-      await RecommendationService.generateSmartItinerary(newBooking.id);
+      // await RecommendationService.generateSmartItinerary(newBooking.id);
       return newBooking;
     });
 
@@ -131,7 +131,7 @@ export const updateBooking = async (req: Request, res: Response) => {
     const user_id = (req as any).user.id;
 
     try {
-const booking = await prisma.booking.findUnique({
+        const booking = await prisma.booking.findUnique({
             where: { id: parseInt(id) },
             include: { room: true }
         });

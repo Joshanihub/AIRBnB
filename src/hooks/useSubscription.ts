@@ -59,8 +59,8 @@ export const useSubscription = () => {
   }, [fetchSubscription]);
 
   const hasFeature = (featureCode: string) => {
-    if (!subscription) return false;
-    return subscription.plan.features.some(f => f.feature.code === featureCode);
+    if (!subscription || !subscription.plan || !subscription.plan.features) return false;
+    return subscription.plan.features.some(f => f.feature && f.feature.code === featureCode);
   };
 
   return {

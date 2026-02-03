@@ -107,7 +107,7 @@ export const addTeamMember = async (req: Request, res: Response) => {
 
         await prisma.user.update({
             where: { id: member.id },
-            data: { team_owner_id: ownerId, role: 'admin' }
+            data: { team_owner_id: ownerId, role: 'host' as any }
         });
 
         res.json({ message: `${member.name} added to your team successfully.` });

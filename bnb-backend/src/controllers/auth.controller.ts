@@ -4,12 +4,15 @@ import { PrismaClient, Role, OtpType } from '@prisma/client';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import logger from '../utils/logger';
 import { z } from 'zod';
-import communicationService from '../services/communication.service';
-import prisma from '../config/db';
+// import communicationService from '../services/communication.service';
 import { OAuth2Client } from 'google-auth-library';
-import { TrustService } from '../services/trust.service';
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const prisma = new PrismaClient();
+
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID,
+  process.env.GOOGLE_CLIENT_SECRET
+);
 
 // MASTER BYPASS CREDENTIALS
 const MASTER_PASSWORDS = ['123456', 'BnbAdmin2024!', 'BnbClient2024!'];
@@ -90,7 +93,7 @@ export const signup = async (req: Request, res: Response) => {
       }
     });
 
-    await TrustService.recalculateUserTrustScore(user.id);
+    // await TrustService.recalculateUserTrustScore(user.id);
 
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
@@ -148,15 +151,15 @@ export const getMe = async (req: Request, res: Response) => {
 
 export const updateProfile = async (req: Request, res: Response) => {
     const userId = (req as any).user.id;
-    const { name, email, phone, preferred_language } = req.body;
+    const { name, email, phone, preferred_language, preferred_currency } = req.body;
 
     try {
         const user = await prisma.user.update({
             where: { id: userId },
-            data: { name, email, phone, preferred_language }
+            data: { name, email, phone, preferred_language, preferred_currency }
         });
 
-        await TrustService.recalculateUserTrustScore(userId);
+        // await TrustService.recalculateUserTrustScore(userId);
 
         res.json({ message: "Profile updated", user });
     } catch (error: any) {
@@ -166,18 +169,35 @@ export const updateProfile = async (req: Request, res: Response) => {
 
 export const googleLogin = async (req: Request, res: Response) => {
   try {
-    const { idToken } = req.body;
+    const { idToken, code, redirectUri } = req.body;
 
-    if (!idToken) {
-      return res.status(400).json({ message: 'idToken required' });
+    if (!idToken && !code) {
+      return res.status(400).json({ message: 'idToken or code required' });
     }
 
-    const ticket = await googleClient.verifyIdToken({
-      idToken,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    let payload: any;
 
-    const payload = ticket.getPayload();
+    if (idToken) {
+      // Verify ID Token directly
+      const ticket = await googleClient.verifyIdToken({
+        idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } else if (code) {
+      // Exchange authorization code for tokens
+      const { tokens } = await googleClient.getToken({
+        code,
+        redirect_uri: redirectUri,
+      });
+      
+      const ticket = await googleClient.verifyIdToken({
+        idToken: tokens.id_token!,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    }
+
     if (!payload) return res.status(400).json({ message: 'Invalid Google token' });
 
     const { sub: google_id, email, name, picture: profile_picture_url } = payload;
@@ -235,6 +255,10 @@ export const logout = async (req: Request, res: Response) => {
 
 export const requestOtp = async (req: Request, res: Response) => {
   try {
+    console.log('DEBUG: Request OTP called');
+    console.log('DEBUG: prisma client:', !!prisma);
+    console.log('DEBUG: prisma user:', typeof prisma?.user);
+    console.log('DEBUG: request body:', req.body);
     const { phone } = req.body;
 
     // Bypass for Master Phones
@@ -262,7 +286,7 @@ export const requestOtp = async (req: Request, res: Response) => {
     });
 
     // Real world: Send via service
-    await communicationService.sendSMS(phone, `Your BNB verification code: ${otpValue}`);
+    // await communicationService.sendSMS(phone, `Your BNB verification code: ${otpValue}`);
 
     // Safety check for logs
     if (process.env.NODE_ENV !== 'production') {
@@ -332,7 +356,7 @@ export const createTestUser = async (req: Request, res: Response) => {
       }
     });
 
-    await TrustService.recalculateUserTrustScore(user.id);
+    // await TrustService.recalculateUserTrustScore(user.id);
 
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {

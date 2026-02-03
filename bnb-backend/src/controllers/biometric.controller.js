@@ -15,7 +15,7 @@ exports.enrollBiometrics = async (req, res) => {
     }
 
     await pool.query(
-      "UPDATE users SET biometric_token = $1 WHERE id = $2",
+      "UPDATE \"User\" SET biometric_token = $1 WHERE id = $2",
       [biometricToken, userId]
     );
 
@@ -34,7 +34,7 @@ exports.loginBiometrics = async (req, res) => {
     const { email, biometricToken } = req.body;
 
     const result = await pool.query(
-      "SELECT * FROM users WHERE email = $1 AND biometric_token = $2",
+      "SELECT * FROM \"User\" WHERE email = $1 AND biometric_token = $2",
       [email, biometricToken]
     );
 

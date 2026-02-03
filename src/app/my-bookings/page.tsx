@@ -7,6 +7,7 @@ import { Booking, User } from '@/types';
 import { Calendar, MapPin, Star, Clock, ChevronRight, Award, ShieldCheck, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { clsx } from 'clsx';
 
 export default function MyBookingsPage() {
   const { user } = useAuth();

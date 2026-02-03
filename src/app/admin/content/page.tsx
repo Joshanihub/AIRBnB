@@ -196,15 +196,9 @@ export default function ContentManagementPage() {
     setIsEditModalOpen(true);
   };
 
-  const handleImageUpload = () => {
-    // Mock image upload - replace with actual implementation
-    const mockImages = [
-      'https://images.unsplash.com/photo-1516422317184-268504999c4d',
-      'https://images.unsplash.com/photo-1544551763-46a013bb70d5',
-      'https://images.unsplash.com/photo-1534438327276-14e5300c3a48'
-    ];
-    const randomImg = mockImages[Math.floor(Math.random() * mockImages.length)];
-    setFormData(prev => ({ ...prev, image_url: randomImg }));
+  const handleImageUpload = async () => {
+    // TODO: Implement actual image upload functionality
+    console.log('Image upload not implemented yet');
   };
 
   if (loading) {

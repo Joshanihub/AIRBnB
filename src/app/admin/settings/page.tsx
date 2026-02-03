@@ -92,7 +92,7 @@ export default function SettingsPage() {
 
       if (res.ok) {
         const updated = await res.json();
-        login(token!, updated.user);
+        login(token!, token!, updated.user);
         alert("Configuration saved successfully. Business details are now live across all platforms.");
       }
     } catch (err) {

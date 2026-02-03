@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Star, Filter, Search, ThumbsUp, MessageSquare, User, Calendar, Award } from 'lucide-react';
 import axios from 'axios';
@@ -45,7 +45,7 @@ interface ReviewStats {
   recentReviews: number;
 }
 
-export default function ReviewsPage() {
+function ReviewsPageContent() {
   const { token } = useAuth();
   const searchParams = useSearchParams();
   const roomId = searchParams.get('roomId') || '13'; // Default to room 13 if no ID provided
@@ -311,5 +311,17 @@ function CheckCircle2(props: any) {
       <path d="M12 22c5.523 0 9-4.477 9-10S17.523 2 12 2 3 6.477 3 12s3.477 10 9 10z" />
       <path d="m9 12 2 2 4-4" />
     </svg>
+  );
+}
+
+export default function ReviewsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center text-bnb-silver animate-pulse">
+        Loading reviews...
+      </div>
+    }>
+      <ReviewsPageContent />
+    </Suspense>
   );
 }

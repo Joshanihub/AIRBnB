@@ -17,7 +17,7 @@ async function seedTestUsers() {
         password_hash: adminPassword,
         phone: '+254700000001',
         name: 'Admin User',
-        role: 'admin',
+        role: 'super_admin',
         is_verified: true,
         trust_score: 100,
       },

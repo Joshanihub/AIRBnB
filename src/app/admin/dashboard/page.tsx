@@ -35,6 +35,7 @@ interface DashboardStats {
   pendingCheckouts: number;
   monthlyGrowth: number;
   averageRating: number;
+  revenueData?: number[];
 }
 
 interface RecentBooking {
@@ -310,7 +311,13 @@ export default function AdminDashboard() {
         <div className="glass-panel p-8 rounded-2xl border-white/5">
           <h3 className="text-lg font-bold text-bnb-cream mb-6">Revenue Overview</h3>
           <div className="h-64 bg-white/5 rounded-xl flex items-end justify-between p-4 gap-2">
-            {[40, 70, 45, 90, 65, 80, 50, 60, 85, 40, 75, 95].map((h, i) => (
+            {stats && stats.revenueData ? stats.revenueData.map((h, i) => (
+              <div 
+                key={i} 
+                style={{ height: `${h}%` }} 
+                className="w-full bg-bnb-accent/20 hover:bg-bnb-accent transition-colors rounded-t-sm"
+              ></div>
+            )) : [40, 70, 45, 90, 65, 80, 50, 60, 85, 40, 75, 95].map((h, i) => (
               <div 
                 key={i} 
                 style={{ height: `${h}%` }} 

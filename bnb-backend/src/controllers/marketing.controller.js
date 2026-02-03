@@ -89,7 +89,7 @@ exports.getReminderCandidates = async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT u.id, u.name, u.email, u.phone
-      FROM users u
+      FROM "User" u
       LEFT JOIN bookings b ON u.id = b.user_id
       WHERE u.role = 'client'
       GROUP BY u.id

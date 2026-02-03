@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL, apiClient } from '../config/api';
+import { authAPI } from '../services/api';
 
 const AuthContext = createContext({});
 
@@ -17,7 +18,7 @@ export const AuthProvider = ({ children }) => {
       const rt = await AsyncStorage.getItem('refreshToken');
       if (rt) {
         // Optional: notify backend about logout
-        await apiClient.post(`/auth/logout`, { refreshToken: rt }).catch(() => {});
+        await authAPI.logout({ refreshToken: rt }).catch(() => {});
       }
     } catch (e) {
       console.error('Logout error:', e);
@@ -36,28 +37,35 @@ export const AuthProvider = ({ children }) => {
     try {
       const rt = existingRT || await AsyncStorage.getItem('refreshToken');
       if (!rt) {
-        throw new Error('No refresh token available');
+        console.log('No refresh token available for refresh');
+        return null;
       }
 
-      const res = await apiClient.post(`/auth/refresh-token`, { refreshToken: rt });
-      const { accessToken, user: updatedUser } = res.data;
+      console.log('🔄 Attempting token refresh to:', API_URL);
+      const res = await authAPI.refresh(rt);
+      const { accessToken } = res.data;
 
       if (!accessToken) {
-        throw new Error('No access token returned');
+        throw new Error('No access token returned from refresh');
       }
 
       setToken(accessToken);
-      if (updatedUser) setUser(updatedUser);
-
       await AsyncStorage.setItem('token', accessToken);
-      if (updatedUser) await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
+      console.log('✅ Token refresh successful');
 
       return accessToken;
     } catch (error) {
-      console.error('Token refresh error:', error);
+      console.error('❌ Token refresh error:', error.message || error);
+      console.error('🔍 Full error details:', error);
+      
       // If refresh fails, we only logout if it's a "real" error (not network)
       if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        console.log('Refresh token invalid, logging out');
         await performLogout();
+      } else if (!error.response) {
+        // Network error - don't logout, just return null
+        console.log('🌐 Network error during refresh, keeping current session');
+        console.log('💡 Check if backend server is running and accessible');
       }
       return null;
     }

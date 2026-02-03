@@ -17,12 +17,11 @@ import {
   ArrowLeft, Star, MapPin,
   Wifi, Wind, ShieldCheck,
   Navigation, Share2, Heart,
-  Leaf, Lock, MessageCircle, Zap, Thermometer, Lightbulb, ChevronRight, Award, Clock, Ban, ArrowRight, CheckCircle2
+  Leaf, Lock, MessageCircle, Zap, Thermometer, Lightbulb, ChevronRight, Award, Clock, Ban, ArrowRight, CheckCircle2, Users
 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import * as Location from 'expo-location';
-import axios from 'axios';
-import { API_URL } from '../config/api';
+import { roomsAPI } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
 const { width } = Dimensions.get('window');
@@ -42,14 +41,12 @@ export default function RoomDetailsScreen({ route, navigation }) {
   const fetchRoomDetails = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_URL}/rooms/${id}`);
+      const res = await roomsAPI.getById(id);
       setRoom(res.data);
 
       // Check if saved
       if (token) {
-        const savedRes = await axios.get(`${API_URL}/rooms/saved`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const savedRes = await roomsAPI.getSaved(token);
         const isSaved = savedRes.data.some(r => r.id === parseInt(id));
         setIsFavorite(isSaved);
       }
@@ -66,9 +63,7 @@ export default function RoomDetailsScreen({ route, navigation }) {
       return;
     }
     try {
-      const res = await axios.post(`${API_URL}/rooms/${id}/save`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await roomsAPI.saveRoom(id, token);
       setIsFavorite(res.data.saved);
     } catch (err) {
       console.error(err);

@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { ArrowRight, Star, Heart, MapPin, Sparkles, Lock, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useTranslation } from '@/hooks/useTranslation';
+import { useTranslation, TranslationContextType } from '@/hooks/useTranslation';
 import api from '@/services/api';
 import { clsx } from 'clsx';
 
@@ -19,7 +19,7 @@ interface RoomCardProps {
 export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
   const { token } = useAuth();
   const { hasFeature } = useSubscription();
-  const { t, formatPrice } = useTranslation();
+  const { t, formatPrice }: TranslationContextType = useTranslation();
   const [isSaved, setIsSaved] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -69,15 +69,15 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
           />
         ) : (
           <div className="w-full h-full bg-white/5 flex items-center justify-center text-bnb-silver/20 font-bold uppercase tracking-widest text-xs">
-            No Preview Image
+            {t('common.no_preview_image')}
           </div>
         )}
-        
+
         {/* Intelligence Preview */}
         {!hasIntelligence && (
             <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 group/intel">
                 <Sparkles size={12} className="text-bnb-accent animate-pulse" />
-                <span className="text-[10px] font-black text-white uppercase tracking-widest">AI Insight</span>
+                <span className="text-[10px] font-black text-white uppercase tracking-widest">{t('common.ai_insight')}</span>
             </div>
         )}
 
@@ -105,7 +105,7 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
         {room.is_spotlight && (
             <div className="absolute top-4 left-4 flex items-center gap-1.5 bg-bnb-accent px-3 py-1 rounded-full shadow-lg border border-white/10">
                 <Zap size={10} className="fill-white text-white" />
-                <span className="text-[9px] font-black text-white uppercase tracking-widest">Spotlight</span>
+                <span className="text-[9px] font-black text-white uppercase tracking-widest">{t('common.spotlight')}</span>
             </div>
         )}
       </Link>

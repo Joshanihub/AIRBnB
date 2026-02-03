@@ -10,9 +10,9 @@ router.get("/room/:roomId", reviewsController.getRoomReviews);
 router.get("/room/:roomId/stats", reviewsController.getRoomReviewStats);
 
 // Admin moderation
-router.get("/admin", authMiddleware, roleMiddleware('admin'), reviewsController.getAllReviewsAdmin);
-router.patch("/admin/:reviewId/visibility", authMiddleware, roleMiddleware('admin'), reviewsController.setReviewVisibility);
-router.delete("/admin/:reviewId", authMiddleware, roleMiddleware('admin'), reviewsController.deleteReviewAdmin);
+router.get("/admin", authMiddleware, roleMiddleware('super_admin'), reviewsController.getAllReviewsAdmin);
+router.patch("/admin/:reviewId/visibility", authMiddleware, roleMiddleware('super_admin'), reviewsController.setReviewVisibility);
+router.delete("/admin/:reviewId", authMiddleware, roleMiddleware('super_admin'), reviewsController.deleteReviewAdmin);
 
 // Authenticated review endpoints
 router.post("/room/:roomId", authMiddleware, reviewsController.createReview);

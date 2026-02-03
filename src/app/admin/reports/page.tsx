@@ -46,8 +46,13 @@ export default function ReportsPage() {
   const [revenueThreshold, setRevenueThreshold] = useState('0');
 
   const reportData = useMemo(() => {
-    // Logic to adjust data based on timeframe
-    let data = [...(stats?.revenueExpensesData || [])];
+    // Mock data for revenue/expenses chart since it's not in the API yet
+    let data = [
+      { month: 'Jan', revenue: 12000, expenses: 8000 },
+      { month: 'Feb', revenue: 15000, expenses: 9000 },
+      { month: 'Mar', revenue: 18000, expenses: 10000 },
+    ];
+    
     if (timeframe === 'quarterly') {
        // Mock aggregation
        data = data.slice(0, 3);
@@ -67,7 +72,7 @@ export default function ReportsPage() {
     const headers = ['Month', 'Revenue', 'Expenses'];
     const csvContent = [
       headers.join(','),
-      ...reportData.map(d => `${d.name},${d.revenue},${d.expenses}`)
+      ...reportData.map(d => `${d.month},${d.revenue},${d.expenses}`)
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

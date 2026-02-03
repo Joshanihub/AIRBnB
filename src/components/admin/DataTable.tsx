@@ -8,7 +8,7 @@ interface Column<T> {
 
 interface DataTableProps<T> {
   columns: Column<T>[];
-  data: T[];
+  data: T[] | null | undefined;
   isLoading?: boolean;
 }
 
@@ -17,6 +17,9 @@ export function DataTable<T extends { id: string | number }>({
   data, 
   isLoading 
 }: DataTableProps<T>) {
+  // Ensure data is always an array
+  const safeData = Array.isArray(data) ? data : [];
+  
   if (isLoading) {
     return (
       <div className="w-full space-y-4 animate-pulse p-8">
@@ -28,7 +31,7 @@ export function DataTable<T extends { id: string | number }>({
     );
   }
 
-  if (data.length === 0) {
+  if (safeData.length === 0) {
     return (
       <div className="glass-panel rounded-[32px] p-20 text-center border-white/5">
         <p className="text-bnb-silver/40 font-bold uppercase tracking-widest">No records found in this section</p>
@@ -52,7 +55,7 @@ export function DataTable<T extends { id: string | number }>({
           </tr>
         </thead>
         <tbody className="divide-y divide-white/5">
-          {data.map((item) => (
+          {safeData.map((item) => (
             <tr key={item.id} className="hover:bg-white/[0.02] transition-colors group">
               {columns.map((column, index) => (
                 <td key={index} className="px-8 py-6">

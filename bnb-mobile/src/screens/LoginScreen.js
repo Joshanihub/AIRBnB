@@ -18,11 +18,13 @@ import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
 import { API_URL, apiClient } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
 
 export default function LoginScreen({ navigation }) {
   const { login, token: currentToken, loading: authLoading } = useAuth();
+  const { t } = useTranslation();
   const [method, setMethod] = useState('phone');
   const [isAdminLogin, setIsAdminLogin] = useState(false);
   const [step, setStep] = useState(1);
@@ -60,13 +62,18 @@ export default function LoginScreen({ navigation }) {
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
-      clientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com',
+      clientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com', // Match backend client ID
       scopes: ['openid', 'profile', 'email'],
       redirectUri: AuthSession.makeRedirectUri({
         scheme: 'bnb-mobile',
         path: 'auth',
+        preferLocalhost: false,
       }),
-      responseType: AuthSession.ResponseType.IdToken,
+      responseType: AuthSession.ResponseType.Code,
+      extraParams: {
+        access_type: 'offline',
+        prompt: 'consent',
+      },
     },
     discovery
   );
@@ -88,19 +95,38 @@ export default function LoginScreen({ navigation }) {
     try {
       const result = await promptAsync();
       
-      if (result.type === 'success' && result.params.id_token) {
-        const res = await apiClient.post(`/auth/google/login`, {
-          idToken: result.params.id_token
-        });
-        await handleLoginSuccess(res.data);
+      if (result.type === 'success') {
+        console.log('Google Auth Result:', result);
+        
+        // For Code response type, we need to exchange the code for tokens
+        if (result.params.code) {
+          const res = await apiClient.post(`/auth/google/login`, {
+            code: result.params.code,
+            redirectUri: AuthSession.makeRedirectUri({
+              scheme: 'bnb-mobile',
+              path: 'auth',
+              preferLocalhost: false,
+            })
+          });
+          await handleLoginSuccess(res.data);
+        } else if (result.params.id_token) {
+          // Fallback to id_token if available
+          const res = await apiClient.post(`/auth/google/login`, {
+            idToken: result.params.id_token
+          });
+          await handleLoginSuccess(res.data);
+        } else {
+          throw new Error('No valid authentication data received');
+        }
       } else if (result.type === 'cancel') {
-        Alert.alert('Sign In Cancelled', 'You cancelled the sign in flow.');
+        Alert.alert(t('auth.sign_in_cancelled'), t('auth.you_cancelled'));
       } else {
+        console.error('Google Auth Error Result:', result);
         throw new Error('No valid response from Google');
       }
     } catch (error) {
       console.error('Google Sign-In Error:', error);
-      Alert.alert('Google Sign In', 'Failed to sign in with Google. Please try again.');
+      Alert.alert(t('auth.google_sign_in'), t('auth.failed_google'));
     } finally {
       setLoading(false);
     }
@@ -108,26 +134,26 @@ export default function LoginScreen({ navigation }) {
 
   const handleEmailLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Missing Fields', 'Please enter both email and password.');
+      Alert.alert(t('auth.missing_fields'), t('auth.enter_both'));
       return;
     }
     setLoading(true);
     try {
-      const res = await apiClient.post(`/auth/login`, { 
-        email: email.trim().toLowerCase(), 
-        password 
+      const res = await apiClient.post(`/auth/login`, {
+        email: email.trim().toLowerCase(),
+        password
       });
-      
+
       if (isAdminLogin && res.data.user.role !== 'admin') {
-        Alert.alert("Unauthorized", "Admin access only.");
+        Alert.alert(t('auth.unauthorized'), t('auth.admin_only'));
         setLoading(false);
         return;
       }
-      
+
       await handleLoginSuccess(res.data);
     } catch (err) {
-      const errorMessage = err.response?.data?.message || "Invalid credentials";
-      Alert.alert("Login Failed", errorMessage);
+      const errorMessage = err.response?.data?.message || t('auth.invalid_credentials');
+      Alert.alert(t('auth.login_failed'), errorMessage);
     } finally {
       setLoading(false);
     }
@@ -135,10 +161,10 @@ export default function LoginScreen({ navigation }) {
 
   const handleRequestOtp = async () => {
     if (!phone || phone.length < 9) {
-      Alert.alert('Invalid Phone', 'Please enter a valid phone number.');
+      Alert.alert(t('auth.invalid_phone'), t('auth.enter_valid_phone'));
       return;
     }
-    
+
     let fullPhone = phone.replace(/\D/g, '');
     if (fullPhone.startsWith('0')) fullPhone = fullPhone.substring(1);
     if (!fullPhone.startsWith('254')) fullPhone = `254${fullPhone}`;
@@ -147,10 +173,10 @@ export default function LoginScreen({ navigation }) {
     try {
       await apiClient.post(`/auth/phone/request-otp`, { phone: fullPhone });
       setStep(2);
-      Alert.alert('Code Sent', 'Please check your phone for the verification code.');
+      Alert.alert(t('auth.code_sent'), t('auth.check_phone'));
     } catch (err) {
-      const errorMessage = err.response?.data?.message || "Failed to send verification code";
-      Alert.alert("Error", errorMessage);
+      const errorMessage = err.response?.data?.message || t('auth.failed_send_code');
+      Alert.alert(t('auth.error'), errorMessage);
     } finally {
       setLoading(false);
     }
@@ -158,10 +184,10 @@ export default function LoginScreen({ navigation }) {
 
   const handleVerifyOtp = async () => {
     if (!phone || otp.some(digit => !digit)) {
-      Alert.alert('Invalid Input', 'Please enter the complete verification code.');
+      Alert.alert(t('auth.invalid_input'), t('auth.enter_complete_code'));
       return;
     }
-    
+
     let fullPhone = phone.replace(/\D/g, '');
     if (fullPhone.startsWith('0')) fullPhone = fullPhone.substring(1);
     if (!fullPhone.startsWith('254')) fullPhone = `254${fullPhone}`;
@@ -170,17 +196,17 @@ export default function LoginScreen({ navigation }) {
     setLoading(true);
     try {
       const res = await apiClient.post(`/auth/phone/verify`, { phone: fullPhone, otp: otpCode });
-      
+
       if (isAdminLogin && res.data.user.role !== 'admin') {
-        Alert.alert("Unauthorized", "Admin access only.");
+        Alert.alert(t('auth.unauthorized'), t('auth.admin_only'));
         setLoading(false);
         return;
       }
-      
+
       await handleLoginSuccess(res.data);
     } catch (err) {
-      const errorMessage = err.response?.data?.message || "Invalid verification code";
-      Alert.alert("Verification Failed", errorMessage);
+      const errorMessage = err.response?.data?.message || t('auth.invalid_code');
+      Alert.alert(t('auth.verification_failed'), errorMessage);
     } finally {
       setLoading(false);
     }
@@ -196,28 +222,28 @@ export default function LoginScreen({ navigation }) {
             {isAdminLogin && (
               <View style={styles.adminBadge}>
                 <ShieldCheck color="#3b82f6" size={12} />
-                <Text style={styles.adminBadgeText}>Property Manager</Text>
+                <Text style={styles.adminBadgeText}>{t('auth.property_manager')}</Text>
               </View>
             )}
-            <Text style={styles.title}>{isAdminLogin ? "Manager Login" : "Sign In"}</Text>
+            <Text style={styles.title}>{isAdminLogin ? t('auth.manager_login') : t('auth.sign_in')}</Text>
           </View>
 
           {/* Google Button */}
           <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
             <Image source={{ uri: 'https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png' }} style={styles.googleIcon} />
-            <Text style={styles.googleBtnText}>Continue with Google</Text>
+            <Text style={styles.googleBtnText}>{t('auth.continue_with_google')}</Text>
           </TouchableOpacity>
 
           <View style={styles.divider}>
-            <View style={styles.line} /><Text style={styles.dividerText}>OR</Text><View style={styles.line} />
+            <View style={styles.line} /><Text style={styles.dividerText}>{t('auth.or')}</Text><View style={styles.line} />
           </View>
 
           <View style={styles.tabContainer}>
             <TouchableOpacity style={[styles.tab, method === 'phone' && { backgroundColor: accentColor }]} onPress={() => { setMethod('phone'); setStep(1); }}>
-              <Text style={[styles.tabText, method === 'phone' && styles.activeTabText]}>Phone</Text>
+              <Text style={[styles.tabText, method === 'phone' && styles.activeTabText]}>{t('auth.phone')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.tab, method === 'email' && { backgroundColor: accentColor }]} onPress={() => { setMethod('email'); setStep(1); }}>
-              <Text style={[styles.tabText, method === 'email' && styles.activeTabText]}>Email</Text>
+              <Text style={[styles.tabText, method === 'email' && styles.activeTabText]}>{t('auth.email')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -227,7 +253,7 @@ export default function LoginScreen({ navigation }) {
               <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={password} onChangeText={setPassword} />
               <TouchableOpacity style={styles.submitBtn} onPress={handleEmailLogin} disabled={loading}>
                 <View style={[styles.btnInner, { backgroundColor: accentColor }]}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Login</Text>}
+                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>{t('auth.login')}</Text>}
                 </View>
               </TouchableOpacity>
             </View>
@@ -241,7 +267,7 @@ export default function LoginScreen({ navigation }) {
                   </View>
                   <TouchableOpacity style={styles.submitBtn} onPress={handleRequestOtp} disabled={loading}>
                     <View style={[styles.btnInner, { backgroundColor: accentColor }]}>
-                      {loading ? <ActivityIndicator color="#fff" /> : <><Text style={styles.submitBtnText}>Get Code</Text><ChevronRight color="#fff" size={20} /></>}
+                      {loading ? <ActivityIndicator color="#fff" /> : <><Text style={styles.submitBtnText}>{t('auth.get_code')}</Text><ChevronRight color="#fff" size={20} /></>}
                     </View>
                   </TouchableOpacity>
                 </>
@@ -257,7 +283,7 @@ export default function LoginScreen({ navigation }) {
                   </View>
                   <TouchableOpacity style={styles.submitBtn} onPress={handleVerifyOtp} disabled={loading}>
                     <View style={[styles.btnInner, { backgroundColor: accentColor }]}>
-                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Verify</Text>}
+                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>{t('auth.verify')}</Text>}
                     </View>
                   </TouchableOpacity>
                 </View>
@@ -266,7 +292,7 @@ export default function LoginScreen({ navigation }) {
           )}
 
           <TouchableOpacity style={styles.switchBtn} onPress={() => setIsAdminLogin(!isAdminLogin)}>
-            <Text style={styles.switchBtnText}>{isAdminLogin ? "Switch to Guest" : "Are you a Property Manager?"}</Text>
+            <Text style={styles.switchBtnText}>{isAdminLogin ? t('auth.switch_to_guest') : t('auth.are_you_property_manager')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

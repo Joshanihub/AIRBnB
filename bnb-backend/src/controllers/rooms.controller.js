@@ -105,8 +105,8 @@ exports.getRoomById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const room = await prisma.room.findFirst({
-      where: { id: parseInt(id), is_active: true },
+    const room = await prisma.room.findUnique({
+      where: { id: parseInt(id) },
       include: {
         owner: {
           select: { name: true }
@@ -119,6 +119,10 @@ exports.getRoomById = async (req, res) => {
         }
       }
     });
+
+    if (room && !room.is_active) {
+      return res.status(404).json({ message: "Stay not found" });
+    }
 
     if (!room) {
       return res.status(404).json({ message: "Stay not found" });
@@ -296,6 +300,56 @@ exports.toggleSaveRoom = async (req, res) => {
     }
   } catch (error) {
     logger.error(`Toggle Save Room Error: ${error.message}`);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Get featured rooms
+ */
+exports.getFeaturedRooms = async (req, res) => {
+  const { limit = 6 } = req.query;
+  try {
+    const rooms = await prisma.room.findMany({
+      where: {
+        is_published: true,
+        is_active: true
+      },
+      include: {
+        images: {
+          where: { is_primary: true }
+        },
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            is_superhost: true,
+            trust_score: true,
+            is_verified: true
+          }
+        },
+        reviews: {
+          where: { is_visible: true }
+        }
+      },
+      orderBy: { created_at: 'desc' },
+      take: parseInt(limit)
+    });
+
+    const roomsWithStats = rooms.map(room => {
+      const avgRating = room.reviews.length > 0
+        ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+        : 0;
+      return {
+        ...room,
+        avgRating,
+        isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5
+      };
+    });
+
+    res.json(roomsWithStats);
+  } catch (error) {
+    logger.error(`Get Featured Rooms Error: ${error.message}`);
     res.status(500).json({ message: error.message });
   }
 };

@@ -9,9 +9,17 @@ interface User {
   name: string;
   email: string;
   phone?: string;
-  role: 'client' | 'admin';
+  role: 'client' | 'super_admin' | 'host';
   profile_picture_url?: string;
+  preferred_language?: string;
+  preferred_currency?: string;
   business_name?: string;
+  business_phone?: string;
+  bank_account_number?: string;
+  payout_preference?: string;
+  host_approved?: boolean;
+  is_verified?: boolean;
+  trust_score?: number;
 }
 
 interface AuthContextType {

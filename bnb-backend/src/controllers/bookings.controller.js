@@ -57,10 +57,10 @@ exports.createBooking = async (req, res) => {
       RETURNING *
     `, [userId, room_id, check_in, check_out, totalAmount]);
 
-    const adminResult = await pool.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    const adminResult = await pool.query("SELECT id FROM \"User\" WHERE role = 'admin' LIMIT 1");
     if (adminResult.rows.length > 0) {
       const adminId = adminResult.rows[0].id;
-      const userResult = await pool.query("SELECT name FROM users WHERE id = $1", [userId]);
+      const userResult = await pool.query("SELECT name FROM \"User\" WHERE id = $1", [userId]);
       const roomNameResult = await pool.query("SELECT name FROM rooms WHERE id = $1", [room_id]);
       if (userResult.rows.length > 0 && roomNameResult.rows.length > 0) {
         const guestName = userResult.rows[0].name;
@@ -188,7 +188,7 @@ exports.getArchivedBookings = async (req, res) => {
     const result = await pool.query(`
       SELECT b.*, u.name as user_name, r.name as room_name
       FROM bookings b
-      JOIN users u ON b.user_id = u.id
+      JOIN "User" u ON b.user_id = u.id
       JOIN rooms r ON b.room_id = r.id
       WHERE b.is_archived = true
       ORDER BY b.archived_at DESC

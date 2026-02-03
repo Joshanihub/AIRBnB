@@ -107,7 +107,7 @@ export const Navbar = () => {
                       <>
                         <XCircle className="w-2.5 h-2.5 text-bnb-accent" />
                         <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">
-                          {user.role === 'admin' ? 'Admin Not Verified' : 'Access Not Verified'}
+                          {user.role === 'super_admin' ? 'Admin Not Verified' : 'Access Not Verified'}
                         </span>
                       </>
                     )}

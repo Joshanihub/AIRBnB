@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   CheckCircle2,
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { bookingsAPI, paymentsAPI } from '@/services/real-api';
 import Link from 'next/link';
 
-export default function BookingSuccessPage() {
+function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -167,5 +167,17 @@ export default function BookingSuccessPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function BookingSuccessPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-bnb-dark pt-40 pb-20 px-6 flex items-center justify-center text-bnb-silver animate-pulse">
+        Loading booking details...
+      </div>
+    }>
+      <BookingSuccessContent />
+    </Suspense>
   );
 }

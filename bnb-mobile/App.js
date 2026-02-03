@@ -7,6 +7,7 @@ import { Home, Search, User, Calendar, Compass } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import LottieView from 'lottie-react-native';
 import { AuthProvider, useAuth } from './src/hooks/useAuth';
+import { TranslationProvider } from './src/hooks/useTranslation';
 
 // Screens
 import HomeScreen from './src/screens/HomeScreen';
@@ -24,6 +25,9 @@ import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import SecurityCenterScreen from './src/screens/SecurityCenterScreen';
 import AdminAssetsScreen from './src/screens/AdminAssetsScreen';
 import UserManagementScreen from './src/screens/UserManagementScreen';
+import SubscriptionScreen from './src/screens/SubscriptionScreen';
+import CheckoutScreen from './src/screens/CheckoutScreen';
+import ReviewsScreen from './src/screens/ReviewsScreen';
 
 import { COLORS } from './src/theme/colors';
 
@@ -89,6 +93,8 @@ function HomeStack() {
       <Stack.Screen name="Landing" component={HomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
       <Stack.Screen name="ExperienceDetails" component={ExperienceDetailsScreen} options={{ title: '' }} />
+      <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: '' }} />
+      <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
     </Stack.Navigator>
   );
 }
@@ -105,6 +111,8 @@ function ExploreStack() {
     >
       <Stack.Screen name="Search" component={ExploreScreen} options={{ headerShown: false }} />
       <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} options={{ title: '' }} />
+      <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: '' }} />
+      <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
     </Stack.Navigator>
   );
 }
@@ -133,15 +141,17 @@ function ProfileStack() {
       <Stack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
       <Stack.Screen name="AdminAssets" component={AdminAssetsScreen} />
       <Stack.Screen name="UserManagement" component={UserManagementScreen} />
+      <Stack.Screen name="Subscription" component={SubscriptionScreen} />
       <Stack.Screen name="Host" component={AddRoomScreen} />
     </Stack.Navigator>
   );
 }
 
-const NavigationRoot = ({ isSplashFinished }) => {
+const NavigationRoot = () => {
   const { user, token, loading, isFirstTime } = useAuth();
+  const [isSplashFinished, setIsSplashFinished] = useState(false);
 
-  // Wait for both Auth initialization and Splash animation to finish
+  // Show splash screen while loading or during animation
   if (loading || !isSplashFinished) {
     return (
       <View style={styles.splashContainer}>
@@ -150,6 +160,7 @@ const NavigationRoot = ({ isSplashFinished }) => {
             source={require('./assets/animation.json')}
             autoPlay
             loop={false}
+            onAnimationFinish={() => setIsSplashFinished(true)}
             style={styles.lottie}
           />
         ) : (
@@ -163,11 +174,11 @@ const NavigationRoot = ({ isSplashFinished }) => {
     <NavigationContainer>
       <StatusBar style="light" />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {token ? (
-          // If already logged in, show the main experience
+        {token && user ? (
+          // Existing user - go directly to main app
           <Stack.Screen name="MainTabs" component={MainTabs} />
         ) : (
-          // If not logged in (First time, Signed out, or Switching)
+          // New user or logged out user - show auth flow
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
@@ -181,14 +192,11 @@ const NavigationRoot = ({ isSplashFinished }) => {
 };
 
 export default function App() {
-  const [isSplashFinished, setIsSplashFinished] = useState(false);
-
   return (
     <AuthProvider>
-      <NavigationRoot
-        isSplashFinished={isSplashFinished}
-        onSplashFinish={() => setIsSplashFinished(true)}
-      />
+      <TranslationProvider>
+        <NavigationRoot />
+      </TranslationProvider>
     </AuthProvider>
   );
 }

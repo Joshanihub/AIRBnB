@@ -10,7 +10,7 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
-  role: 'client' | 'admin';
+  role: 'client' | 'super_admin' | 'host';
   profile_picture_url?: string;
   preferred_language?: string;
   preferred_currency?: string;
@@ -19,6 +19,12 @@ export interface User {
   loyalty_points?: number;
   created_at?: string;
   bookings?: Booking[];
+  // Host-specific fields
+  business_name?: string;
+  business_phone?: string;
+  bank_account_number?: string;
+  payout_preference?: string;
+  host_approved?: boolean;
 }
 
 export interface Service {
@@ -50,6 +56,7 @@ export interface Room {
   trustFactor?: TrustFactor;
   owner?: Partial<User>;
   reviews?: Review[];
+  is_spotlight?: boolean;
 }
 
 export interface Experience {

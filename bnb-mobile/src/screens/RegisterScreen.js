@@ -16,9 +16,11 @@ import { AppInput } from '../components/common/AppInput';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function RegisterScreen({ navigation, route }) {
   const { login } = useAuth();
+  const { t } = useTranslation();
   const defaultAdmin = route.params?.isAdmin || false;
 
   const [isAdmin, setIsAdmin] = useState(defaultAdmin);
@@ -54,7 +56,7 @@ export default function RegisterScreen({ navigation, route }) {
 
   const handleRegister = async () => {
     if (!formData.email || !formData.phone || !formData.password) {
-      Alert.alert("Missing Fields", "Please fill in all required fields.");
+      Alert.alert(t('errors.missing_fields'), t('errors.required_fields'));
       return;
     }
 
@@ -74,11 +76,11 @@ export default function RegisterScreen({ navigation, route }) {
       if (res.status === 201) {
         const { accessToken, refreshToken, user } = res.data;
         await login(accessToken, refreshToken, user);
-        Alert.alert("Welcome", "Account created successfully!");
+        Alert.alert(t('success.welcome'), t('success.account_created_successfully'));
         // Navigation is handled by Root component
       }
     } catch (err) {
-      Alert.alert("Registration Failed", err.response?.data?.message || "Something went wrong.");
+      Alert.alert(t('errors.registration_failed'), err.response?.data?.message || t('errors.something_went_wrong_registration'));
     } finally {
       setLoading(false);
     }

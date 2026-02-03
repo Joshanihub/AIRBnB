@@ -9,16 +9,16 @@ const getApiUrl = () => {
       return process.env.API_BASE_URL;
     }
     
-    // Try to detect if running on physical device vs emulator
-    const isEmulator = Platform.OS === 'ios' ? 
-      false : // iOS simulator can use localhost
-      false; // Android emulator can use 10.0.2.2
-    
-    if (isEmulator) {
+    // For Android emulator, use 10.0.2.2
+    // For iOS simulator, use localhost
+    // For physical device, use computer's IP
+    if (Platform.OS === 'android') {
       return 'http://10.0.2.2:5000/api/v1'; // Android emulator
+    } else if (Platform.OS === 'ios') {
+      return 'http://localhost:5000/api/v1'; // iOS simulator
     }
-    // For physical device testing, replace with your computer's actual IP
-    return 'http://192.168.1.100:5000/api/v1'; // Replace with your IP
+    // For physical device testing, use your computer's actual IP
+    return 'http://192.168.100.231:5000/api/v1';
   }
   
   // Production URL
@@ -26,6 +26,11 @@ const getApiUrl = () => {
 };
 
 export const API_URL = getApiUrl();
+
+// Log the API URL in development
+if (__DEV__) {
+  console.log('🔗 API URL:', API_URL);
+}
 
 // Create axios instance with better timeout and error handling
 import axios from 'axios';

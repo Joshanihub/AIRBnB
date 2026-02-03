@@ -20,11 +20,11 @@ import RoomMapView from '../components/rooms/RoomMapView'; // Platform-aware com
 import * as Location from 'expo-location';
 import axios from 'axios';
 import { API_URL } from '../config/api';
-
-const AMENITY_OPTIONS = ['WiFi', 'Gym', 'AC', 'Kitchen', 'Bar', 'Pool', 'Parking'];
+import { amenityService } from '../services/amenityService';
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
+  const [amenities, setAmenities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState('list');
@@ -70,6 +70,17 @@ export default function ExploreScreen({ navigation }) {
   };
 
   useEffect(() => {
+    const fetchAmenities = async () => {
+      try {
+        const response = await amenityService.getAll();
+        setAmenities(response.data || []);
+      } catch (error) {
+        console.error('Failed to fetch amenities:', error);
+        setAmenities([]);
+      }
+    };
+
+    fetchAmenities();
     fetchRooms();
   }, []);
 
@@ -123,13 +134,13 @@ export default function ExploreScreen({ navigation }) {
         {showFilters && (
           <View style={styles.filterPanel}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.amenityScroll}>
-              {AMENITY_OPTIONS.map(a => (
-                <TouchableOpacity 
-                  key={a} 
-                  onPress={() => toggleAmenity(a)}
-                  style={[styles.amenityTab, selectedAmenities.includes(a) && styles.amenityTabActive]}
+              {amenities.map(a => (
+                <TouchableOpacity
+                  key={a.name}
+                  onPress={() => toggleAmenity(a.name)}
+                  style={[styles.amenityTab, selectedAmenities.includes(a.name) && styles.amenityTabActive]}
                 >
-                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a) && styles.activeText]}>{a}</Text>
+                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a.name) && styles.activeText]}>{a.name}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>

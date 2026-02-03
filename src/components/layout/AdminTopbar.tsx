@@ -97,7 +97,7 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
         <div className="flex items-center gap-3 sm:pl-6 sm:border-l border-white/5">
           <div className="text-right hidden md:block">
             <p className="text-sm font-bold text-bnb-cream truncate max-w-[150px]">{user?.name || 'Josh Admin'}</p>
-            <p className="text-[10px] text-bnb-accent uppercase font-bold tracking-widest">{user?.role === 'admin' ? 'Super Admin' : 'Property Manager'}</p>
+            <p className="text-[10px] text-bnb-accent uppercase font-bold tracking-widest">{user?.role === 'super_admin' ? 'Super Admin' : 'Property Manager'}</p>
           </div>
           <div className="w-9 h-9 sm:w-10 sm:h-10 bg-bnb-glass rounded-xl flex items-center justify-center text-bnb-silver border border-white/10 hover:border-bnb-accent/30 transition-all cursor-pointer overflow-hidden shrink-0">
             <User className="w-5 h-5 sm:w-6 sm:h-6" />

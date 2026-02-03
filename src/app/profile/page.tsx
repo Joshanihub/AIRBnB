@@ -172,7 +172,7 @@ export default function ProfilePage() {
                     <select
                         disabled={!isEditing}
                         value={formData.preferred_language}
-                        onChange={e => setFormData({...formData, preferred_language: e.target.value})}
+                        onChange={e => setFormData({...formData, preferred_language: e.target.value as LanguageCode})}
                         className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
                     >
                         <option value="en">English (US)</option>
@@ -188,7 +188,7 @@ export default function ProfilePage() {
                     <select
                         disabled={!isEditing}
                         value={formData.preferred_currency}
-                        onChange={e => setFormData({...formData, preferred_currency: e.target.value})}
+                        onChange={e => setFormData({...formData, preferred_currency: e.target.value as CurrencyCode})}
                         className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
                     >
                         <option value="USD">USD - US Dollar</option>

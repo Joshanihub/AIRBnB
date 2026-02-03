@@ -84,12 +84,9 @@ export default function AssetsManagementPage() {
   };
 
   const handleImageUpload = () => {
-    const mockImages = [
-      'https://images.unsplash.com/photo-1590490360182-c33d57733427',
-      'https://images.unsplash.com/photo-1566073771259-6a8506099945'
-    ];
-    const randomImg = mockImages[Math.floor(Math.random() * mockImages.length)];
-    setFormData(prev => ({ ...prev, images: [...prev.images, randomImg] }));
+    // In production, this would integrate with a real image upload service
+    // For now, we'll skip mock images and require real uploads
+    alert('Image upload service will be integrated. Please add real property images.');
   };
 
   const toggleTag = (tag: string) => {

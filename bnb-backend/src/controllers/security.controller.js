@@ -5,7 +5,7 @@ const crypto = require("crypto");
 exports.forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
-    const userRes = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
+    const userRes = await pool.query("SELECT id FROM \"User\" WHERE email = $1", [email]);
     if (userRes.rows.length === 0) return res.status(404).json({ message: "User not found" });
 
     const token = crypto.randomBytes(32).toString("hex");
@@ -34,7 +34,7 @@ exports.resetPassword = async (req, res) => {
     if (resetRes.rows.length === 0) return res.status(400).json({ message: "Invalid or expired token" });
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, resetRes.rows[0].user_id]);
+    await pool.query("UPDATE \"User\" SET password_hash = $1 WHERE id = $2", [passwordHash, resetRes.rows[0].user_id]);
     await pool.query("DELETE FROM password_resets WHERE token = $1", [token]);
 
     res.json({ message: "Password has been reset successfully" });
@@ -85,7 +85,7 @@ exports.confirmAccountDeletion = async (req, res) => {
 
     const userId = deletionRes.rows[0].user_id;
     // Perform data cleanup or anonymization
-    await pool.query("UPDATE users SET is_active = false, email = NULL, phone = NULL WHERE id = $1", [userId]);
+    await pool.query("UPDATE \"User\" SET is_active = false, email = NULL, phone = NULL WHERE id = $1", [userId]);
     await pool.query("DELETE FROM account_deletions WHERE token = $1", [token]);
 
     res.json({ message: "Account deleted successfully" });
