@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { PrismaClient, Role } from '@prisma/client';
-import { AuthenticatedRequest } from '../middleware/rbac.middleware';
+import { AuthenticatedRequest } from '../middleware/rbac.middleware.js';
 
 const prisma = new PrismaClient();
 
@@ -187,7 +187,7 @@ export const getPropertyDetails = async (req: AuthenticatedRequest, res: Respons
 
 export const createBooking = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    if (!req.user || req.user.role !== 'client') {
+    if (!req.user || req.user.role !== Role.CLIENT) {
       return res.status(403).json({ message: 'Only clients can create bookings' });
     }
 
@@ -288,7 +288,7 @@ export const createBooking = async (req: AuthenticatedRequest, res: Response) =>
 
 export const getMyBookings = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    if (!req.user || req.user.role !== 'client') {
+    if (!req.user || req.user.role !== Role.CLIENT) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -327,7 +327,7 @@ export const getMyBookings = async (req: AuthenticatedRequest, res: Response) =>
 
 export const cancelBooking = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    if (!req.user || req.user.role !== 'client') {
+    if (!req.user || req.user.role !== Role.CLIENT) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -382,7 +382,7 @@ export const cancelBooking = async (req: AuthenticatedRequest, res: Response) =>
 
 export const createReview = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    if (!req.user || req.user.role !== 'client') {
+    if (!req.user || req.user.role !== Role.CLIENT) {
       return res.status(403).json({ message: 'Only clients can create reviews' });
     }
 

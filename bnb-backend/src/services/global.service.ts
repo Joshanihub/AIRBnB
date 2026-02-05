@@ -1,4 +1,4 @@
-import logger from '../utils/logger';
+import logger from '../utils/logger.js';
 
 export class GlobalService {
   // Mock exchange rates - in production, fetch from an API like Fixer or OpenExchangeRates

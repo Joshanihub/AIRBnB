@@ -42,12 +42,24 @@ export const useSubscription = () => {
         return;
     }
     
+    // Super Admins don't need subscriptions
+    if (user?.role === 'super_admin') {
+      setSubscription(null);
+      setIsLoading(false);
+      return;
+    }
+    
     setIsFetching(true);
     try {
       const res = await api.get('/subscriptions/me');
       setSubscription(res.data);
-    } catch (err) {
-      console.error('Failed to fetch subscription', err);
+    } catch (err: any) {
+      if (err.response?.status === 404) {
+        // User has no subscription - this is expected for new users
+        setSubscription(null);
+      } else {
+        console.error('Failed to fetch subscription', err);
+      }
     } finally {
       setIsLoading(false);
       setIsFetching(false);

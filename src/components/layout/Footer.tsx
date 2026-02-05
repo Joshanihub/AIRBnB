@@ -16,9 +16,24 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clsx } from 'clsx';
+import { useState } from 'react';
 
 export const Footer = () => {
   const { t, lang, changeLanguage } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+
+    setIsSubscribing(true);
+    // TODO: Implement newsletter subscription
+    setTimeout(() => {
+      setIsSubscribing(false);
+      setEmail('');
+    }, 1000);
+  };
 
   const footerSections = [
     {
@@ -87,34 +102,44 @@ export const Footer = () => {
         <div className="grid lg:grid-cols-12 gap-12 pb-24 border-b border-white/5 items-center">
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bnb-accent/10 border border-bnb-accent/20 text-bnb-accent text-[10px] font-black uppercase tracking-[0.2em]">
-              <Zap size={14} className="fill-bnb-accent" /> Join the global movement
+              <Zap size={14} className="fill-bnb-accent" aria-hidden="true" />
+              {t('landing.join_movement')}
             </div>
             <h2 className="text-4xl md:text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">
-              Stay smart. <br />
-              <span className="text-bnb-silver/40">Travel with purpose.</span>
+              {t('landing.stay_smart')} <br />
+              <span className="text-bnb-silver/40">{t('landing.travel_purpose')}</span>
             </h2>
             <p className="text-bnb-silver/60 text-lg max-w-xl font-medium">
-              Subscribe to <span className="text-bnb-cream font-bold">Smart Stay Intelligence™</span> alerts and get first access to exclusive global listings and travel insights.
+              {t('landing.subscribe_alerts')}
             </p>
           </div>
           <div className="lg:col-span-5">
-            <div className="glass-panel p-2 rounded-[32px] border-white/10 flex items-center group focus-within:border-bnb-accent/50 transition-all duration-500 shadow-2xl bg-white/[0.02]">
+            <form onSubmit={handleSubscribe} className="glass-panel p-2 rounded-[32px] border-white/10 flex items-center group focus-within:border-bnb-accent/50 transition-all duration-500 shadow-2xl bg-white/[0.02]">
               <div className="pl-6 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors">
-                <Mail size={20} />
+                <Mail size={20} aria-hidden="true" />
               </div>
               <div className="flex-1 relative">
                 <input
                   type="email"
-                  placeholder="Enter your email for insights..."
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('landing.enter_email')}
                   className="bg-transparent w-full px-4 py-5 pr-24 sm:pr-32 lg:pr-40 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
+                  aria-label={t('login.email_address')}
+                  required
                 />
-                <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 lg:py-4 rounded-[20px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-bnb-accent/20">
-                  Subscribe
+                <button 
+                  type="submit"
+                  disabled={isSubscribing}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 lg:py-4 rounded-[20px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-bnb-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label={t('landing.subscribe')}
+                >
+                  {isSubscribing ? t('common.processing') : t('landing.subscribe')}
                 </button>
               </div>
-            </div>
+            </form>
             <p className="mt-4 text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest text-center lg:text-left px-4">
-              Zero spam. Only world-class experiences. Unsubscribe anytime.
+              {t('landing.zero_spam')}
             </p>
           </div>
         </div>
@@ -125,7 +150,7 @@ export const Footer = () => {
           {/* Brand Identity Column */}
           <div className="col-span-2 space-y-10">
             <div className="space-y-6">
-              <Link href="/" className="flex items-center gap-4 group w-fit">
+              <Link href="/" className="flex items-center gap-4 group w-fit" aria-label="AIRBnb Home">
                 <div className="w-14 h-14 bg-bnb-accent rounded-[20px] flex items-center justify-center shadow-2xl shadow-bnb-accent/30 group-hover:rotate-6 transition-transform duration-500">
                   <span className="text-bnb-cream text-3xl font-black italic">A</span>
                 </div>
@@ -133,22 +158,26 @@ export const Footer = () => {
                   <span className="font-black text-4xl tracking-tighter text-bnb-cream leading-none">
                     AIRBnb
                   </span>
-                  <p className="text-[10px] uppercase tracking-[0.3em] font-black text-bnb-accent mt-1">Global OS</p>
+                  <p className="text-[10px] uppercase tracking-[0.3em] font-black text-bnb-accent mt-1">
+                    {t('landing.global_os')}
+                  </p>
                 </div>
               </Link>
               <p className="text-bnb-silver/40 text-base leading-relaxed max-w-sm font-medium">
-                The global hospitality operating system. We bridge the gap between high-end stays and intelligent, trust-first automation for hosts and travelers worldwide.
+                {t('landing.subtitle')}
               </p>
             </div>
 
             <div className="flex flex-col gap-6">
-              <p className="text-[10px] font-black text-bnb-cream uppercase tracking-[0.2em]">Connect with our community</p>
+              <p className="text-[10px] font-black text-bnb-cream uppercase tracking-[0.2em]">
+                {t('landing.connect_community')}
+              </p>
               <div className="flex items-center gap-3">
                 {socialLinks.map((social) => (
                   <a
                     key={social.name}
                     href={social.href}
-                    aria-label={social.name}
+                    aria-label={`${t('landing.social_media')}: ${social.name}`}
                     className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-bnb-silver/40 hover:text-bnb-accent hover:border-bnb-accent/30 hover:bg-bnb-accent/5 transition-all duration-500 group"
                   >
                     <span className="group-hover:scale-110 transition-transform">{social.icon}</span>
@@ -188,24 +217,29 @@ export const Footer = () => {
           <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
             <div className="flex flex-col gap-1 items-center md:items-start">
               <p className="text-[10px] font-black text-bnb-silver/20 uppercase tracking-[0.3em]">
-                © {new Date().getFullYear()} BNB Global SaaS Platform.
+                {t('landing.copyright', { year: new Date().getFullYear() })}
               </p>
-              <p className="text-[9px] font-bold text-bnb-silver/10 uppercase tracking-widest">Designed for scale. Engineered for trust.</p>
+              <p className="text-[9px] font-bold text-bnb-silver/10 uppercase tracking-widest">
+                {t('landing.tagline_footer')}
+              </p>
             </div>
 
-            <div className="h-8 w-[1px] bg-white/5 hidden md:block" />
+            <div className="h-8 w-[1px] bg-white/5 hidden md:block" aria-hidden="true" />
 
             <div className="flex items-center gap-6 opacity-40 hover:opacity-100 transition-opacity">
-               <ShieldCheck size={20} className="text-green-400" />
+               <ShieldCheck size={20} className="text-green-400" aria-hidden="true" />
                <div className="text-[10px] font-black text-bnb-silver/60 uppercase tracking-[0.2em] flex flex-col">
-                  <span>PCI-DSS Compliant</span>
-                  <span className="text-green-400/60 font-bold">Encrypted End-to-End</span>
+                  <span>{t('landing.pci_compliant')}</span>
+                  <span className="text-green-400/60 font-bold">{t('landing.encrypted')}</span>
                </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-silver/60">
+            <button 
+              className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-silver/60"
+              aria-label={t('common.currency')}
+            >
               <span className="text-bnb-accent">USD</span>
               <span>$</span>
             </button>
@@ -213,15 +247,15 @@ export const Footer = () => {
             <button
               onClick={scrollToTop}
               className="w-12 h-12 rounded-2xl bg-bnb-accent/10 border border-bnb-accent/20 flex items-center justify-center text-bnb-accent hover:bg-bnb-accent hover:text-white transition-all group"
-              title="Back to top"
+              aria-label={t('landing.back_to_top')}
             >
-              <ArrowUp size={20} className="group-hover:-translate-y-1 transition-transform" />
+              <ArrowUp size={20} className="group-hover:-translate-y-1 transition-transform" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Global Compliance & Payment Partners Row */}
-        <div className="mt-16 flex flex-wrap justify-center items-center gap-12 opacity-10 filter grayscale contrast-200">
+        <div className="mt-16 flex flex-wrap justify-center items-center gap-12 opacity-10 filter grayscale contrast-200" role="img" aria-label={t('landing.payment_partners')}>
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">VISA</span>
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">MASTERCARD</span>
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">MPESA</span>

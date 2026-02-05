@@ -20,7 +20,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Side effect for navigation must happen inside useEffect to avoid render-cycle errors
-    if (!authLoading && (!user || !['super_admin', 'host'].includes(user.role))) {
+    // IMPORTANT: Super Admins should NOT access /admin - they have their own /super-admin route
+    if (!authLoading && (!user || user.role !== 'host')) {
       router.push('/login?redirect=/admin');
     }
   }, [user, authLoading, router]);
@@ -34,7 +35,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   // Prevent flash of content if user is unauthorized
-  if (!user || !['super_admin', 'host'].includes(user.role)) {
+  if (!user || user.role !== 'host') {
     return null;
   }
 

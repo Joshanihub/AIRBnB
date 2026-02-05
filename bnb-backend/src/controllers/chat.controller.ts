@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import prisma from '../config/db';
-import socketService from '../services/socket.service';
+import prisma from '../config/db.js';
+import socketService from '../services/socket.service.js';
 
 export const sendMessage = async (req: Request, res: Response) => {
   const { receiver_id, content, context_id } = req.body;

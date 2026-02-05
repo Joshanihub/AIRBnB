@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import * as authController from '../controllers/auth.controller';
-import * as authOtpController from '../controllers/auth-otp.controller';
-import * as authEmailOtpController from '../controllers/auth-email-otp.controller';
-import authMiddleware from '../middleware/auth.middleware';
+import * as authController from '../controllers/auth.controller.js';
+import * as authOtpController from '../controllers/auth-otp.controller.js';
+import * as authEmailOtpController from '../controllers/auth-email-otp.controller.js';
+import authMiddleware from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -10,7 +10,7 @@ const router = Router();
 router.post('/login', authController.login);
 router.post('/signup', authController.signup);
 router.post('/google/login', authController.googleLogin);
-router.post('/refresh', authController.refreshToken);
+router.post('/refresh-token', authController.refreshToken);
 router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.getMe);
 router.patch('/profile', authMiddleware, authController.updateProfile);

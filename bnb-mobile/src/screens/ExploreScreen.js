@@ -3,24 +3,22 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
   FlatList,
-  Dimensions,
   Platform,
   Animated,
-  Alert
+  Alert,
+  ScrollView
 } from 'react-native';
 import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { RoomCard } from '../components/rooms/RoomCard';
-import RoomMapView from '../components/rooms/RoomMapView'; // Platform-aware component
+import RoomMapView from '../components/rooms/RoomMapView';
 import * as Location from 'expo-location';
-import axios from 'axios';
-import { API_URL } from '../config/api';
-import { amenityService } from '../services/amenityService';
+import { roomsAPI } from '../services/api'; // Use the centralized API service
+import { amenityService } from '../services/amenityService'; // This can be removed if amenities are fetched via roomsApi
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
@@ -30,87 +28,109 @@ export default function ExploreScreen({ navigation }) {
   const [viewMode, setViewMode] = useState('list');
   const [coords, setCoords] = useState(null);
 
+  // State for filters, aligned with backend API parameters
   const [filters, setFilters] = useState({
-    check_in: '',
-    check_out: '',
-    min_price: '',
-    max_price: '',
-    capacity: '',
-    radius: '50'
+    search: '',
+    startDate: '', // 'YYYY-MM-DDTHH:mm:ss.sssZ'
+    endDate: '',   // 'YYYY-MM-DDTHH:mm:ss.sssZ'
+    minPrice: '',
+    maxPrice: '',
+    guests: '',
+    // Location filters can be handled separately if needed
   });
   const [selectedAmenities, setSelectedAmenities] = useState([]);
 
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
-  const fetchRooms = async (currentCoords = coords) => {
+  // Debounced search effect
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      fetchRooms(coords);
+    }, 500); // 500ms debounce
+    return () => clearTimeout(handler);
+  }, [filters.search]);
+
+
+  const fetchRooms = useCallback(async (currentCoords = coords) => {
     setLoading(true);
     try {
-      let params = new URLSearchParams();
-      if (currentCoords) {
-        params.append('lat', currentCoords.latitude);
-        params.append('lng', currentCoords.longitude);
-        params.append('radius', filters.radius);
+      const params = { ...filters };
+
+      // Clean up empty filters
+      Object.keys(params).forEach(key => {
+        if (!params[key]) delete params[key];
+      });
+
+      if (selectedAmenities.length > 0) {
+        params.amenities = selectedAmenities.join(',');
       }
-      if (filters.check_in) params.append('check_in', filters.check_in);
-      if (filters.check_out) params.append('check_out', filters.check_out);
-      if (filters.min_price) params.append('min_price', filters.min_price);
-      if (filters.max_price) params.append('max_price', filters.max_price);
-      if (filters.capacity) params.append('capacity', filters.capacity);
 
-      selectedAmenities.forEach(a => params.append('amenities', a));
+      // Add location params if available
+      if (currentCoords) {
+        params.lat = currentCoords.latitude;
+        params.lng = currentCoords.longitude;
+        params.radius = 50; // Example radius in km
+      }
 
-      const response = await axios.get(`${API_URL}/rooms?${params.toString()}`);
-      setRooms(Array.isArray(response.data?.data) ? response.data.data : []);
+      const response = await roomsAPI.getAll(params);
+      // Ensure we handle cases where response.data might not be an array
+      setRooms(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.log('Fetch Error:', err.message);
+      console.error('Fetch Rooms Error:', err.response ? err.response.data : err.message);
+      Alert.alert("Error", "Could not fetch available stays. Please try again later.");
       setRooms([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters, selectedAmenities, coords]);
 
   useEffect(() => {
-    const fetchAmenities = async () => {
+    const initialLoad = async () => {
+      // Fetch amenities for the filter panel
       try {
-        const response = await amenityService.getAll();
-        setAmenities(response.data || []);
+        // Assuming roomsAPI can also provide amenities
+        const amenitiesResponse = await roomsAPI.getAmenities();
+        setAmenities(amenitiesResponse.data || []);
       } catch (error) {
         console.error('Failed to fetch amenities:', error);
-        setAmenities([]);
       }
+      // Initial fetch of rooms
+      fetchRooms();
     };
+    initialLoad();
+  }, [fetchRooms]);
 
-    fetchAmenities();
+  const handleUpdateSearch = () => {
+    setShowFilters(false);
     fetchRooms();
-  }, []);
+  };
 
   const toggleViewMode = () => {
-    Animated.timing(fadeAnim, {
-      toValue: 0,
-      duration: 150,
-      useNativeDriver: Platform.OS !== 'web'
-    }).start(() => {
+    Animated.timing(fadeAnim, { toValue: 0, duration: 150, useNativeDriver: Platform.OS !== 'web' }).start(() => {
       setViewMode(prev => prev === 'list' ? 'map' : 'list');
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 250,
-        useNativeDriver: Platform.OS !== 'web'
-      }).start();
+      Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: Platform.OS !== 'web' }).start();
     });
   };
 
   const requestLocation = async () => {
     let { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return;
+    if (status !== 'granted') {
+        Alert.alert("Permission Denied", "Location access is needed to find nearby stays.");
+        return;
+    };
     let location = await Location.getCurrentPositionAsync({});
     setCoords(location.coords);
     fetchRooms(location.coords);
   };
 
-  const toggleAmenity = (amenity) => {
-    setSelectedAmenities(prev => {
-      return prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity];
-    });
+  const toggleAmenity = (amenityId) => {
+    setSelectedAmenities(prev =>
+      prev.includes(amenityId) ? prev.filter(id => id !== amenityId) : [...prev, amenityId]
+    );
+  };
+
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
   };
 
   return (
@@ -120,58 +140,44 @@ export default function ExploreScreen({ navigation }) {
           <Search color={COLORS.silver} size={18} opacity={0.5} />
           <TextInput 
             style={styles.searchInput}
-            placeholder="Search stays..."
+            placeholder="Search destinations..."
             placeholderTextColor={COLORS.silver + '40'}
+            value={filters.search}
+            onChangeText={(text) => handleFilterChange('search', text)}
           />
-          <TouchableOpacity 
-            style={[styles.filterBtn, showFilters && styles.filterBtnActive]}
-            onPress={() => setShowFilters(!showFilters)}
-          >
+          <TouchableOpacity style={[styles.filterBtn, showFilters && styles.filterBtnActive]} onPress={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal color={showFilters ? COLORS.cream : COLORS.silver} size={18} />
           </TouchableOpacity>
         </View>
 
         {showFilters && (
           <View style={styles.filterPanel}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.amenityScroll}>
+            <Text style={styles.filterTitle}>Filter by</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {amenities.map(a => (
                 <TouchableOpacity
-                  key={a.name}
-                  onPress={() => toggleAmenity(a.name)}
-                  style={[styles.amenityTab, selectedAmenities.includes(a.name) && styles.amenityTabActive]}
+                  key={a.id}
+                  onPress={() => toggleAmenity(a.id)}
+                  style={[styles.amenityTab, selectedAmenities.includes(a.id) && styles.amenityTabActive]}
                 >
-                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a.name) && styles.activeText]}>{a.name}</Text>
+                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a.id) && styles.activeText]}>{a.name}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
 
             <View style={styles.grid}>
-              <View style={styles.filterGroup}>
-                <Text style={styles.filterLabel}>Check in</Text>
-                <TextInput style={styles.filterInput} placeholder="YYYY-MM-DD" placeholderTextColor={COLORS.silver + '20'} value={filters.check_in} onChangeText={t => {
-                  setFilters({...filters, check_in: t});
-                }} />
-              </View>
-              <View style={styles.filterGroup}>
-                <Text style={styles.filterLabel}>Guests</Text>
-                <TextInput style={styles.filterInput} placeholder="1" keyboardType="numeric" placeholderTextColor={COLORS.silver + '20'} value={filters.capacity} onChangeText={t => {
-                  setFilters({...filters, capacity: t});
-                }} />
-              </View>
+                 <TextInput style={styles.filterInput} placeholder="Min Price" keyboardType="numeric" value={filters.minPrice} onChangeText={t => handleFilterChange('minPrice', t)} />
+                 <TextInput style={styles.filterInput} placeholder="Max Price" keyboardType="numeric" value={filters.maxPrice} onChangeText={t => handleFilterChange('maxPrice', t)} />
+                 <TextInput style={styles.filterInput} placeholder="Guests" keyboardType="numeric" value={filters.guests} onChangeText={t => handleFilterChange('guests', t)} />
             </View>
 
             <View style={styles.row}>
-               <TouchableOpacity 
-                style={[styles.locationBtn, coords && styles.locationBtnActive]}
-                onPress={requestLocation}
-               >
+               <TouchableOpacity style={[styles.locationBtn, coords && styles.locationBtnActive]} onPress={requestLocation}>
                  <MapPin color={coords ? COLORS.cream : COLORS.accent} size={16} />
-                 <Text style={[styles.locationBtnText, coords && {color: COLORS.cream}]}>
-                   {coords ? 'Near you active' : 'Near me'}
-                 </Text>
+                 <Text style={[styles.locationBtnText, coords && {color: COLORS.cream}]}>{coords ? 'Using your location' : 'Search near me'}</Text>
                </TouchableOpacity>
-               <TouchableOpacity style={styles.updateBtn} onPress={() => { fetchRooms(); setShowFilters(false); }}>
-                  <Text style={styles.updateBtnText}>Update search</Text>
+               <TouchableOpacity style={styles.updateBtn} onPress={handleUpdateSearch}>
+                  <Text style={styles.updateBtnText}>Search</Text>
                </TouchableOpacity>
             </View>
           </View>
@@ -180,88 +186,60 @@ export default function ExploreScreen({ navigation }) {
 
       <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={COLORS.accent} size="large" />
-            <Text style={styles.loadingText}>Loading...</Text>
-          </View>
+          <View style={styles.center}><ActivityIndicator color={COLORS.accent} size="large" /></View>
         ) : viewMode === 'list' ? (
           <FlatList
             data={rooms}
-            keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
+            keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={styles.list}
             renderItem={({ item }) => (
-              <TouchableOpacity
-                activeOpacity={0.9}
-                onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
-                style={{ marginBottom: 32 }}
-              >
+              <TouchableOpacity onPress={() => navigation.navigate('RoomDetails', { id: item.id })}>
                 <RoomCard room={item} />
               </TouchableOpacity>
             )}
-            ListEmptyComponent={
-              <View style={styles.empty}>
-                <X color={COLORS.silver} size={40} opacity={0.1} />
-                <Text style={styles.emptyText}>No stays available right now</Text>
-              </View>
-            }
+            ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyText}>No results found.</Text></View>}
           />
         ) : (
-          <RoomMapView
-            rooms={rooms}
-            coords={coords}
-            onMarkerPress={(id) => navigation.navigate('RoomDetails', { id })}
-          />
+          <RoomMapView rooms={rooms} coords={coords} onMarkerPress={(id) => navigation.navigate('RoomDetails', { id })} />
         )}
       </Animated.View>
 
-      <TouchableOpacity
-        style={styles.viewToggle}
-        onPress={toggleViewMode}
-      >
-        {viewMode === 'list' ? (
-          <>
-            <MapIcon color={COLORS.cream} size={20} />
-            <Text style={styles.toggleText}>Map</Text>
-          </>
-        ) : (
-          <>
-            <List color={COLORS.cream} size={20} />
-            <Text style={styles.toggleText}>List</Text>
-          </>
-        )}
-      </TouchableOpacity>
+      {!showFilters && (
+        <TouchableOpacity style={styles.viewToggle} onPress={toggleViewMode}>
+            {viewMode === 'list' ? <MapIcon color={COLORS.cream} size={20} /> : <List color={COLORS.cream} size={20} />}
+            <Text style={styles.toggleText}>{viewMode === 'list' ? 'Map' : 'List'}</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
 
+// Add new styles and update existing ones as needed
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 24, paddingBottom: 24, backgroundColor: COLORS.dark, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  searchInput: { flex: 1, color: COLORS.cream, fontSize: 14, fontWeight: '500' },
-  filterBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', justifyContent: 'center', alignItems: 'center' },
+  header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 20, paddingBottom: 15, backgroundColor: COLORS.dark, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 15, paddingHorizontal: 15, height: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  searchInput: { flex: 1, color: COLORS.cream, fontSize: 16, marginLeft: 10 },
+  filterBtn: { padding: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.1)' },
   filterBtnActive: { backgroundColor: COLORS.accent },
-  filterPanel: { marginTop: 24, gap: 20 },
-  amenityScroll: { flexDirection: 'row', marginBottom: 4 },
-  amenityTab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  amenityTabActive: { backgroundColor: COLORS.accent + '20', borderColor: COLORS.accent },
-  amenityTabText: { color: COLORS.silver, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1 },
-  activeText: { color: COLORS.accent },
-  grid: { flexDirection: 'row', gap: 12 },
-  filterGroup: { flex: 1 },
-  filterLabel: { color: COLORS.silver, fontSize: 9, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 8, opacity: 0.4 },
-  filterInput: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12, color: COLORS.cream, fontSize: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  row: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  locationBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderRadius: 16, backgroundColor: 'rgba(235, 94, 40, 0.1)', borderWidth: 1, borderColor: 'rgba(235, 94, 40, 0.2)' },
+  filterPanel: { marginTop: 15, gap: 15 },
+  filterTitle: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', marginBottom: 5 },
+  amenityTab: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  amenityTabActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+  amenityTabText: { color: COLORS.silver, fontSize: 12 },
+  activeText: { color: COLORS.cream },
+  grid: { flexDirection: 'row', gap: 10 },
+  filterInput: { flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: 12, color: COLORS.cream, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  row: { flexDirection: 'row', gap: 10 },
+  locationBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)' },
   locationBtnActive: { backgroundColor: COLORS.accent },
-  locationBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold' },
-  updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 16, padding: 14, alignItems: 'center', justifyContent: 'center' },
-  updateBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 13 },
-  list: { padding: 24, paddingBottom: 120 },
+  locationBtnText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
+  updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 10, padding: 14, alignItems: 'center', justifyContent: 'center' },
+  updateBtnText: { color: COLORS.cream, fontWeight: 'bold' },
+  list: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2, marginTop: 20, opacity: 0.4 },
-  empty: { flex: 1, marginTop: 100, alignItems: 'center', gap: 16 },
-  emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 },
-  viewToggle: { position: 'absolute', bottom: 30, alignSelf: 'center', backgroundColor: COLORS.dark, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, elevation: 10, boxShadow: '0px 4px 4px rgba(0, 0, 0, 0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  toggleText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 14 }
+  empty: { marginTop: 50, alignItems: 'center' },
+  emptyText: { color: COLORS.silver, opacity: 0.6 },
+  viewToggle: { position: 'absolute', bottom: 30, alignSelf: 'center', backgroundColor: COLORS.dark, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, elevation: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  toggleText: { color: COLORS.cream, fontWeight: 'bold' }
 });

@@ -6,15 +6,21 @@
 -- Step 1: Backup existing users (optional - comment out if not needed)
 -- CREATE TABLE users_backup_20260205 AS SELECT * FROM users;
 
--- Step 2: Add constraints to users table if not exists
-ALTER TABLE users 
-ADD CONSTRAINT IF NOT EXISTS users_email_unique UNIQUE (email);
-
-ALTER TABLE users 
-ADD CONSTRAINT IF NOT EXISTS users_phone_unique UNIQUE (phone);
-
-ALTER TABLE users 
-ADD CONSTRAINT IF NOT EXISTS users_google_id_unique UNIQUE (google_id);
+-- Step 2: Add unique constraints (check if they exist first)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_email_unique') THEN
+    ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email);
+  END IF;
+  
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_phone_unique') THEN
+    ALTER TABLE users ADD CONSTRAINT users_phone_unique UNIQUE (phone);
+  END IF;
+  
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_google_id_unique') THEN
+    ALTER TABLE users ADD CONSTRAINT users_google_id_unique UNIQUE (google_id);
+  END IF;
+END $$;
 
 -- Step 3: Ensure role column has proper constraint
 ALTER TABLE users 

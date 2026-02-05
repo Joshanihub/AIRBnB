@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { SmartStayIntelligenceService } from '../services/intelligence.service';
-import logger from '../utils/logger';
+import { SmartStayIntelligenceService } from '../services/intelligence.service.js';
+import logger from '../utils/logger.js';
 
 export const getClientInsights = async (req: Request, res: Response) => {
     const { roomId } = req.params;

@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import * as SupportController from '../controllers/support.controller';
-import * as HostingController from '../controllers/hosting.controller';
-import * as BookingController from '../controllers/booking.journey.controller';
-import * as BrandController from '../controllers/brand.controller';
-import auth from '../middleware/auth.middleware';
-import role from '../middleware/role.middleware';
+import * as SupportController from '../controllers/support.controller.js';
+import * as HostingController from '../controllers/hosting.controller.js';
+import * as BookingController from '../controllers/booking.journey.controller.js';
+import * as BrandController from '../controllers/brand.controller.js';
+import auth from '../middleware/auth.middleware.js';
+import { role } from '../middleware/role.middleware.js';
 
 const router = Router();
 

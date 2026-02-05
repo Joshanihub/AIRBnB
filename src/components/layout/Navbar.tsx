@@ -35,8 +35,8 @@ export const Navbar = () => {
   const fetchUnreadCount = useCallback(async () => {
     if (!token) return;
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-      const res = await fetch(`${API_URL}/api/v1/notifications`, {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+      const res = await fetch(`${API_URL}/notifications`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -73,7 +73,10 @@ export const Navbar = () => {
   }
 
   const navLinks = [
+    { name: t('common.explore'), href: '/explore' },
     { name: t('common.stays'), href: '/rooms' },
+    { name: 'Experiences', href: '/experiences' },
+    { name: 'Services', href: '/services' },
     { name: 'Pricing', href: '/pricing' },
   ];
 

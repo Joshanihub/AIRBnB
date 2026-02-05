@@ -1,10 +1,10 @@
 import http from 'http';
-import env from './config/env';
-import app from './app';
-import logger from './utils/logger';
-import socketService from './services/socket.service';
+import env from './config/env.js';
+import app from './app.js';
+import logger from './utils/logger.js';
+import socketService from './services/socket.service.js';
 // import './workers/invoice.worker'; // Disabled due to Redis issues
-import { checkDatabaseConnection } from './utils/healthCheck';
+import { checkDatabaseConnection } from './utils/healthCheck.js';
 
 const PORT = Number(env.PORT);
 const server = http.createServer(app);

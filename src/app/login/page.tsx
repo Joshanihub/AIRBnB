@@ -44,8 +44,15 @@ function LoginPageContent() {
     login(token, refreshToken, user);
     localStorage.removeItem('bnb_recognized_user');
 
-    // Strict Redirection Logic: Super Admins and Hosts ALWAYS go to dashboard first
-    if (user.role === 'super_admin' || user.role === 'host') {
+    // Set cookies for middleware compatibility
+    document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+
+    // Strict Redirection Logic: Role-based routing
+    if (user.role === 'super_admin') {
+      console.log('🎯 Super Admin detected, redirecting to /super-admin');
+      window.location.href = '/super-admin';
+    } else if (user.role === 'host') {
       router.push('/admin');
     } else {
       router.push(redirectPath);
@@ -56,12 +63,12 @@ function LoginPageContent() {
   useEffect(() => {
     if (typeof window !== 'undefined' && window.google && !isAdminLogin) {
       window.google.accounts.id.initialize({
-        client_id: "178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com",
+        client_id: "178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com",
         callback: async (response: any) => {
           setLoading(true);
           try {
             const res = await axios.post('http://localhost:5000/api/v1/auth/google/login', {
-              idToken: response.credential
+              id_token: response.credential
             }, { withCredentials: true });
 
             const user = res.data.user;
@@ -100,7 +107,9 @@ function LoginPageContent() {
   // Redirect if already authenticated
   useEffect(() => {
     if (currentAuthUser) {
-      if (['super_admin', 'host'].includes(currentAuthUser.role)) {
+      if (currentAuthUser.role === 'super_admin') {
+        router.push('/super-admin');
+      } else if (currentAuthUser.role === 'host') {
         router.push('/admin');
       } else {
         router.push('/rooms');
@@ -282,6 +291,9 @@ function LoginPageContent() {
             <button onClick={() => setIsAdminLogin(!isAdminLogin)} className="text-sm font-bold text-bnb-silver/60 hover:text-bnb-cream">
               {isAdminLogin ? t('login.switch_to_guest_login') : t('login.are_you_property_manager')}
             </button>
+            <Link href="/super-admin-login" className="text-sm font-bold text-purple-400 hover:text-purple-300 text-center">
+              🔐 Super Admin Login →
+            </Link>
             <p className="text-sm text-bnb-silver/60 text-center">
               {t('login.dont_have_account')} <Link href="/register" className="text-bnb-accent font-bold">{t('login.sign_up')}</Link>
             </p>

@@ -11,354 +11,167 @@ import {
   Platform,
   Switch
 } from 'react-native';
-import { 
-  ArrowLeft, Calendar, Users, CreditCard, 
-  Smartphone, ShieldCheck, CheckCircle2, 
-  AlertTriangle, ChevronRight, Info
-} from 'lucide-react-native';
+import { ArrowLeft, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
-import { useTranslation } from '../hooks/useTranslation';
-import { roomsAPI } from '../services/api';
-import { bookingService } from '../services/bookingService';
-import { paymentService } from '../services/paymentService';
-import { subscriptionService } from '../services/subscriptionService';
+import { roomsAPI, bookingsAPI, paymentsAPI } from '../services/api'; // Use our main API services
+
+// A simple date validator
+const isValidDate = (dateString) => {
+    const regex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateString.match(regex)) return false;
+    const date = new Date(dateString);
+    const timestamp = date.getTime();
+    if (typeof timestamp !== 'number' || Number.isNaN(timestamp)) return false;
+    return date.toISOString().startsWith(dateString);
+};
 
 export default function CheckoutScreen({ route, navigation }) {
-  const { id } = route.params;
+  const { roomId } = route.params; // Renamed for clarity
   const { token, user } = useAuth();
-  const { t } = useTranslation();
-  
+
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   
-  const [bookingData, setBookingData] = useState({
-    check_in: '',
-    check_out: '',
-    guests: 1,
-    special_requests: ''
-  });
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const [guests, setGuests] = useState(1);
   
-  const [paymentMethod, setPaymentMethod] = useState('mpesa');
   const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [pricing, setPricing] = useState(null);
-  const [userSubscription, setUserSubscription] = useState(null);
 
   useEffect(() => {
-    loadRoomAndSubscription();
-  }, [id, token]);
+    const loadRoomDetails = async () => {
+      try {
+        const roomResponse = await roomsAPI.getById(roomId);
+        setRoom(roomResponse.data);
+      } catch (error) {
+        console.error('Error loading room:', error);
+        Alert.alert('Error', 'Failed to load room details.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadRoomDetails();
+  }, [roomId]);
 
-  const loadRoomAndSubscription = async () => {
-    try {
-      const [roomResponse, subscriptionResponse] = await Promise.all([
-        roomsAPI.getById(id),
-        token ? subscriptionService.getCurrentPlan(token) : Promise.resolve(null)
-      ]);
-      
-      setRoom(roomResponse.data);
-      setUserSubscription(subscriptionResponse?.data);
-    } catch (error) {
-      console.error('Error loading room:', error);
-      Alert.alert(t('errors.error'), t('errors.failed_to_load_room_details'));
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (room && isValidDate(checkIn) && isValidDate(checkOut)) {
+      const start = new Date(checkIn);
+      const end = new Date(checkOut);
+      if (start < end) {
+        const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+        const basePrice = room.price_per_night * nights;
+        const cleaningFee = room.cleaning_fee || 0;
+        const serviceFee = 25; // Should come from a config
+        const total = basePrice + cleaningFee + serviceFee;
+        setPricing({ nights, basePrice, cleaningFee, serviceFee, total });
+      } else {
+        setPricing(null);
+      }
+    } else {
+      setPricing(null);
     }
-  };
-
-  const calculatePricing = () => {
-    if (!room || !bookingData.check_in || !bookingData.check_out) return;
-    
-    const calculated = bookingService.calculateTotal(
-      room, 
-      bookingData.check_in, 
-      bookingData.check_out
-    );
-    setPricing(calculated);
-  };
-
-  useEffect(() => {
-    calculatePricing();
-  }, [bookingData, room]);
+  }, [checkIn, checkOut, room]);
 
   const handleBooking = async () => {
-    // Validate inputs
-    if (!bookingData.check_in || !bookingData.check_out) {
-      Alert.alert(t('errors.error'), t('errors.select_checkin_checkout'));
-      return;
+    if (!isValidDate(checkIn) || !isValidDate(checkOut) || new Date(checkIn) >= new Date(checkOut)) {
+      return Alert.alert('Invalid Dates', 'Please select valid check-in and check-out dates.');
     }
-
     if (!acceptTerms) {
-      Alert.alert(t('errors.error'), t('errors.accept_terms'));
-      return;
+      return Alert.alert('Terms', 'You must agree to the terms and conditions.');
     }
-
-    if (paymentMethod === 'mpesa' && !phoneNumber) {
-      Alert.alert(t('errors.error'), t('errors.enter_mpesa_phone'));
-      return;
-    }
-
-    // Check subscription limits
-    if (userSubscription) {
-      const usage = await subscriptionService.getUsage(token);
-      if (subscriptionService.hasReachedLimit(userSubscription, usage.data, 'bookings')) {
-        Alert.alert(t('errors.limit_reached'), t('errors.booking_limit_reached'));
-        return;
-      }
+    if (!phoneNumber) {
+      return Alert.alert('Payment', 'Please enter your M-Pesa phone number.');
     }
 
     setProcessing(true);
     try {
-      // Create booking
+      // Step 1: Create the pending booking
       const bookingPayload = {
-        room_id: id,
-        check_in: bookingData.check_in,
-        check_out: bookingData.check_out,
-        guests: bookingData.guests,
-        special_requests: bookingData.special_requests,
-        total_amount: pricing.total,
-        phone_number: phoneNumber
+        room_id: roomId,
+        check_in: new Date(checkIn).toISOString(),
+        check_out: new Date(checkOut).toISOString(),
+        guests: guests,
       };
 
-      const booking = await bookingService.createBooking(bookingPayload, token);
-      
-      // Process payment
-      const paymentData = {
-        ...bookingPayload,
-        id: booking.data.id
+      const bookingResponse = await bookingsAPI.create(bookingPayload, token);
+      const newBooking = bookingResponse.data;
+
+      // Step 2: Initiate the M-Pesa payment for the new booking
+      const paymentPayload = {
+        booking_id: newBooking.id,
+        phone: phoneNumber,
       };
 
-      const payment = await paymentService.processBookingPayment(
-        paymentData, 
-        paymentMethod, 
-        token
-      );
+      await paymentsAPI.initiateMpesa(paymentPayload, token);
 
       Alert.alert(
-        'Booking Confirmed!',
-        'Your booking has been confirmed and payment initiated.',
-        [
-          {
-            text: 'View Bookings',
-            onPress: () => navigation.replace('MyBookings')
-          }
-        ]
+        'Check Your Phone',
+        'A payment request has been sent to your phone. Please complete the transaction to confirm your booking.',
+        [{ text: 'OK', onPress: () => navigation.navigate('MyBookings') }]
       );
     } catch (error) {
-      console.error('Booking error:', error);
-      Alert.alert(t('errors.error'), error.message || t('errors.failed_complete_booking'));
+      console.error('Booking error:', error.response ? error.response.data : error.message);
+      const errorMessage = error.response?.data?.message || 'An unexpected error occurred.';
+      Alert.alert('Booking Failed', errorMessage);
     } finally {
       setProcessing(false);
     }
   };
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
+    return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.accent} /></View>;
   }
-
   if (!room) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>Room not found</Text>
-      </View>
-    );
+    return <View style={styles.center}><Text style={styles.errorText}>Room not found</Text></View>;
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ArrowLeft color={COLORS.cream} size={20} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Complete Booking</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}><ArrowLeft color={COLORS.cream} size={20} /></TouchableOpacity>
+        <Text style={styles.headerTitle}>Confirm and Pay</Text>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Room Summary */}
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Stay</Text>
-          <View style={styles.roomSummary}>
-            <Text style={styles.roomName}>{room.name}</Text>
-            <Text style={styles.roomLocation}>{room.address}</Text>
-            <Text style={styles.roomPrice}>${room.price_per_night} per night</Text>
-          </View>
+          <Text style={styles.sectionTitle}>Your Stay at {room.name}</Text>
+          <TextInput style={styles.input} placeholder="Check-in Date (YYYY-MM-DD)" value={checkIn} onChangeText={setCheckIn} />
+          <TextInput style={styles.input} placeholder="Check-out Date (YYYY-MM-DD)" value={checkOut} onChangeText={setCheckOut} />
+          <TextInput style={styles.input} placeholder="Number of Guests" keyboardType="numeric" value={String(guests)} onChangeText={(t) => setGuests(parseInt(t) || 1)} />
         </View>
 
-        {/* Booking Details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Booking Details</Text>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Check-in Date</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="YYYY-MM-DD"
-              value={bookingData.check_in}
-              onChangeText={(text) => setBookingData({...bookingData, check_in: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Check-out Date</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="YYYY-MM-DD"
-              value={bookingData.check_out}
-              onChangeText={(text) => setBookingData({...bookingData, check_out: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Number of Guests</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="1"
-              keyboardType="numeric"
-              value={bookingData.guests.toString()}
-              onChangeText={(text) => setBookingData({...bookingData, guests: parseInt(text) || 1})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Special Requests (Optional)</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder="Any special requests..."
-              multiline
-              numberOfLines={3}
-              value={bookingData.special_requests}
-              onChangeText={(text) => setBookingData({...bookingData, special_requests: text})}
-            />
-          </View>
-        </View>
-
-        {/* Payment Method */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          
-          <TouchableOpacity
-            style={[styles.paymentOption, paymentMethod === 'mpesa' && styles.selectedOption]}
-            onPress={() => setPaymentMethod('mpesa')}
-          >
-            <Smartphone color={paymentMethod === 'mpesa' ? COLORS.cream : COLORS.silver} size={20} />
-            <View style={styles.paymentInfo}>
-              <Text style={styles.paymentTitle}>M-Pesa</Text>
-              <Text style={styles.paymentDesc}>Pay with M-Pesa mobile money</Text>
-            </View>
-            <View style={[styles.radio, paymentMethod === 'mpesa' && styles.radioSelected]} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.paymentOption, paymentMethod === 'card' && styles.selectedOption]}
-            onPress={() => setPaymentMethod('card')}
-          >
-            <CreditCard color={paymentMethod === 'card' ? COLORS.cream : COLORS.silver} size={20} />
-            <View style={styles.paymentInfo}>
-              <Text style={styles.paymentTitle}>Credit/Debit Card</Text>
-              <Text style={styles.paymentDesc}>Pay with your card</Text>
-            </View>
-            <View style={[styles.radio, paymentMethod === 'card' && styles.radioSelected]} />
-          </TouchableOpacity>
-
-          {paymentMethod === 'mpesa' && (
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>M-Pesa Phone Number</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="+254 XXX XXX XXX"
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-                keyboardType="phone-pad"
-              />
-            </View>
-          )}
-        </View>
-
-        {/* Pricing Breakdown */}
         {pricing && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Price Details</Text>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>${room.price_per_night} x {pricing.nights} nights</Text>
-              <Text style={styles.pricingValue}>${pricing.basePrice}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Service fee</Text>
-              <Text style={styles.pricingValue}>${pricing.serviceFee}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Cleaning fee</Text>
-              <Text style={styles.pricingValue}>${pricing.cleaningFee}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Taxes</Text>
-              <Text style={styles.pricingValue}>${pricing.taxes}</Text>
-            </View>
-            
-            <View style={[styles.pricingRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{paymentService.formatAmount(pricing.total)}</Text>
-            </View>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{`$${room.price_per_night} x ${pricing.nights} nights`}</Text><Text style={styles.pricingValue}>{`$${pricing.basePrice}`}</Text></View>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>Cleaning fee</Text><Text style={styles.pricingValue}>{`$${pricing.cleaningFee}`}</Text></View>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>Service fee</Text><Text style={styles.pricingValue}>{`$${pricing.serviceFee}`}</Text></View>
+            <View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.totalValue}>{`$${pricing.total}`}</Text></View>
           </View>
         )}
 
-        {/* Terms and Conditions */}
         <View style={styles.section}>
-          <View style={styles.termsRow}>
-            <Switch
-              value={acceptTerms}
-              onValueChange={setAcceptTerms}
-              trackColor={{ false: COLORS.glass, true: COLORS.accent }}
-              thumbColor={COLORS.cream}
-            />
-            <View style={styles.termsText}>
-              <Text style={styles.termsLabel}>I agree to the </Text>
-              <TouchableOpacity>
-                <Text style={styles.termsLink}>Terms and Conditions</Text>
-              </TouchableOpacity>
-              <Text style={styles.termsLabel}> and </Text>
-              <TouchableOpacity>
-                <Text style={styles.termsLink}>Cancellation Policy</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+          <Text style={styles.sectionTitle}>Pay with M-Pesa</Text>
+          <TextInput style={styles.input} placeholder="e.g., 254712345678" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" />
         </View>
 
-        {/* Security Badge */}
-        <View style={styles.securityBadge}>
-          <ShieldCheck color={COLORS.accent} size={20} />
-          <Text style={styles.securityText}>Your payment information is secure and encrypted</Text>
+        <View style={styles.termsRow}>
+          <Switch value={acceptTerms} onValueChange={setAcceptTerms} trackColor={{ false: COLORS.glass, true: COLORS.accent }} thumbColor={COLORS.cream} />
+          <Text style={styles.termsLabel}>I agree to the Terms and Cancellation Policy.</Text>
         </View>
       </ScrollView>
 
-      {/* Bottom Bar */}
       <View style={styles.bottomBar}>
         <View>
-          <Text style={styles.totalPrice}>{pricing ? paymentService.formatAmount(pricing.total) : '$0'}</Text>
-          <Text style={styles.totalLabel}>Total amount</Text>
+          <Text style={styles.totalPrice}>{pricing ? `$${pricing.total}` : '...'}</Text>
+          <Text style={styles.priceLabel}>Total Price</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.bookBtn, (!acceptTerms || processing) && styles.bookBtnDisabled]}
-          onPress={handleBooking}
-          disabled={!acceptTerms || processing}
-        >
-          {processing ? (
-            <ActivityIndicator color={COLORS.cream} size="small" />
-          ) : (
-            <>
-              <Text style={styles.bookBtnText}>Complete Booking</Text>
-              <ChevronRight color={COLORS.cream} size={18} />
-            </>
-          )}
+        <TouchableOpacity style={[styles.bookBtn, (!acceptTerms || processing || !pricing) && styles.bookBtnDisabled]} onPress={handleBooking} disabled={!acceptTerms || processing || !pricing}>
+          {processing ? <ActivityIndicator color={COLORS.cream} /> : <Text style={styles.bookBtnText}>Confirm and Pay</Text>}
         </TouchableOpacity>
       </View>
     </View>
@@ -366,99 +179,28 @@ export default function CheckoutScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.dark },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  errorText: { color: COLORS.silver, fontSize: 16 },
-  header: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    padding: 20, 
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    borderBottomWidth: 1, 
-    borderBottomColor: 'rgba(255,255,255,0.05)' 
-  },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: COLORS.cream, fontSize: 20, fontWeight: 'bold', marginLeft: 16 },
-  content: { flex: 1, padding: 20 },
-  section: { marginBottom: 32 },
-  sectionTitle: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold', marginBottom: 16 },
-  roomSummary: { backgroundColor: COLORS.glass, borderRadius: 16, padding: 16 },
-  roomName: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
-  roomLocation: { color: COLORS.silver, fontSize: 14, opacity: 0.6, marginBottom: 8 },
-  roomPrice: { color: COLORS.accent, fontSize: 16, fontWeight: 'bold' },
-  inputGroup: { marginBottom: 16 },
-  label: { color: COLORS.cream, fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
-  input: { 
-    backgroundColor: COLORS.glass, 
-    borderRadius: 12, 
-    padding: 16, 
-    color: COLORS.cream, 
-    fontSize: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)'
-  },
-  textArea: { height: 80, textAlignVertical: 'top' },
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.glass,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)'
-  },
-  selectedOption: { borderColor: COLORS.accent, backgroundColor: 'rgba(235, 94, 40, 0.1)' },
-  paymentInfo: { flex: 1, marginLeft: 16 },
-  paymentTitle: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
-  paymentDesc: { color: COLORS.silver, fontSize: 12, opacity: 0.6 },
-  radio: { 
-    width: 20, 
-    height: 20, 
-    borderRadius: 10, 
-    borderWidth: 2, 
-    borderColor: COLORS.silver 
-  },
-  radioSelected: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  pricingRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  pricingLabel: { color: COLORS.silver, fontSize: 14 },
-  pricingValue: { color: COLORS.cream, fontSize: 14 },
-  totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)', paddingTop: 12, marginTop: 8 },
-  totalLabel: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
-  totalValue: { color: COLORS.accent, fontSize: 18, fontWeight: 'bold' },
-  termsRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  termsText: { flex: 1, marginLeft: 12, flexDirection: 'row', flexWrap: 'wrap' },
-  termsLabel: { color: COLORS.silver, fontSize: 14 },
-  termsLink: { color: COLORS.accent, fontSize: 14, textDecorationLine: 'underline' },
-  securityBadge: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    backgroundColor: 'rgba(34, 197, 94, 0.1)', 
-    borderRadius: 12, 
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(34, 197, 94, 0.2)'
-  },
-  securityText: { color: COLORS.cream, fontSize: 12, marginLeft: 8, flex: 1 },
-  bottomBar: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    padding: 20, 
-    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
-    borderTopWidth: 1, 
-    borderTopColor: 'rgba(255,255,255,0.05)' 
-  },
-  totalPrice: { color: COLORS.cream, fontSize: 24, fontWeight: 'bold' },
-  bookBtn: { 
-    backgroundColor: COLORS.accent, 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    paddingHorizontal: 24, 
-    paddingVertical: 16, 
-    borderRadius: 20, 
-    gap: 8 
-  },
-  bookBtnDisabled: { backgroundColor: COLORS.glass, opacity: 0.5 },
-  bookBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' }
+    container: { flex: 1, backgroundColor: COLORS.dark },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
+    errorText: { color: 'red' },
+    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+    backBtn: { padding: 5 },
+    headerTitle: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold', marginLeft: 15 },
+    content: { padding: 20 },
+    section: { marginBottom: 25 },
+    sectionTitle: { color: COLORS.cream, fontSize: 20, fontWeight: 'bold', marginBottom: 15 },
+    input: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: 15, color: COLORS.cream, fontSize: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', marginBottom: 10 },
+    pricingRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+    pricingLabel: { color: COLORS.silver, fontSize: 16 },
+    pricingValue: { color: COLORS.cream, fontSize: 16 },
+    totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 5 },
+    totalLabel: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
+    totalValue: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
+    termsRow: { flexDirection: 'row', alignItems: 'center', padding: 10, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10 },
+    termsLabel: { color: COLORS.silver, fontSize: 14, marginLeft: 10, flex: 1 },
+    bottomBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', paddingBottom: Platform.OS === 'ios' ? 40 : 20 },
+    totalPrice: { color: COLORS.cream, fontSize: 22, fontWeight: 'bold' },
+    priceLabel: { color: COLORS.silver, opacity: 0.7 },
+    bookBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 15, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    bookBtnDisabled: { backgroundColor: COLORS.silver, opacity: 0.5 },
+    bookBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 16 }
 });

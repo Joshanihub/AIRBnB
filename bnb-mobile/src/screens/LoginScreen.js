@@ -62,7 +62,7 @@ export default function LoginScreen({ navigation }) {
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
-      clientId: '178552645252-5va3fukavgp6mu3a5g9qur2i4sm9hfht.apps.googleusercontent.com', // Match backend client ID
+      clientId: '178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com', // Match backend client ID
       scopes: ['openid', 'profile', 'email'],
       redirectUri: AuthSession.makeRedirectUri({
         scheme: 'bnb-mobile',
@@ -112,7 +112,7 @@ export default function LoginScreen({ navigation }) {
         } else if (result.params.id_token) {
           // Fallback to id_token if available
           const res = await apiClient.post(`/auth/google/login`, {
-            idToken: result.params.id_token
+            id_token: result.params.id_token
           });
           await handleLoginSuccess(res.data);
         } else {

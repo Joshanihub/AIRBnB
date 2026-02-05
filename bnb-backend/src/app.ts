@@ -1,26 +1,32 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import logger from './utils/logger';
-import { strictLimiter, generalLimiter, contentSecurityPolicy } from './middleware/security.middleware';
+import cookieParser from 'cookie-parser';
+import logger from './utils/logger.js';
+import { strictLimiter, generalLimiter, contentSecurityPolicy } from './middleware/security.middleware.js';
+import { startSubscriptionWorker } from './workers/subscription-expiry.worker.js';
 
-import authRoutes from './routes/auth.routes';
-import hostRoutes from './routes/host.routes';
-import superAdminRoutes from './routes/super-admin.routes';
-import clientRoutes from './routes/client.routes';
-import roomRoutes from './routes/rooms.routes';
-import bookingRoutes from './routes/bookings.routes';
-import paymentRoutes from './routes/payments.routes';
-import notificationRoutes from './routes/notifications.routes';
-import adminRoutes from './routes/admin.routes';
-import marketingRoutes from './routes/marketing.routes';
-import searchRoutes from './routes/search.routes';
-import testRoutes from './routes/test.routes';
-import chatRoutes from './routes/chat.routes';
-import reviewsRoutes from './routes/reviews.routes';
-import subscriptionRoutes from './routes/subscription.routes';
-import intelligenceRoutes from './routes/intelligence.routes';
-import addonRoutes from './routes/addon.routes';
+import authRoutes from './routes/auth.routes.js';
+import hostRoutes from './routes/host.routes.js';
+import superAdminRoutes from './routes/super-admin.routes.js';
+import clientRoutes from './routes/client.routes.js';
+import roomRoutes from './routes/rooms.routes.js';
+import bookingRoutes from './routes/bookings.routes.js';
+import paymentRoutes from './routes/payments.routes.js';
+import notificationRoutes from './routes/notifications.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import marketingRoutes from './routes/marketing.routes.js';
+import searchRoutes from './routes/search.routes.js';
+import unifiedSearchRoutes from './routes/unified-search.routes.js';
+import chatRoutes from './routes/chat.routes.js';
+import reviewsRoutes from './routes/reviews.routes.js';
+import subscriptionRoutes from './routes/subscription.routes.js';
+import intelligenceRoutes from './routes/intelligence.routes.js';
+import addonRoutes from './routes/addon.routes.js';
+import storageRoutes from './routes/storage.routes.js';
+import providerRoutes from './routes/provider.routes.js';
+import securityRoutes from './routes/security.routes.js';
+import rankingRoutes from './routes/ranking.routes.js';
 
 const app: Application = express();
 
@@ -28,6 +34,7 @@ const app: Application = express();
 app.use(helmet());
 app.use(contentSecurityPolicy);
 app.use(express.json({ limit: '10kb' }));
+app.use(cookieParser());
 
 // 🌐 Permissive CORS for Development
 const corsOptions = {
@@ -46,14 +53,15 @@ app.use("/api/v1/payments", strictLimiter);
 
 // 3. Request Logging & Metadata
 app.use((req: Request, res: Response, next: NextFunction) => {
-  const sessionId = req.headers['x-test-session-id'];
-  if (process.env.DEV_TEST_MODE === 'true' && sessionId) {
-    (req as any).test_session_id = sessionId;
-  }
   next();
 });
 
-// 4. Routes
+// 4. Background Workers
+if (process.env.NODE_ENV !== 'test') {
+  startSubscriptionWorker();
+}
+
+// 5. Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/host", hostRoutes);
 app.use("/api/v1/super-admin", superAdminRoutes);
@@ -65,16 +73,16 @@ app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/search", unifiedSearchRoutes);
 app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/reviews", reviewsRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);
 app.use("/api/v1/intelligence", intelligenceRoutes);
 app.use("/api/v1/addons", addonRoutes);
-
-// Dev only routes
-if (process.env.DEV_TEST_MODE === 'true') {
-  app.use("/api/v1/test", testRoutes);
-}
+app.use("/api/v1/storage", storageRoutes);
+app.use("/api/v1/provider", providerRoutes);
+app.use("/api/v1/security", securityRoutes);
+app.use("/api/v1/ranking", rankingRoutes);
 
 app.get("/health", (req: Request, res: Response) => {
   res.json({
@@ -85,7 +93,7 @@ app.get("/health", (req: Request, res: Response) => {
   });
 });
 
-// 5. Error Handlers
+// 6. Error Handlers
 app.use((req: Request, res: Response) => {
   res.status(404).json({ message: `Route ${req.originalUrl} not found` });
 });

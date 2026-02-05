@@ -1,20 +1,20 @@
 import { Router } from 'express';
-import * as bookingsController from '../controllers/bookings.controller';
-import { createSimpleBooking } from '../controllers/simple-booking.controller';
-import authMiddleware from '../middleware/auth.middleware';
-import { requireFeature } from '../middleware/subscription.middleware';
+import * as bookingsController from '../controllers/bookings.controller.js';
+import authMiddleware from '../middleware/auth.middleware.js';
+import { requireRole } from '../middleware/rbac.middleware.js';
+import { Role } from '@prisma/client';
 
 const router = Router();
 
-router.get("/my-bookings", authMiddleware, bookingsController.getMyBookings);
+// Guest Routes
 router.get("/", authMiddleware, bookingsController.getMyBookings);
 router.get("/:id", authMiddleware, bookingsController.getBookingById);
-
-// Gated Features
-router.get("/:id/itinerary", authMiddleware, requireFeature('PERSONALIZED_ITINERARY'), bookingsController.getItinerary);
-router.post("/simple", authMiddleware, createSimpleBooking);
 router.post("/", authMiddleware, bookingsController.createBooking);
-router.put("/:id", authMiddleware, bookingsController.updateBooking);
-router.delete("/:id", authMiddleware, bookingsController.cancelBooking);
+router.post("/:id/cancel", authMiddleware, bookingsController.cancelBooking);
+
+// --- NEW CHECK-IN/OUT ENDPOINTS ---
+// Guest confirms their own check-in/out
+router.post("/:id/check-in", authMiddleware, requireRole([Role.CLIENT]), bookingsController.checkIn);
+router.post("/:id/check-out", authMiddleware, requireRole([Role.CLIENT]), bookingsController.checkOut);
 
 export default router;

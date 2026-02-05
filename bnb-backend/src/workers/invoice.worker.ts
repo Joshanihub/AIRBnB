@@ -1,10 +1,10 @@
 import { Worker, Job } from 'bullmq';
-import { connection } from '../config/redis';
+import { connection } from '../config/redis.js';
 import { PrismaClient } from '@prisma/client';
-import { generateInvoice } from '../utils/pdfGenerator';
+import { generateInvoice } from '../utils/pdfGenerator.js';
 import fs from 'fs';
 import path from 'path';
-import logger from '../utils/logger';
+import logger from '../utils/logger.js';
 
 const prisma = new PrismaClient();
 

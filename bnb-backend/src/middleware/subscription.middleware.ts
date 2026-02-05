@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { SubscriptionService } from '../services/subscription.service';
-import logger from '../utils/logger';
+import { SubscriptionService } from '../services/subscription.service.js';
+import logger from '../utils/logger.js';
 
 /**
  * Middleware to enforce subscription-based feature gating.

@@ -4,11 +4,10 @@
  * Production-ready with strict enforcement
  */
 
-export enum UserRole {
-  CLIENT = 'CLIENT',
-  HOST = 'HOST',
-  SUPER_ADMIN = 'SUPER_ADMIN'
-}
+import { Role } from '@prisma/client';
+
+// Re-export Role as UserRole for backward compatibility
+export { Role as UserRole };
 
 export enum AuthProvider {
   EMAIL = 'EMAIL',
@@ -53,54 +52,48 @@ export const AUTH_CONFIG = {
   },
 
   // Allowed Roles for Registration
-  REGISTRABLE_ROLES: [UserRole.CLIENT, UserRole.HOST],
+  REGISTRABLE_ROLES: [Role.CLIENT, Role.HOST] as Role[],
 
   // Roles that require manual provisioning
-  ADMIN_ROLES: [UserRole.SUPER_ADMIN],
+  ADMIN_ROLES: [] as Role[], // Using Prisma roles, no SUPER_ADMIN in schema
 
   // Development Credentials (NEVER use in production)
   DEV_CREDENTIALS: {
     CLIENT_EMAIL: {
       email: 'client.dev@bnb.app',
       password: 'Client@12345',
-      role: UserRole.CLIENT,
+      role: Role.CLIENT,
       provider: AuthProvider.EMAIL
     },
     CLIENT_PHONE: {
       phone: '+254711000001',
-      role: UserRole.CLIENT,
+      role: Role.CLIENT,
       provider: AuthProvider.PHONE
     },
     HOST_EMAIL: {
       email: 'host.dev@bnb.app',
       password: 'Host@12345',
-      role: UserRole.HOST,
+      role: Role.HOST,
       provider: AuthProvider.EMAIL
     },
     HOST_PHONE: {
       phone: '+254722000002',
-      role: UserRole.HOST,
+      role: Role.HOST,
       provider: AuthProvider.PHONE
-    },
-    SUPER_ADMIN: {
-      email: 'admin@bnb.app',
-      password: 'Admin@12345',
-      role: UserRole.SUPER_ADMIN,
-      provider: AuthProvider.EMAIL
     }
   }
 } as const;
 
 // Role-based route prefixes
 export const ROLE_ROUTES = {
-  [UserRole.CLIENT]: '/client',
-  [UserRole.HOST]: '/host',
-  [UserRole.SUPER_ADMIN]: '/admin'
+  [Role.CLIENT]: '/client',
+  [Role.HOST]: '/host',
+  [Role.PROVIDER]: '/provider'
 } as const;
 
 // Helper function to validate role
-export const isValidRole = (role: string): role is UserRole => {
-  return Object.values(UserRole).includes(role as UserRole);
+export const isValidRole = (role: string): role is Role => {
+  return Object.values(Role).includes(role as Role);
 };
 
 // Helper function to validate auth provider
@@ -109,12 +102,12 @@ export const isValidAuthProvider = (provider: string): provider is AuthProvider 
 };
 
 // Helper function to check if role can self-register
-export const canSelfRegister = (role: UserRole): boolean => {
+export const canSelfRegister = (role: Role): boolean => {
   return AUTH_CONFIG.REGISTRABLE_ROLES.includes(role);
 };
 
 // Helper function to check if role requires manual provisioning
-export const requiresManualProvisioning = (role: UserRole): boolean => {
+export const requiresManualProvisioning = (role: Role): boolean => {
   return AUTH_CONFIG.ADMIN_ROLES.includes(role);
 };
 
@@ -149,7 +142,7 @@ export const validatePassword = (password: string): { valid: boolean; errors: st
 };
 
 // Get route prefix for role
-export const getRoleRoute = (role: UserRole): string => {
+export const getRoleRoute = (role: Role): string => {
   return ROLE_ROUTES[role];
 };
 
@@ -160,7 +153,6 @@ export const isDevelopmentCredential = (identifier: string): boolean => {
     identifier === devCreds.CLIENT_EMAIL.email ||
     identifier === devCreds.CLIENT_PHONE.phone ||
     identifier === devCreds.HOST_EMAIL.email ||
-    identifier === devCreds.HOST_PHONE.phone ||
-    identifier === devCreds.SUPER_ADMIN.email
+    identifier === devCreds.HOST_PHONE.phone
   );
 };

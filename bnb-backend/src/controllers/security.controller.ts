@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
-import logger from '../utils/logger';
-import { AuthRequest } from '../middleware/auth.middleware';
-import prisma from '../config/db';
-import { createAuditLog, sensitiveActionRateLimit } from '../middleware/audit.middleware';
+import logger from '../utils/logger.js';
+import { AuthRequest } from '../middleware/auth.middleware.js';
+import prisma from '../config/db.js';
+import { createAuditLog, sensitiveActionRateLimit } from '../middleware/audit.middleware.js';
 
 /**
  * Forgot Password - Send Reset OTP

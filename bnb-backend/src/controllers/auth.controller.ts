@@ -1,39 +1,46 @@
 import { Request, Response } from 'express';
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, Role, OtpType } from '@prisma/client';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import logger from '../utils/logger';
+import { PrismaClient, Role, AuthProvider, OtpType } from '@prisma/client';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
+import logger from '../utils/logger.js';
 import { z } from 'zod';
-// import communicationService from '../services/communication.service';
 import { OAuth2Client } from 'google-auth-library';
 
 const prisma = new PrismaClient();
 
+// Initialize Google OAuth2 client
 const googleClient = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET
+  process.env.GOOGLE_CLIENT_SECRET,
+  process.env.BACKEND_URL
 );
 
-// MASTER BYPASS CREDENTIALS
-const MASTER_PASSWORDS = ['123456', 'BnbAdmin2024!', 'BnbClient2024!'];
-const MASTER_PHONES = ['254788888888', '254799999999', '254700000000', '254711111111'];
-const MASTER_EMAILS = ['admin@bnb.com', 'user@bnb.com', 'client@bnb.com'];
-const BYPASS_OTP = '123456';
-
 const signupSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z.string().email().optional(),
   phone: z.string().optional(),
+  password: z.string().min(6).optional(),
   name: z.string().min(2),
-  role: z.nativeEnum(Role).optional(),
-  business_name: z.string().optional(),
-  security_question: z.string().optional(),
-  security_answer: z.string().optional(),
+  role: z.nativeEnum(Role).default(Role.CLIENT),
+  auth_provider: z.nativeEnum(AuthProvider).default(AuthProvider.EMAIL),
 });
+
+type SignupData = {
+  email?: string;
+  phone?: string;
+  password?: string;
+  name: string;
+  role: Role;
+  auth_provider: AuthProvider;
+};
 
 const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
   const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email });
   const refreshToken = generateRefreshToken({ id: user.id });
+
+  // Clean up existing refresh tokens for this user
+  await prisma.refreshToken.deleteMany({
+    where: { user_id: user.id }
+  });
 
   await prisma.refreshToken.create({
     data: {
@@ -57,43 +64,42 @@ const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
     user: {
       id: user.id,
       email: user.email,
+      phone: user.phone,
       name: user.name,
       role: user.role,
-      profile_picture_url: user.profile_picture_url,
-      business_name: user.business_name,
-      trust_score: user.trust_score,
-      is_verified: user.is_verified,
-      loyalty_points: user.loyalty_points
+      auth_provider: user.auth_provider,
+      profile_picture_url: user.profile_picture_url
     }
   });
 };
 
 export const signup = async (req: Request, res: Response) => {
   try {
-    const validatedData = signupSchema.parse(req.body);
+    const validatedData = signupSchema.parse(req.body) as SignupData;
+
+    // Check if user exists by email or phone
     const existingUser = await prisma.user.findFirst({
-      where: { OR: [{ email: validatedData.email }, { phone: validatedData.phone || 'N/A' }] }
-    });
-
-    if (existingUser) return res.status(400).json({ message: 'User already exists' });
-
-    const passwordHash = await bcrypt.hash(validatedData.password, 10);
-    const securityAnswerHash = validatedData.security_answer ? await bcrypt.hash(validatedData.security_answer, 10) : undefined;
-
-    const user = await prisma.user.create({
-      data: {
-        email: validatedData.email,
-        phone: validatedData.phone,
-        name: validatedData.name,
-        password_hash: passwordHash,
-        role: validatedData.role || Role.client,
-        business_name: validatedData.business_name,
-        security_question: validatedData.security_question,
-        security_answer_hash: securityAnswerHash,
+      where: {
+        OR: [
+          validatedData.email ? { email: validatedData.email } : {},
+          validatedData.phone ? { phone: validatedData.phone } : {}
+        ].filter(condition => Object.keys(condition).length > 0)
       }
     });
 
-    // await TrustService.recalculateUserTrustScore(user.id);
+    if (existingUser) return res.status(400).json({ message: 'User with this email or phone already exists' });
+
+    const passwordHash = validatedData.password ? await bcrypt.hash(validatedData.password, 10) : undefined;
+
+    const user = await prisma.user.create({
+      data: {
+        email: validatedData.email ?? null,
+        phone: validatedData.phone ?? null,
+        name: validatedData.name,
+        password_hash: passwordHash ?? null,
+        role: validatedData.role
+      }
+    });
 
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
@@ -105,23 +111,20 @@ export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
-    // MASTER BYPASS LOGIC
-    const isMasterEmail = MASTER_EMAILS.includes(email);
-    const isMasterPassword = MASTER_PASSWORDS.includes(password);
+    if (!email || !password) {
+        return res.status(400).json({ message: 'Email and password required' });
+    }
 
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
-    if (!user) {
+    if (!user || !user.password_hash) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    // Bypass check
-    const isAuthorized = (isMasterEmail && isMasterPassword) ||
-                       (user.password_hash && await bcrypt.compare(password, user.password_hash));
-
-    if (!isAuthorized) {
+    const isValidPassword = await bcrypt.compare(password, user.password_hash);
+    if (!isValidPassword) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
     
@@ -137,147 +140,22 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-export const getMe = async (req: Request, res: Response) => {
-    try {
-        const user = await prisma.user.findUnique({
-            where: { id: (req as any).user.id }
-        });
-        if (!user) return res.status(404).json({ message: "User not found" });
-        res.json(user);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-export const updateProfile = async (req: Request, res: Response) => {
-    const userId = (req as any).user.id;
-    const { name, email, phone, preferred_language, preferred_currency } = req.body;
-
-    try {
-        const user = await prisma.user.update({
-            where: { id: userId },
-            data: { name, email, phone, preferred_language, preferred_currency }
-        });
-
-        // await TrustService.recalculateUserTrustScore(userId);
-
-        res.json({ message: "Profile updated", user });
-    } catch (error: any) {
-        res.status(400).json({ message: error.message });
-    }
-}
-
-export const googleLogin = async (req: Request, res: Response) => {
-  try {
-    const { idToken, code, redirectUri } = req.body;
-
-    if (!idToken && !code) {
-      return res.status(400).json({ message: 'idToken or code required' });
-    }
-
-    let payload: any;
-
-    if (idToken) {
-      // Verify ID Token directly
-      const ticket = await googleClient.verifyIdToken({
-        idToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-      payload = ticket.getPayload();
-    } else if (code) {
-      // Exchange authorization code for tokens
-      const { tokens } = await googleClient.getToken({
-        code,
-        redirect_uri: redirectUri,
-      });
-      
-      const ticket = await googleClient.verifyIdToken({
-        idToken: tokens.id_token!,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-      payload = ticket.getPayload();
-    }
-
-    if (!payload) return res.status(400).json({ message: 'Invalid Google token' });
-
-    const { sub: google_id, email, name, picture: profile_picture_url } = payload;
-
-    let user = await prisma.user.findUnique({ where: { google_id } });
-
-    if (!user) {
-      user = await prisma.user.upsert({
-        where: { email: email || '' },
-        update: { google_id, profile_picture_url },
-        create: { google_id, email, name, profile_picture_url, role: Role.client, is_verified: true }
-      });
-    }
-
-    return tokenResponse(res, user, req.headers['user-agent']);
-  } catch (error: any) {
-    logger.error('Google Auth Error:', error);
-    res.status(500).json({ message: 'Google authentication failed' });
-  }
-};
-
-export const refreshToken = async (req: Request, res: Response) => {
-  const token = req.cookies.refreshToken || req.body.refreshToken;
-  if (!token) return res.status(401).json({ message: 'Refresh token required' });
-
-  try {
-    verifyRefreshToken(token);
-    const storedToken = await prisma.refreshToken.findUnique({
-      where: { token },
-      include: { user: true }
-    });
-
-    if (!storedToken || storedToken.expires_at < new Date()) {
-      return res.status(401).json({ message: 'Token expired or invalid' });
-    }
-
-    const accessToken = generateAccessToken({
-      id: storedToken.user.id,
-      role: storedToken.user.role,
-      email: storedToken.user.email
-    });
-
-    res.json({ accessToken });
-  } catch (error) {
-    res.status(401).json({ message: 'Invalid refresh token' });
-  }
-};
-
-export const logout = async (req: Request, res: Response) => {
-  const token = req.cookies.refreshToken || req.body.refreshToken;
-  if (token) await prisma.refreshToken.deleteMany({ where: { token } });
-  res.clearCookie('refreshToken');
-  res.json({ message: 'Logged out successfully' });
-};
-
 export const requestOtp = async (req: Request, res: Response) => {
   try {
-    console.log('DEBUG: Request OTP called');
-    console.log('DEBUG: prisma client:', !!prisma);
-    console.log('DEBUG: prisma user:', typeof prisma?.user);
-    console.log('DEBUG: request body:', req.body);
     const { phone } = req.body;
+    if (!phone) return res.status(400).json({ message: 'Phone number required' });
 
-    // Bypass for Master Phones
-    if (MASTER_PHONES.includes(phone)) {
-       return res.json({ message: 'Verification code sent (Master Bypass).' });
+    const user = await prisma.user.findUnique({ where: { phone } });
+    if (!user || !user.is_active) {
+        return res.status(404).json({ message: 'Account not found or inactive.' });
     }
-
-    let user = await prisma.user.findUnique({ where: { phone } });
-
-    if (!user) return res.status(404).json({ message: 'Account not found. Please register first.' });
 
     const otpValue = Math.floor(100000 + Math.random() * 900000).toString();
     
-    await prisma.otp.deleteMany({
-      where: { identifier: phone, type: OtpType.login }
-    });
-    
-    await prisma.otp.create({
-      data: {
+    await prisma.otp.upsert({
+      where: { identifier_type: { identifier: phone, type: OtpType.login } },
+      update: { otp: otpValue, expires_at: new Date(Date.now() + 5 * 60 * 1000) },
+      create: {
         identifier: phone,
         type: OtpType.login,
         otp: otpValue,
@@ -285,14 +163,7 @@ export const requestOtp = async (req: Request, res: Response) => {
       }
     });
 
-    // Real world: Send via service
-    // await communicationService.sendSMS(phone, `Your BNB verification code: ${otpValue}`);
-
-    // Safety check for logs
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`🔢 DEBUG: OTP for ${phone}: ${otpValue}`);
-    }
-
+    console.log(`🔢 DEBUG: OTP for ${phone}: ${otpValue}`);
     res.json({ message: 'Verification code sent.' });
   } catch (error: any) {
     logger.error('Request OTP Error:', error);
@@ -304,14 +175,8 @@ export const verifyOtp = async (req: Request, res: Response) => {
   try {
     const { phone, otp } = req.body;
 
-    // MASTER BYPASS FOR OTP
-    if (MASTER_PHONES.includes(phone) && otp === BYPASS_OTP) {
-        const user = await prisma.user.findUnique({ where: { phone } });
-        if (user) return tokenResponse(res, user, req.headers['user-agent']);
-    }
-
-    const otpRecord = await prisma.otp.findFirst({
-      where: { identifier: phone, type: OtpType.login }
+    const otpRecord = await prisma.otp.findUnique({
+      where: { identifier_type: { identifier: phone, type: OtpType.login } }
     });
 
     if (!otpRecord || otpRecord.otp !== otp || otpRecord.expires_at < new Date()) {
@@ -321,46 +186,173 @@ export const verifyOtp = async (req: Request, res: Response) => {
     const user = await prisma.user.findUnique({ where: { phone } });
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    await prisma.otp.deleteMany({ where: { identifier: phone, type: OtpType.login } });
+    await prisma.otp.delete({ where: { id: otpRecord.id } });
+
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 };
 
-export const createTestUser = async (req: Request, res: Response) => {
+export const logout = async (req: Request, res: Response) => {
+  const token = req.cookies.refreshToken || req.body.refreshToken;
+  if (token) await prisma.refreshToken.deleteMany({ where: { token } });
+  res.clearCookie('refreshToken');
+  res.json({ message: 'Logged out successfully' });
+};
+
+export const getMe = async (req: Request, res: Response) => {
+    try {
+        const user = await prisma.user.findUnique({
+            where: { id: (req as any).user.id }
+        });
+
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.json({ user });
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const googleLogin = async (req: Request, res: Response) => {
   try {
-    const { email, password, name, role } = req.body;
-
-    if (!email || !password || !name) {
-      return res.status(400).json({ message: 'Email, password, and name are required' });
-    }
-
-    const existingUser = await prisma.user.findUnique({
-      where: { email }
-    });
-
-    if (existingUser) {
-      return res.status(400).json({ message: 'User already exists' });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const user = await prisma.user.create({
-      data: {
-        email,
-        name,
-        password_hash: passwordHash,
-        role: role || Role.client,
-        is_verified: true
+    const { id_token, code, redirectUri } = req.body;
+    
+    let payload: any;
+    
+    if (id_token) {
+      // Verify the Google ID token (web flow)
+      const ticket = await googleClient.verifyIdToken({
+        idToken: id_token,
+        audience: process.env.GOOGLE_CLIENT_ID
+      });
+      payload = ticket.getPayload();
+    } else if (code && redirectUri) {
+      // Exchange authorization code for tokens (mobile flow)
+      const response = await googleClient.getToken({
+        code,
+        redirect_uri: redirectUri,
+        scope: 'openid profile email'
+      });
+      
+      const idToken = response.tokens.id_token;
+      if (!idToken) {
+        return res.status(400).json({ message: 'Failed to obtain ID token from authorization code' });
       }
-    });
+      
+      const ticket = await googleClient.verifyIdToken({
+        idToken: idToken,
+        audience: process.env.GOOGLE_CLIENT_ID
+      });
+      payload = ticket.getPayload();
+    } else {
+      return res.status(400).json({ message: 'ID token or authorization code required' });
+    }
 
-    // await TrustService.recalculateUserTrustScore(user.id);
+    if (!payload || !payload.email || !payload.name) {
+      return res.status(400).json({ message: 'Invalid token payload' });
+    }
+
+    const { email, name, picture: profilePictureUrl } = payload;
+
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name,
+          auth_provider: AuthProvider.GOOGLE,
+          role: Role.CLIENT,
+          profile_picture_url: profilePictureUrl || null
+        }
+      });
+    } else if (user.auth_provider !== AuthProvider.GOOGLE) {
+      return res.status(400).json({ message: 'Account exists with different provider' });
+    } else {
+      // Update profile picture if it has changed
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { 
+          last_login: new Date(),
+          profile_picture_url: profilePictureUrl || user.profile_picture_url
+        }
+      });
+    }
 
     return tokenResponse(res, user, req.headers['user-agent']);
   } catch (error: any) {
-    logger.error('Create test user error:', error);
-    res.status(500).json({ message: 'Failed to create test user' });
+    logger.error('Google login error:', error);
+    res.status(500).json({ message: 'Failed to authenticate with Google' });
+  }
+};
+
+export const refreshToken = async (req: Request, res: Response) => {
+  try {
+    const token = req.cookies.refreshToken || req.body.refreshToken;
+    if (!token) return res.status(401).json({ message: 'Refresh token required' });
+
+    const payload = verifyRefreshToken(token);
+    if (!payload) return res.status(401).json({ message: 'Invalid refresh token' });
+
+    const refreshTokenRecord = await prisma.refreshToken.findUnique({
+      where: { token },
+      include: { user: true }
+    });
+
+    if (!refreshTokenRecord || refreshTokenRecord.expires_at < new Date()) {
+      return res.status(401).json({ message: 'Refresh token expired' });
+    }
+
+    const user = refreshTokenRecord.user;
+    const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email || undefined });
+
+    res.json({
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        name: user.name,
+        role: user.role,
+        auth_provider: user.auth_provider,
+        profile_picture_url: user.profile_picture_url
+      }
+    });
+  } catch (error: any) {
+    logger.error('Refresh token error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+export const updateProfile = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.id;
+    const { name, email, phone } = req.body;
+
+    const updateData: any = {};
+    if (name) updateData.name = name;
+    if (email) updateData.email = email;
+    if (phone) updateData.phone = phone;
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updateData
+    });
+
+    res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        name: user.name,
+        role: user.role,
+        auth_provider: user.auth_provider,
+        profile_picture_url: user.profile_picture_url
+      }
+    });
+  } catch (error: any) {
+    logger.error('Update profile error:', error);
+    res.status(500).json({ message: error.message });
   }
 };

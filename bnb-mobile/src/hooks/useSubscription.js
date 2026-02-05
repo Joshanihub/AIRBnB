@@ -1,87 +1,98 @@
-import { useState, useEffect, useContext } from 'react';
-import { subscriptionService } from '../services/subscriptionService';
+import { useState, useEffect, useCallback } from 'react';
+import { subscriptionsAPI } from '../services/api';
 import { useAuth } from './useAuth';
 
 export const useSubscription = () => {
-  const { token } = useAuth();
-  const [subscription, setSubscription] = useState(null);
+  const { token, user } = useAuth();
   const [plans, setPlans] = useState([]);
+  const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (token) {
-      loadSubscriptionData();
-    } else {
+  const fetchData = useCallback(async () => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const [plansRes, subRes, usageRes] = await Promise.all([
+        subscriptionsAPI.getPlans(),
+        subscriptionsAPI.getCurrentPlan(token),
+        subscriptionsAPI.getUsage(token),
+      ]);
+      setPlans(plansRes.data || []);
+      setSubscription(subRes.data || null);
+      setUsage(usageRes.data || null);
+    } catch (error) {
+      console.error("Failed to fetch subscription data:", error);
+    } finally {
       setLoading(false);
     }
   }, [token]);
 
-  const loadSubscriptionData = async () => {
-    try {
-      const [subscriptionRes, plansRes, usageRes] = await Promise.all([
-        subscriptionService.getCurrentPlan(token),
-        subscriptionService.getPlans(),
-        subscriptionService.getUsage(token)
-      ]);
-
-      setSubscription(subscriptionRes);
-      setPlans(plansRes);
-      setUsage(usageRes);
-    } catch (error) {
-      console.error('Error loading subscription data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const canAccessFeature = (feature) => {
-    return subscriptionService.canAccessFeature(subscription, feature);
-  };
-
-  const hasReachedLimit = (resourceType) => {
-    return subscriptionService.hasReachedLimit(subscription, usage, resourceType);
-  };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const subscribe = async (planId) => {
-    try {
-      const result = await subscriptionService.subscribe(planId, token);
-      await loadSubscriptionData(); // Refresh subscription data
-      return result;
-    } catch (error) {
-      throw error;
-    }
+    if (!token) throw new Error("Authentication required.");
+    const res = await subscriptionsAPI.subscribe(planId, token);
+    await fetchData(); // Refresh data after action
+    return res.data;
   };
 
   const cancelSubscription = async () => {
-    try {
-      const result = await subscriptionService.cancelSubscription(token);
-      await loadSubscriptionData(); // Refresh subscription data
-      return result;
-    } catch (error) {
-      throw error;
-    }
+    if (!token) throw new Error("Authentication required.");
+    const res = await subscriptionsAPI.cancel(token);
+    await fetchData(); // Refresh data after action
+    return res.data;
   };
+
+  const hasReachedLimit = useCallback((featureCode) => {
+    if (!usage || !subscription) return false;
+    const planFeature = plans
+      .find(p => p.id === subscription.plan_id)?.features
+      .find(f => f.feature.code === featureCode);
+
+    if (!planFeature) return true; // Deny if feature not in plan
+
+    const limit = planFeature.limit;
+    const currentUsage = usage[featureCode] || 0;
+
+    return limit !== null && currentUsage >= limit;
+  }, [usage, subscription, plans]);
+
+  const canAccessFeature = useCallback((featureCode) => {
+    if (!subscription) return false;
+    return plans
+      .find(p => p.id === subscription.plan_id)?.features
+      .some(f => f.feature.code === featureCode);
+  }, [subscription, plans]);
 
   const getStatus = () => {
-    return subscriptionService.getStatus(subscription);
-  };
+    if (!subscription) return "No Subscription";
+    if (subscription.cancel_at_period_end) return `Cancels on ${new Date(subscription.current_period_end).toLocaleDateString()}`;
+    return subscription.status;
+  }
 
   const getCurrentPlan = () => {
-    return plans.find(plan => plan.id === subscription?.plan_id) || null;
-  };
+     if (!subscription) return null;
+     return plans.find(p => p.id === subscription.plan_id)
+  }
 
   return {
-    subscription,
     plans,
+    subscription,
     usage,
     loading,
-    canAccessFeature,
-    hasReachedLimit,
     subscribe,
     cancelSubscription,
+    hasReachedLimit,
+    canAccessFeature,
     getStatus,
     getCurrentPlan,
-    refreshData: loadSubscriptionData
+    refresh: fetchData,
   };
 };

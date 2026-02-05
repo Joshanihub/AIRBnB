@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import * as searchController from '../controllers/search.controller';
-import { optionalAuthMiddleware } from '../middleware/optional-auth.middleware';
+import * as searchController from '../controllers/search.controller.js';
+import { optionalAuthMiddleware } from '../middleware/optional-auth.middleware.js';
 
 const router = Router();
 

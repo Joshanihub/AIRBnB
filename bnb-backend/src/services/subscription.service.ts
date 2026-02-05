@@ -1,5 +1,5 @@
-import prisma from '../config/db';
-import logger from '../utils/logger';
+import prisma from '../config/db.js';
+import logger from '../utils/logger.js';
 
 export class SubscriptionService {
   /**

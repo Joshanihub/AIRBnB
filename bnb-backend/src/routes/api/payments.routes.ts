@@ -8,6 +8,7 @@ import { PaymentService } from '../../services/payment.service';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireRole, requireClient, requireSuperAdmin } from '../../middleware/strict-role.middleware';
 import { validateRequest } from '../../middleware/validation.middleware';
+import { validateMpesaCallback } from '../../middleware/mpesa-validation.middleware';
 import {
   InitiatePaymentSchema,
   MPesaCallbackSchema,
@@ -60,6 +61,7 @@ router.post(
  */
 router.post(
   '/mpesa/callback',
+  validateMpesaCallback,
   validateRequest(MPesaCallbackSchema),
   async (req, res, next) => {
     try {

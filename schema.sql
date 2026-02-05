@@ -10,8 +10,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT,
   google_id VARCHAR(255) UNIQUE,
   profile_picture_url TEXT,
-  role VARCHAR(20) NOT NULL DEFAULT 'client' CHECK (role IN ('client', 'admin')),
-  is_superhost BOOLEAN DEFAULT FALSE,
+  role VARCHAR(20) NOT NULL DEFAULT 'CLIENT' CHECK (role IN ('CLIENT', 'HOST', 'SUPER_ADMIN')),
+  auth_provider VARCHAR(20) NOT NULL DEFAULT 'EMAIL' CHECK (auth_provider IN ('EMAIL', 'PHONE', 'GOOGLE')),
+  is_active BOOLEAN DEFAULT TRUE,
   business_name VARCHAR(100),
   business_phone VARCHAR(20),
   bank_account_number VARCHAR(50),
@@ -22,7 +23,6 @@ CREATE TABLE IF NOT EXISTS users (
   two_factor_enabled BOOLEAN DEFAULT FALSE,
   referral_credits INTEGER DEFAULT 0,
   last_login TIMESTAMP,
-  test_session_id VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -63,7 +63,6 @@ CREATE TABLE IF NOT EXISTS rooms (
   latitude DECIMAL(9,6),
   longitude DECIMAL(9,6),
   address TEXT,
-  test_session_id VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -107,7 +106,6 @@ CREATE TABLE IF NOT EXISTS bookings (
     status IN ('pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled')
   ),
   total_amount INTEGER NOT NULL,
-  test_session_id VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -122,7 +120,6 @@ CREATE TABLE IF NOT EXISTS payments (
     status IN ('pending', 'paid', 'failed', 'refunded')
   ),
   paid_at TIMESTAMP,
-  test_session_id VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -135,7 +132,6 @@ CREATE TABLE IF NOT EXISTS reviews (
   rating INTEGER CHECK (rating BETWEEN 1 AND 5),
   comment TEXT,
   is_visible BOOLEAN DEFAULT TRUE,
-  test_session_id VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

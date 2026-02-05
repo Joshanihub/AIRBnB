@@ -1,4 +1,4 @@
-import logger from '../utils/logger';
+import logger from '../utils/logger.js';
 
 class CommunicationService {
   private mode: string = process.env.NODE_ENV === 'production' ? 'production' : 'mock';

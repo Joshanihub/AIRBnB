@@ -1,52 +1,79 @@
 'use client';
 
-import { HelpCircle, Mail, Phone, MessageSquare, ChevronRight, Shield, FileText, LifeBuoy } from 'lucide-react';
-import Link from 'next/link';
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { motion } from 'framer-motion';
 
-const faq = [
-  { q: "How do I book a stay?", a: "Browse our 'Stays' page, select your preferred retreat, and click 'Reserve Now' to proceed to secure checkout." },
-  { q: "What is your cancellation policy?", a: "We offer flexible cancellation up to 48 hours before check-in for most properties." },
-  { q: "Are experiences guided?", a: "Yes, all Admin Featured experiences like Safaris and Tours are led by verified expert guides." }
+const SUPPORT_CATEGORIES = [
+  { id: 'safety', title: 'Safety & Security', icon: '🛡️', description: 'Report urgent safety concerns or incidents.' },
+  { id: 'booking', title: 'Cancellations & Refunds', icon: '💰', description: 'Manage your reservations and refund status.' },
+  { id: 'hosting', title: 'Hosting Support', icon: '🏠', description: 'Tools and advice for managing your listings.' },
+  { id: 'tech', title: 'Account & Technical', icon: '⚙️', description: 'Troubleshoot login or app functionality issues.' },
 ];
 
-export default function SupportPage() {
+export default function SupportCenter() {
+  const [searchQuery, setSearchQuery] = useState('');
+
   return (
-    <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
-      <div className="text-center mb-20">
-        <h1 className="text-4xl md:text-6xl font-bold text-bnb-cream tracking-tighter mb-6">How can we help?</h1>
-        <p className="text-bnb-silver/40 uppercase tracking-[0.2em] text-[10px] font-bold">AIRBnb Support Center</p>
+    <div className="max-w-7xl mx-auto px-6 py-12">
+      {/* Hero Section */}
+      <section className="text-center mb-16">
+        <motion.h1
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-4xl md:text-5xl font-bold text-brand-dark mb-6"
+        >
+          How can we help you?
+        </motion.h1>
+        <div className="max-w-2xl mx-auto relative">
+          <input
+            type="text"
+            placeholder="Search articles, safety guides, and policies..."
+            className="w-full p-5 pl-14 text-lg border border-surface-border rounded-full shadow-premium focus:ring-2 focus:ring-brand-primary outline-none transition-all"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <span className="absolute left-6 top-1/2 -translate-y-1/2 text-2xl">🔍</span>
+        </div>
+      </section>
+
+      {/* Trust Banner (AirCover equivalent) */}
+      <div className="bg-brand-light rounded-bnb p-8 mb-16 flex flex-col md:flex-row items-center gap-8 border border-surface-border">
+        <div className="flex-1">
+          <h2 className="text-2xl font-bold text-brand-primary mb-2 italic">TrustGuard</h2>
+          <p className="text-brand-gray text-lg">
+            Our comprehensive protection for every guest and host. Included with every booking for total peace of mind.
+          </p>
+        </div>
+        <Button variant="outline">Learn about TrustGuard</Button>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-8 mb-24">
-        {[
-          { title: 'Contact Us', desc: 'Get in touch with our team', icon: <MessageSquare />, link: 'mailto:support@airbnb.com' },
-          { title: 'Privacy Policy', desc: 'How we protect your data', icon: <Shield />, link: '/legal/privacy' },
-          { title: 'Terms of Use', desc: 'Our platform guidelines', icon: <FileText />, link: '/legal/terms' },
-        ].map((item, i) => (
-          <Link href={item.link} key={i} className="glass-panel p-8 rounded-[32px] border-white/5 hover:border-bnb-accent/30 transition-all group">
-            <div className="w-12 h-12 bg-bnb-accent/10 rounded-2xl flex items-center justify-center text-bnb-accent mb-6 group-hover:scale-110 transition-transform">
-              {item.icon}
-            </div>
-            <h3 className="text-xl font-bold text-bnb-cream mb-2">{item.title}</h3>
-            <p className="text-bnb-silver/60 text-sm">{item.desc}</p>
-          </Link>
+      {/* Help Categories */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+        {SUPPORT_CATEGORIES.map((cat, idx) => (
+          <motion.div
+            key={cat.id}
+            whileHover={{ y: -5 }}
+            className="p-6 border border-surface-border rounded-bnb hover:shadow-premium transition-all cursor-pointer"
+          >
+            <div className="text-4xl mb-4">{cat.icon}</div>
+            <h3 className="font-bold text-lg mb-2">{cat.title}</h3>
+            <p className="text-brand-gray text-sm leading-relaxed">{cat.description}</p>
+          </motion.div>
         ))}
       </div>
 
-      <div className="max-w-3xl mx-auto">
-        <h2 className="text-2xl font-bold text-bnb-cream mb-10 flex items-center gap-3">
-          <LifeBuoy className="text-bnb-accent" />
-          Frequently Asked Questions
-        </h2>
-        <div className="space-y-6">
-          {faq.map((item, i) => (
-            <div key={i} className="glass-panel p-8 rounded-3xl border-white/5">
-              <h4 className="text-bnb-cream font-bold mb-3">{item.q}</h4>
-              <p className="text-bnb-silver/60 text-sm leading-relaxed">{item.a}</p>
-            </div>
-          ))}
+      {/* Urgent Flows */}
+      <section className="bg-white border-2 border-brand-dark rounded-bnb p-8 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div>
+          <h3 className="text-xl font-bold mb-1">Safety Concern or Emergency?</h3>
+          <p className="text-brand-gray italic">Our 24/7 Response Team is standing by to assist with any safety issue.</p>
         </div>
-      </div>
+        <div className="flex gap-4">
+          <Button variant="ghost">Report Concern</Button>
+          <Button variant="secondary">Contact Safety Team</Button>
+        </div>
+      </section>
     </div>
   );
 }

@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { UserRole, AuthProvider, PropertyStatus, BookingStatus, PaymentMethod, SubscriptionPlan } from '@prisma/client';
+import { Role, AuthProvider, BookingStatus, PaymentStatus } from '@prisma/client';
 
 // ============================================
 // COMMON SCHEMAS
@@ -367,9 +367,17 @@ export const AdminRejectHostSchema = z.object({
 });
 
 export const AdminSuspendHostSchema = z.object({
-  hostId: UUIDSchema,
-  reason: z.string().min(10).max(500),
+  hostId: UUIDSchema.optional(),
+  suspend: z.boolean(),
+  reason: z.string().min(10).max(500).optional(),
   duration: z.enum(['permanent', '7days', '30days', '90days']).optional()
+}).refine(data => {
+  if (data.suspend && !data.reason) {
+    return false;
+  }
+  return true;
+}, {
+  message: 'Reason is required when suspending'
 });
 
 export const AdminFeaturePropertySchema = z.object({

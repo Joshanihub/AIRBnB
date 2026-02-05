@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { RecommendationService } from '../services/recommendation.service';
-import prisma from '../config/db';
+import { RecommendationService } from '../services/recommendation.service.js';
+import prisma from '../config/db.js';
 
 export const getPersonalizedOffers = async (req: Request, res: Response) => {
     const userId = (req as any).user.id;

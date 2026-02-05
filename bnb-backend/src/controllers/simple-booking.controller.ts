@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { BookingStatus, PaymentStatus } from '@prisma/client';
-import logger from '../utils/logger';
-import prisma from '../config/db';
+import logger from '../utils/logger.js';
+import prisma from '../config/db.js';
 
 export const createSimpleBooking = async (req: Request, res: Response) => {
   const { room_id, check_in, check_out, guests = 1, currency = 'USD' } = req.body;

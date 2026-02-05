@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import prisma from '../config/db';
+import prisma from '../config/db.js';
 
 export const getMyNotifications = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;

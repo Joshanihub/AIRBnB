@@ -6,20 +6,28 @@ export const healthAPI = {
   check: () => axios.get(`${API_URL}/health`),
 };
 
-// Auth APIs
+// Auth APIs (Aligned with Phase 2/3 Backend Reset)
 export const authAPI = {
+  // Email/Password Auth
   login: (credentials) => axios.post(`${API_URL}/auth/login`, credentials),
-  register: (userData) => axios.post(`${API_URL}/auth/register`, userData),
-  refresh: (refreshToken) => axios.post(`${API_URL}/auth/refresh`, { refreshToken }),
+  register: (userData) => axios.post(`${API_URL}/auth/signup`, userData), // Matches backend '/signup'
+  refresh: (refreshToken) => axios.post(`${API_URL}/auth/refresh-token`, { refreshToken }), // Matches backend '/refresh-token'
   logout: (data) => axios.post(`${API_URL}/auth/logout`, data),
-  profile: (token) => axios.get(`${API_URL}/auth/profile`, {
+  getMe: (token) => axios.get(`${API_URL}/auth/me`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
+
+  // Phone OTP Auth (Explicit separation)
+  requestPhoneOtp: (phone) => axios.post(`${API_URL}/auth/phone/request-otp`, { phone }),
+  verifyPhoneOtp: (phone, otp) => axios.post(`${API_URL}/auth/phone/verify`, { phone, otp }),
+
+  // Email OTP Auth
+  requestEmailOtp: (email) => axios.post(`${API_URL}/auth/email/request-otp`, { email }),
+  verifyEmailOtp: (email, otp) => axios.post(`${API_URL}/auth/email/verify`, { email, otp }),
+
   updateProfile: (userData, token) => axios.patch(`${API_URL}/auth/profile`, userData, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  forgotPassword: (email) => axios.post(`${API_URL}/auth/forgot-password`, { email }),
-  resetPassword: (data) => axios.post(`${API_URL}/auth/reset-password`, data),
 };
 
 // Rooms/Properties APIs
@@ -68,81 +76,24 @@ export const paymentsAPI = {
   initiateMpesa: (paymentData, token) => axios.post(`${API_URL}/payments/mpesa/initiate`, paymentData, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  initiateCard: (paymentData, token) => axios.post(`${API_URL}/payments/card/initiate`, paymentData, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
   verifyPayment: (paymentId, token) => axios.get(`${API_URL}/payments/${paymentId}/verify`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-};
-
-// Subscriptions APIs
-export const subscriptionsAPI = {
-  getPlans: () => axios.get(`${API_URL}/subscriptions/plans`),
-  getCurrentPlan: (token) => axios.get(`${API_URL}/subscriptions/current`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  subscribe: (planId, token) => axios.post(`${API_URL}/subscriptions/subscribe`, { planId }, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  cancel: (token) => axios.post(`${API_URL}/subscriptions/cancel`, {}, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  getUsage: (token) => axios.get(`${API_URL}/subscriptions/usage`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
 };
 
 // Admin APIs
 export const adminAPI = {
-  getDashboard: (token) => axios.get(`${API_URL}/admin/dashboard`, {
+  getOverview: (token) => axios.get(`${API_URL}/admin/overview`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  getProperties: (token) => axios.get(`${API_URL}/admin/properties`, {
+  getUsers: (token, params) => axios.get(`${API_URL}/admin/users`, {
+    headers: { Authorization: `Bearer ${token}` },
+    params
+  }),
+  updateUser: (id, userData, token) => axios.patch(`${API_URL}/admin/users/${id}`, userData, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  getBookings: (token) => axios.get(`${API_URL}/admin/bookings`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  getUsers: (token) => axios.get(`${API_URL}/admin/users`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  getServices: () => axios.get(`${API_URL}/admin/services`),
-  getFeaturedContent: () => axios.get(`${API_URL}/admin/featured-content`),
-  createProperty: (propertyData, token) => axios.post(`${API_URL}/admin/properties`, propertyData, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-};
-
-// Experiences APIs
-export const experiencesAPI = {
-  getAll: (params) => axios.get(`${API_URL}/experiences`, { params }),
-  getById: (id) => axios.get(`${API_URL}/experiences/${id}`),
-  create: (experienceData, token) => axios.post(`${API_URL}/experiences`, experienceData, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-};
-
-// Reviews APIs
-export const reviewsAPI = {
-  getByRoom: (roomId) => axios.get(`${API_URL}/reviews/room/${roomId}`),
-  create: (reviewData, token) => axios.post(`${API_URL}/reviews`, reviewData, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-};
-
-// Chat/Messaging APIs
-export const chatAPI = {
-  getConversations: (token) => axios.get(`${API_URL}/chat/conversations`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  getMessages: (conversationId, token) => axios.get(`${API_URL}/chat/conversations/${conversationId}/messages`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  sendMessage: (conversationId, message, token) => axios.post(`${API_URL}/chat/conversations/${conversationId}/messages`, { message }, {
-    headers: { Authorization: `Bearer ${token}` }
-  }),
-  startConversation: (receiverId, token) => axios.post(`${API_URL}/chat/conversations`, { receiverId }, {
+  deleteUser: (id, token) => axios.delete(`${API_URL}/admin/users/${id}`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
 };
@@ -153,9 +104,5 @@ export default {
   rooms: roomsAPI,
   bookings: bookingsAPI,
   payments: paymentsAPI,
-  subscriptions: subscriptionsAPI,
   admin: adminAPI,
-  experiences: experiencesAPI,
-  reviews: reviewsAPI,
-  chat: chatAPI,
 };

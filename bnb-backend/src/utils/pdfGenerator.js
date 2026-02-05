@@ -1,9 +1,9 @@
-const PDFDocument = require('pdfkit');
+import PDFDocument from 'pdfkit';
 
 /**
  * Generate a professional invoice PDF
  */
-exports.generateInvoice = (booking, payment, stream) => {
+export function generateInvoice(booking, payment, stream) {
   const doc = new PDFDocument({ margin: 50 });
 
   // 1. Header & Branding

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
 const getApiUrl = () => {
   // For development on physical device, use your computer's IP address
@@ -9,15 +10,20 @@ const getApiUrl = () => {
       return process.env.API_BASE_URL;
     }
     
+    // For Expo Go on physical devices, always use computer's IP
     // For Android emulator, use 10.0.2.2
     // For iOS simulator, use localhost
-    // For physical device, use computer's IP
-    if (Platform.OS === 'android') {
+    const isExpoGo = Constants.appOwnership === 'expo';
+    
+    if (isExpoGo) {
+      return 'http://192.168.100.231:5000/api/v1'; // Physical device with Expo Go
+    } else if (Platform.OS === 'android') {
       return 'http://10.0.2.2:5000/api/v1'; // Android emulator
     } else if (Platform.OS === 'ios') {
       return 'http://localhost:5000/api/v1'; // iOS simulator
     }
-    // For physical device testing, use your computer's actual IP
+    
+    // Fallback for physical device testing
     return 'http://192.168.100.231:5000/api/v1';
   }
   

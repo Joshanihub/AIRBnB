@@ -1,5 +1,6 @@
 const { PrismaClient } = require('@prisma/client');
 const logger = require("../utils/logger");
+const { SubscriptionService } = require("../services/subscription.service");
 
 const prisma = new PrismaClient();
 
@@ -202,6 +203,9 @@ exports.createRoom = async (req, res) => {
         });
       }
     }
+
+    // Record usage for subscription tracking
+    await SubscriptionService.recordFeatureUsage(owner_id, 'BASIC_LISTING');
 
     res.status(201).json(room);
   } catch (error) {
@@ -430,4 +434,13 @@ exports.becomeOwner = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: "Upgrade failed. Please try again later." });
   }
+};
+
+exports.getSmartPricing = async (req, res) => {
+    // This is gated by requireFeature('SMART_PRICING') in routes
+    res.json({
+        recommended_price: 4500,
+        currency: 'KES',
+        factors: ['High demand in area', 'Weekend surge']
+    });
 };

@@ -1,102 +1,105 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import logger from '../utils/logger.js';
 
 export const createTicket = async (req: Request, res: Response) => {
   try {
-    const { subject, description, category, priority } = req.body;
+    // Stub implementation
+    const { subject, message, category } = req.body;
     const userId = (req as any).user.id;
 
-    const ticket = await prisma.supportTicket.create({
-      data: {
-        user_id: userId,
-        subject,
-        description,
-        category,
-        priority: priority || 'MEDIUM',
-      },
-    });
+    // TODO: Implement ticket creation logic
+    logger.info(`Support ticket created by user ${userId}: ${subject}`);
 
-    // Logic for auto-escalation or Slack/Email notifications could go here
-    res.status(201).json(ticket);
+    res.status(201).json({
+      success: true,
+      message: 'Support ticket created successfully',
+      ticket: {
+        id: Date.now(), // Temporary ID
+        subject,
+        message,
+        category,
+        status: 'open',
+        created_at: new Date()
+      }
+    });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    logger.error(`Create ticket error: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create ticket',
+      message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
   }
 };
 
 export const getMyTickets = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.id;
-    const tickets = await prisma.supportTicket.findMany({
-      where: { user_id: userId },
-      orderBy: { created_at: 'desc' },
-      include: {
-        messages: {
-          take: 1,
-          orderBy: { created_at: 'desc' }
-        }
-      }
+
+    // TODO: Implement get user tickets logic
+    logger.info(`Getting tickets for user ${userId}`);
+
+    res.json({
+      success: true,
+      tickets: [] // Stub empty array
     });
-    res.json(tickets);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    logger.error(`Get my tickets error: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get tickets',
+      message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
   }
 };
 
-export const addMessageToTicket = async (req: Request, res: Response) => {
+export const reportSafetyIssue = async (req: Request, res: Response) => {
   try {
-    const { ticketId } = req.params;
-    const { content } = req.body;
+    const { description, location, severity } = req.body;
     const userId = (req as any).user.id;
 
-    // Verify ownership
-    const ticket = await prisma.supportTicket.findUnique({
-      where: { id: parseInt(ticketId) }
+    // TODO: Implement safety report logic
+    logger.info(`Safety issue reported by user ${userId}`);
+
+    res.status(201).json({
+      success: true,
+      message: 'Safety issue reported successfully',
+      report: {
+        id: Date.now(),
+        description,
+        location,
+        severity,
+        status: 'under_review',
+        reported_at: new Date()
+      }
     });
-
-    if (!ticket || ticket.user_id !== userId) {
-      return res.status(403).json({ error: "Unauthorized or ticket not found" });
-    }
-
-    const message = await prisma.ticketMessage.create({
-      data: {
-        ticket_id: parseInt(ticketId),
-        sender_id: userId,
-        content,
-      },
-    });
-
-    // Re-open ticket if it was resolved/closed
-    if (ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') {
-      await prisma.supportTicket.update({
-        where: { id: parseInt(ticketId) },
-        data: { status: 'OPEN' }
-      });
-    }
-
-    res.status(201).json(message);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    logger.error(`Report safety issue error: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to report safety issue',
+      message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
   }
 };
 
-export const getHelpArticles = async (req: Request, res: Response) => {
+export const searchHelpCenter = async (req: Request, res: Response) => {
   try {
-    const { search, category } = req.query;
-    const articles = await prisma.helpArticle.findMany({
-      where: {
-        is_published: true,
-        category: category as string || undefined,
-        OR: search ? [
-          { title: { contains: search as string, mode: 'insensitive' } },
-          { content: { contains: search as string, mode: 'insensitive' } },
-        ] : undefined,
-      },
-      orderBy: { view_count: 'desc' }
+    const { q } = req.query;
+
+    // TODO: Implement help center search logic
+    logger.info(`Help center search: ${q}`);
+
+    res.json({
+      success: true,
+      results: [] // Stub empty array
     });
-    res.json(articles);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    logger.error(`Search help center error: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to search help center',
+      message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
   }
 };

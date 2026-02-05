@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import prisma from '../config/db';
-import logger from '../utils/logger';
+import prisma from '../config/db.js';
+import logger from '../utils/logger.js';
 
 export const getOutcomeCategories = async (req: Request, res: Response) => {
   try {

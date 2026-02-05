@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import * as paymentsController from '../controllers/payments.controller';
-import auth from '../middleware/auth.middleware';
-import { roleMiddleware } from '../middleware/role.middleware';
+import * as paymentsController from '../controllers/payments.controller.js';
+import auth from '../middleware/auth.middleware.js';
+import { roleMiddleware } from '../middleware/role.middleware.js';
 
 const router = Router();
 

@@ -1,13 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../utils/jwt';
-import logger from '../utils/logger';
+import { verifyAccessToken, JWTPayload } from '../utils/jwt.js';
+import logger from '../utils/logger.js';
 
 export interface OptionalAuthRequest extends Request {
-  user?: {
-    id: number;
-    role: string;
-    email?: string;
-  };
+  user?: JWTPayload;
 }
 
 export const optionalAuthMiddleware = (req: OptionalAuthRequest, res: Response, next: NextFunction) => {

@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import * as adminController from '../controllers/admin.controller';
-import * as outcomeCategoriesController from '../controllers/outcome-categories.controller';
-import * as servicesController from '../controllers/services.controller';
-import * as featuredContentController from '../controllers/featured-content.controller';
-import * as amenitiesController from '../controllers/amenities.controller';
-import { requireAuth, requireRole } from '../middleware/rbac.middleware';
+import * as adminController from '../controllers/admin.controller.js';
+import * as outcomeCategoriesController from '../controllers/outcome-categories.controller.js';
+import * as servicesController from '../controllers/services.controller.js';
+import * as featuredContentController from '../controllers/featured-content.controller.js';
+import * as amenitiesController from '../controllers/amenities.controller.js';
+import { requireAuth, requireRole } from '../middleware/rbac.middleware.js';
+import { blockSuperAdminFromUserEndpoints } from '../middleware/super-admin.middleware.js';
 import { Role } from '@prisma/client';
 
 const router = Router();
@@ -14,9 +15,10 @@ router.get("/test", (req, res) => {
   res.json({ message: "Admin routes are working!", timestamp: new Date() });
 });
 
-// Admin only routes
+// Admin only routes - CRITICAL: Only Hosts allowed, Super Admins blocked
 router.use(requireAuth);
-router.use(requireRole([Role.super_admin, Role.host]));
+router.use(blockSuperAdminFromUserEndpoints);
+router.use(requireRole([Role.HOST]));
 
 router.get("/clients", adminController.getClients);
 router.post("/clients", adminController.createClient);

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import prisma from '../config/db';
-import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
+import prisma from '../config/db.js';
+import { generateAccessToken, generateRefreshToken } from '../utils/jwt.js';
 
 const MASTER_PHONES = ['254700000001', '254700000003', '254700000004', '254788888888', '254799999999', '254700000000', '254711111111'];
 const BYPASS_OTP = '123456';

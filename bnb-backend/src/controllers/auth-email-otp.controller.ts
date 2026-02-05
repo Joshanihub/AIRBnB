@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import prisma from '../config/db';
-import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
+import prisma from '../config/db.js';
+import { generateAccessToken, generateRefreshToken } from '../utils/jwt.js';
 
 const MASTER_EMAILS = ['superadmin@bnb2024.com', 'host@bnb2024.com', 'guest@bnb2024.com', 'admin@bnb.com', 'user@bnb.com', 'client@bnb.com'];
 const BYPASS_OTP = '123456';

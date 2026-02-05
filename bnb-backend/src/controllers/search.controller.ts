@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { OptionalAuthRequest } from '../middleware/optional-auth.middleware';
-import prisma from '../config/db';
-import logger from '../utils/logger';
-import { SubscriptionService } from '../services/subscription.service';
+import { OptionalAuthRequest } from '../middleware/optional-auth.middleware.js';
+import prisma from '../config/db.js';
+import logger from '../utils/logger.js';
+import { SubscriptionService } from '../services/subscription.service.js';
 
 export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
   const {
@@ -49,13 +49,10 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
         ]
       },
       include: {
-        images: true,
-        services: { include: { service: true } },
-        reviews: {
-          where: { is_visible: true },
-          include: { user: { select: { name: true, profile_picture_url: true, trust_score: true } } }
+        Review: {
+          include: { users: { select: { name: true, profile_picture_url: true, trust_score: true } } }
         },
-        owner: {
+        users: {
           select: {
             name: true,
             is_superhost: true,
@@ -71,7 +68,7 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
       ]
     });
 
-    let processedRooms = rooms.map(room => {
+    let processedRooms = rooms.map((room: any) => {
       const avgRating = room.reviews.length > 0
         ? room.reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / room.reviews.length
         : 0;
@@ -103,10 +100,10 @@ export const searchRooms = async (req: OptionalAuthRequest, res: Response) => {
     });
 
     if (outcomeList.length > 0) {
-        processedRooms.sort((a, b) => {
-            if (a.is_spotlight === b.is_spotlight) return b.outcomeMatchScore - a.outcomeMatchScore;
-            return a.is_spotlight ? -1 : 1;
-        });
+      processedRooms.sort((a: any, b: any) => {
+        if (a.is_spotlight === b.is_spotlight) return b.outcomeMatchScore - a.outcomeMatchScore;
+        return (a as any).is_spotlight ? -1 : 1;
+      });
     }
 
     res.json({ data: processedRooms });

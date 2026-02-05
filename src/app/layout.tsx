@@ -12,6 +12,9 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "BNB Global SaaS — Future of Hospitality",
   description: "Experience-driven, trust-first hospitality platform for the global market.",
+  icons: {
+    icon: "/favicon.png",
+  },
 };
 
 export default function RootLayout({

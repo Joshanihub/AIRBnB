@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,8 @@ import {
   Image,
   ActivityIndicator,
   Alert,
-  Platform
+  Platform,
+  ScrollView
 } from 'react-native';
 import {
   Plus,
@@ -17,159 +18,165 @@ import {
   Edit3,
   Building2,
   Compass,
-  ChevronRight,
-  Eye,
-  EyeOff
+  Users,
+  DollarSign,
+  Hotel
 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
-import { useAdminData } from '../hooks/useAdminData';
-import { roomsAPI, experiencesAPI } from '../services/api';
+import { roomsAPI, experiencesAPI, adminAPI } from '../services/api';
+import { useFocusEffect } from '@react-navigation/native';
 
-export default function AdminAssetsScreen({ navigation }) {
-  const { token } = useAuth();
-  const [mode, setViewMode] = useState('stays'); // 'stays' or 'experiences'
+// Host-specific View
+const HostDashboard = ({ navigation }) => {
+  const { token, user } = useAuth();
+  const [mode, setViewMode] = useState('stays');
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const fetchAssets = useCallback(async () => {
+    if (!token) return;
     setLoading(true);
     try {
-      const res = mode === 'stays' 
-        ? await roomsAPI.getAll({ owner: true })
-        : await experiencesAPI.getAll({ owner: true });
+      const params = { ownerId: user.id };
+      const res = mode === 'stays' ? await roomsAPI.getAll(params) : await experiencesAPI.getAll(params);
       setAssets(res.data || []);
     } catch (err) {
-      Alert.alert("Sync Error", "Failed to load assets.");
+      Alert.alert("Sync Error", "Failed to load your assets.");
     } finally {
       setLoading(false);
     }
-  }, [mode]);
+  }, [mode, token, user]);
 
-  useEffect(() => {
-    fetchAssets();
-  }, [fetchAssets]);
+  useFocusEffect(useCallback(() => { fetchAssets(); }, [fetchAssets]));
 
+  const handleEdit = (item) => navigation.navigate('AddRoom', { roomId: item.id });
   const handleDelete = (id) => {
-    Alert.alert(
-      "Confirm Deletion",
-      `Are you sure you want to deactivate this ${mode === 'stays' ? 'stay' : 'experience'}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Deactivate",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              const endpoint = mode === 'stays' ? `/rooms/${id}` : `/experiences/${id}`;
-              await axios.delete(`${API_URL}${endpoint}`, {
-                headers: { Authorization: `Bearer ${token}` }
-              });
-              fetchAssets();
-            } catch (e) {
-              Alert.alert("Error", "Action failed.");
-            }
-          }
+    Alert.alert("Confirm Deletion", "This action is not reversible.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: async () => {
+        try {
+          await roomsAPI.delete(id, token);
+          fetchAssets();
+        } catch (e) {
+          Alert.alert("Error", "Action failed.");
         }
-      ]
-    );
+      }}
+    ]);
   };
 
   const AssetCard = ({ item }) => (
     <View style={styles.card}>
-      <Image source={{ uri: item.images?.[0] }} style={styles.image} />
+      <Image source={{ uri: item.images?.[0]?.image_url || 'https://via.placeholder.com/150' }} style={styles.image} />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.price}>${item.price_per_night || item.price} / {mode === 'stays' ? 'night' : 'session'}</Text>
-        <View style={styles.statusRow}>
-          <View style={[styles.badge, item.is_active ? styles.activeBadge : styles.inactiveBadge]}>
-            <Text style={styles.badgeText}>{item.is_active ? 'Active' : 'Hidden'}</Text>
-          </View>
-        </View>
+        <Text style={styles.price}>${item.price_per_night || item.price} / night</Text>
       </View>
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => Alert.alert("Edit", "Redirecting to Edit Flow...")}>
-          <Edit3 color={COLORS.silver} size={18} />
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, {backgroundColor: 'rgba(248, 113, 113, 0.1)'}]} onPress={() => handleDelete(item.id)}>
-          <Trash2 color="#f87171" size={18} />
-        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => handleEdit(item)}><Edit3 color={COLORS.silver} size={18} /></TouchableOpacity>
+        <TouchableOpacity style={[styles.actionBtn, {backgroundColor: 'rgba(248, 113, 113, 0.1)'}]} onPress={() => handleDelete(item.id)}><Trash2 color="#f87171" size={18} /></TouchableOpacity>
       </View>
     </View>
   );
 
   return (
-    <View style={styles.container}>
+    <>
       <View style={styles.header}>
-        <Text style={styles.title}>Asset Manager</Text>
-        <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Host')}>
-          <Plus color={COLORS.cream} size={24} />
-        </TouchableOpacity>
+        <Text style={styles.title}>My Assets</Text>
+        <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('AddRoom', { roomId: null })}><Plus color={COLORS.cream} size={24} /></TouchableOpacity>
       </View>
-
-      <View style={styles.tabRow}>
-        <TouchableOpacity
-          style={[styles.tab, mode === 'stays' && styles.activeTab]}
-          onPress={() => setViewMode('stays')}
-        >
-          <Building2 color={mode === 'stays' ? COLORS.cream : COLORS.silver} size={18} />
-          <Text style={[styles.tabLabel, mode === 'stays' && styles.activeLabel]}>Stays</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, mode === 'experiences' && styles.activeTab]}
-          onPress={() => setViewMode('experiences')}
-        >
-          <Compass color={mode === 'experiences' ? COLORS.cream : COLORS.silver} size={18} />
-          <Text style={[styles.tabLabel, mode === 'experiences' && styles.activeLabel]}>Adventures</Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={COLORS.accent} size="large" />
-        </View>
-      ) : (
+      {loading ? <ActivityIndicator style={styles.center} color={COLORS.accent} size="large" /> : (
         <FlatList
           data={assets}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => <AssetCard item={item} />}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Settings2 color={COLORS.silver} size={40} opacity={0.1} />
-              <Text style={styles.emptyText}>No assets found in this category</Text>
-            </View>
-          }
+          ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyText}>No assets yet.</Text></View>}
         />
       )}
+    </>
+  );
+};
+
+// SuperAdmin-specific View
+const SuperAdminDashboard = () => {
+  const { token } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchOverview = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await adminAPI.getOverview(token);
+      setStats(res.data.totals);
+    } catch (err) {
+      Alert.alert("Sync Error", "Failed to load platform overview.");
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useFocusEffect(useCallback(() => { fetchOverview(); }, [fetchOverview]));
+
+  const StatCard = ({ icon, label, value }) => (
+    <View style={styles.statCard}>
+      <View style={styles.statIcon}>{icon}</View>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+
+  return (
+    <>
+      <View style={styles.header}>
+        <Text style={styles.title}>Overview</Text>
+      </View>
+      {loading || !stats ? <ActivityIndicator style={styles.center} color={COLORS.accent} size="large" /> : (
+        <ScrollView contentContainerStyle={styles.list}>
+          <View style={styles.statRow}>
+            <StatCard icon={<Users color={COLORS.accent} size={24} />} label="Total Clients" value={stats.totalUsers} />
+            <StatCard icon={<Building2 color={COLORS.accent} size={24} />} label="Total Hosts" value={stats.totalHosts} />
+          </View>
+          <View style={styles.statRow}>
+            <StatCard icon={<Hotel color={COLORS.accent} size={24} />} label="Listed Properties" value={stats.totalProperties} />
+            <StatCard icon={<DollarSign color={COLORS.accent} size={24} />} label="Total Revenue" value={`$${(stats.totalRevenue / 100).toLocaleString()}`} />
+          </View>
+        </ScrollView>
+      )}
+    </>
+  );
+};
+
+export default function AdminAssetsScreen({ navigation }) {
+  const { isSuperAdmin } = useAuth();
+  return (
+    <View style={styles.container}>
+      {isSuperAdmin ? <SuperAdminDashboard /> : <HostDashboard navigation={navigation} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
   title: { color: COLORS.cream, fontSize: 32, fontWeight: 'bold', letterSpacing: -1 },
   addBtn: { width: 50, height: 50, borderRadius: 18, backgroundColor: COLORS.accent, justifyContent: 'center', alignItems: 'center' },
-  tabRow: { flexDirection: 'row', marginHorizontal: 24, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 4, marginBottom: 24 },
-  tab: { flex: 1, height: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12 },
-  activeTab: { backgroundColor: COLORS.glass },
-  tabLabel: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
-  activeLabel: { color: COLORS.cream },
   list: { paddingHorizontal: 24, paddingBottom: 100 },
   card: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 24, padding: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   image: { width: 70, height: 70, borderRadius: 16, marginRight: 16 },
   info: { flex: 1 },
   name: { color: COLORS.cream, fontSize: 15, fontWeight: 'bold' },
   price: { color: COLORS.silver, fontSize: 12, opacity: 0.5, marginTop: 2 },
-  statusRow: { marginTop: 6 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  activeBadge: { backgroundColor: 'rgba(74, 222, 128, 0.1)' },
-  inactiveBadge: { backgroundColor: 'rgba(248, 113, 113, 0.1)' },
-  badgeText: { fontSize: 10, fontWeight: 'bold', color: COLORS.silver },
   actions: { flexDirection: 'row', gap: 8 },
   actionBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', justifyContent: 'center', alignItems: 'center' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   empty: { flex: 1, marginTop: 100, alignItems: 'center', gap: 16 },
-  emptyText: { color: COLORS.silver, opacity: 0.4, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 }
+  emptyText: { color: COLORS.silver, opacity: 0.4 },
+  // Admin Stat Styles
+  statRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  statCard: { width: '48%', backgroundColor: COLORS.glass, borderRadius: 20, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  statIcon: { width: 50, height: 50, borderRadius: 16, backgroundColor: 'rgba(235, 94, 40, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  statValue: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold' },
+  statLabel: { color: COLORS.silver, fontSize: 12, opacity: 0.6, marginTop: 4 }
 });

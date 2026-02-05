@@ -71,8 +71,8 @@ export default function HomePage() {
             {t('home.heroSubtitle')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Link href="/rooms">
-              <Button variant="primary" size="xl" className="w-full sm:w-auto group">
+            <Link href="/explore">
+              <Button variant="primary" size="lg" className="w-full sm:w-auto group">
                 {t('common.explore')}
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
@@ -85,7 +85,7 @@ export default function HomePage() {
               {location ? t('location.change_location') : t('location.set_location')}
             </button>
             <Link href="#experiences">
-              <Button variant="glass" size="xl" className="w-full sm:w-auto">
+              <Button variant="glass" size="lg" className="w-full sm:w-auto">
                 {t('common.learn_more')}
               </Button>
             </Link>

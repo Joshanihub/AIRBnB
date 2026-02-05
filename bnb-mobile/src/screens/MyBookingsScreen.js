@@ -27,7 +27,21 @@ export default function MyBookingsScreen({ navigation }) {
       const res = await axios.get(`${API_URL}/bookings`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setBookings(res.data);
+      // Fetch payment details for each booking
+      const bookingsWithPayments = await Promise.all(
+        res.data.map(async (booking) => {
+          try {
+            const paymentRes = await axios.get(`${API_URL}/payments/${booking.id}/status`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            return { ...booking, payment: paymentRes.data };
+          } catch (error) {
+            // If no payment exists, set default status
+            return { ...booking, payment: { status: 'not_initiated' } };
+          }
+        })
+      );
+      setBookings(bookingsWithPayments);
     } catch (err) {
       console.log('Fetch Error:', err.message);
     } finally {
@@ -123,6 +137,32 @@ export default function MyBookingsScreen({ navigation }) {
                       <Text style={styles.price}>${item.total_amount}</Text>
                     </View>
 
+                    {/* Payment Status */}
+                    <View style={styles.paymentStatusRow}>
+                      <Text style={styles.paymentLabel}>Payment:</Text>
+                      <View style={[
+                        styles.paymentBadge,
+                        { 
+                          backgroundColor: item.payment?.status === 'paid' ? 'rgba(74, 222, 128, 0.1)' : 
+                                         item.payment?.status === 'pending' ? 'rgba(235, 94, 40, 0.1)' : 
+                                         'rgba(248, 113, 113, 0.1)' 
+                        }
+                      ]}>
+                        <Text style={[
+                          styles.paymentStatusText,
+                          { 
+                            color: item.payment?.status === 'paid' ? '#4ade80' : 
+                                   item.payment?.status === 'pending' ? COLORS.accent : 
+                                   '#f87171' 
+                          }
+                        ]}>
+                          {item.payment?.status === 'paid' ? 'Paid' : 
+                           item.payment?.status === 'pending' ? 'Pending' : 
+                           'Not Paid'}
+                        </Text>
+                      </View>
+                    </View>
+
                     <View style={styles.actionRow}>
                       <TouchableOpacity
                         style={styles.actionBtn}
@@ -166,10 +206,14 @@ const styles = StyleSheet.create({
   locationText: { color: COLORS.silver, fontSize: 12, opacity: 0.4 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100 },
   badgeText: { fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
-  details: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
+  details: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailText: { color: COLORS.cream, fontSize: 14, fontWeight: 'bold' },
   price: { color: COLORS.accent, fontSize: 20, fontWeight: '900' },
+  paymentStatusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  paymentLabel: { color: COLORS.silver, fontSize: 12, opacity: 0.6 },
+  paymentBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 100 },
+  paymentStatusText: { fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase' },
   actionRow: { flexDirection: 'row', gap: 12 },
   actionBtn: { flex: 1, height: 48, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   actionBtnText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },

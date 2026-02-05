@@ -1,53 +1,71 @@
 import { Request, Response } from 'express';
 import { PrismaClient, PaymentStatus, BookingStatus } from '@prisma/client';
 import { z } from 'zod';
-import logger from '../utils/logger';
-import mpesaService from '../services/mpesa.service';
+import logger from '../utils/logger.js';
+import mpesaService from '../services/mpesa.service.js';
 import { Queue } from 'bullmq';
-import { connection } from '../config/redis';
-import prisma from '../config/db';
-import socketService from '../services/socket.service';
-import { generateInvoice } from '../utils/pdfGenerator';
+import { connection } from '../config/redis.js';
+import prisma from '../config/db.js';
+import socketService from '../services/socket.service.js';
+import { generateInvoice } from '../utils/pdfGenerator.js';
 import fs from 'fs';
 import path from 'path';
 
 const shouldDisableRedis = process.env.DISABLE_REDIS === 'true';
 const invoiceQueue = shouldDisableRedis ? null : new Queue('invoice-queue', { connection });
 
+const InitiateStkPushSchema = z.object({
+  booking_id: z.number().int().positive(),
+  phone: z.string().min(10).max(15), // Basic phone number validation
+});
+
 export const initiateStkPush = async (req: Request, res: Response) => {
-  const { booking_id, phone } = req.body;
+  const validation = InitiateStkPushSchema.safeParse(req.body);
+  if (!validation.success) {
+    return res.status(400).json({ message: "Invalid input", errors: validation.error.errors });
+  }
+
+  const { booking_id, phone } = validation.data;
   const user_id = (req as any).user.id;
 
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: booking_id },
-      include: { room: true }
+      include: {
+        payment: true,
+        room: true
+      }
     });
 
     if (!booking) return res.status(404).json({ message: "Booking not found" });
     if (booking.user_id !== user_id) return res.status(403).json({ message: "Unauthorized" });
+    if (booking.payment && booking.payment.status === 'paid') {
+      return res.status(409).json({ message: "This booking has already been paid for." });
+    }
 
+    // Call M-Pesa service to trigger the STK push
     const response = await mpesaService.stkPush(phone, booking.total_amount, `BNB-${booking.id}`);
 
+    // Use the CheckoutRequestID to track the transaction
     await prisma.payment.upsert({
       where: { booking_id },
       update: {
         checkout_request_id: response.CheckoutRequestID,
-        status: PaymentStatus.pending
+        status: PaymentStatus.pending,
       },
       create: {
         booking_id,
         amount: booking.total_amount,
+        currency: booking.currency,
         checkout_request_id: response.CheckoutRequestID,
-        status: PaymentStatus.pending,
-        test_session_id: (req as any).test_session_id
+        status: PaymentStatus.pending
       }
     });
 
-    res.json({ message: "STK Push initiated", checkout_id: response.CheckoutRequestID });
+    res.json({ message: "STK Push initiated successfully. Please check your phone.", checkout_request_id: response.CheckoutRequestID });
   } catch (error: any) {
     logger.error('STK Initiation Error: ' + error.message);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to initiate payment. ' + error.message });
   }
 };
 
@@ -145,7 +163,14 @@ export const downloadInvoice = async (req: Request, res: Response) => {
 
 export const mpesaCallback = async (req: Request, res: Response) => {
   const { Body } = req.body;
+  if (!Body || !Body.stkCallback) {
+    logger.warn('Invalid M-Pesa callback received');
+    return res.status(400).json({ ResultCode: 'C2B00011', ResultDesc: 'Invalid Body' });
+  }
   const result = Body.stkCallback;
+
+  // Acknowledge receipt of the callback immediately
+  res.json({ ResultCode: 0, ResultDesc: "Accepted" });
 
   try {
     const payment = await prisma.payment.findUnique({
@@ -154,12 +179,18 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
     if (!payment) {
       logger.error(`Payment not found for checkout: ${result.CheckoutRequestID}`);
-      return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+      return;
+    }
+
+    // Prevent processing already completed transactions
+    if (payment.status === 'paid') {
+        logger.info(`Callback received for already paid booking: ${payment.booking_id}. Ignoring.`);
+        return;
     }
 
     if (!payment.booking_id) {
       logger.error(`Payment ${payment.id} has no booking_id`);
-      return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+      return;
     }
 
     if (result.ResultCode === 0) {
@@ -186,7 +217,6 @@ export const mpesaCallback = async (req: Request, res: Response) => {
           data: { status: BookingStatus.confirmed }
         });
 
-        // Generate invoice synchronously
         const invoiceNumber = `INV-${Date.now()}-${payment.booking_id!}`;
         const fileName = `invoice-${payment.booking_id!}-${Date.now()}.pdf`;
         const filePath = path.join(process.cwd(), 'public', 'invoices', fileName);
@@ -196,15 +226,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
         const stream = fs.createWriteStream(filePath);
 
-        const invoiceData = {
-          user_name: booking.user.name,
-          user_phone: booking.user.phone,
-          room_name: booking.room?.name || 'Experience',
-          check_in: booking.check_in.toLocaleDateString(),
-          check_out: booking.check_out.toLocaleDateString()
-        };
-
-        generateInvoice(invoiceData, payment, stream);
+        generateInvoice(booking, payment, stream);
 
         await tx.invoice.create({
           data: {
@@ -223,8 +245,6 @@ export const mpesaCallback = async (req: Request, res: Response) => {
             redirect_url: `/my-bookings`
           }
         });
-
-        // Real-time Notification
         socketService.sendNotification(booking.user_id, notif);
       });
 
@@ -234,12 +254,10 @@ export const mpesaCallback = async (req: Request, res: Response) => {
         where: { id: payment.id },
         data: { status: PaymentStatus.failed }
       });
-      logger.warn(`Payment failed for booking: ${payment.booking_id}. Code: ${result.ResultCode}`);
+      logger.warn(`Payment failed for booking: ${payment.booking_id}. Code: ${result.ResultCode} - ${result.ResultDesc}`);
     }
 
-    res.json({ ResultCode: 0, ResultDesc: "Success" });
   } catch (error: any) {
-    logger.error('Mpesa Callback Error: ' + error.message);
-    res.status(500).json({ message: "Internal callback error" });
+    logger.error('Mpesa Callback Processing Error: ' + error.message);
   }
 };

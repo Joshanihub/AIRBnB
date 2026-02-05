@@ -21,8 +21,10 @@ import axios from 'axios';
 
 interface ActivityLog {
   id: number;
-  message: string;
-  status: string;
+  action: string;
+  entity: string;
+  entity_id: number;
+  ip_address: string;
   created_at: string;
 }
 
@@ -35,10 +37,10 @@ export default function SecurityCenterPage() {
     const fetchLogs = async () => {
       try {
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-        const res = await axios.get(`${API_URL}/auth/activity-logs`, {
+        const res = await axios.get(`${API_URL}/security/activity-logs`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        setLogs(res.data);
+        setLogs(res.data.activities || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -134,9 +136,9 @@ export default function SecurityCenterPage() {
                         <Globe className="w-4 h-4 text-bnb-silver/40 group-hover:text-bnb-accent transition-colors" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-bold text-bnb-cream leading-tight mb-1">{log.message.split(' from IP')[0]}</p>
+                        <p className="text-sm font-bold text-bnb-cream leading-tight mb-1">{log.action.replace(/_/g, ' ')}</p>
                         <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">
-                          {log.message.split(' from IP')[1]?.split(' using ')[0] || 'Unknown IP'} • {formatTime(log.created_at)}
+                          {log.ip_address} • {formatTime(log.created_at)}
                         </p>
                       </div>
                       <ShieldCheck className="w-4 h-4 text-green-400 opacity-0 group-hover:opacity-100 transition-opacity" />

@@ -8,11 +8,11 @@ This document outlines the path to a production-ready deployment, focusing on re
 | :--- | :--- | :--- | :--- |
 | **Security** | Role-Based Access Control (RBAC) | ✅ Implemented | High |
 | **Security** | Strict Auth Constraints (JWT + Refresh) | ✅ Implemented | High |
-| **Payments** | M-Pesa Integration (STK Push) | 🏗️ In Progress | High |
-| **Payments** | M-Pesa Callback Handling | ❌ Pending | High |
+| **Payments** | M-Pesa Integration (STK Push) | ✅ Implemented | High |
+| **Payments** | M-Pesa Callback Handling & Security | ✅ Implemented | High |
 | **Payments** | Transaction Logging & Reconciliation | ❌ Pending | Medium |
 | **Subscriptions** | Plan Gating (Free vs Pro) | ✅ Implemented | High |
-| **Subscriptions** | Automated Expiry & Renewal | ❌ Pending | High |
+| **Subscriptions** | Automated Expiry & Worker | ✅ Implemented | High |
 | **Subscriptions** | Grace Periods & Payment Retries | ❌ Pending | Medium |
 | **Reliability** | Centralized Logging (Winston) | ✅ Implemented | Medium |
 | **Reliability** | Health Checks & Monitoring | ❌ Pending | Low |
@@ -22,13 +22,13 @@ This document outlines the path to a production-ready deployment, focusing on re
 ## 2. Critical Implementation Tasks (Option B Focus)
 
 ### A. M-Pesa Integration Enhancements
-- [ ] **Callback Validation**: Secure the M-Pesa callback endpoint to ensure only Safaricom can call it.
+- [x] **Callback Validation**: Secure the M-Pesa callback endpoint to ensure only Safaricom can call it.
 - [ ] **Idempotency**: Ensure multiple callbacks for the same transaction don't result in duplicate entries.
-- [ ] **Mobile Number Formatting**: Standardize 254... format for all payment requests.
+- [x] **Mobile Number Formatting**: Standardize 254... format for all payment requests.
 
 ### B. Subscription Lifecycle Management
-- [ ] **Background Worker**: Implement a cron job or worker to check for expired subscriptions daily.
-- [ ] **Subscription Events**: Trigger notifications (Email/SMS) 3 days before expiry.
+- [x] **Background Worker**: Implement a cron job or worker to check for expired subscriptions daily.
+- [x] **Subscription Events**: Trigger notifications (Email/SMS) 3 days before expiry.
 - [ ] **Dynamic Gating**: Listing limits based on the active plan (e.g., Free: 1 listing, Pro: Unlimited).
 
 ## 3. Architectural Decisions & Tradeoffs

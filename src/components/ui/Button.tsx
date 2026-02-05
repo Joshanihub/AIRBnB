@@ -1,61 +1,59 @@
+'use client';
+
 import React from 'react';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { motion, HTMLMotionProps } from 'framer-motion';
 
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'glass' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+type ButtonProps = Omit<HTMLMotionProps<'button'>, 'whileHover' | 'whileTap' | 'children'> & {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass';
+  size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  children: React.ReactNode;
 }
 
-export const Button = ({
-  className,
+export const Button: React.FC<ButtonProps> = ({
+  children,
   variant = 'primary',
   size = 'md',
   isLoading,
-  children,
+  className = '',
   disabled,
-  ...props
-}: ButtonProps) => {
+  onClick,
+  type = 'button',
+  ...rest
+}) => {
+  const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all rounded-bnb active:scale-95 disabled:opacity-50 disabled:pointer-events-none';
+
   const variants = {
-    primary: 'bg-bnb-accent text-bnb-cream hover:bg-bnb-accent/90 hover:shadow-[0_20px_40px_-10px_rgba(235,94,40,0.3)] active:scale-[0.98]',
-    secondary: 'bg-bnb-silver text-bnb-dark hover:bg-bnb-cream active:scale-[0.98]',
-    glass: 'glass-panel border-white/10 hover:bg-white/5 active:scale-[0.98]',
-    ghost: 'text-bnb-silver hover:bg-white/5 active:scale-[0.98]',
-    danger: 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500 hover:text-white active:scale-[0.98]',
+    primary: 'bg-bnb-accent text-white hover:bg-[#B84A20] shadow-sm',
+    secondary: 'bg-brand-dark text-white hover:bg-black',
+    outline: 'border-2 border-brand-dark text-brand-dark hover:bg-surface-hover',
+    ghost: 'text-brand-dark hover:bg-surface-hover',
+    glass: 'glass-panel text-bnb-cream hover:bg-white/5 border border-white/10',
   };
 
   const sizes = {
-    sm: 'h-10 px-5 text-[10px] font-black uppercase tracking-[0.15em] leading-none',
-    md: 'h-12 px-8 text-[11px] font-black uppercase tracking-[0.2em] leading-none',
-    lg: 'h-14 px-10 text-xs font-black uppercase tracking-[0.2em] leading-none',
-    xl: 'h-16 px-14 text-sm font-black uppercase tracking-[0.25em] leading-none',
+    sm: 'px-4 py-2 text-sm',
+    md: 'px-6 py-3 text-base',
+    lg: 'px-8 py-4 text-lg',
   };
 
   return (
-    <button
-      className={cn(
-        'relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-2xl transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap select-none',
-        variants[variant],
-        sizes[size],
-        className
-      )}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading}
-      {...props}
+    <motion.button
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      disabled={isLoading || disabled}
+      onClick={onClick}
+      type={type}
+      {...rest}
     >
-      {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-inherit z-10">
-          <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-        </div>
-      )}
-      <span className={cn('flex items-center gap-3 transition-all duration-300', isLoading ? 'opacity-0 scale-95' : 'opacity-100 scale-100')}>
-        {children}
-      </span>
-    </button>
+      {isLoading ? (
+        <svg className="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+        </svg>
+      ) : null}
+      {children}
+    </motion.button>
   );
 };

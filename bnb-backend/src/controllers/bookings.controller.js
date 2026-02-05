@@ -201,6 +201,10 @@ exports.getArchivedBookings = async (req, res) => {
 
 exports.getUserBookings = async (req, res) => {
   try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ message: "User not authenticated" });
+    }
+
     const userId = req.user.id;
 
     const bookings = await prisma.booking.findMany({
@@ -231,7 +235,8 @@ exports.getUserBookings = async (req, res) => {
 
     res.json(transformedBookings);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('getUserBookings error:', error);
+    res.status(500).json({ message: "Failed to fetch bookings", error: error.message });
   }
 };
 

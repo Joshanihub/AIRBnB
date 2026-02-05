@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import prisma from '../config/db';
-import logger from '../utils/logger';
-import { AIOpsService } from '../services/ai-ops.service';
-import { TrustService } from '../services/trust.service';
+import prisma from '../config/db.js';
+import logger from '../utils/logger.js';
+import { AIOpsService } from '../services/ai-ops.service.js';
+import { TrustService } from '../services/trust.service.js';
 
 export const getRoomReviews = async (req: Request, res: Response) => {
   const { roomId } = req.params;

@@ -13,6 +13,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   REFRESH_SECRET: z.string().min(32),
   GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
   SYSTEM_EMAIL: z.string().email(),
   AT_API_KEY: z.string().min(1).optional(),
   AT_USERNAME: z.string().min(1).optional(),
