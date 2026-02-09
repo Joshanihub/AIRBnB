@@ -3,7 +3,7 @@ import * as SupportController from '../controllers/support.controller.js';
 import * as HostingController from '../controllers/hosting.controller.js';
 import * as BookingController from '../controllers/booking.journey.controller.js';
 import * as BrandController from '../controllers/brand.controller.js';
-import auth from '../middleware/auth.middleware.js';
+import { authenticate as auth } from '../middleware/auth.middleware.js';
 import { role } from '../middleware/role.middleware.js';
 
 const router = Router();

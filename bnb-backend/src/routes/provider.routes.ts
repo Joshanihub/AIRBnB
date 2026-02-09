@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ProviderService } from '../services/provider.service.js';
-import { authMiddleware } from '../middleware/auth.middleware.js';
+import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
 import { roleMiddleware } from '../middleware/role.middleware.js';
 import { rateLimit } from 'express-rate-limit';
 import logger from '../utils/logger.js';

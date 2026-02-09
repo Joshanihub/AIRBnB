@@ -33,6 +33,7 @@ export default function ExpensesPage() {
 
   const fetchExpenses = useCallback(() => adminApiService.getExpenses(), []);
   const { data: expenses, isLoading, setData } = useAdminData(fetchExpenses);
+  const { data: predefinedCategories } = useAdminData(() => adminApiService.getExpenseCategories());
 
   const categories = useMemo(() => {
     if (!expenses) return [];
@@ -84,23 +85,14 @@ export default function ExpensesPage() {
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      const token = localStorage.getItem('bnb_token');
-      const res = await fetch(`${API_URL}/admin/expenses`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(formData)
-      });
-      
-      if (res.ok) {
-        const newExp = await res.json();
-        setData(prev => prev ? [newExp, ...prev] : [newExp]);
-        setShowAddForm(false);
-        setFormData({ category: '', amount: '', expense_date: new Date().toISOString().split('T')[0], notes: '' });
-      }
+      const expenseData = {
+        ...formData,
+        amount: parseFloat(formData.amount) || 0
+      };
+      const newExp = await adminApiService.createExpense(expenseData);
+      setData(prev => prev ? [newExp, ...prev] : [newExp]);
+      setShowAddForm(false);
+      setFormData({ category: '', amount: '', expense_date: new Date().toISOString().split('T')[0], notes: '' });
     } catch (err) {
       console.error(err);
     }
@@ -114,17 +106,9 @@ export default function ExpensesPage() {
   const confirmDelete = async () => {
     if (!selectedExpense) return;
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      const token = localStorage.getItem('bnb_token');
-      const res = await fetch(`${API_URL}/admin/expenses/${selectedExpense.id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      
-      if (res.ok) {
-        setData(prev => prev?.filter(e => e.id !== selectedExpense.id) || null);
-        setIsDeleteModalOpen(false);
-      }
+      await adminApiService.deleteExpense(selectedExpense.id);
+      setData(prev => prev?.filter(e => e.id !== selectedExpense.id) || null);
+      setIsDeleteModalOpen(false);
     } catch (err) {
       console.error(err);
     }
@@ -219,7 +203,20 @@ export default function ExpensesPage() {
             <button onClick={() => setShowAddForm(false)} className="text-bnb-silver/40 hover:text-bnb-cream"><X size={20}/></button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <Input label="Category" placeholder="e.g. Electricity" required value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} />
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Category</label>
+              <select
+                required
+                value={formData.category}
+                onChange={e => setFormData({...formData, category: e.target.value})}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
+              >
+                <option value="" className="bg-bnb-dark">Select Category</option>
+                {predefinedCategories?.map(cat => (
+                  <option key={cat.name} value={cat.name} className="bg-bnb-dark">{cat.label}</option>
+                ))}
+              </select>
+            </div>
             <Input label="Amount" type="number" placeholder="0.00" required value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} />
             <div className="md:col-span-2">
               <Input label="Notes (Description)" placeholder="Additional details..." value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
@@ -277,8 +274,8 @@ export default function ExpensesPage() {
             <option value="amount_low" className="bg-bnb-dark">Lowest Amount</option>
           </select>
 
-          <Button variant="ghost" className="h-12 w-12 flex items-center justify-center border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10" onClick={handleExport}>
-            <Download className="w-5 h-5" />
+          <Button variant="ghost" className="h-12 px-4 flex items-center justify-center border border-bnb-accent/30 bg-bnb-accent/10 rounded-2xl hover:bg-bnb-accent/20 text-bnb-accent hover:text-white" onClick={handleExport}>
+            <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
       </div>

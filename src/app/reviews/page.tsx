@@ -48,7 +48,7 @@ interface ReviewStats {
 function ReviewsPageContent() {
   const { token } = useAuth();
   const searchParams = useSearchParams();
-  const roomId = searchParams.get('roomId') || '13'; // Default to room 13 if no ID provided
+  const roomId = searchParams?.get('roomId') || '13'; // Default to room 13 if no ID provided
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [stats, setStats] = useState<ReviewStats | null>(null);

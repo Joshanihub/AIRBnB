@@ -8,8 +8,8 @@ import { connection } from '../config/redis.js';
 import prisma from '../config/db.js';
 import socketService from '../services/socket.service.js';
 import { generateInvoice } from '../utils/pdfGenerator.js';
-import fs from 'fs';
-import path from 'path';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const shouldDisableRedis = process.env.DISABLE_REDIS === 'true';
 const invoiceQueue = shouldDisableRedis ? null : new Queue('invoice-queue', { connection });
@@ -32,14 +32,14 @@ export const initiateStkPush = async (req: Request, res: Response) => {
     const booking = await prisma.booking.findUnique({
       where: { id: booking_id },
       include: {
-        payment: true,
-        room: true
+        Payment: true,
+        Room: true
       }
     });
 
     if (!booking) return res.status(404).json({ message: "Booking not found" });
     if (booking.user_id !== user_id) return res.status(403).json({ message: "Unauthorized" });
-    if (booking.payment && booking.payment.status === 'paid') {
+    if (booking.Payment && booking.Payment.status === 'paid') {
       return res.status(409).json({ message: "This booking has already been paid for." });
     }
 
@@ -146,8 +146,8 @@ export const downloadInvoice = async (req: Request, res: Response) => {
     const booking = await prisma.booking.findUnique({
       where: { id: payment.booking_id || undefined },
       include: {
-        room: { select: { name: true } },
-        user: { select: { name: true, phone: true } }
+        Room: { select: { name: true } },
+        users: { select: { name: true, phone: true } }
       }
     });
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
@@ -198,7 +198,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
 
       const booking = await prisma.booking.findUnique({
         where: { id: payment.booking_id! },
-        include: { user: true, room: true }
+        include: { users: true, Room: true }
       });
       if (!booking) throw new Error('Booking lost');
 

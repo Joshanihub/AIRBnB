@@ -25,6 +25,11 @@ export default function RoomReviewsPage() {
   const params = useParams();
   const router = useRouter();
   const { token } = useAuth();
+  
+  if (!params?.id) {
+    return <div>Invalid room ID</div>;
+  }
+  
   const [room, setRoom] = useState<any>(null);
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

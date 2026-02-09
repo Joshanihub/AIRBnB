@@ -45,7 +45,7 @@ export const RegisterSchema = z.object({
   email: EmailSchema.optional(),
   phone: PhoneSchema.optional(),
   password: PasswordSchema.optional(),
-  role: z.nativeEnum(UserRole).refine(val => val !== UserRole.SUPER_ADMIN, {
+  role: z.nativeEnum(Role).refine(val => val !== Role.SUPER_ADMIN, {
     message: 'Cannot register as SUPER_ADMIN'
   }),
   authProvider: z.nativeEnum(AuthProvider),
@@ -197,7 +197,7 @@ export const PropertySearchSchema = z.object({
 });
 
 export const UpdatePropertyStatusSchema = z.object({
-  status: z.nativeEnum(PropertyStatus),
+  status: z.nativeEnum(BookingStatus),
   notes: z.string().max(500).optional()
 });
 
@@ -244,14 +244,14 @@ export const BookingFiltersSchema = z.object({
 
 export const InitiatePaymentSchema = z.object({
   bookingId: UUIDSchema,
-  paymentMethod: z.nativeEnum(PaymentMethod),
+  paymentMethod: z.nativeEnum(BookingStatus),
   phoneNumber: PhoneSchema.optional(),
   cardToken: z.string().optional()
 }).refine(data => {
-  if (data.paymentMethod === PaymentMethod.MPESA) {
+  if (data.paymentMethod === 'pending') {
     return !!data.phoneNumber;
   }
-  if (data.paymentMethod === PaymentMethod.CARD) {
+  if (data.paymentMethod === 'confirmed') {
     return !!data.cardToken;
   }
   return true;
@@ -315,10 +315,10 @@ export const FlagReviewSchema = z.object({
 // ============================================
 
 export const UpgradeSubscriptionSchema = z.object({
-  plan: z.nativeEnum(SubscriptionPlan).refine(val => val !== SubscriptionPlan.FREE, {
+  plan: z.nativeEnum(Role).refine(val => val !== Role.CLIENT, {
     message: 'Cannot upgrade to FREE plan'
   }),
-  paymentMethod: z.nativeEnum(PaymentMethod),
+  paymentMethod: z.nativeEnum(BookingStatus),
   phoneNumber: PhoneSchema.optional()
 });
 
@@ -332,7 +332,7 @@ export const CancelSubscriptionSchema = z.object({
 // ============================================
 
 export const AdminUserFiltersSchema = z.object({
-  role: z.nativeEnum(UserRole).optional(),
+  role: z.nativeEnum(Role).optional(),
   isActive: z.coerce.boolean().optional(),
   isVerified: z.coerce.boolean().optional(),
   search: z.string().optional(),
@@ -341,14 +341,14 @@ export const AdminUserFiltersSchema = z.object({
 
 export const AdminHostFiltersSchema = z.object({
   verificationStatus: z.enum(['PENDING', 'VERIFIED', 'REJECTED']).optional(),
-  subscriptionPlan: z.nativeEnum(SubscriptionPlan).optional(),
+  subscriptionPlan: z.nativeEnum(Role).optional(),
   isSuspended: z.coerce.boolean().optional(),
   search: z.string().optional(),
   ...PaginationSchema.shape
 });
 
 export const AdminPropertyFiltersSchema = z.object({
-  status: z.nativeEnum(PropertyStatus).optional(),
+  status: z.nativeEnum(BookingStatus).optional(),
   isFeatured: z.coerce.boolean().optional(),
   city: z.string().optional(),
   country: z.string().optional(),
@@ -388,7 +388,7 @@ export const AdminFeaturePropertySchema = z.object({
 
 export const AdminCreateSubscriptionPlanSchema = z.object({
   name: z.string().min(1).max(50),
-  plan: z.nativeEnum(SubscriptionPlan),
+  plan: z.nativeEnum(Role),
   displayName: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   price: z.number().nonnegative(),

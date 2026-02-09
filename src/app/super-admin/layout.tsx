@@ -43,10 +43,15 @@ export default function SuperAdminLayout({
   const { user, logout } = useSuperAdminAuth();
 
   useEffect(() => {
-    // Only redirect if we're sure about the user's role
-    if (user && user.role !== 'super_admin') {
-      console.log('Redirecting non-super admin from super admin route');
+    console.log('🔍 Layout auth check - User:', user);
+    console.log('🔍 Layout auth check - User role:', user?.role);
+    
+    // Only redirect if we're sure about to user's role
+    if (user && user.role !== 'super_admin' && user.role !== 'SUPER_ADMIN') {
+      console.log('❌ Redirecting non-super admin from super admin route. Role:', user.role);
       router.push('/super-admin-login');
+    } else {
+      console.log('✅ User authenticated in layout. Role:', user?.role);
     }
   }, [user, router]);
 

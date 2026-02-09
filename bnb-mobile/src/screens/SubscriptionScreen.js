@@ -36,11 +36,35 @@ export default function SubscriptionScreen({ navigation }) {
     hasReachedLimit, 
     subscribe, 
     cancelSubscription,
+    upgradeSubscription,
+    downgradeSubscription,
     getStatus,
     getCurrentPlan 
   } = useSubscription();
 
   const [processingPlan, setProcessingPlan] = useState(null);
+  const [availableUpgrades, setAvailableUpgrades] = useState([]);
+  const [availableDowngrades, setAvailableDowngrades] = useState([]);
+
+  useEffect(() => {
+    fetchAvailablePlans();
+  }, [subscription, token]);
+
+  const fetchAvailablePlans = async () => {
+    if (!token || !subscription) return;
+
+    try {
+      const [upgradesRes, downgradesRes] = await Promise.all([
+        subscriptionService.getAvailableUpgrades(token),
+        subscriptionService.getAvailableDowngrades(token)
+      ]);
+      
+      setAvailableUpgrades(upgradesRes.availableUpgrades || []);
+      setAvailableDowngrades(downgradesRes.availableDowngrades || []);
+    } catch (error) {
+      console.error('Failed to fetch available plans:', error);
+    }
+  };
 
   const handleSubscribe = async (planId) => {
     if (!token) {
@@ -53,8 +77,59 @@ export default function SubscriptionScreen({ navigation }) {
     try {
       await subscribe(planId);
       Alert.alert(t('success.success'), t('success.subscription_updated'));
+      await fetchAvailablePlans(); // Refresh available plans
     } catch (error) {
       Alert.alert(t('errors.error'), error.message || 'Failed to update subscription');
+    } finally {
+      setProcessingPlan(null);
+    }
+  };
+
+  const handleUpgrade = async (planId) => {
+    if (!token) {
+      Alert.alert('Login Required', 'Please login to upgrade your subscription');
+      navigation.navigate('Login');
+      return;
+    }
+
+    setProcessingPlan(`upgrade-${planId}`);
+    try {
+      const result = await upgradeSubscription(planId);
+      
+      if (result.payment_required) {
+        Alert.alert(
+          'Upgrade Initiated',
+          'Please complete the payment to activate your upgraded subscription.',
+          [{ text: 'OK', onPress: () => navigation.navigate('Payment', { planId }) }]
+        );
+      } else {
+        Alert.alert('Success', 'Your subscription has been upgraded successfully!');
+        await fetchAvailablePlans();
+      }
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to upgrade subscription');
+    } finally {
+      setProcessingPlan(null);
+    }
+  };
+
+  const handleDowngrade = async (planId) => {
+    if (!token) {
+      Alert.alert('Login Required', 'Please login to downgrade your subscription');
+      navigation.navigate('Login');
+      return;
+    }
+
+    setProcessingPlan(`downgrade-${planId}`);
+    try {
+      const result = await downgradeSubscription(planId);
+      Alert.alert(
+        'Downgrade Scheduled',
+        `Your subscription will be downgraded on ${new Date(result.effectiveDate).toLocaleDateString()}. Changes take effect at the next billing cycle.`
+      );
+      await fetchAvailablePlans();
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to downgrade subscription');
     } finally {
       setProcessingPlan(null);
     }
@@ -73,6 +148,7 @@ export default function SubscriptionScreen({ navigation }) {
             try {
               await cancelSubscription();
               Alert.alert(t('success.success'), t('success.subscription_cancelled'));
+              await fetchAvailablePlans();
             } catch (error) {
               Alert.alert(t('errors.error'), error.message || 'Failed to cancel subscription');
             }
@@ -110,13 +186,42 @@ export default function SubscriptionScreen({ navigation }) {
 
   const renderPlanCard = (plan) => {
     const isCurrentPlan = subscription?.plan_id === plan.id;
-    const isUpgrade = !subscription || plan.price > plans.find(p => p.id === subscription.plan_id)?.price;
+    const isUpgrade = availableUpgrades.some(upgrade => upgrade.id === plan.id);
+    const isDowngrade = availableDowngrades.some(downgrade => downgrade.id === plan.id);
+    const canDowngrade = isDowngrade && (availableDowngrades.find(d => d.id === plan.id)?.canDowngrade !== false);
+    
+    let actionText = 'Subscribe';
+    let actionHandler = () => handleSubscribe(plan.id);
+    let actionStyle = styles.subscribeBtn;
+    
+    if (isCurrentPlan) {
+      actionText = 'Current Plan';
+      actionHandler = null;
+      actionStyle = styles.currentBtn;
+    } else if (isUpgrade) {
+      actionText = 'Upgrade';
+      actionHandler = () => handleUpgrade(plan.id);
+      actionStyle = styles.upgradeBtn;
+    } else if (isDowngrade && canDowngrade) {
+      actionText = 'Downgrade';
+      actionHandler = () => handleDowngrade(plan.id);
+      actionStyle = styles.downgradeBtn;
+    } else if (isDowngrade && !canDowngrade) {
+      actionText = 'Not Available';
+      actionHandler = null;
+      actionStyle = styles.disabledBtn;
+    }
+    
+    const isProcessing = processingPlan === plan.id || 
+                         processingPlan === `upgrade-${plan.id}` || 
+                         processingPlan === `downgrade-${plan.id}`;
     
     return (
       <View key={plan.id} style={[
         styles.planCard,
         isCurrentPlan && styles.currentPlanCard,
-        isUpgrade && styles.upgradeCard
+        isUpgrade && styles.upgradeCard,
+        isDowngrade && styles.downgradeCard
       ]}>
         <View style={styles.planHeader}>
           <View style={styles.planIcon}>
@@ -135,9 +240,29 @@ export default function SubscriptionScreen({ navigation }) {
               <Text style={styles.currentBadgeText}>Current</Text>
             </View>
           )}
+          {isUpgrade && (
+            <View style={styles.upgradeBadge}>
+              <Text style={styles.upgradeBadgeText}>Upgrade</Text>
+            </View>
+          )}
+          {isDowngrade && (
+            <View style={styles.downgradeBadge}>
+              <Text style={styles.downgradeBadgeText}>Downgrade</Text>
+            </View>
+          )}
         </View>
 
         <Text style={styles.planDescription}>{plan.description}</Text>
+
+        {/* Restriction Message */}
+        {isDowngrade && !canDowngrade && (
+          <View style={styles.restrictionBox}>
+            <Info size={16} color={COLORS.accent} />
+            <Text style={styles.restrictionText}>
+              {availableDowngrades.find(d => d.id === plan.id)?.restriction || 'Cannot downgrade to this plan'}
+            </Text>
+          </View>
+        )}
 
         <View style={styles.featuresList}>
           {plan.features.map((feature, index) => (
@@ -161,24 +286,25 @@ export default function SubscriptionScreen({ navigation }) {
 
         <TouchableOpacity
           style={[
-            styles.subscribeBtn,
-            isCurrentPlan && styles.currentBtn,
-            isUpgrade && styles.upgradeBtn,
-            processingPlan === plan.id && styles.processingBtn
+            actionStyle,
+            isProcessing && styles.processingBtn
           ]}
-          onPress={() => isCurrentPlan ? null : handleSubscribe(plan.id)}
-          disabled={isCurrentPlan || processingPlan === plan.id}
+          onPress={actionHandler}
+          disabled={!actionHandler || isProcessing}
         >
-          {processingPlan === plan.id ? (
+          {isProcessing ? (
             <ActivityIndicator color={COLORS.cream} size="small" />
-          ) : isCurrentPlan ? (
-            <Text style={styles.currentBtnText}>Current Plan</Text>
           ) : (
             <>
-              <Text style={styles.subscribeBtnText}>
-                {isUpgrade ? 'Upgrade' : 'Subscribe'}
+              <Text style={[
+                styles.subscribeBtnText,
+                isCurrentPlan && styles.currentBtnText,
+                isUpgrade && styles.upgradeBtnText,
+                isDowngrade && styles.downgradeBtnText
+              ]}>
+                {actionText}
               </Text>
-              <ArrowRight size={16} color={COLORS.cream} />
+              {!isCurrentPlan && <ArrowRight size={16} color={COLORS.cream} />}
             </>
           )}
         </TouchableOpacity>
@@ -330,6 +456,10 @@ const styles = StyleSheet.create({
     borderColor: '#22c55e',
     backgroundColor: 'rgba(34, 197, 94, 0.05)'
   },
+  downgradeCard: {
+    borderColor: '#f59e0b',
+    backgroundColor: 'rgba(245, 158, 11, 0.05)'
+  },
   planHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,9 +524,49 @@ const styles = StyleSheet.create({
   upgradeBtn: {
     backgroundColor: '#22c55e'
   },
+  downgradeBtn: {
+    backgroundColor: '#f59e0b'
+  },
+  disabledBtn: {
+    backgroundColor: 'rgba(107, 114, 128, 0.3)',
+    opacity: 0.5
+  },
   processingBtn: { opacity: 0.6 },
   subscribeBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
+  upgradeBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
+  downgradeBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
   currentBtnText: { color: COLORS.accent, fontSize: 16, fontWeight: 'bold' },
+  upgradeBadge: {
+    backgroundColor: '#22c55e',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8
+  },
+  upgradeBadgeText: { color: COLORS.cream, fontSize: 10, fontWeight: 'bold' },
+  downgradeBadge: {
+    backgroundColor: '#f59e0b',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8
+  },
+  downgradeBadgeText: { color: COLORS.cream, fontSize: 10, fontWeight: 'bold' },
+  restrictionBox: {
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.2)',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8
+  },
+  restrictionText: { 
+    color: '#f59e0b', 
+    fontSize: 12, 
+    flex: 1,
+    lineHeight: 16
+  },
   comparisonSection: { marginTop: 32 },
   comparisonTable: {
     backgroundColor: COLORS.glass,

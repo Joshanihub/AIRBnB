@@ -91,7 +91,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* SaaS Upsell Card */}
-        {subscription?.plan?.name === 'Starter' && (
+        {subscription?.Plan?.name === 'Starter' && (
             <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4">
                 <div className="flex items-center gap-3">
                     <Sparkles className="text-bnb-accent" size={20} />

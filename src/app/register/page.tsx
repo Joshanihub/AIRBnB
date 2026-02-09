@@ -36,9 +36,9 @@ export default function RegisterPage() {
       const payload = {
         name: `${formData.firstName} ${formData.lastName}`,
         email: formData.email,
-        phone: formData.phone.startsWith('254') ? `+${formData.phone}` : `+254${formData.phone}`,
+        phone: formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`,
         password: formData.password,
-        role: isAdmin ? 'admin' : 'client',
+        role: isAdmin ? 'SUPER_ADMIN' : 'CLIENT',
         business_name: isAdmin ? formData.business_name : null,
       };
 
@@ -48,7 +48,7 @@ export default function RegisterPage() {
         const { accessToken, refreshToken, user } = res.data;
         login(accessToken, refreshToken, user);
 
-        if (user.role === 'admin') {
+        if (user.role === 'SUPER_ADMIN') {
           router.push('/admin');
         } else {
           router.push('/rooms');

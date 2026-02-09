@@ -129,9 +129,9 @@ export const adminAPI = {
 // Search API
 export const searchAPI = {
   searchRooms: (query: string, filters?: any) =>
-    api.get('/search/rooms', { params: { q: query, ...filters } }),
+    api.get('/v1/search/rooms', { params: { q: query, ...filters } }),
   
-  getPopularDestinations: () => api.get('/search/destinations'),
+  getPopularDestinations: () => api.get('/v1/search/destinations'),
 };
 
 // Notifications API

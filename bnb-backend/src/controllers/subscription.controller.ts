@@ -8,14 +8,104 @@ const SubscribeSchema = z.object({
   plan_id: z.number().int().positive(),
 });
 
+// Helper functions for subscription management
+async function validateSubscriptionChange(currentPlanId: number, newPlanId: number, userId: number) {
+  try {
+    // Check if user has exceeded current plan limits that would be restricted in new plan
+    const currentPlan = await prisma.plan.findUnique({
+      where: { id: currentPlanId },
+      include: { PlanFeature: { include: { Feature: true } } }
+    });
+
+    const newPlan = await prisma.plan.findUnique({
+      where: { id: newPlanId },
+      include: { PlanFeature: { include: { Feature: true } } }
+    });
+
+    if (!currentPlan || !newPlan) {
+      return { valid: false, message: "Invalid plan comparison" };
+    }
+
+    // Check property limits for downgrades
+    const currentPropertyLimit = currentPlan.PlanFeature.find(f => f.Feature.code === 'properties_limit')?.limit;
+    const newPropertyLimit = newPlan.PlanFeature.find(f => f.Feature.code === 'properties_limit')?.limit;
+    
+    if (newPropertyLimit !== null && newPropertyLimit !== undefined && 
+        currentPropertyLimit !== null && currentPropertyLimit !== undefined && 
+        newPropertyLimit < currentPropertyLimit) {
+      const currentPropertyCount = await prisma.room.count({
+        where: { owner_id: userId }
+      });
+      
+      if (currentPropertyCount > newPropertyLimit) {
+        return { 
+          valid: false, 
+          message: `Cannot downgrade: You have ${currentPropertyCount} properties but the new plan only allows ${newPropertyLimit}. Please remove some properties first.` 
+        };
+      }
+    }
+
+    return { valid: true };
+  } catch (error) {
+    console.error('Validation error:', error);
+    return { valid: false, message: "Validation failed" };
+  }
+}
+
+async function calculateProration(currentSubscription: any, newPlan: any, userId: number) {
+  try {
+    const now = new Date();
+    const periodEnd = new Date(currentSubscription.current_period_end);
+    const daysRemaining = Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const totalDaysInPeriod = Math.ceil((periodEnd.getTime() - new Date(currentSubscription.current_period_start).getTime()) / (1000 * 60 * 60 * 24));
+    
+    const currentPlan = currentSubscription.Plan;
+    const dailyRateCurrent = currentPlan.price / totalDaysInPeriod;
+    const dailyRateNew = newPlan.price / totalDaysInPeriod;
+    
+    const creditForUnusedTime = dailyRateCurrent * daysRemaining;
+    const costForRemainingTime = dailyRateNew * daysRemaining;
+    const prorationAmount = costForRemainingTime - creditForUnusedTime;
+
+    return {
+      daysRemaining,
+      creditForUnusedTime,
+      costForRemainingTime,
+      prorationAmount,
+      immediatePaymentRequired: prorationAmount > 0 ? prorationAmount : 0
+    };
+  } catch (error) {
+    console.error('Proration calculation error:', error);
+    return null;
+  }
+}
+
+async function logSubscriptionChange(userId: number, oldPlanId: number, newPlanId: number, changeType: string) {
+  try {
+    await prisma.auditLog.create({
+      data: {
+        user_id: userId,
+        action: `subscription_${changeType}`,
+        entity: 'subscription',
+        old_values: { plan_id: oldPlanId },
+        new_values: { plan_id: newPlanId },
+        ip_address: null, // Would be populated from request
+        user_agent: null // Would be populated from request
+      }
+    });
+  } catch (error) {
+    console.error('Failed to log subscription change:', error);
+  }
+}
+
 // For Hosts: Get all available subscription plans
 export const getPlans = async (req: Request, res: Response) => {
   try {
     const plans = await prisma.plan.findMany({
       where: { is_active: true }, // Only show active plans to users
       include: {
-        features: {
-          include: { feature: true }
+        PlanFeature: {
+          include: { Feature: true }
         }
       },
       orderBy: { price: 'asc' }
@@ -70,6 +160,8 @@ export const subscribe = async (req: AuthenticatedRequest, res: Response) => {
         plan_id: plan.id,
         status: plan.price > 0 ? 'pending_payment' : 'active', // Free plans are active immediately
         current_period_end: periodEnd,
+        ends_at: periodEnd,
+        updated_at: new Date()
       }
     });
 
@@ -104,10 +196,10 @@ export const getMySubscription = async (req: AuthenticatedRequest, res: Response
     const subscription = await prisma.subscription.findFirst({
       where: { user_id: hostId },
       include: {
-        plan: {
+        Plan: {
           include: {
-            features: {
-              include: { feature: true }
+            PlanFeature: {
+              include: { Feature: true }
             }
           }
         }
@@ -141,10 +233,10 @@ export const getUsageStats = async (req: AuthenticatedRequest, res: Response) =>
         const subscription = await prisma.subscription.findFirst({
             where: { user_id: hostId, status: 'active' },
             include: {
-                plan: {
+                Plan: {
                     include: {
-                        features: {
-                            include: { feature: true }
+                        PlanFeature: {
+                            include: { Feature: true }
                         }
                     }
                 }
@@ -157,8 +249,8 @@ export const getUsageStats = async (req: AuthenticatedRequest, res: Response) =>
 
         // Get current usage for each feature
         const usageStats = await Promise.all(
-            subscription.plan.features.map(async (planFeature) => {
-                const feature = planFeature.feature;
+            subscription.Plan.PlanFeature.map(async (planFeature: any) => {
+                const feature = planFeature.Feature;
                 let currentUsage = 0;
 
                 switch (feature.code) {
@@ -196,7 +288,7 @@ export const getUsageStats = async (req: AuthenticatedRequest, res: Response) =>
         res.json({
             subscription: {
                 id: subscription.id,
-                plan: subscription.plan,
+                plan: subscription.Plan,
                 status: subscription.status,
                 current_period_end: subscription.current_period_end
             },
@@ -218,7 +310,12 @@ export const upgradeSubscription = async (req: AuthenticatedRequest, res: Respon
 
     try {
         const newPlan = await prisma.plan.findUnique({ 
-            where: { id: plan_id, is_active: true } 
+            where: { id: plan_id, is_active: true },
+            include: {
+                PlanFeature: {
+                    include: { Feature: true }
+                }
+            }
         });
 
         if (!newPlan) {
@@ -226,15 +323,47 @@ export const upgradeSubscription = async (req: AuthenticatedRequest, res: Respon
         }
 
         const currentSubscription = await prisma.subscription.findFirst({
-            where: { user_id: hostId, status: 'active' }
+            where: { user_id: hostId, status: 'active' },
+            include: {
+                Plan: {
+                    include: {
+                        PlanFeature: {
+                            include: { Feature: true }
+                        }
+                    }
+                }
+            }
         });
 
         if (!currentSubscription) {
             return res.status(404).json({ message: "No active subscription found." });
         }
 
-        // Calculate proration if upgrading mid-cycle
-        const now = new Date();
+        // Prevent downgrades through upgrade endpoint
+        if (newPlan.price < currentSubscription.Plan.price) {
+            return res.status(400).json({ 
+                message: "Cannot downgrade through upgrade endpoint. Use downgrade endpoint instead." 
+            });
+        }
+
+        // Validate upgrade is allowed
+        const validationResult = await validateSubscriptionChange(
+            currentSubscription.Plan.id, 
+            newPlan.id, 
+            hostId
+        );
+        
+        if (!validationResult.valid) {
+            return res.status(400).json({ message: validationResult.message });
+        }
+
+        // Calculate proration for mid-cycle upgrades
+        const prorationData = await calculateProration(
+            currentSubscription, 
+            newPlan, 
+            hostId
+        );
+
         const periodEnd = new Date();
         if (newPlan.interval === 'monthly') {
             periodEnd.setMonth(periodEnd.getMonth() + 1);
@@ -248,18 +377,104 @@ export const upgradeSubscription = async (req: AuthenticatedRequest, res: Respon
                 plan_id: newPlan.id,
                 status: newPlan.price > 0 ? 'pending_payment' : 'active',
                 current_period_end: periodEnd,
-                updated_at: now
+                updated_at: new Date()
             }
         });
+
+        // Log the subscription change
+        await logSubscriptionChange(hostId, currentSubscription.plan_id, newPlan.id, 'upgrade');
 
         res.json({
             message: "Subscription upgrade initiated.",
             subscription: updatedSubscription,
-            payment_required: newPlan.price > 0
+            payment_required: newPlan.price > 0,
+            proration: prorationData
         });
     } catch (error) {
         console.error('Upgrade subscription error:', error);
         res.status(500).json({ message: 'Failed to upgrade subscription.' });
+    }
+};
+
+export const downgradeSubscription = async (req: AuthenticatedRequest, res: Response) => {
+    const { plan_id } = req.body;
+    const hostId = req.user!.id;
+
+    if (!plan_id) {
+        return res.status(400).json({ message: "Plan ID is required." });
+    }
+
+    try {
+        const newPlan = await prisma.plan.findUnique({ 
+            where: { id: plan_id, is_active: true },
+            include: {
+                PlanFeature: {
+                    include: { Feature: true }
+                }
+            }
+        });
+
+        if (!newPlan) {
+            return res.status(404).json({ message: "Plan not found or is not active." });
+        }
+
+        const currentSubscription = await prisma.subscription.findFirst({
+            where: { user_id: hostId, status: 'active' },
+            include: {
+                Plan: {
+                    include: {
+                        PlanFeature: {
+                            include: { Feature: true }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (!currentSubscription) {
+            return res.status(404).json({ message: "No active subscription found." });
+        }
+
+        // Prevent upgrades through downgrade endpoint
+        if (newPlan.price > currentSubscription.Plan.price) {
+            return res.status(400).json({ 
+                message: "Cannot upgrade through downgrade endpoint. Use upgrade endpoint instead." 
+            });
+        }
+
+        // Validate downgrade is allowed
+        const validationResult = await validateSubscriptionChange(
+            currentSubscription.Plan.id, 
+            newPlan.id, 
+            hostId
+        );
+        
+        if (!validationResult.valid) {
+            return res.status(400).json({ message: validationResult.message });
+        }
+
+        // For downgrades, changes take effect at next billing cycle
+        const updatedSubscription = await prisma.subscription.update({
+            where: { id: currentSubscription.id },
+            data: {
+                // Store the pending plan change
+                pending_plan_id: newPlan.id,
+                updated_at: new Date()
+            }
+        });
+
+        // Log the subscription change
+        await logSubscriptionChange(hostId, currentSubscription.plan_id, newPlan.id, 'downgrade');
+
+        res.json({
+            message: "Subscription downgrade scheduled. Changes will take effect at the next billing cycle.",
+            subscription: updatedSubscription,
+            effectiveDate: currentSubscription.current_period_end,
+            newPlan: newPlan
+        });
+    } catch (error) {
+        console.error('Downgrade subscription error:', error);
+        res.status(500).json({ message: 'Failed to downgrade subscription.' });
     }
 };
 
@@ -300,7 +515,17 @@ export const getSubscriptionHistory = async (req: AuthenticatedRequest, res: Res
         const subscriptions = await prisma.subscription.findMany({
             where: { user_id: hostId },
             include: {
-                plan: {
+                Plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        type: true,
+                        price: true,
+                        currency: true,
+                        interval: true
+                    }
+                },
+                PendingPlan: {
                     select: {
                         id: true,
                         name: true,
@@ -318,5 +543,128 @@ export const getSubscriptionHistory = async (req: AuthenticatedRequest, res: Res
     } catch (error) {
         console.error('Get subscription history error:', error);
         res.status(500).json({ message: 'Failed to fetch subscription history.' });
+    }
+};
+
+export const getAvailableUpgrades = async (req: AuthenticatedRequest, res: Response) => {
+    const hostId = req.user!.id;
+
+    try {
+        const currentSubscription = await prisma.subscription.findFirst({
+            where: { user_id: hostId, status: 'active' },
+            include: { Plan: true }
+        });
+
+        if (!currentSubscription) {
+            return res.status(404).json({ message: "No active subscription found." });
+        }
+
+        const availablePlans = await prisma.plan.findMany({
+            where: { 
+                is_active: true,
+                price: { gt: currentSubscription.Plan.price },
+                type: currentSubscription.Plan.type
+            },
+            include: {
+                PlanFeature: {
+                    include: { Feature: true }
+                }
+            },
+            orderBy: { price: 'asc' }
+        });
+
+        res.json({
+            currentPlan: currentSubscription.Plan,
+            availableUpgrades: availablePlans
+        });
+    } catch (error) {
+        console.error('Get available upgrades error:', error);
+        res.status(500).json({ message: 'Failed to fetch available upgrades.' });
+    }
+};
+
+export const getAvailableDowngrades = async (req: AuthenticatedRequest, res: Response) => {
+    const hostId = req.user!.id;
+
+    try {
+        const currentSubscription = await prisma.subscription.findFirst({
+            where: { user_id: hostId, status: 'active' },
+            include: { Plan: true }
+        });
+
+        if (!currentSubscription) {
+            return res.status(404).json({ message: "No active subscription found." });
+        }
+
+        const availablePlans = await prisma.plan.findMany({
+            where: { 
+                is_active: true,
+                price: { lt: currentSubscription.Plan.price },
+                type: currentSubscription.Plan.type
+            },
+            include: {
+                PlanFeature: {
+                    include: { Feature: true }
+                }
+            },
+            orderBy: { price: 'desc' }
+        });
+
+        // Validate each plan to check if downgrade is possible
+        const validDowngrades: any[] = [];
+        for (const plan of availablePlans) {
+            const validation = await validateSubscriptionChange(
+                currentSubscription.Plan.id,
+                plan.id,
+                hostId
+            );
+            
+            validDowngrades.push({
+                ...plan,
+                canDowngrade: validation.valid,
+                restriction: validation.valid ? null : validation.message
+            });
+        }
+
+        res.json({
+            currentPlan: currentSubscription.Plan,
+            availableDowngrades: validDowngrades
+        });
+    } catch (error) {
+        console.error('Get available downgrades error:', error);
+        res.status(500).json({ message: 'Failed to fetch available downgrades.' });
+    }
+};
+
+export const resumeSubscription = async (req: AuthenticatedRequest, res: Response) => {
+    const hostId = req.user!.id;
+
+    try {
+        const subscription = await prisma.subscription.findFirst({
+            where: { user_id: hostId, cancel_at_period_end: true }
+        });
+
+        if (!subscription) {
+            return res.status(404).json({ message: "No subscription scheduled for cancellation found." });
+        }
+
+        const updatedSubscription = await prisma.subscription.update({
+            where: { id: subscription.id },
+            data: {
+                cancel_at_period_end: false,
+                pending_plan_id: null, // Clear any pending changes
+                updated_at: new Date()
+            }
+        });
+
+        await logSubscriptionChange(hostId, subscription.plan_id, subscription.plan_id, 'resume');
+
+        res.json({
+            message: "Subscription resumed. Cancellation has been cancelled.",
+            subscription: updatedSubscription
+        });
+    } catch (error) {
+        console.error('Resume subscription error:', error);
+        res.status(500).json({ message: 'Failed to resume subscription.' });
     }
 };

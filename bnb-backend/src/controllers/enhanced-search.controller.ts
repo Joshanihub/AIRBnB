@@ -31,7 +31,7 @@ export const exploreSearch = async (req: Request, res: Response) => {
     const featuredStays = await getFeaturedStays(6, userId);
     
     // Get featured experiences (placeholder for now)
-    const featuredExperiences = [];
+    const featuredExperiences: any[] = [];
     
     // Get popular amenities
     const popularAmenities = await getPopularAmenities();
@@ -76,13 +76,14 @@ export const searchStays = async (req: Request, res: Response) => {
     }
     
     // Get suggested locations if no results
-    let suggestedLocations = [];
+    let suggestedLocations: any[] = [];
     if (stays.length === 0 && params.location) {
       suggestedLocations = await getSuggestedLocations(params.location);
     }
     
     res.json({
       stays: stays.map(stay => formatStayResponse(stay)),
+      data: stays.map(stay => formatStayResponse(stay)), // Add data field for compatibility
       total,
       page: params.page || 1,
       limit: params.limit || 20,
@@ -305,10 +306,10 @@ function buildStaySearchQuery(params: SearchParams, userId?: number) {
   return {
     where,
     include: {
-      owner: {
+      users: {
         select: { id: true, name: true, is_superhost: true, trust_score: true }
       },
-      images: {
+      RoomImage: {
         where: { is_primary: true },
         take: 1
       },
@@ -316,7 +317,7 @@ function buildStaySearchQuery(params: SearchParams, userId?: number) {
         include: { RoomAmenity: true }
       },
       _count: {
-        select: { bookings: true, reviews: true }
+        select: { Booking: true, Review: true }
       }
     },
     orderBy,
@@ -329,15 +330,15 @@ async function getFeaturedStays(limit: number, userId?: number) {
   const stays = await prisma.room.findMany({
     where: { is_published: true, is_active: true },
     include: {
-      owner: {
+      users: {
         select: { id: true, name: true, is_superhost: true, trust_score: true }
       },
-      images: {
+      RoomImage: {
         where: { is_primary: true },
         take: 1
       },
       _count: {
-        select: { bookings: true, reviews: true }
+        select: { Booking: true, Review: true }
       }
     },
     take: limit * 2, // Get more for rotation
@@ -432,10 +433,10 @@ async function getNearbyStays(lat: number, lng: number, radiusKm: number, limit:
       longitude: { not: null }
     },
     include: {
-      owner: {
+      users: {
         select: { id: true, name: true, is_superhost: true }
       },
-      images: {
+      RoomImage: {
         where: { is_primary: true },
         take: 1
       }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as intelligenceController from '../controllers/intelligence.controller.js';
-import authMiddleware from '../middleware/auth.middleware.js';
+import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
 import { requireFeature } from '../middleware/subscription.middleware.js';
 
 const router = Router();

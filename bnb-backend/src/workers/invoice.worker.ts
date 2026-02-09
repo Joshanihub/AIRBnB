@@ -17,10 +17,10 @@ const worker = shouldDisableRedis ? null : new Worker('invoice-queue', async (jo
 
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    include: { user: true, room: true, payment: true }
+    include: { users: true, Room: true, Payment: true }
   });
 
-  if (!booking || !booking.payment) {
+  if (!booking || !booking.Payment) {
     throw new Error('Booking or Payment data missing for invoice generation');
   }
 
@@ -34,14 +34,14 @@ const worker = shouldDisableRedis ? null : new Worker('invoice-queue', async (jo
 
   // Transform booking to the shape expected by generateInvoice
   const invoiceData = {
-    user_name: booking.user.name,
-    user_phone: booking.user.phone,
-    room_name: booking.room?.name || 'Experience',
+    user_name: booking.users.name,
+    user_phone: booking.users.phone,
+    room_name: booking.Room?.name || 'Experience',
     check_in: booking.check_in.toLocaleDateString(),
     check_out: booking.check_out.toLocaleDateString()
   };
 
-  generateInvoice(invoiceData, booking.payment, stream);
+  generateInvoice(invoiceData, booking.Payment, stream);
 
   await prisma.invoice.update({
     where: { booking_id: bookingId },

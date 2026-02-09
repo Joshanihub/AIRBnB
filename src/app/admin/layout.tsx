@@ -48,7 +48,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         <main className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
           {/* Subscription Status Banner for Admins */}
-          {!subLoading && subscription?.plan?.name === 'Starter' && (
+          {!subLoading && subscription?.Plan?.name === 'Starter' && (
             <div className="mb-8 p-6 rounded-[32px] bg-bnb-accent/10 border border-bnb-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-bnb-accent/20 flex items-center justify-center text-bnb-accent">

@@ -114,7 +114,8 @@ export default function AssetsManagementPage() {
       if (res.status === 201) {
         setData(prev => {
           const list = prev?.data || [];
-          return { ...prev, data: [res.data, ...list] };
+          const meta = prev?.meta || {};
+          return { data: [res.data, ...list], meta };
         });
         setIsAddModalOpen(false);
       }

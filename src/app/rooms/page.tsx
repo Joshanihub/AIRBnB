@@ -26,6 +26,21 @@ const outcomeIcons: Record<string, any> = {
   calendar: Calendar
 };
 
+const amenityIcons: Record<string, string> = {
+  'WiFi': '📶',
+  'Air Conditioning': '❄️',
+  'Heating': '🔥',
+  'Kitchen': '🍳',
+  'Parking': '🚗',
+  'Free Parking': '🅿️',
+  'Pool': '🏊',
+  'Gym': '💪',
+  'TV': '📺',
+  'Washer': '🧺',
+  'Balcony': '🌅',
+  'Workspace': '💼'
+};
+
 interface Amenity {
   id: number;
   name: string;
@@ -53,17 +68,17 @@ function RoomsContent() {
   const [outcomes, setOutcomes] = useState<OutcomeCategory[]>([]);
   const [selectedOutcomes, setSelectedOutcomes] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('location') || searchParams.get('q') || '');
+  const [searchQuery, setSearchQuery] = useState(searchParams?.get('location') || searchParams?.get('q') || '');
 
   // Enhanced filter states
-  const [minPrice, setMinPrice] = useState<string>(searchParams.get('price_min') || '');
-  const [maxPrice, setMaxPrice] = useState<string>(searchParams.get('price_max') || '');
-  const [capacity, setCapacity] = useState<string>(searchParams.get('guests') || '');
-  const [checkIn, setCheckIn] = useState<string>(searchParams.get('check_in') || '');
-  const [checkOut, setCheckOut] = useState<string>(searchParams.get('check_out') || '');
-  const [rating, setRating] = useState<string>(searchParams.get('rating_min') || '');
-  const [roomType, setRoomType] = useState<string>(searchParams.get('room_type') || '');
-  const [instantBook, setInstantBook] = useState<boolean>(searchParams.get('instant_book') === 'true');
+  const [minPrice, setMinPrice] = useState<string>(searchParams?.get('price_min') || '');
+  const [maxPrice, setMaxPrice] = useState<string>(searchParams?.get('price_max') || '');
+  const [capacity, setCapacity] = useState<string>(searchParams?.get('guests') || '');
+  const [checkIn, setCheckIn] = useState<string>(searchParams?.get('check_in') || '');
+  const [checkOut, setCheckOut] = useState<string>(searchParams?.get('check_out') || '');
+  const [rating, setRating] = useState<string>(searchParams?.get('rating_min') || '');
+  const [roomType, setRoomType] = useState<string>(searchParams?.get('room_type') || '');
+  const [instantBook, setInstantBook] = useState<boolean>(searchParams?.get('instant_book') === 'true');
   const [showFilters, setShowFilters] = useState(false);
   const [amenities, setAmenities] = useState<AmenityGroup[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
@@ -75,7 +90,7 @@ function RoomsContent() {
         const res = await api.get('/search/outcomes');
         setOutcomes(res.data);
 
-        const cat = searchParams.get('category');
+        const cat = searchParams?.get('category');
         if (cat === 'work') setSelectedOutcomes(['remote_work']);
       } catch (err) {
         console.error('Failed to fetch outcomes', err);
@@ -85,13 +100,35 @@ function RoomsContent() {
 
     // Fetch amenities for filtering
     fetchAmenities();
+
+    // Check for amenities from URL parameters (from explore page)
+    const amenityParam = searchParams?.get('amenity');
+    const amenitiesParam = searchParams?.get('amenities');
+    
+    if (amenityParam) {
+      setSelectedAmenities([decodeURIComponent(amenityParam)]);
+    } else if (amenitiesParam) {
+      setSelectedAmenities(amenitiesParam.split(',').map(a => decodeURIComponent(a)));
+    }
+
+    // Check for rating filter from featured stays
+    const minRatingParam = searchParams?.get('min_rating');
+    if (minRatingParam) {
+      setRating(minRatingParam);
+    }
+
+    // Check for sort parameter
+    const sortParam = searchParams?.get('sort');
+    if (sortParam === 'rating') {
+      setRating('4.5');
+    }
   }, [searchParams]);
 
   const fetchAmenities = async () => {
     setAmenitiesLoading(true);
     try {
-      const response = await api.get('/amenities');
-      setAmenities(response.data.groups || []);
+      const response = await api.get('/rooms/amenities');
+      setAmenities(response.data.groups || response.data || []);
     } catch (error) {
       console.error('Failed to fetch amenities:', error);
     } finally {
@@ -347,8 +384,7 @@ function RoomsContent() {
                     <div className="mt-8 pt-8 border-t border-white/10">
                       <h4 className="text-sm font-bold text-bnb-cream mb-4">Popular Amenities</h4>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                        {amenities.slice(0, 12).map(group => 
-                          group.amenities.slice(0, 2).map(amenity => (
+                        {(amenities || []).slice(0, 12).map(amenity => (
                             <button
                               key={amenity.id}
                               onClick={() => toggleAmenity(amenity.name)}
@@ -359,11 +395,10 @@ function RoomsContent() {
                                   : "bg-white/5 border-white/10 text-bnb-silver/60 hover:border-white/20"
                               )}
                             >
-                              <span className="text-sm">{amenity.icon}</span>
+                              <span className="text-sm">{amenityIcons[amenity.name] || '🏠'}</span>
                               <span className="truncate">{amenity.name}</span>
                             </button>
-                          ))
-                        )}
+                        ))}
                       </div>
                     </div>
                   )}

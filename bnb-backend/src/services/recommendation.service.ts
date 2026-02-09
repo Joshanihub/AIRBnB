@@ -1,5 +1,6 @@
 import prisma from '../config/db.js';
 import logger from '../utils/logger.js';
+import { BookingStatus } from '@prisma/client';
 
 export class RecommendationService {
   /**
@@ -10,20 +11,20 @@ export class RecommendationService {
       const user = await prisma.user.findUnique({
         where: { id: userId },
         include: {
-          bookings: {
-            where: { status: 'checked_out' },
-            include: { room: true }
+          Booking: {
+            where: { status: BookingStatus.checked_out },
+            include: { Room: true }
           }
         }
       });
 
-      if (!user || user.bookings.length === 0) return [];
+      if (!user || user.Booking.length === 0) return [];
 
       // Analyze preferred outcomes
       const outcomePreferences: Record<string, number> = {};
-      user.bookings.forEach(booking => {
-        if (booking.room?.outcomes) {
-          const outcomes = booking.room.outcomes as Record<string, number>;
+      user.Booking.forEach(booking => {
+        if (booking.Room?.outcomes) {
+          const outcomes = booking.Room.outcomes as Record<string, number>;
           Object.keys(outcomes).forEach(o => {
             outcomePreferences[o] = (outcomePreferences[o] || 0) + outcomes[o];
           });
@@ -45,21 +46,21 @@ export class RecommendationService {
             path: [topOutcome],
             gt: 3
           },
-          bookings: {
+          Booking: {
             none: { user_id: userId }
           }
         },
         take: 3,
-        include: { images: true }
+        include: { RoomImage: true }
       });
 
       // Create special offers for these recommendations
       const offers = recommendations.map(room => ({
         room_id: room.id,
         name: room.name,
-        image: room.images[0]?.image_url,
+        image: room.RoomImage[0]?.image_url,
         discount: 15, // Special 15% loyalty discount
-        reason: `Since you love ${topOutcome.replace('_', ' ')} stays...`,
+        reason: `Since you love ${topOutcome.replace(/_/g, ' ')} stays...`,
         expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
       }));
 
@@ -74,61 +75,70 @@ export class RecommendationService {
    * Creates an itinerary for a booking based on the property's outcome profile.
    */
   static async generateSmartItinerary(bookingId: number) {
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: { room: true }
-    });
+    try {
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: { Room: true }
+      });
 
-    if (!booking || !booking.room) return null;
+      if (!booking || !booking.Room) return null;
+      const room = booking.Room;
+      const outcomes = (room.outcomes as Record<string, number>) || {};
+      const plan: any[] = [];
 
-    const outcomes = booking.room.outcomes as Record<string, number> || {};
-    const plan: any[] = [];
-
-    // Day 1: Arrival & Context
-    plan.push({
-      day: 1,
-      activities: [
-        { time: '15:00', activity: 'Seamless Self Check-in', location: booking.room.address },
-        { time: '19:00', activity: 'Local Cuisine Exploration', description: 'Recommended by your host for authentic flavor.' }
-      ]
-    });
-
-    // Day 2: Outcome-focused activity
-    if (outcomes['remote_work'] > 3) {
+      // Day 1: Arrival & Context
       plan.push({
-        day: 2,
+        day: 1,
         activities: [
-          { time: '09:00', activity: 'High-Focus Work Session', description: 'Utilizing the dedicated ergonomic workspace.' },
-          { time: '17:00', activity: 'Sunset Network Mixer', location: 'Nearby Co-working Lounge' }
+          { time: '15:00', activity: 'Seamless Self Check-in', location: room.address || 'Property' },
+          { time: '19:00', activity: 'Local Cuisine Exploration', description: 'Recommended by your host for authentic flavor.' }
         ]
       });
-    } else if (outcomes['wellness'] > 3) {
-      plan.push({
-        day: 2,
-        activities: [
-          { time: '08:00', activity: 'Guided Meditation & Yoga', location: 'Garden Terrace' },
-          { time: '14:00', activity: 'Thermal Spa Treatment', description: 'Pre-booked wellness session.' }
-        ]
-      });
-    } else {
+
+      // Day 2: Outcome-focused activity
+      if (outcomes['remote_work'] && outcomes['remote_work'] > 3) {
         plan.push({
-            day: 2,
-            activities: [
-              { time: '10:00', activity: 'Neighborhood Discovery', description: 'Walkable sights and hidden gems.' }
-            ]
-          });
-    }
-
-    const itinerary = await prisma.itinerary.upsert({
-      where: { booking_id: bookingId },
-      update: { plan },
-      create: {
-        booking_id: bookingId,
-        user_id: booking.user_id,
-        plan
+          day: 2,
+          activities: [
+            { time: '09:00', activity: 'High-Focus Work Session', description: 'Utilizing the dedicated ergonomic workspace.' },
+            { time: '17:00', activity: 'Sunset Network Mixer', location: 'Nearby Co-working Lounge' }
+          ]
+        });
+      } else if (outcomes['wellness'] && outcomes['wellness'] > 3) {
+        plan.push({
+          day: 2,
+          activities: [
+            { time: '08:00', activity: 'Guided Meditation & Yoga', location: 'Garden Terrace' },
+            { time: '14:00', activity: 'Thermal Spa Treatment', description: 'Pre-booked wellness session.' }
+          ]
+        });
+      } else {
+        plan.push({
+          day: 2,
+          activities: [
+            { time: '10:00', activity: 'Neighborhood Discovery', description: 'Walkable sights and hidden gems.' }
+          ]
+        });
       }
-    });
 
-    return itinerary;
+      const itinerary = await prisma.itinerary.upsert({
+        where: { booking_id: bookingId },
+        update: {
+          plan,
+          updated_at: new Date()
+        },
+        create: {
+          booking_id: bookingId,
+          user_id: booking.user_id,
+          plan,
+          updated_at: new Date()
+        }
+      });
+
+      return itinerary;
+    } catch (error: any) {
+      logger.error(`Itinerary Generation Error: ${error.message}`);
+      return null;
+    }
   }
 }

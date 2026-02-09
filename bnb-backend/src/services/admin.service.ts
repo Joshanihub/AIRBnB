@@ -4,9 +4,9 @@
  * Handles user management, host verification, property approval, analytics
  */
 
-import { PrismaClient, UserRole, VerificationStatus, PropertyStatus, BookingStatus, PaymentStatus } from '@prisma/client';
-import { NotificationService } from './notification.service';
-import { AuditService } from './audit.service';
+import { PrismaClient, Role as UserRole, BookingStatus, PaymentStatus } from '@prisma/client';
+import { NotificationService } from './notification.service.js';
+import { AuditService } from './audit.service.js';
 import { addDays, subDays, startOfMonth, endOfMonth } from 'date-fns';
 
 const prisma = new PrismaClient();
@@ -56,39 +56,39 @@ export class AdminService {
     ] = await Promise.all([
       // User metrics
       prisma.user.count(),
-      prisma.user.count({ where: { isActive: true } }),
+      prisma.user.count({ where: { is_active: true } }),
 
-      // Host metrics
-      prisma.host.count(),
-      prisma.host.count({ where: { verificationStatus: VerificationStatus.VERIFIED } }),
-      prisma.host.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
+      // Host metrics (users with HOST role)
+      prisma.user.count({ where: { role: UserRole.HOST } }),
+      prisma.user.count({ where: { role: UserRole.HOST, is_verified: true } }),
+      prisma.user.count({ where: { role: UserRole.HOST, host_approved: false } }),
 
-      // Property metrics
-      prisma.property.count(),
-      prisma.property.count({ where: { status: PropertyStatus.PUBLISHED } }),
-      prisma.property.count({ where: { status: PropertyStatus.PENDING_REVIEW } }),
+      // Property metrics (rooms)
+      prisma.room.count(),
+      prisma.room.count({ where: { is_published: true } }),
+      prisma.room.count({ where: { is_published: false, is_active: true } }),
 
       // Booking metrics
-      prisma.booking.count({ where: { createdAt: { gte: startDate } } }),
+      prisma.booking.count({ where: { created_at: { gte: startDate } } }),
       prisma.booking.count({
         where: {
-          status: BookingStatus.CONFIRMED,
-          createdAt: { gte: startDate }
+          status: BookingStatus.confirmed,
+          created_at: { gte: startDate }
         }
       }),
 
       // Revenue metrics
       prisma.payment.aggregate({
         where: {
-          status: PaymentStatus.COMPLETED,
-          createdAt: { gte: startDate }
+          status: PaymentStatus.paid,
+          created_at: { gte: startDate }
         },
         _sum: { amount: true }
       }),
       prisma.payment.aggregate({
         where: {
-          status: PaymentStatus.COMPLETED,
-          createdAt: { gte: startDate }
+          status: PaymentStatus.paid,
+          created_at: { gte: startDate }
         },
         _sum: { amount: true }
       }),
@@ -101,9 +101,9 @@ export class AdminService {
           }
         }
       }),
-      prisma.property.count({
+      prisma.room.count({
         where: {
-          createdAt: {
+          created_at: {
             gte: new Date(now.getFullYear(), now.getMonth(), now.getDate())
           }
         }
@@ -112,14 +112,13 @@ export class AdminService {
       // Recent activity
       prisma.auditLog.findMany({
         take: 20,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         include: {
-          actor: {
+          users: {
             select: {
               id: true,
               email: true,
-              firstName: true,
-              lastName: true,
+              name: true,
               role: true
             }
           }
@@ -128,7 +127,7 @@ export class AdminService {
     ]);
 
     const platformFeePercentage = 0.15;
-    const platformEarnings = (totalRevenue._sum.amount?.toNumber() || 0) * platformFeePercentage;
+    const platformEarnings = (totalRevenue._sum.amount || 0) * platformFeePercentage;
 
     return {
       users: {
@@ -155,21 +154,21 @@ export class AdminService {
         confirmationRate: totalBookings > 0 ? (confirmedBookings / totalBookings * 100).toFixed(1) : '0'
       },
       revenue: {
-        total: totalRevenue._sum.amount?.toNumber() || 0,
+        total: totalRevenue._sum.amount || 0,
         platform: platformEarnings,
-        hosts: (totalRevenue._sum.amount?.toNumber() || 0) - platformEarnings,
+        hosts: (totalRevenue._sum.amount || 0) - platformEarnings,
         period
       },
       recentActivity: recentActivity.map(log => ({
         id: log.id,
         action: log.action,
-        targetType: log.targetType,
-        targetId: log.targetId,
+        entity: log.entity,
+        entityId: log.entity_id,
         actor: {
-          name: `${log.actor.firstName || ''} ${log.actor.lastName || ''}`.trim() || log.actor.email,
-          role: log.actor.role
+          name: log.users?.name || log.users?.email || 'Unknown',
+          role: log.users?.role
         },
-        timestamp: log.createdAt
+        timestamp: log.created_at
       }))
     };
   }
@@ -221,26 +220,14 @@ export class AdminService {
           id: true,
           email: true,
           phone: true,
-          firstName: true,
-          lastName: true,
+          name: true,
           role: true,
-          authProvider: true,
-          isActive: true,
-          isVerified: true,
-          emailVerified: true,
-          phoneVerified: true,
+          auth_provider: true,
+          is_active: true,
+          is_verified: true,
+          // phone_verified field doesn't exist in schema
           createdAt: true,
           lastLoginAt: true,
-          hostProfile: {
-            select: {
-              id: true,
-              verificationStatus: true,
-              subscriptionPlan: true,
-              totalProperties: true,
-              totalBookings: true,
-              isSuspended: true
-            }
-          }
         },
         orderBy: {
           [sortBy]: sortOrder
@@ -266,7 +253,7 @@ export class AdminService {
    * Get all hosts with filters
    */
   async getHosts(filters: {
-    verificationStatus?: VerificationStatus;
+    verificationStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED';
     subscriptionPlan?: string;
     isSuspended?: boolean;
     search?: string;
@@ -299,25 +286,18 @@ export class AdminService {
     };
 
     const [hosts, total] = await Promise.all([
-      prisma.host.findMany({
-        where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              phone: true,
-              createdAt: true
-            }
-          },
-          _count: {
-            select: {
-              properties: true,
-              bookings: true
-            }
-          }
+      prisma.user.findMany({
+        where: {
+          role: UserRole.HOST,
+          ...(verificationStatus && { is_verified: verificationStatus === 'VERIFIED' }),
+          ...(isSuspended !== undefined && { is_active: !isSuspended }),
+          ...(search && {
+            OR: [
+              { email: { contains: search, mode: 'insensitive' as const } },
+              { name: { contains: search, mode: 'insensitive' as const } },
+              { business_name: { contains: search, mode: 'insensitive' as const } }
+            ]
+          })
         },
         orderBy: {
           createdAt: 'desc'
@@ -325,7 +305,20 @@ export class AdminService {
         skip,
         take: limit
       }),
-      prisma.host.count({ where })
+      prisma.user.count({ 
+        where: {
+          role: UserRole.HOST,
+          ...(verificationStatus && { is_verified: verificationStatus === 'VERIFIED' }),
+          ...(isSuspended !== undefined && { is_active: !isSuspended }),
+          ...(search && {
+            OR: [
+              { email: { contains: search, mode: 'insensitive' as const } },
+              { name: { contains: search, mode: 'insensitive' as const } },
+              { business_name: { contains: search, mode: 'insensitive' as const } }
+            ]
+          })
+        }
+      })
     ]);
 
     return {
@@ -342,11 +335,11 @@ export class AdminService {
   /**
    * Verify host
    */
-  async verifyHost(hostId: string, adminId: string, notes?: string) {
-    const host = await prisma.host.findUnique({
-      where: { id: hostId },
+  async verifyHost(hostId: number, adminId: number, notes?: string) {
+    const host = await prisma.user.findFirst({
+      where: { id: hostId, role: UserRole.HOST },
       include: {
-        user: true
+        // No additional includes needed
       }
     });
 
@@ -354,22 +347,23 @@ export class AdminService {
       throw new Error('Host not found');
     }
 
-    if (host.verificationStatus === VerificationStatus.VERIFIED) {
+    if (host.is_verified) {
       throw new Error('Host is already verified');
     }
 
-    const verified = await prisma.host.update({
+    const verified = await prisma.user.update({
       where: { id: hostId },
       data: {
-        verificationStatus: VerificationStatus.VERIFIED,
-        verifiedAt: new Date(),
-        verificationNotes: notes
+        is_verified: true,
+        host_approved: true,
+        host_approved_at: new Date(),
+        host_approved_by: adminId
       }
     });
 
     // Notify host
     await this.notificationService.create({
-      userId: host.userId,
+      userId: hostId.toString(),
       type: 'PROPERTY_APPROVED',
       title: 'Host Verification Approved',
       message: 'Your host profile has been verified! You can now create properties.',
@@ -378,11 +372,11 @@ export class AdminService {
 
     // Log verification
     await this.auditService.log({
-      actorId: adminId,
+      actorId: adminId.toString(),
       actorRole: UserRole.SUPER_ADMIN,
-      action: 'APPROVE',
-      targetType: 'host',
-      targetId: hostId,
+      action: 'VERIFY',
+      targetType: 'user',
+      targetId: hostId.toString(),
       metadata: { notes },
       ipAddress: '',
       userAgent: ''
@@ -394,11 +388,11 @@ export class AdminService {
   /**
    * Reject host verification
    */
-  async rejectHost(hostId: string, adminId: string, reason: string) {
-    const host = await prisma.host.findUnique({
-      where: { id: hostId },
+  async rejectHost(hostId: number, adminId: number, reason: string) {
+    const host = await prisma.user.findFirst({
+      where: { id: hostId, role: UserRole.HOST },
       include: {
-        user: true
+        // No additional includes needed
       }
     });
 
@@ -406,17 +400,18 @@ export class AdminService {
       throw new Error('Host not found');
     }
 
-    const rejected = await prisma.host.update({
+    const rejected = await prisma.user.update({
       where: { id: hostId },
       data: {
-        verificationStatus: VerificationStatus.REJECTED,
-        verificationNotes: reason
+        is_verified: false,
+        host_approved: false,
+        host_approved_by: adminId
       }
     });
 
     // Notify host
     await this.notificationService.create({
-      userId: host.userId,
+      userId: hostId.toString(),
       type: 'PROPERTY_REJECTED',
       title: 'Host Verification Rejected',
       message: `Your host verification was rejected. Reason: ${reason}`,
@@ -425,11 +420,11 @@ export class AdminService {
 
     // Log rejection
     await this.auditService.log({
-      actorId: adminId,
+      actorId: adminId.toString(),
       actorRole: UserRole.SUPER_ADMIN,
       action: 'REJECT',
-      targetType: 'host',
-      targetId: hostId,
+      targetType: 'user',
+      targetId: hostId.toString(),
       metadata: { reason },
       ipAddress: '',
       userAgent: ''
@@ -442,16 +437,15 @@ export class AdminService {
    * Suspend/unsuspend host
    */
   async toggleHostSuspension(
-    hostId: string,
-    adminId: string,
+    hostId: number,
+    adminId: number,
     suspend: boolean,
     reason?: string
   ) {
-    const host = await prisma.host.findUnique({
-      where: { id: hostId },
+    const host = await prisma.user.findFirst({
+      where: { id: hostId, role: UserRole.HOST },
       include: {
-        user: true,
-        properties: true
+        // No additional includes needed
       }
     });
 
@@ -461,24 +455,22 @@ export class AdminService {
 
     await prisma.$transaction(async (tx) => {
       // Update host
-      await tx.host.update({
+      await tx.user.update({
         where: { id: hostId },
         data: {
-          isSuspended: suspend,
-          suspendedAt: suspend ? new Date() : null,
-          suspensionReason: suspend ? reason : null
+          is_active: !suspend
         }
       });
 
       // If suspending, also suspend all properties
       if (suspend) {
-        await tx.property.updateMany({
+        await tx.room.updateMany({
           where: {
-            hostId,
-            status: PropertyStatus.PUBLISHED
+            owner_id: hostId,
+            is_published: true
           },
           data: {
-            status: PropertyStatus.SUSPENDED
+            is_published: false
           }
         });
       }
@@ -486,7 +478,7 @@ export class AdminService {
 
     // Notify host
     await this.notificationService.create({
-      userId: host.userId,
+      userId: hostId.toString(),
       type: 'PROPERTY_REJECTED',
       title: suspend ? 'Account Suspended' : 'Account Reinstated',
       message: suspend
@@ -497,26 +489,26 @@ export class AdminService {
 
     // Log action
     await this.auditService.log({
-      actorId: adminId,
+      actorId: adminId.toString(),
       actorRole: UserRole.SUPER_ADMIN,
       action: suspend ? 'SUSPEND' : 'RESTORE',
-      targetType: 'host',
-      targetId: hostId,
+      targetType: 'user',
+      targetId: hostId.toString(),
       metadata: { reason },
       ipAddress: '',
       userAgent: ''
     });
 
-    return { suspended: suspend, affectedProperties: host.properties.length };
+    return { suspended: suspend, affectedProperties: 0 };
   }
 
   /**
    * Get all properties with admin filters
    */
   async getProperties(filters: {
-    status?: PropertyStatus;
+    status?: 'published' | 'draft' | 'suspended';
     isFeatured?: boolean;
-    hostId?: string;
+    hostId?: number;
     city?: string;
     country?: string;
     search?: string;
@@ -537,14 +529,14 @@ export class AdminService {
     const skip = (page - 1) * limit;
 
     const where = {
-      ...(status && { status }),
-      ...(isFeatured !== undefined && { isFeatured }),
-      ...(hostId && { hostId }),
-      ...(city && { city }),
-      ...(country && { country }),
+      ...(status && { is_published: status === 'published' }),
+      ...(isFeatured !== undefined && { is_spotlight: isFeatured }),
+      ...(hostId && { owner_id: hostId }),
+      ...(city && { address: { contains: city, mode: 'insensitive' as const } }),
+      ...(country && { address: { contains: country, mode: 'insensitive' as const } }),
       ...(search && {
         OR: [
-          { title: { contains: search, mode: 'insensitive' as const } },
+          { name: { contains: search, mode: 'insensitive' as const } },
           { description: { contains: search, mode: 'insensitive' as const } },
           { address: { contains: search, mode: 'insensitive' as const } }
         ]
@@ -552,35 +544,30 @@ export class AdminService {
     };
 
     const [properties, total] = await Promise.all([
-      prisma.property.findMany({
+      prisma.room.findMany({
         where,
         include: {
-          host: {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  email: true,
-                  firstName: true,
-                  lastName: true
-                }
-              }
+          users: {
+            select: {
+              id: true,
+              email: true,
+              name: true
             }
           },
           _count: {
             select: {
-              bookings: true,
-              reviews: true
+              Booking: true,
+              Review: true
             }
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
       }),
-      prisma.property.count({ where })
+      prisma.room.count({ where })
     ]);
 
     return {
@@ -637,45 +624,31 @@ export class AdminService {
       prisma.booking.findMany({
         where,
         include: {
-          property: {
+          Room: {
             select: {
               id: true,
-              title: true,
-              city: true,
-              country: true
+              name: true,
+              address: true
             }
           },
-          user: {
+          users: {
             select: {
               id: true,
               email: true,
-              firstName: true,
-              lastName: true
+              name: true
             }
           },
-          host: {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  email: true,
-                  firstName: true,
-                  lastName: true
-                }
-              }
-            }
-          },
-          payments: {
+          Payment: {
             select: {
               id: true,
               amount: true,
               status: true,
-              createdAt: true
+              created_at: true
             }
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
@@ -705,9 +678,9 @@ export class AdminService {
     const { startDate, endDate, groupBy = 'day' } = filters;
 
     const where = {
-      status: PaymentStatus.COMPLETED,
+      status: PaymentStatus.paid,
       ...(startDate || endDate ? {
-        processedAt: {
+        created_at: {
           ...(startDate && { gte: startDate }),
           ...(endDate && { lte: endDate })
         }
@@ -732,7 +705,7 @@ export class AdminService {
         _sum: { amount: true }
       }),
       prisma.payment.groupBy({
-        by: ['paymentMethod'],
+        by: ['mpesa_transaction_id'],
         where,
         _count: true,
         _sum: { amount: true }
@@ -740,23 +713,13 @@ export class AdminService {
       prisma.payment.findMany({
         where,
         take: 10,
-        orderBy: { processedAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         include: {
-          booking: {
+          Booking: {
             select: {
-              confirmationCode: true,
-              property: {
-                select: {
-                  title: true
-                }
-              }
-            }
-          },
-          user: {
-            select: {
-              email: true,
-              firstName: true,
-              lastName: true
+              id: true,
+              check_in: true,
+              check_out: true
             }
           }
         }
@@ -764,7 +727,7 @@ export class AdminService {
     ]);
 
     const platformFeePercentage = 0.15;
-    const totalRevenue = totalAmount._sum.amount?.toNumber() || 0;
+    const totalRevenue = totalAmount._sum.amount || 0;
 
     return {
       summary: {
@@ -772,12 +735,12 @@ export class AdminService {
         totalRevenue,
         platformRevenue: totalRevenue * platformFeePercentage,
         hostRevenue: totalRevenue * (1 - platformFeePercentage),
-        averagePayment: totalAmount._avg.amount?.toNumber() || 0
+        averagePayment: totalAmount._avg.amount || 0
       },
-      byMethod: paymentsByMethod.map(pm => ({
-        method: pm.paymentMethod,
+      byMethod: paymentsByMethod.map((pm: any) => ({
+        method: pm.mpesa_transaction_id ? 'mpesa' : 'card',
         count: pm._count,
-        total: pm._sum.amount?.toNumber() || 0
+        total: pm._sum?.amount || 0
       })),
       recent: recentPayments
     };
@@ -787,8 +750,8 @@ export class AdminService {
    * Ban/unban user
    */
   async toggleUserBan(
-    userId: string,
-    adminId: string,
+    userId: number,
+    adminId: number,
     ban: boolean,
     reason?: string
   ) {
@@ -807,13 +770,13 @@ export class AdminService {
     const updated = await prisma.user.update({
       where: { id: userId },
       data: {
-        isActive: !ban
+        is_active: !ban
       }
     });
 
     // Notify user
     await this.notificationService.create({
-      userId,
+      userId: userId.toString(),
       type: 'PROPERTY_REJECTED',
       title: ban ? 'Account Suspended' : 'Account Reactivated',
       message: ban
@@ -824,11 +787,11 @@ export class AdminService {
 
     // Log action
     await this.auditService.log({
-      actorId: adminId,
+      actorId: adminId.toString(),
       actorRole: UserRole.SUPER_ADMIN,
-      action: ban ? 'SUSPEND' : 'RESTORE',
+      action: ban ? 'BAN' : 'UNBAN',
       targetType: 'user',
-      targetId: userId,
+      targetId: userId.toString(),
       metadata: { reason },
       ipAddress: '',
       userAgent: ''
@@ -840,14 +803,14 @@ export class AdminService {
   /**
    * Delete user (soft delete by deactivation)
    */
-  async deleteUser(userId: string, adminId: string, reason: string) {
+  async deleteUser(userId: number, adminId: number, reason: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
-        bookings: {
+        Booking: {
           where: {
             status: {
-              in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN]
+              in: [BookingStatus.confirmed, BookingStatus.checked_in]
             }
           }
         }
@@ -862,25 +825,26 @@ export class AdminService {
       throw new Error('Cannot delete super admin users');
     }
 
-    if (user.bookings.length > 0) {
+    if (user.Booking.length > 0) {
       throw new Error('Cannot delete user with active bookings');
     }
 
     const deleted = await prisma.user.update({
       where: { id: userId },
       data: {
-        isActive: false,
-        email: `deleted_${userId}@deleted.com`
+        is_active: false,
+        email: `deleted_${Date.now()}_${user.email}`,
+        phone: user.phone ? `deleted_${Date.now()}_${user.phone}` : null
       }
     });
 
     // Log deletion
     await this.auditService.log({
-      actorId: adminId,
+      actorId: adminId.toString(),
       actorRole: UserRole.SUPER_ADMIN,
       action: 'DELETE',
       targetType: 'user',
-      targetId: userId,
+      targetId: userId.toString(),
       metadata: { reason },
       ipAddress: '',
       userAgent: ''

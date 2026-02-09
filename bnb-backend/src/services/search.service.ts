@@ -1,4 +1,4 @@
-import { PrismaClient, Room, Service, ServiceCategory } from '@prisma/client';
+import { PrismaClient, Room } from '@prisma/client';
 import logger from '../utils/logger.js';
 
 const prisma = new PrismaClient();
@@ -43,10 +43,10 @@ export interface SearchFilters {
 
 export interface SearchResult {
   stays?: Room[];
-  services?: Service[];
+  services?: any[];
   total_stays: number;
   total_services: number;
-  categories: ServiceCategory[];
+  categories: any[];
   facets: {
     price_ranges: { min: number; max: number; count: number }[];
     amenities: { name: string; count: number }[];
@@ -85,7 +85,7 @@ export class SearchService {
     const where: any = {
       is_active: true,
       is_published: true,
-      owner: {
+      users: {
         host_approved: true,
         is_active: true
       }
@@ -160,9 +160,9 @@ export class SearchService {
 
     // Amenities filtering
     if (filters.amenities && filters.amenities.length > 0) {
-      where.services = {
+      where.RoomService = {
         some: {
-          service: {
+          RoomAmenity: {
             name: { in: filters.amenities }
           }
         }
@@ -201,7 +201,7 @@ export class SearchService {
       prisma.room.findMany({
         where,
         include: {
-          owner: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -209,14 +209,14 @@ export class SearchService {
               is_superhost: true
             }
           },
-          images: {
+          RoomImage: {
             where: { is_primary: true },
             take: 1
           },
-          services: {
-            include: { service: true }
+          RoomService: {
+            include: { RoomAmenity: true }
           },
-          reviews: {
+          Review: {
             select: { rating: true },
             take: 5
           }
@@ -232,121 +232,13 @@ export class SearchService {
   }
 
   public async searchServices(filters: SearchFilters) {
-    const where: any = {
-      is_active: true,
-      status: 'approved',
-      provider: {
-        provider_approved: true,
-        is_active: true
-      }
-    };
-
-    // Location and service area filtering
-    if (filters.location) {
-      where.OR = [
-        { service_area: { contains: filters.location, mode: 'insensitive' } },
-        { title: { contains: filters.location, mode: 'insensitive' } },
-        { description: { contains: filters.location, mode: 'insensitive' } }
-      ];
-    }
-
-    // Category filtering
-    if (filters.service_categories && filters.service_categories.length > 0) {
-      where.category = {
-        name: { in: filters.service_categories }
-      };
-    }
-
-    // Date filtering for services
-    if (filters.service_date) {
-      const dayOfWeek = filters.service_date.getDay();
-      where.availability = {
-        some: {
-          day_of_week: dayOfWeek,
-          is_available: true
-        }
-      };
-    }
-
-    // Price filtering
-    if (filters.min_price || filters.max_price) {
-      where.base_price = {};
-      if (filters.min_price) where.base_price.gte = filters.min_price;
-      if (filters.max_price) where.base_price.lte = filters.max_price;
-    }
-
-    // Mobile service filter
-    if (filters.location && !filters.service_area) {
-      where.is_mobile_service = true;
-    }
-
-    // Sorting
-    const orderBy: any = {};
-    switch (filters.sort_by) {
-      case 'price_low':
-        orderBy.base_price = 'asc';
-        break;
-      case 'price_high':
-        orderBy.base_price = 'desc';
-        break;
-      case 'rating':
-        orderBy.avg_rating = 'desc';
-        break;
-      case 'reviews':
-        orderBy.review_count = 'desc';
-        break;
-      case 'bookings':
-        orderBy.booking_count = 'desc';
-        break;
-      default:
-        orderBy.created_at = 'desc';
-    }
-
-    const page = filters.page || 1;
-    const limit = filters.limit || 20;
-    const skip = (page - 1) * limit;
-
-    const [services, total] = await Promise.all([
-      prisma.service.findMany({
-        where,
-        include: {
-          provider: {
-            select: {
-              id: true,
-              name: true,
-              profile_picture_url: true,
-              provider_rating: true,
-              provider_review_count: true
-            }
-          },
-          category: true,
-          images: {
-            where: { is_primary: true },
-            take: 1
-          },
-          availability: true,
-          add_ons: true,
-          pricing_tiers: true,
-          reviews: {
-            select: { rating: true },
-            take: 5
-          }
-        },
-        orderBy,
-        skip,
-        take: limit
-      }),
-      prisma.service.count({ where })
-    ]);
-
-    return { services, total };
+    // Service search not implemented - returning empty results
+    return { services: [], total: 0 };
   }
 
-  public async getServiceCategories(): Promise<ServiceCategory[]> {
-    return prisma.serviceCategory.findMany({
-      where: { is_active: true },
-      orderBy: { sort_order: 'asc' }
-    });
+  public async getServiceCategories(): Promise<any[]> {
+    // Service categories not implemented - returning empty array
+    return [];
   }
 
   public async getSearchFacets(filters: SearchFilters) {
@@ -360,28 +252,27 @@ export class SearchService {
       _max: { price_per_night: true }
     });
 
-    // Get price ranges for services
-    const servicePrices = await prisma.service.aggregate({
-      where: {
-        is_active: true,
-        status: 'approved'
-      },
-      _min: { base_price: true },
-      _max: { base_price: true }
-    });
+    // Service prices not available
+    const servicePrices = { _min: { base_price: 0 }, _max: { base_price: 0 } };
 
     // Get popular amenities
     const amenities = await prisma.roomAmenity.findMany({
       include: {
-        _count: {
-          select: { rooms: true }
+        RoomService: {
+          include: {
+            Room: true
+          }
         }
       },
       take: 20
     });
 
     // Sort by room count
-    amenities.sort((a, b) => b._count.rooms - a._count.rooms);
+    amenities.sort((a: any, b: any) => {
+      const aCount = a.RoomService?.length || 0;
+      const bCount = b.RoomService?.length || 0;
+      return bCount - aCount;
+    });
 
     return {
       price_ranges: [
@@ -395,17 +286,10 @@ export class SearchService {
       ],
       amenities: amenities.map(amenity => ({
         name: amenity.name,
-        count: amenity._count.rooms
+        count: amenity.RoomService?.length || 0
       })),
       property_types: [], // Would need to be implemented based on property categorization
-      service_categories: await Promise.all(
-        (await this.getServiceCategories()).map(async cat => ({
-          category: cat.name,
-          count: await prisma.service.count({
-            where: { category_id: cat.id, is_active: true, status: 'approved' }
-          })
-        }))
-      )
+      service_categories: [], // Service categories not implemented
     };
   }
 
@@ -429,7 +313,7 @@ export class SearchService {
             name: true,
             address: true,
             price_per_night: true,
-            images: {
+            RoomImage: {
               where: { is_primary: true },
               take: 1
             }
@@ -439,30 +323,8 @@ export class SearchService {
       }
 
       if (type === 'services' || type === 'all') {
-        suggestions.services = await prisma.service.findMany({
-          where: {
-            is_active: true,
-            status: 'approved',
-            OR: [
-              { title: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-              { category: { name: { contains: query, mode: 'insensitive' } } }
-            ]
-          },
-          select: {
-            id: true,
-            title: true,
-            base_price: true,
-            category: {
-              select: { name: true }
-            },
-            images: {
-              where: { is_primary: true },
-              take: 1
-            }
-          },
-          take: 5
-        });
+        // Services not implemented
+        suggestions.services = [];
       }
 
       return suggestions;

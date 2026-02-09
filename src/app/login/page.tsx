@@ -25,7 +25,7 @@ function LoginPageContent() {
   const { t } = useTranslation();
 
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
-  const [isAdminLogin, setIsAdminLogin] = useState(searchParams.get('admin') === 'true');
+  const [isAdminLogin, setIsAdminLogin] = useState(searchParams?.get('admin') === 'true');
   const [recognizedUser, setRecognizedUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
@@ -38,21 +38,27 @@ function LoginPageContent() {
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
-  const redirectPath = searchParams.get('redirect') || '/rooms';
+  const redirectPath = searchParams?.get('redirect') || '/rooms';
 
   const handleLoginSuccess = useCallback((token: string, refreshToken: string, user: User) => {
-    login(token, refreshToken, user);
+    // Normalize role to lowercase for frontend consistency
+    const normalizedUser = {
+      ...user,
+      role: user.role.toLowerCase() as 'client' | 'super_admin' | 'host'
+    };
+
+    login(token, refreshToken, normalizedUser);
     localStorage.removeItem('bnb_recognized_user');
 
     // Set cookies for middleware compatibility
     document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
 
     // Strict Redirection Logic: Role-based routing
-    if (user.role === 'super_admin') {
+    if (normalizedUser.role === 'super_admin') {
       console.log('🎯 Super Admin detected, redirecting to /super-admin');
       window.location.href = '/super-admin';
-    } else if (user.role === 'host') {
+    } else if (normalizedUser.role === 'host') {
       router.push('/admin');
     } else {
       router.push(redirectPath);
@@ -119,7 +125,7 @@ function LoginPageContent() {
 
   const handleRequestOtp = async () => {
     const cleaned = phone.replace(/\D/g, '');
-    const fullPhone = cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned.startsWith('0') ? cleaned.substring(1) : cleaned}`;
+    const fullPhone = cleaned.startsWith('254') ? cleaned : `254${cleaned.startsWith('0') ? cleaned.substring(1) : cleaned}`;
 
     setLoading(true);
     try {
@@ -134,15 +140,18 @@ function LoginPageContent() {
 
   const handleVerifyOtp = async () => {
     const cleaned = phone.replace(/\D/g, '');
-    const fullPhone = cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned.startsWith('0') ? cleaned.substring(1) : cleaned}`;
+    const fullPhone = cleaned.startsWith('254') ? cleaned : `254${cleaned.startsWith('0') ? cleaned.substring(1) : cleaned}`;
     const otpCode = otp.join('');
 
     setLoading(true);
     try {
       const res = await axios.post('http://localhost:5000/api/v1/auth/phone/verify', { phone: fullPhone, otp: otpCode }, { withCredentials: true });
 
+      // Normalize role to lowercase for comparison
+      const userRole = res.data.user.role.toLowerCase();
+
       // If logging in through Admin Console but account is not super_admin or host
-      if (isAdminLogin && !['super_admin', 'host'].includes(res.data.user.role)) {
+      if (isAdminLogin && !['super_admin', 'host'].includes(userRole)) {
         alert("Access Denied: This account does not have management privileges.");
         setLoading(false);
         return;
@@ -162,8 +171,11 @@ function LoginPageContent() {
     try {
       const res = await axios.post('http://localhost:5000/api/v1/auth/login', { email, password }, { withCredentials: true });
 
+      // Normalize role to lowercase for comparison
+      const userRole = res.data.user.role.toLowerCase();
+
       // If logging in through Admin Console but account is not super_admin or host
-      if (isAdminLogin && !['super_admin', 'host'].includes(res.data.user.role)) {
+      if (isAdminLogin && !['super_admin', 'host'].includes(userRole)) {
         alert("Access Denied: This account does not have management privileges.");
         setLoading(false);
         return;
@@ -291,10 +303,7 @@ function LoginPageContent() {
             <button onClick={() => setIsAdminLogin(!isAdminLogin)} className="text-sm font-bold text-bnb-silver/60 hover:text-bnb-cream">
               {isAdminLogin ? t('login.switch_to_guest_login') : t('login.are_you_property_manager')}
             </button>
-            <Link href="/super-admin-login" className="text-sm font-bold text-purple-400 hover:text-purple-300 text-center">
-              🔐 Super Admin Login →
-            </Link>
-            <p className="text-sm text-bnb-silver/60 text-center">
+                        <p className="text-sm text-bnb-silver/60 text-center">
               {t('login.dont_have_account')} <Link href="/register" className="text-bnb-accent font-bold">{t('login.sign_up')}</Link>
             </p>
           </div>

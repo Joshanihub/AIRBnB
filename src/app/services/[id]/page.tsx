@@ -105,6 +105,12 @@ export default function ServiceDetailPage() {
   const { t } = useTranslation();
   const params = useParams();
   const router = useRouter();
+  
+  if (!params?.id) {
+    return <div>Invalid service ID</div>;
+  }
+  
+  const serviceId = params.id as string;
   const [service, setService] = useState<Service | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,8 +120,6 @@ export default function ServiceDetailPage() {
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [showBookingModal, setShowBookingModal] = useState(false);
-
-  const serviceId = params.id as string;
 
   useEffect(() => {
     fetchService();
@@ -170,7 +174,7 @@ export default function ServiceDetailPage() {
     // Add selected add-ons
     if (selectedAddOns.length > 0 && service.add_ons) {
       selectedAddOns.forEach(addOnId => {
-        const addOn = service.add_ons.find(a => a.id === addOnId);
+        const addOn = service.add_ons?.find(a => a.id === addOnId);
         if (addOn) {
           total += addOn.price * selectedQuantity;
         }
@@ -331,7 +335,7 @@ export default function ServiceDetailPage() {
                 <div className="flex items-center gap-2">
                   <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
                   <span className="font-medium text-bnb-cream">
-                    {service.avg_rating?.toFixed(1) || 'New'}
+                    {(service.avg_rating ? parseFloat(service.avg_rating.toString()).toFixed(1) : '0.0') || 'New'}
                   </span>
                   <span className="text-bnb-silver/60">
                     ({service.review_count || 0} reviews)
@@ -666,18 +670,6 @@ export default function ServiceDetailPage() {
                     {review.cleanliness_rating && (
                       <div>
                         <span className="text-bnb-silver/60">Quality</span>
-                        <div className="flex items-center mt-1">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`w-3 h-3 ${
-                                i < review.cleanliness_rating
-                                  ? 'fill-bnb-accent text-bnb-accent'
-                                  : 'text-bnb-silver/30'
-                              }`}
-                            />
-                          ))}
-                        </div>
                       </div>
                     )}
                     {review.communication_rating && (
@@ -688,7 +680,7 @@ export default function ServiceDetailPage() {
                             <Star
                               key={i}
                               className={`w-3 h-3 ${
-                                i < review.communication_rating
+                                i < (review.communication_rating || 0)
                                   ? 'fill-bnb-accent text-bnb-accent'
                                   : 'text-bnb-silver/30'
                               }`}
@@ -705,7 +697,7 @@ export default function ServiceDetailPage() {
                             <Star
                               key={i}
                               className={`w-3 h-3 ${
-                                i < review.value_rating
+                                i < (review.value_rating || 0)
                                   ? 'fill-bnb-accent text-bnb-accent'
                                   : 'text-bnb-silver/30'
                               }`}

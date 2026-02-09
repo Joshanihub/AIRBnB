@@ -123,7 +123,7 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
                   <div className="absolute top-6 left-6 flex gap-2">
                     <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                      {t('location.km_away', { distance: property.distance?.toFixed(1) })}
+                      {t('location.km_away', { distance: property.distance ? property.distance.toFixed(1) : '0.0' })}
                     </div>
                   </div>
                   <div className="absolute bottom-8 left-8 right-8">

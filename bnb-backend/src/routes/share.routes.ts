@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as shareController from '../controllers/share.controller.js';
-import authMiddleware from '../middleware/auth.middleware.js';
+import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
 
 const router = Router();
 

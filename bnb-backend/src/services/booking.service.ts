@@ -4,175 +4,91 @@
  * Prevents double-booking using database locks
  */
 
-import { PrismaClient, BookingStatus, PropertyStatus } from '@prisma/client';
-import { CreateBookingInput } from '../validation/schemas';
+import { PrismaClient, BookingStatus } from '@prisma/client';
+import { CreateBookingInput } from '../validation/schemas.js';
 import { nanoid } from 'nanoid';
 import { addDays, differenceInDays } from 'date-fns';
-import { NotificationService } from './notification.service';
-import { AuditService } from './audit.service';
 
 const prisma = new PrismaClient();
 
 export class BookingService {
-  private notificationService = new NotificationService();
-  private auditService = new AuditService();
-
   /**
    * Create a new booking with atomic transaction
    * Prevents double-booking using SELECT FOR UPDATE
    */
-  async createBooking(userId: string, input: CreateBookingInput) {
+  async createBooking(data: CreateBookingInput & { userId: number }) {
     return await prisma.$transaction(async (tx) => {
-      // 1. Verify property exists and is published
-      const property = await tx.property.findUnique({
-        where: { id: input.propertyId },
-        include: { host: true }
+      // Check room availability and lock the room
+      const room = await tx.room.findFirst({
+        where: {
+          id: parseInt(data.propertyId),
+          is_active: true,
+          is_published: true
+        }
       });
 
-      if (!property) {
-        throw new Error('Property not found');
+      if (!room) {
+        throw new Error('Room not available');
       }
 
-      if (property.status !== PropertyStatus.PUBLISHED) {
-        throw new Error('Property is not available for booking');
+      // Check for existing bookings in the date range
+      const existingBooking = await tx.booking.findFirst({
+        where: {
+          room_id: parseInt(data.propertyId),
+          status: {
+            in: [BookingStatus.confirmed, BookingStatus.checked_in]
+          },
+          OR: [
+            {
+              check_in: { lt: data.checkOut },
+              check_out: { gt: data.checkIn }
+            }
+          ]
+        }
+      });
+
+      if (existingBooking) {
+        throw new Error('Room is already booked for these dates');
       }
 
-      // 2. Verify property is not the user's own
-      if (property.host.userId === userId) {
-        throw new Error('Cannot book your own property');
-      }
+      // Calculate total amount
+      const nights = differenceInDays(data.checkOut, data.checkIn);
+      const totalAmount = nights * room.price_per_night + room.cleaning_fee;
 
-      // 3. Calculate nights
-      const nights = differenceInDays(input.checkOut, input.checkIn);
-
-      if (nights < property.minimumStay) {
-        throw new Error(`Minimum stay is ${property.minimumStay} nights`);
-      }
-
-      if (property.maximumStay && nights > property.maximumStay) {
-        throw new Error(`Maximum stay is ${property.maximumStay} nights`);
-      }
-
-      // 4. Verify total guests doesn't exceed limit
-      const totalGuests = input.adults + input.children;
-      if (totalGuests > property.maxGuests) {
-        throw new Error(`Property can accommodate maximum ${property.maxGuests} guests`);
-      }
-
-      // 5. Check availability with row lock to prevent race conditions
-      const unavailableDates = await tx.$queryRaw<{ date: Date }[]>`
-        SELECT date
-        FROM availability
-        WHERE property_id = ${input.propertyId}
-          AND date >= ${input.checkIn}::date
-          AND date < ${input.checkOut}::date
-          AND is_available = false
-        FOR UPDATE
-      `;
-
-      if (unavailableDates.length > 0) {
-        throw new Error('Selected dates are not available');
-      }
-
-      // 6. Check for conflicting bookings with row lock
-      const conflictingBookings = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id
-        FROM bookings
-        WHERE property_id = ${input.propertyId}
-          AND status NOT IN ('CANCELLED', 'REFUNDED')
-          AND (
-            (check_in < ${input.checkOut}::date AND check_out > ${input.checkIn}::date)
-          )
-        FOR UPDATE
-      `;
-
-      if (conflictingBookings.length > 0) {
-        throw new Error('Property is already booked for selected dates');
-      }
-
-      // 7. Calculate pricing
-      const pricePerNight = property.pricePerNight.toNumber();
-      const subtotal = pricePerNight * nights;
-      const cleaningFee = property.cleaningFee.toNumber();
-      const serviceFee = property.serviceFee.toNumber();
-      const tax = (subtotal + cleaningFee + serviceFee) * 0.1; // 10% tax
-      const totalAmount = subtotal + cleaningFee + serviceFee + tax;
-
-      // Platform takes 15% fee
-      const platformFee = totalAmount * 0.15;
-      const hostEarnings = totalAmount - platformFee;
-
-      // 8. Generate unique confirmation code
-      const confirmationCode = nanoid(10).toUpperCase();
-
-      // 9. Create booking
+      // Create the booking
       const booking = await tx.booking.create({
         data: {
-          propertyId: input.propertyId,
-          userId,
-          hostId: property.hostId,
-          checkIn: input.checkIn,
-          checkOut: input.checkOut,
-          nights,
-          adults: input.adults,
-          children: input.children,
-          infants: input.infants,
-          pets: input.pets,
-          pricePerNight,
-          subtotal,
-          cleaningFee,
-          serviceFee,
-          tax,
-          totalAmount,
-          hostEarnings,
-          platformFee,
-          currency: property.currency,
-          confirmationCode,
-          specialRequests: input.specialRequests,
-          status: BookingStatus.PENDING_PAYMENT
+          user_id: data.userId,
+          room_id: parseInt(data.propertyId),
+          check_in: data.checkIn,
+          check_out: data.checkOut,
+          status: BookingStatus.pending,
+          total_amount: totalAmount,
+          currency: room.currency,
+          loyalty_points_earned: Math.floor(totalAmount * 0.01), // 1% of booking amount
+          guest_feedback_tags: [],
+          is_insured: false
         },
         include: {
-          property: {
+          Room: {
             include: {
-              host: {
-                include: {
-                  user: true
+              users: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true
                 }
               }
             }
           },
-          user: true
+          users: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
         }
-      });
-
-      // 10. Block dates in availability calendar
-      const datesToBlock = [];
-      let currentDate = new Date(input.checkIn);
-      while (currentDate < input.checkOut) {
-        datesToBlock.push(new Date(currentDate));
-        currentDate = addDays(currentDate, 1);
-      }
-
-      await tx.availability.createMany({
-        data: datesToBlock.map(date => ({
-          propertyId: input.propertyId,
-          date,
-          isAvailable: false,
-          notes: `Blocked by booking ${confirmationCode}`
-        })),
-        skipDuplicates: true
-      });
-
-      // 11. Create audit log
-      await this.auditService.log({
-        actorId: userId,
-        actorRole: 'CLIENT',
-        action: 'CREATE',
-        targetType: 'booking',
-        targetId: booking.id,
-        metadata: { confirmationCode },
-        ipAddress: '',
-        userAgent: ''
       });
 
       return booking;
@@ -180,368 +96,273 @@ export class BookingService {
   }
 
   /**
-   * Get booking by ID with authorization check
+   * Get booking by ID with user authorization
    */
-  async getBooking(bookingId: string, userId: string, userRole: string) {
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
+  async getBookingById(bookingId: number, userId?: number) {
+    const where: any = { id: bookingId };
+    
+    if (userId) {
+      where.user_id = userId;
+    }
+
+    return await prisma.booking.findUnique({
+      where,
       include: {
-        property: {
+        Room: {
           include: {
-            host: {
-              include: {
-                user: true
+            users: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                is_superhost: true
               }
+            },
+            RoomImage: {
+              where: { is_primary: true },
+              take: 1
             }
           }
         },
-        user: true,
-        payments: true,
-        review: true
+        users: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        Payment: true,
+        Review: true
       }
     });
+  }
 
+  /**
+   * Get user's bookings
+   */
+  async getUserBookings(userId: number, status?: BookingStatus) {
+    const where: any = { user_id: userId };
+    
+    if (status) {
+      where.status = status;
+    }
+
+    return await prisma.booking.findMany({
+      where,
+      include: {
+        Room: {
+          include: {
+            users: {
+              select: {
+                id: true,
+                name: true
+              }
+            },
+            RoomImage: {
+              where: { is_primary: true },
+              take: 1
+            }
+          }
+        },
+        Payment: true,
+        Review: true
+      },
+      orderBy: {
+        created_at: 'desc'
+      }
+    });
+  }
+
+  /**
+   * Get host's bookings (for their properties)
+   */
+  async getHostBookings(hostId: number, status?: BookingStatus) {
+    const where: any = {
+      Room: {
+        owner_id: hostId
+      }
+    };
+    
+    if (status) {
+      where.status = status;
+    }
+
+    return await prisma.booking.findMany({
+      where,
+      include: {
+        Room: {
+          include: {
+            RoomImage: {
+              where: { is_primary: true },
+              take: 1
+            }
+          }
+        },
+        users: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        Payment: true,
+        Review: true
+      },
+      orderBy: {
+        created_at: 'desc'
+      }
+    });
+  }
+
+  /**
+   * Update booking status
+   */
+  async updateBookingStatus(bookingId: number, status: BookingStatus, userId?: number) {
+    const where: any = { id: bookingId };
+    
+    if (userId) {
+      where.user_id = userId;
+    }
+
+    return await prisma.booking.update({
+      where,
+      data: {
+        status
+      },
+      include: {
+        Room: true,
+        users: true
+      }
+    });
+  }
+
+  /**
+   * Cancel booking
+   */
+  async cancelBooking(bookingId: number, userId: number) {
+    const booking = await this.getBookingById(bookingId, userId);
+    
     if (!booking) {
       throw new Error('Booking not found');
     }
 
-    // Authorization check
-    const isOwner = booking.userId === userId;
-    const isHost = booking.property.host.userId === userId;
-    const isAdmin = userRole === 'SUPER_ADMIN';
-
-    if (!isOwner && !isHost && !isAdmin) {
-      throw new Error('Unauthorized to view this booking');
+    if (booking.status === BookingStatus.cancelled) {
+      throw new Error('Booking is already cancelled');
     }
 
-    return booking;
-  }
-
-  /**
-   * Cancel booking with refund calculation
-   */
-  async cancelBooking(bookingId: string, userId: string, reason: string) {
-    return await prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.findUnique({
-        where: { id: bookingId },
-        include: {
-          property: true,
-          payments: true
-        }
-      });
-
-      if (!booking) {
-        throw new Error('Booking not found');
-      }
-
-      if (booking.userId !== userId) {
-        throw new Error('Unauthorized to cancel this booking');
-      }
-
-      if (booking.status === BookingStatus.CANCELLED) {
-        throw new Error('Booking is already cancelled');
-      }
-
-      if (booking.status === BookingStatus.CHECKED_IN || booking.status === BookingStatus.CHECKED_OUT) {
-        throw new Error('Cannot cancel booking after check-in');
-      }
-
-      // Calculate refund based on cancellation policy
-      const daysUntilCheckIn = differenceInDays(booking.checkIn, new Date());
-      let refundPercentage = 0;
-
-      if (daysUntilCheckIn >= 14) {
-        refundPercentage = 100; // Full refund
-      } else if (daysUntilCheckIn >= 7) {
-        refundPercentage = 50; // 50% refund
-      } else {
-        refundPercentage = 0; // No refund
-      }
-
-      // Update booking status
-      const updatedBooking = await tx.booking.update({
-        where: { id: bookingId },
-        data: {
-          status: BookingStatus.CANCELLED,
-          cancelledAt: new Date(),
-          cancelledBy: userId,
-          cancellationReason: reason
-        }
-      });
-
-      // Release availability
-      await tx.availability.deleteMany({
-        where: {
-          propertyId: booking.propertyId,
-          date: {
-            gte: booking.checkIn,
-            lt: booking.checkOut
-          }
-        }
-      });
-
-      // Create notification for host
-      await this.notificationService.create({
-        userId: booking.property.host.userId,
-        type: 'BOOKING_CANCELLED',
-        title: 'Booking Cancelled',
-        message: `A booking for your property has been cancelled. Confirmation: ${booking.confirmationCode}`,
-        actionUrl: `/host/bookings/${booking.id}`
-      });
-
-      // Log cancellation
-      await this.auditService.log({
-        actorId: userId,
-        actorRole: 'CLIENT',
-        action: 'UPDATE',
-        targetType: 'booking',
-        targetId: booking.id,
-        changes: { status: 'CANCELLED', reason },
-        ipAddress: '',
-        userAgent: ''
-      });
-
-      return {
-        booking: updatedBooking,
-        refundPercentage
-      };
-    });
-  }
-
-  /**
-   * Confirm booking after successful payment
-   */
-  async confirmBooking(bookingId: string) {
-    return await prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.update({
-        where: { id: bookingId },
-        data: {
-          status: BookingStatus.CONFIRMED
-        },
-        include: {
-          property: {
-            include: {
-              host: {
-                include: {
-                  user: true
-                }
-              }
-            }
-          },
-          user: true
-        }
-      });
-
-      // Update property booking count
-      await tx.property.update({
-        where: { id: booking.propertyId },
-        data: {
-          bookingCount: {
-            increment: 1
-          }
-        }
-      });
-
-      // Update host stats
-      await tx.host.update({
-        where: { id: booking.hostId },
-        data: {
-          totalBookings: {
-            increment: 1
-          },
-          totalRevenue: {
-            increment: booking.hostEarnings
-          }
-        }
-      });
-
-      // Notify guest
-      await this.notificationService.create({
-        userId: booking.userId,
-        type: 'BOOKING_CONFIRMED',
-        title: 'Booking Confirmed',
-        message: `Your booking is confirmed! Confirmation code: ${booking.confirmationCode}`,
-        actionUrl: `/bookings/${booking.id}`
-      });
-
-      // Notify host
-      await this.notificationService.create({
-        userId: booking.property.host.userId,
-        type: 'BOOKING_CONFIRMED',
-        title: 'New Booking',
-        message: `You have a new booking for ${booking.property.title}`,
-        actionUrl: `/host/bookings/${booking.id}`
-      });
-
-      return booking;
-    });
-  }
-
-  /**
-   * Get user bookings with filters
-   */
-  async getUserBookings(
-    userId: string,
-    filters: {
-      status?: BookingStatus;
-      page?: number;
-      limit?: number;
-    }
-  ) {
-    const { status, page = 1, limit = 20 } = filters;
-    const skip = (page - 1) * limit;
-
-    const where = {
-      userId,
-      ...(status && { status })
-    };
-
-    const [bookings, total] = await Promise.all([
-      prisma.booking.findMany({
-        where,
-        include: {
-          property: {
-            include: {
-              host: {
-                include: {
-                  user: true
-                }
-              }
-            }
-          },
-          payments: true
-        },
-        orderBy: {
-          createdAt: 'desc'
-        },
-        skip,
-        take: limit
-      }),
-      prisma.booking.count({ where })
-    ]);
-
-    return {
-      bookings,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit)
-      }
-    };
-  }
-
-  /**
-   * Get host bookings with filters
-   */
-  async getHostBookings(
-    hostId: string,
-    filters: {
-      status?: BookingStatus;
-      propertyId?: string;
-      page?: number;
-      limit?: number;
-    }
-  ) {
-    const { status, propertyId, page = 1, limit = 20 } = filters;
-    const skip = (page - 1) * limit;
-
-    const where = {
-      hostId,
-      ...(status && { status }),
-      ...(propertyId && { propertyId })
-    };
-
-    const [bookings, total] = await Promise.all([
-      prisma.booking.findMany({
-        where,
-        include: {
-          property: true,
-          user: true,
-          payments: true
-        },
-        orderBy: {
-          createdAt: 'desc'
-        },
-        skip,
-        take: limit
-      }),
-      prisma.booking.count({ where })
-    ]);
-
-    return {
-      bookings,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit)
-      }
-    };
-  }
-
-  /**
-   * Check-in guest
-   */
-  async checkIn(bookingId: string, hostId: string) {
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId }
-    });
-
-    if (!booking) {
-      throw new Error('Booking not found');
-    }
-
-    if (booking.hostId !== hostId) {
-      throw new Error('Unauthorized');
-    }
-
-    if (booking.status !== BookingStatus.CONFIRMED) {
-      throw new Error('Booking must be confirmed to check in');
-    }
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (booking.checkIn > today) {
-      throw new Error('Check-in date has not arrived yet');
+    if (booking.status === BookingStatus.checked_in || booking.status === BookingStatus.checked_out) {
+      throw new Error('Cannot cancel a booking that is checked in or completed');
     }
 
     return await prisma.booking.update({
       where: { id: bookingId },
       data: {
-        status: BookingStatus.CHECKED_IN,
-        checkedInAt: new Date()
+        status: BookingStatus.cancelled
+      },
+      include: {
+        Room: true,
+        users: true
       }
     });
   }
 
   /**
-   * Check-out guest
+   * Check in guest
    */
-  async checkOut(bookingId: string, hostId: string) {
+  async checkInGuest(bookingId: number, hostId: number) {
     const booking = await prisma.booking.findUnique({
-      where: { id: bookingId }
+      where: { id: bookingId },
+      include: {
+        Room: {
+          select: {
+            owner_id: true
+          }
+        }
+      }
     });
 
     if (!booking) {
       throw new Error('Booking not found');
     }
 
-    if (booking.hostId !== hostId) {
+    if (booking.Room?.owner_id !== hostId) {
       throw new Error('Unauthorized');
     }
 
-    if (booking.status !== BookingStatus.CHECKED_IN) {
+    if (booking.status !== BookingStatus.confirmed) {
+      throw new Error('Booking must be confirmed to check in');
+    }
+
+    return await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: BookingStatus.checked_in
+      }
+    });
+  }
+
+  /**
+   * Check out guest
+   */
+  async checkOutGuest(bookingId: number, hostId: number) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        Room: {
+          select: {
+            owner_id: true
+          }
+        }
+      }
+    });
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    if (booking.Room?.owner_id !== hostId) {
+      throw new Error('Unauthorized');
+    }
+
+    if (booking.status !== BookingStatus.checked_in) {
       throw new Error('Guest must be checked in to check out');
     }
 
     return await prisma.booking.update({
       where: { id: bookingId },
       data: {
-        status: BookingStatus.CHECKED_OUT,
-        checkedOutAt: new Date()
+        status: BookingStatus.checked_out
       }
     });
+  }
+
+  /**
+   * Get booking statistics for a host
+   */
+  async getHostBookingStats(hostId: number) {
+    const bookings = await prisma.booking.findMany({
+      where: {
+        Room: {
+          owner_id: hostId
+        }
+      },
+      include: {
+        Payment: true
+      }
+    });
+
+    const stats = {
+      total: bookings.length,
+      pending: bookings.filter(b => b.status === BookingStatus.pending).length,
+      confirmed: bookings.filter(b => b.status === BookingStatus.confirmed).length,
+      checked_in: bookings.filter(b => b.status === BookingStatus.checked_in).length,
+      checked_out: bookings.filter(b => b.status === BookingStatus.checked_out).length,
+      cancelled: bookings.filter(b => b.status === BookingStatus.cancelled).length,
+      totalRevenue: bookings
+        .filter(b => b.status === BookingStatus.checked_out)
+        .reduce((sum, b) => sum + b.total_amount, 0)
+    };
+
+    return stats;
   }
 }

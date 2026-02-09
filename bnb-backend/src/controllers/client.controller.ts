@@ -78,11 +78,11 @@ export const searchProperties = async (req: AuthenticatedRequest, res: Response)
       prisma.room.findMany({
         where,
         include: {
-          images: {
+          RoomImage: {
             where: { is_primary: true },
             take: 1
           },
-          owner: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -91,7 +91,7 @@ export const searchProperties = async (req: AuthenticatedRequest, res: Response)
           },
           _count: {
             select: {
-              reviews: true
+              Review: true
             }
           }
         },
@@ -129,22 +129,22 @@ export const getPropertyDetails = async (req: AuthenticatedRequest, res: Respons
         is_published: true
       },
       include: {
-        images: {
+        RoomImage: {
           orderBy: { is_primary: 'desc' }
         },
-        owner: {
+        users: {
           select: {
             id: true,
             name: true,
             is_superhost: true,
             business_name: true,
-            created_at: true
+            createdAt: true
           }
         },
-        reviews: {
+        Review: {
           take: 10,
           include: {
-            user: {
+            users: {
               select: { name: true }
             }
           },
@@ -152,8 +152,8 @@ export const getPropertyDetails = async (req: AuthenticatedRequest, res: Respons
         },
         _count: {
           select: {
-            reviews: true,
-            bookings: true
+            Review: true,
+            Booking: true
           }
         }
       }
@@ -170,11 +170,11 @@ export const getPropertyDetails = async (req: AuthenticatedRequest, res: Respons
         id: true,
         name: true,
         is_superhost: true,
-        created_at: true
+        createdAt: true
       }
     });
 
-    if (!owner || (!owner.is_superhost && owner.created_at > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))) {
+    if (!owner || (!owner.is_superhost && owner.createdAt > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))) {
       // New hosts need approval, but we'll allow viewing their properties
     }
 
@@ -267,10 +267,10 @@ export const createBooking = async (req: AuthenticatedRequest, res: Response) =>
         status: 'pending'
       },
       include: {
-        room: {
+        Room: {
           select: {
             name: true,
-            images: {
+            RoomImage: {
               where: { is_primary: true },
               take: 1
             }
@@ -295,23 +295,23 @@ export const getMyBookings = async (req: AuthenticatedRequest, res: Response) =>
     const bookings = await prisma.booking.findMany({
       where: { user_id: req.user.id },
       include: {
-        room: {
+        Room: {
           select: {
             name: true,
             address: true,
-            images: {
+            RoomImage: {
               where: { is_primary: true },
               take: 1
             },
-            owner: {
+            users: {
               select: { name: true }
             }
           }
         },
-        payment: {
+        Payment: {
           select: { status: true, amount: true, paid_at: true }
         },
-        review: {
+        Review: {
           select: { rating: true, comment: true }
         }
       },
@@ -341,7 +341,7 @@ export const cancelBooking = async (req: AuthenticatedRequest, res: Response) =>
         user_id: true, 
         status: true, 
         check_in: true,
-        room: {
+        Room: {
           select: { cancellation_policy: true }
         }
       }
@@ -401,7 +401,7 @@ export const createReview = async (req: AuthenticatedRequest, res: Response) => 
         room_id: true,
         status: true,
         check_out: true,
-        review: { select: { id: true } }
+        Review: { select: { id: true } }
       }
     });
 
@@ -421,7 +421,7 @@ export const createReview = async (req: AuthenticatedRequest, res: Response) => 
       return res.status(400).json({ message: 'Cannot review before check-out' });
     }
 
-    if (booking.review) {
+    if (booking.Review) {
       return res.status(400).json({ message: 'Review already exists for this booking' });
     }
 

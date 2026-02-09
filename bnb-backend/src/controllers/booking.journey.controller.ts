@@ -98,7 +98,7 @@ export const submitReview = async (req: Request, res: Response) => {
     // 1. Eligibility Check: Must be the guest who booked
     const booking = await prisma.booking.findUnique({
       where: { id: parseInt(bookingId) },
-      include: { review: true }
+      include: { Review: true }
     });
 
     if (!booking || booking.user_id !== userId) {
@@ -111,7 +111,7 @@ export const submitReview = async (req: Request, res: Response) => {
     }
 
     // 3. One review per booking
-    if (booking.review) {
+    if (booking.Review) {
       return res.status(400).json({ error: "Review already submitted for this stay" });
     }
 

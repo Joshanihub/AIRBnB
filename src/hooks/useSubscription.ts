@@ -6,79 +6,78 @@ export interface Feature {
   id: number;
   code: string;
   name: string;
+  description: string;
   category: string;
+}
+
+export interface PlanFeature {
+  Feature: Feature;
+  limit: number | null;
 }
 
 export interface Plan {
   id: number;
   name: string;
-  type: 'CLIENT' | 'ADMIN';
+  type: string;
   price: number;
   currency: string;
   interval: string;
-  features: { feature: Feature }[];
+  description?: string;
+  PlanFeature: PlanFeature[];
+  trial_days: number;
 }
 
 export interface Subscription {
   id: number;
   status: string;
-  current_period_end: string;
-  plan: Plan;
-  is_default?: boolean;
+  starts_at: string;
+  ends_at: string;
+  auto_renew: boolean;
+  cancel_at_period_end: boolean;
+  Plan: Plan;
+  pending_plan_id?: number;
+  PendingPlan?: Plan;
+  usage?: any; // To hold usage stats
 }
 
 export const useSubscription = () => {
   const { user, token } = useAuth();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isFetching, setIsFetching] = useState(false);
 
   const fetchSubscription = useCallback(async () => {
-    if (!token || isFetching) {
-        if (!token) {
-            setSubscription(null);
-            setIsLoading(false);
-        }
-        return;
-    }
-    
-    // Super Admins don't need subscriptions
-    if (user?.role === 'super_admin') {
-      setSubscription(null);
+    if (!user || !token) {
       setIsLoading(false);
+      setSubscription(null);
       return;
     }
-    
-    setIsFetching(true);
+
     try {
-      const res = await api.get('/subscriptions/me');
-      setSubscription(res.data);
+      const { data } = await api.get('/subscriptions/me');
+      setSubscription(data);
     } catch (err: any) {
-      if (err.response?.status === 404) {
-        // User has no subscription - this is expected for new users
-        setSubscription(null);
-      } else {
+      if (err.response?.status !== 404) {
         console.error('Failed to fetch subscription', err);
       }
+      setSubscription(null);
     } finally {
       setIsLoading(false);
-      setIsFetching(false);
     }
-  }, [token]);
+  }, [user, token]);
 
   useEffect(() => {
     fetchSubscription();
   }, [fetchSubscription]);
 
-  const hasFeature = (featureCode: string) => {
-    if (!subscription || !subscription.plan || !subscription.plan.features) return false;
-    return subscription.plan.features.some(f => f.feature && f.feature.code === featureCode);
+  const hasFeature = (featureCode: string): boolean => {
+    if (!subscription?.Plan?.PlanFeature) return false;
+    return subscription.Plan.PlanFeature.some(pf => pf.Feature.code === featureCode);
   };
 
   return {
     subscription,
     isLoading,
     hasFeature,
-    refreshSubscription: fetchSubscription
+    refreshSubscription: fetchSubscription,
   };
 };

@@ -10,6 +10,11 @@ import { Button } from '@/components/ui/Button';
 export default function SmartItineraryPage() {
   const params = useParams();
   const router = useRouter();
+  
+  if (!params?.id) {
+    return <div>Invalid booking ID</div>;
+  }
+  
   const [itinerary, setItinerary] = useState<any>(null);
   const [booking, setBooking] = useState<any>(null);
   const [loading, setLoading] = useState(true);

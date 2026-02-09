@@ -3,13 +3,13 @@
  * Handles in-app notifications and external delivery (email/SMS/push)
  */
 
-import { PrismaClient, NotificationType } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 interface CreateNotificationInput {
   userId: string;
-  type: NotificationType;
+  type: string;
   title: string;
   message: string;
   actionUrl?: string;
@@ -23,12 +23,11 @@ export class NotificationService {
   async create(input: CreateNotificationInput) {
     const notification = await prisma.notification.create({
       data: {
-        userId: input.userId,
+        user_id: parseInt(input.userId),
         type: input.type,
         title: input.title,
         message: input.message,
-        actionUrl: input.actionUrl,
-        metadata: input.metadata
+        redirect_url: input.actionUrl
       }
     });
 
@@ -54,15 +53,15 @@ export class NotificationService {
     const skip = (page - 1) * limit;
 
     const where = {
-      userId,
-      ...(unreadOnly && { isRead: false })
+      user_id: parseInt(userId),
+      ...(unreadOnly && { is_read: false })
     };
 
     const [notifications, total, unreadCount] = await Promise.all([
       prisma.notification.findMany({
         where,
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
@@ -70,8 +69,8 @@ export class NotificationService {
       prisma.notification.count({ where }),
       prisma.notification.count({
         where: {
-          userId,
-          isRead: false
+          user_id: parseInt(userId),
+          is_read: false
         }
       })
     ]);
@@ -94,12 +93,11 @@ export class NotificationService {
   async markAsRead(notificationIds: string[], userId: string) {
     return await prisma.notification.updateMany({
       where: {
-        id: { in: notificationIds },
-        userId
+        id: { in: notificationIds.map(id => parseInt(id)) },
+        user_id: parseInt(userId)
       },
       data: {
-        isRead: true,
-        readAt: new Date()
+        is_read: true
       }
     });
   }
@@ -110,12 +108,11 @@ export class NotificationService {
   async markAllAsRead(userId: string) {
     return await prisma.notification.updateMany({
       where: {
-        userId,
-        isRead: false
+        user_id: parseInt(userId),
+        is_read: false
       },
       data: {
-        isRead: true,
-        readAt: new Date()
+        is_read: true
       }
     });
   }
@@ -125,15 +122,15 @@ export class NotificationService {
    */
   async delete(notificationId: string, userId: string) {
     const notification = await prisma.notification.findUnique({
-      where: { id: notificationId }
+      where: { id: parseInt(notificationId) }
     });
 
-    if (!notification || notification.userId !== userId) {
+    if (!notification || notification.user_id !== parseInt(userId)) {
       throw new Error('Notification not found or unauthorized');
     }
 
     return await prisma.notification.delete({
-      where: { id: notificationId }
+      where: { id: parseInt(notificationId) }
     });
   }
 }

@@ -1,27 +1,32 @@
 import { Router } from 'express';
 import * as subController from '../controllers/subscription.controller.js';
-import authMiddleware from '../middleware/auth.middleware.js';
-import { requireAuth, requireRole } from '../middleware/rbac.middleware.js';
+import { authenticate, requireRole } from '../middleware/auth.middleware.js';
 import { Role } from '@prisma/client';
-import { cacheMiddleware } from '../middleware/caching.middleware.js';
 
 const router = Router();
 
-router.get("/me", authMiddleware, subController.getMySubscription);
-// Apply caching to the public plans endpoint for high performance
-router.get("/plans", cacheMiddleware, subController.getPlans);
-router.post("/subscribe", authMiddleware, subController.subscribe);
+// Host and Admin Subscription Endpoints
+// All these routes require authentication
+router.use(authenticate);
 
-// Admin usage stats endpoint
-router.get("/admin/usage", requireAuth, requireRole([Role.SUPER_ADMIN, Role.HOST]), subController.getUsageStats);
+// General endpoints
+router.get("/me", subController.getMySubscription);
+router.get("/plans", subController.getPlans);
+router.get("/history", subController.getSubscriptionHistory);
+router.get("/usage", subController.getUsageStats);
 
-// Admin upgrade endpoint
-router.post("/admin/upgrade", requireAuth, requireRole([Role.SUPER_ADMIN, Role.HOST]), subController.upgradeSubscription);
+// Subscription Lifecycle
+router.post("/subscribe", subController.subscribe);
+router.post("/upgrade", subController.upgradeSubscription);
+router.post("/downgrade", subController.downgradeSubscription);
+router.post("/cancel", subController.cancelSubscription);
+router.post("/resume", subController.resumeSubscription);
 
-// Admin cancel endpoint
-router.post("/admin/cancel", requireAuth, requireRole([Role.SUPER_ADMIN, Role.HOST]), subController.cancelSubscription);
+// Upgrades/Downgrades Discovery
+router.get("/available-upgrades", subController.getAvailableUpgrades);
+router.get("/available-downgrades", subController.getAvailableDowngrades);
 
-// Subscription history endpoint
-router.get("/history", authMiddleware, subController.getSubscriptionHistory);
+// Role-restricted management (Super Admins can view anyone's usage - would need updated controller)
+router.get("/admin/usage", requireRole([Role.SUPER_ADMIN, Role.HOST]), subController.getUsageStats);
 
 export default router;

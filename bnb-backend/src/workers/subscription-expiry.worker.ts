@@ -45,7 +45,7 @@ export const startSubscriptionWorker = () => {
           }
         },
         include: {
-          user: true
+          users: true
         }
       });
 

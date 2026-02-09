@@ -1,173 +1,562 @@
+/**
+ * Super Admin Controller
+ * Comprehensive admin management endpoints
+ */
+
 import { Request, Response } from 'express';
 import { PrismaClient, Role } from '@prisma/client';
-import logger from '../utils/logger.js';
-import * as bcrypt from 'bcrypt';
 import prisma from '../config/db.js';
+import logger from '../utils/logger.js';
+import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
 
-export const getClients = async (req: Request, res: Response) => {
-  try {
-    const clients = await prisma.user.findMany({
-      where: { role: Role.CLIENT },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        created_at: true,
-        _count: { select: { bookings: true } },
-      },
-      orderBy: { created_at: 'desc' }
-    });
-    res.json(clients);
-  } catch (error: any) {
-    logger.error(`Get Clients Error: ${error.message}`);
-    res.status(500).json({ message: 'Internal server error' });
-  }
-};
-
-export const createClient = async (req: Request, res: Response) => {
-  const { name, email, phone } = req.body;
-  try {
-    // Deduplication logic as requested
-    const existing = await prisma.user.findFirst({
-      where: { OR: [{ email }, { phone }] }
-    });
-
-    if (existing) {
-      return res.status(200).json({
-        message: "Client already registered. Record linked successfully.",
-        user: existing,
-        duplicate: true
-      });
-    }
-
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        phone,
-        password_hash: 'INVITED_BY_ADMIN',
-        role: Role.CLIENT
-      }
-    });
-    res.status(201).json(user);
-  } catch (error: any) {
-    res.status(400).json({ message: error.message });
-  }
-};
-
-export const verifyAdminAccess = async (req: Request, res: Response) => {
-  const { password } = req.body;
-  const user_id = (req as any).user.id;
-
-  try {
-    const user = await prisma.user.findUnique({ where: { id: user_id } });
-    if (!user || !user.password_hash) return res.status(401).json({ message: "Unauthorized" });
-
-    const isValid = await bcrypt.compare(password, user.password_hash);
-    if (!isValid) return res.status(401).json({ message: "Invalid credentials" });
-
-    // Generate a short-lived access token for sensitive operations
-    res.json({ success: true, access_token: "SENSITIVE_ACCESS_GRANTED_" + Date.now() });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
+/**
+ * Get comprehensive dashboard statistics
+ */
 export const getDashboardStats = async (req: Request, res: Response) => {
   try {
-    const revenue = await prisma.payment.aggregate({
-      where: { status: 'paid' },
-      _sum: { amount: true }
-    });
-    const bookings = await prisma.booking.count();
-    const clients = await prisma.user.count({ where: { role: 'CLIENT' } });
-    const expenses = await prisma.expense.aggregate({
-      _sum: { amount: true }
-    });
-
-    // Get monthly data for charts
-    const currentMonth = new Date();
-    const last6Months = Array.from({ length: 6 }, (_, i) => {
-      const date = new Date(currentMonth);
-      date.setMonth(date.getMonth() - i);
-      return date;
-    }).reverse();
-
-    const revenueExpensesData = await Promise.all(
-      last6Months.map(async (month) => {
-        const start = new Date(month.getFullYear(), month.getMonth(), 1);
-        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-
-        const rev = await prisma.payment.aggregate({
-          where: {
-            status: 'paid',
-            paid_at: { gte: start, lte: end }
-          },
-          _sum: { amount: true }
-        });
-
-        const exp = await prisma.expense.aggregate({
-          where: {
-            created_at: { gte: start, lte: end }
-          },
-          _sum: { amount: true }
-        });
-
-        return {
-          name: month.toLocaleString('default', { month: 'short' }),
-          revenue: rev._sum.amount || 0,
-          expenses: exp._sum.amount || 0
-        };
-      })
-    );
-
-    const bookingsTrendData = await Promise.all(
-      last6Months.map(async (month) => {
-        const start = new Date(month.getFullYear(), month.getMonth(), 1);
-        const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-
-        const count = await prisma.booking.count({
-          where: {
-            created_at: { gte: start, lte: end }
+    const [
+      totalUsers,
+      totalHosts,
+      totalProperties,
+      totalBookings,
+      activeSubscriptions,
+      pendingApprovals,
+      recentRevenue,
+      securityAlerts
+    ] = await Promise.all([
+      // Total users
+      prisma.user.count({
+        where: { role: Role.CLIENT }
+      }),
+      
+      // Total hosts
+      prisma.user.count({
+        where: { role: Role.HOST }
+      }),
+      
+      // Total properties
+      prisma.room.count(),
+      
+      // Total bookings
+      prisma.booking.count(),
+      
+      // Active subscriptions
+      prisma.subscription.count({
+        where: {
+          status: 'active',
+          current_period_end: { gte: new Date() }
+        }
+      }),
+      
+      // Pending host approvals
+      prisma.user.count({
+        where: {
+          role: Role.HOST,
+          host_approved: false
+        }
+      }),
+      
+      // Recent revenue (last 30 days)
+      prisma.payment.aggregate({
+        where: {
+          status: 'paid',
+          paid_at: {
+            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
           }
-        });
-
-        return {
-          name: month.toLocaleString('default', { month: 'short' }),
-          bookings: count
-        };
+        },
+        _sum: { amount: true }
+      }),
+      
+      // Recent security alerts (failed logins)
+      prisma.adminLoginAttempt.count({
+        where: {
+          success: false,
+          attemptedAt: {
+            gte: new Date(Date.now() - 24 * 60 * 60 * 1000) // Last 24 hours
+          }
+        }
       })
-    );
+    ]);
+
+    const stats = {
+      totalUsers,
+      totalHosts,
+      totalProperties,
+      totalBookings,
+      activeSubscriptions,
+      pendingApprovals,
+      revenue: recentRevenue._sum.amount || 0,
+      securityAlerts
+    };
 
     res.json({
-      monthlyRevenue: revenue._sum.amount || 0,
-      monthlyExpenses: expenses._sum.amount || 0,
-      profit: (revenue._sum.amount || 0) - (expenses._sum.amount || 0),
-      clientsThisMonth: clients,
-      bookingsTotal: bookings,
-      revenueExpensesData,
-      bookingsTrendData
+      success: true,
+      data: stats
     });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
+
+  } catch (error) {
+    logger.error('Failed to fetch dashboard stats:', error);
+    res.status(500).json({ error: 'Failed to fetch dashboard statistics' });
   }
 };
 
-export const resetDemoData = async (req: Request, res: Response) => {
+/**
+ * Get recent admin activity
+ */
+export const getRecentActivity = async (req: Request, res: Response) => {
   try {
-    if (process.env.NODE_ENV === 'production' && !req.headers['x-admin-reset']) {
-      return res.status(403).json({ message: 'Reset not allowed in production' });
-    }
+    const limit = parseInt(req.query.limit as string) || 50;
 
-    await prisma.$transaction(async (tx) => {
-      // Clear demo data (remove test session specific cleanup since we removed those fields)
-      // In production, you might want to implement a different data cleanup strategy
-      logger.info('Data cleanup requested - test session fields have been removed');
+    const [recentLogins, recentBookings, recentRegistrations, recentSecurity] = await Promise.all([
+      // Recent admin logins
+      prisma.adminLoginAttempt.findMany({
+        where: {
+          attemptedAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // Last 7 days
+          }
+        },
+        orderBy: { attemptedAt: 'desc' },
+        take: 10
+      }),
+      
+      // Recent bookings
+      prisma.booking.findMany({
+        where: {
+          created_at: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          }
+        },
+        include: {
+          users: { select: { name: true } },
+          Room: { select: { name: true } }
+        },
+        orderBy: { created_at: 'desc' },
+        take: 10
+      }),
+      
+      // Recent user registrations
+      prisma.user.findMany({
+        where: {
+          createdAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          }
+        },
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 10
+      }),
+      
+      // Recent security events
+      prisma.auditLog.findMany({
+        where: {
+          created_at: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          },
+          action: { in: ['LOGIN_FAILED', 'UNAUTHORIZED_ACCESS', 'SECURITY_VIOLATION'] }
+        },
+        include: {
+          users: { select: { email: true } }
+        },
+        orderBy: { created_at: 'desc' },
+        take: 10
+      })
+    ]);
+
+    // Combine and format activities
+    const activities = [
+      ...recentLogins.map(login => ({
+        id: `login-${login.id}`,
+        type: 'login' as const,
+        description: `${login.success ? 'Successful' : 'Failed'} admin login attempt from ${login.ipAddress}`,
+        timestamp: login.attemptedAt.toISOString(),
+        severity: login.success ? 'low' : 'high'
+      })),
+      
+      ...recentBookings.map(booking => ({
+        id: `booking-${booking.id}`,
+        type: 'booking' as const,
+        description: `New booking: ${booking.users.name} booked ${booking.Room?.name || 'Unknown Property'}`,
+        timestamp: booking.created_at.toISOString(),
+        severity: 'medium'
+      })),
+      
+      ...recentRegistrations.map(user => ({
+        id: `user-${user.id}`,
+        type: 'registration' as const,
+        description: `New ${user.role.toLowerCase()} registration: ${user.name || user.email}`,
+        timestamp: user.createdAt.toISOString(),
+        severity: 'low'
+      })),
+      
+      ...recentSecurity.map(log => ({
+        id: `audit-${log.id}`,
+        type: 'security' as const,
+        description: `Security event: ${log.action} by ${log.users?.email || 'Unknown'}`,
+        timestamp: log.created_at.toISOString(),
+        severity: 'high'
+      }))
+    ]
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, limit);
+
+    res.json({
+      success: true,
+      data: activities
     });
 
-    res.json({ message: 'Demo data reset successfully' });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
+  } catch (error) {
+    logger.error('Failed to fetch recent activity:', error);
+    res.status(500).json({ error: 'Failed to fetch recent activity' });
+  }
+};
+
+/**
+ * Get all users with pagination and filtering
+ */
+export const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      role = '',
+      status = 'all'
+    } = req.query;
+
+    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
+    const take = parseInt(limit as string);
+
+    const where: any = {};
+
+    // Role filter
+    if (role && role !== 'all') {
+      where.role = role;
+    }
+
+    // Status filter
+    if (status === 'active') {
+      where.is_active = true;
+    } else if (status === 'inactive') {
+      where.is_active = false;
+    }
+
+    // Search filter
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          is_active: true,
+          is_verified: true,
+          host_approved: true,
+          createdAt: true,
+          lastLoginAt: true,
+          _count: {
+            select: {
+              Room: true,
+              Booking: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take
+      }),
+      
+      prisma.user.count({ where })
+    ]);
+
+    res.json({
+      success: true,
+      data: users,
+      pagination: {
+        page: parseInt(page as string),
+        limit: parseInt(limit as string),
+        total,
+        totalPages: Math.ceil(total / parseInt(limit as string))
+      }
+    });
+
+  } catch (error) {
+    logger.error('Failed to fetch users:', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+};
+
+/**
+ * Get all properties with pagination and filtering
+ */
+export const getAllProperties = async (req: Request, res: Response) => {
+  try {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      status = 'all',
+      ownerId
+    } = req.query;
+
+    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
+    const take = parseInt(limit as string);
+
+    const where: any = {};
+
+    // Status filter
+    if (status === 'published') {
+      where.is_published = true;
+    } else if (status === 'draft') {
+      where.is_published = false;
+    }
+
+    // Owner filter
+    if (ownerId) {
+      where.owner_id = parseInt(ownerId as string);
+    }
+
+    // Search filter
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { address: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    const [properties, total] = await Promise.all([
+      prisma.room.findMany({
+        where,
+        include: {
+          users: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true
+            }
+          },
+          _count: {
+            select: {
+              Booking: true,
+              RoomImage: true
+            }
+          }
+        },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take
+      }),
+      
+      prisma.room.count({ where })
+    ]);
+
+    res.json({
+      success: true,
+      data: properties,
+      pagination: {
+        page: parseInt(page as string),
+        limit: parseInt(limit as string),
+        total,
+        totalPages: Math.ceil(total / parseInt(limit as string))
+      }
+    });
+
+  } catch (error) {
+    logger.error('Failed to fetch properties:', error);
+    res.status(500).json({ error: 'Failed to fetch properties' });
+  }
+};
+
+/**
+ * Update user status or role
+ */
+export const updateUser = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { action, data } = req.body;
+
+    const user = await prisma.user.findUnique({
+      where: { id: parseInt(id) }
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    let updatedUser;
+
+    switch (action) {
+      case 'activate':
+        updatedUser = await prisma.user.update({
+          where: { id: parseInt(id) },
+          data: { is_active: true }
+        });
+        break;
+
+      case 'deactivate':
+        updatedUser = await prisma.user.update({
+          where: { id: parseInt(id) },
+          data: { is_active: false }
+        });
+        break;
+
+      case 'approve_host':
+        if (user.role !== Role.HOST) {
+          return res.status(400).json({ error: 'User is not a host' });
+        }
+        updatedUser = await prisma.user.update({
+          where: { id: parseInt(id) },
+          data: {
+            host_approved: true,
+            host_approved_at: new Date(),
+            host_approved_by: (req as any).user.id
+          }
+        });
+        break;
+
+      case 'change_role':
+        if (!Object.values(Role).includes(data.role)) {
+          return res.status(400).json({ error: 'Invalid role' });
+        }
+        updatedUser = await prisma.user.update({
+          where: { id: parseInt(id) },
+          data: { role: data.role }
+        });
+        break;
+
+      default:
+        return res.status(400).json({ error: 'Invalid action' });
+    }
+
+    // Log the action
+    await prisma.auditLog.create({
+      data: {
+        user_id: (req as any).user.id,
+        action: 'ADMIN_UPDATE',
+        entity: 'USER',
+        entity_id: parseInt(id),
+        old_values: { [action]: (user as any)[action] },
+        new_values: { [action]: (updatedUser as any)[action] },
+        ip_address: req.ip,
+        user_agent: req.get('User-Agent')
+      }
+    });
+
+    res.json({
+      success: true,
+      data: updatedUser,
+      message: `User ${action} completed successfully`
+    });
+
+  } catch (error) {
+    logger.error('Failed to update user:', error);
+    res.status(500).json({ error: 'Failed to update user' });
+  }
+};
+
+/**
+ * Update property status
+ */
+export const updateProperty = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { action, data } = req.body;
+
+    const property = await prisma.room.findUnique({
+      where: { id: parseInt(id) }
+    });
+
+    if (!property) {
+      return res.status(404).json({ error: 'Property not found' });
+    }
+
+    let updatedProperty;
+
+    switch (action) {
+      case 'publish':
+        updatedProperty = await prisma.room.update({
+          where: { id: parseInt(id) },
+          data: {
+            is_published: true,
+            published_at: new Date()
+          }
+        });
+        break;
+
+      case 'unpublish':
+        updatedProperty = await prisma.room.update({
+          where: { id: parseInt(id) },
+          data: { is_published: false }
+        });
+        break;
+
+      case 'feature':
+        updatedProperty = await prisma.room.update({
+          where: { id: parseInt(id) },
+          data: { is_spotlight: true }
+        });
+        break;
+
+      case 'unfeature':
+        updatedProperty = await prisma.room.update({
+          where: { id: parseInt(id) },
+          data: { is_spotlight: false }
+        });
+        break;
+
+      default:
+        return res.status(400).json({ error: 'Invalid action' });
+    }
+
+    // Log the action
+    await prisma.auditLog.create({
+      data: {
+        user_id: (req as any).user.id,
+        action: 'ADMIN_UPDATE',
+        entity: 'PROPERTY',
+        entity_id: parseInt(id),
+        old_values: { [action]: (property as any)[action] },
+        new_values: { [action]: (updatedProperty as any)[action] },
+        ip_address: req.ip,
+        user_agent: req.get('User-Agent')
+      }
+    });
+
+    res.json({
+      success: true,
+      data: updatedProperty,
+      message: `Property ${action} completed successfully`
+    });
+
+  } catch (error) {
+    logger.error('Failed to update property:', error);
+    res.status(500).json({ error: 'Failed to update property' });
+  }
+};
+
+/**
+ * Verify admin token
+ */
+export const verifyToken = async (req: Request, res: Response) => {
+  try {
+    // This is handled by the requireSuperAdmin middleware
+    // If we reach here, the token is valid
+    res.json({
+      success: true,
+      message: 'Token is valid'
+    });
+
+  } catch (error) {
+    logger.error('Token verification failed:', error);
+    res.status(500).json({ error: 'Token verification failed' });
   }
 };

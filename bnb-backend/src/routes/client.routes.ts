@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as clientController from '../controllers/client.controller.js';
-import { requireAuth, requireRole, requireOwnership } from '../middleware/rbac.middleware.js';
+import { authenticate as requireAuth, requireRole } from '../middleware/auth.middleware.js';
+import { requireOwnership } from '../middleware/rbac.middleware.js';
 import { blockSuperAdminFromUserEndpoints } from '../middleware/super-admin.middleware.js';
 import { Role } from '@prisma/client';
 

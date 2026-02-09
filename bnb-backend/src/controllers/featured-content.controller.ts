@@ -20,7 +20,7 @@ export const createFeaturedContent = async (req: Request, res: Response) => {
   const { title, description, image_url, price, rating, type } = req.body;
   try {
     const content = await prisma.featuredContent.create({
-      data: { title, description, image_url, price, rating: rating ? parseFloat(rating) : null, type: type || 'room' }
+      data: { title, description, image_url, price, rating: rating ? parseFloat(rating) : null, type: type || 'room', updated_at: new Date() }
     });
     res.status(201).json(content);
   } catch (error: any) {

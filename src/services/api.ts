@@ -8,7 +8,12 @@ const api = axios.create({
 
 // Request interceptor to add access token
 api.interceptors.request.use((config) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('bnb_token') : null;
+  // Try admin_token first for super admin routes, then fallback to bnb_token
+  const isAdminRoute = config.url?.includes('/super-admin');
+  const token = typeof window !== 'undefined' 
+    ? (isAdminRoute ? localStorage.getItem('admin_token') : localStorage.getItem('bnb_token')) || localStorage.getItem('bnb_token')
+    : null;
+  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

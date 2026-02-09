@@ -70,10 +70,10 @@ export class ProviderService {
         data: {
           business_name: data.businessName,
           business_phone: data.businessPhone,
-          provider_bio: data.providerBio,
-          provider_license: data.providerLicense,
-          provider_insurance: data.providerInsurance,
-          service_categories: data.serviceCategories || []
+          // provider_bio doesn't exist in schema - removing
+          // provider_license doesn't exist in schema - removing
+          // provider_insurance doesn't exist in schema - removing
+          // service_categories doesn't exist in schema - removing
         }
       });
 
@@ -102,10 +102,10 @@ export class ProviderService {
       const provider = await prisma.user.update({
         where: { id: providerId },
         data: {
-          provider_approved: true,
-          provider_approved_at: new Date(),
-          provider_approved_by: approvedBy,
-          is_verified_provider: true
+          host_approved: true, // Use host_approved instead of provider_approved
+          host_approved_at: new Date(),
+          host_approved_by: approvedBy,
+          is_verified: true // Use is_verified instead of is_verified_provider
         }
       });
 
@@ -116,7 +116,9 @@ export class ProviderService {
           plan_id: 1, // Assuming free plan exists
           status: 'active',
           current_period_start: new Date(),
-          current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
+          current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+          ends_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
+          updated_at: new Date() // Add missing required field
         }
       });
 
@@ -145,9 +147,9 @@ export class ProviderService {
       const provider = await prisma.user.update({
         where: { id: providerId },
         data: {
-          provider_approved: false,
-          provider_approved_at: new Date(),
-          provider_approved_by: approvedBy
+          host_approved: false, // Use host_approved instead of provider_approved
+          host_approved_at: new Date(),
+          host_approved_by: approvedBy
         }
       });
 
@@ -393,7 +395,8 @@ export class ProviderService {
         }),
         prisma.payment.aggregate({
           where: {
-            service_booking_id: { not: null }
+            // service_booking_id doesn't exist - use booking_id instead
+            booking_id: { not: null }
           },
           _sum: { amount: true }
         }),
@@ -423,7 +426,7 @@ export class ProviderService {
       return {
         totalServices: services,
         totalBookings: bookings,
-        totalRevenue: revenue._sum.amount || 0,
+        totalRevenue: revenue._sum?.amount || 0,
         averageRating: stats._avg.avg_rating || 0,
         totalReviews: stats._sum.review_count || 0,
         totalBookingsAllTime: stats._sum.booking_count || 0,

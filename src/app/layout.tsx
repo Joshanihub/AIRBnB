@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { AuthProvider } from "@/hooks/useAuth";
 import { Providers } from "./providers";
 import { LanguageDetectionPrompt } from "@/components/common/LanguageDetectionPrompt";
+import { AdminLoginWrapper } from "@/components/admin/AdminLoginWrapper";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -30,11 +31,11 @@ export default function RootLayout({
       <body className={`${inter.className} bg-bnb-dark text-bnb-cream selection:bg-bnb-accent selection:text-white`}>
         <AuthProvider>
           <Providers>
+            <AdminLoginWrapper />
             <Header />
             <main className="min-h-screen">
               {children}
             </main>
-            <LanguageDetectionPrompt />
             <Footer />
           </Providers>
         </AuthProvider>

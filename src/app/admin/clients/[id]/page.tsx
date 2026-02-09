@@ -20,8 +20,13 @@ import { Badge } from '@/components/admin/Badge';
 import { Button } from '@/components/ui/Button';
 
 export default function ClientDetailPage() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params?.id as string;
   const router = useRouter();
+  
+  if (!id) {
+    return <div>Invalid client ID</div>;
+  }
   
   // Custom fetch function for single client
   const fetchClient = React.useCallback(() => adminApiService.getClientDetail(Number(id)), [id]);
@@ -62,7 +67,7 @@ export default function ClientDetailPage() {
             <div className="space-y-6 pt-8 border-t border-white/5">
               <InfoRow icon={Mail} label="Email Address" value={client.email} />
               <InfoRow icon={Phone} label="Contact Phone" value={client.phone} />
-              <InfoRow icon={Calendar} label="Member Since" value={new Date(client.created_at).toLocaleDateString()} />
+              <InfoRow icon={Calendar} label="Member Since" value={new Date(client.created_at || '').toLocaleDateString()} />
             </div>
           </div>
 

@@ -1,54 +1,120 @@
 import { Router } from 'express';
 import * as superAdminController from '../controllers/super-admin.controller.js';
-import { requireAuth } from '../middleware/rbac.middleware.js';
-import { requireSuperAdmin, logAdminAction } from '../middleware/super-admin.middleware.js';
+import * as adminAuthController from '../controllers/admin-auth.controller.js';
+import { authenticate as requireAuth } from '../middleware/auth.middleware.js';
+import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
+import gatekeeperMiddleware from '../middleware/gatekeeper.middleware.js';
+import rateLimit from 'express-rate-limit';
+import logger from '../utils/logger.js';
 
 const router = Router();
 
-// All super admin routes require authentication and super admin role
+// Rate limiting for super admin endpoints
+const superAdminRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 attempts per window (more restrictive)
+  message: {
+    error: 'Too many super admin login attempts. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    logger.warn('Super Admin rate limit exceeded', {
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      path: req.path
+    });
+    res.status(429).json({
+      error: 'Too many super admin login attempts. Please try again later.',
+      retryAfter: '15 minutes'
+    });
+  }
+});
+
+// --- GATEKEEPER PROTECTED AUTHENTICATION ROUTES (FIRST LAYER) ---
+
+/**
+ * @route   POST /api/auth/super-admin/login
+ * @desc    Super admin login (SECOND layer - requires gatekeeper auth first)
+ * @access  Gatekeeper Protected
+ */
+router.post('/login', gatekeeperMiddleware, superAdminRateLimit, adminAuthController.adminLogin);
+
+/**
+ * @route   POST /api/auth/super-admin/verify-2fa
+ * @desc    Verify 2FA code for super admin login
+ * @access  Gatekeeper Protected
+ */
+router.post('/verify-2fa', gatekeeperMiddleware, superAdminRateLimit, adminAuthController.verify2FA);
+
+/**
+ * @route   POST /api/auth/super-admin/logout
+ * @desc    Super admin logout
+ * @access  Gatekeeper Protected + Super Admin
+ */
+router.post('/logout', gatekeeperMiddleware, adminAuthController.adminLogout);
+
+/**
+ * @route   GET /api/auth/super-admin/verify-token
+ * @desc    Verify super admin token
+ * @access  Gatekeeper Protected
+ */
+router.get('/verify-token', gatekeeperMiddleware, adminAuthController.verifyAdminToken);
+
+// --- SUPER ADMIN DASHBOARD ROUTES (REQUIRE FULL AUTH) ---
+
+// All super admin dashboard routes require authentication and super admin role
 router.use(requireAuth, requireSuperAdmin);
 
 // --- PLATFORM OVERVIEW ---
-router.get('/overview', logAdminAction('VIEW_OVERVIEW', 'PLATFORM'), superAdminController.getPlatformOverview);
+router.get('/overview', superAdminController.getOverview);
 
 // --- HOST MANAGEMENT ---
-router.get('/hosts', logAdminAction('VIEW_HOSTS', 'HOST'), superAdminController.getAllHosts);
-router.get('/hosts/pending', logAdminAction('VIEW_PENDING_HOSTS', 'HOST'), superAdminController.getPendingHosts);
-router.post('/hosts/:id/approve', logAdminAction('APPROVE_HOST', 'HOST'), superAdminController.approveHost);
-router.post('/hosts/:id/reject', logAdminAction('REJECT_HOST', 'HOST'), superAdminController.rejectHost);
-router.post('/hosts/:id/suspend', logAdminAction('SUSPEND_HOST', 'HOST'), superAdminController.suspendHost);
-router.post('/hosts/:id/reinstate', logAdminAction('REINSTATE_HOST', 'HOST'), superAdminController.reinstateHost);
+router.get('/hosts', superAdminController.getHosts);
+router.post('/hosts/:id/approve', superAdminController.approveHost);
+router.post('/hosts/:id/suspend', superAdminController.suspendHost);
 
 // --- USER MANAGEMENT ---
-router.get('/users', logAdminAction('VIEW_USERS', 'USER'), superAdminController.getAllUsers);
-router.get('/users/:id', logAdminAction('VIEW_USER', 'USER'), superAdminController.getUserById);
-router.put('/users/:id', logAdminAction('UPDATE_USER', 'USER'), superAdminController.updateUser);
-router.post('/users/:id/suspend', logAdminAction('SUSPEND_USER', 'USER'), superAdminController.suspendUser);
+router.get('/users', superAdminController.getUsers);
 
 // --- PROPERTY MANAGEMENT ---
-router.get('/properties', logAdminAction('VIEW_PROPERTIES', 'PROPERTY'), superAdminController.getAllProperties);
-router.post('/properties/:id/unpublish', logAdminAction('UNPUBLISH_PROPERTY', 'PROPERTY'), superAdminController.unpublishProperty);
-router.delete('/properties/:id', logAdminAction('DELETE_PROPERTY', 'PROPERTY'), superAdminController.deleteProperty);
+router.get('/properties', superAdminController.getProperties);
+router.post('/properties/:id/feature', superAdminController.featureProperty);
+router.post('/properties/:id/approve', superAdminController.approveProperty);
+router.post('/properties/:id/suspend', superAdminController.suspendProperty);
 
 // --- BOOKING MANAGEMENT ---
-router.get('/bookings', logAdminAction('VIEW_BOOKINGS', 'BOOKING'), superAdminController.getAllBookings);
+router.get('/bookings', superAdminController.getBookings);
+router.post('/bookings/:id/approve', superAdminController.approveBooking);
+router.post('/bookings/:id/refund', superAdminController.refundBooking);
+
+// --- HIGH-VALUE TRANSACTIONS ---
+router.get('/transactions/high-value', superAdminController.getHighValueTransactions);
+router.post('/transactions/:id/verify', superAdminController.verifyTransaction);
+
+// --- SECURITY CONFIRMATIONS ---
+router.post('/security/confirm-user-verification', superAdminController.confirmUserVerification);
+router.post('/security/confirm-payment-method', superAdminController.confirmPaymentMethod);
+router.post('/security/confirm-data-export', superAdminController.confirmDataExport);
 
 // --- PAYMENTS & FINANCE ---
-router.get('/payments', logAdminAction('VIEW_PAYMENTS', 'PAYMENT'), superAdminController.getAllPayments);
-router.get('/payments/stats', logAdminAction('VIEW_PAYMENT_STATS', 'PAYMENT'), superAdminController.getPaymentStats);
-
-// --- SUBSCRIPTION MANAGEMENT ---
-router.get('/subscriptions', logAdminAction('VIEW_SUBSCRIPTIONS', 'SUBSCRIPTION'), superAdminController.getSubscriptions);
-router.get('/plans', logAdminAction('VIEW_PLANS', 'PLAN'), superAdminController.getPlans);
-router.get('/plans/:id', logAdminAction('VIEW_PLAN', 'PLAN'), superAdminController.getPlanById);
-router.post('/plans', logAdminAction('CREATE_PLAN', 'PLAN'), superAdminController.createPlan);
-router.put('/plans/:id', logAdminAction('UPDATE_PLAN', 'PLAN'), superAdminController.updatePlan);
+router.get('/payments', superAdminController.getPayments);
 
 // --- AUDIT LOGS ---
-router.get('/audit-logs', logAdminAction('VIEW_AUDIT_LOGS', 'AUDIT'), superAdminController.getAuditLogs);
+router.get('/audit-logs', superAdminController.getAuditLogs);
 
-// --- SYSTEM HEALTH & ANALYTICS ---
-router.get('/health', logAdminAction('VIEW_SYSTEM_HEALTH', 'SYSTEM'), superAdminController.getSystemHealth);
-router.get('/analytics', logAdminAction('VIEW_ANALYTICS', 'SYSTEM'), superAdminController.getPlatformAnalytics);
+// --- PROMOTIONS ---
+router.get('/promotions', superAdminController.getPromotions);
+router.post('/promotions', superAdminController.createPromotion);
+router.post('/promotions/:id/assign', superAdminController.assignPromotion);
+
+// --- MEDIA MODERATION ---
+router.get('/media/moderation', superAdminController.getMediaForModeration);
+router.post('/media/:id/approve', superAdminController.approveMedia);
+router.post('/media/:id/reject', superAdminController.rejectMedia);
+
+// --- SYSTEM UTILITIES ---
+router.post('/seed-user', superAdminController.seedUser);
 
 export default router;

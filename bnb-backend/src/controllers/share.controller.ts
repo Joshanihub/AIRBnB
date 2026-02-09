@@ -11,19 +11,14 @@ export const getRoomShareData = async (req: Request, res: Response) => {
     const room = await prisma.room.findUnique({
       where: { id: parseInt(roomId) },
       include: {
-        images: true,
-        owner: {
+        RoomImage: true,
+        users: {
           select: {
             id: true,
             name: true,
             business_name: true,
             is_superhost: true
           }
-        },
-        reviews: {
-          where: { is_visible: true },
-          take: 3,
-          include: { user: { select: { name: true } } }
         }
       }
     });
@@ -32,8 +27,16 @@ export const getRoomShareData = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Room not found" });
     }
 
-    const avgRating = room.reviews.length > 0
-      ? room.reviews.reduce((acc, rev) => acc + rev.rating, 0) / room.reviews.length
+    // Get reviews for rating calculation
+    const reviews = await prisma.review.findMany({
+      where: { 
+        room_id: parseInt(roomId),
+        is_visible: true 
+      }
+    });
+    
+    const avgRating = reviews.length > 0
+      ? reviews.reduce((acc: number, rev: any) => acc + rev.rating, 0) / reviews.length
       : 0;
 
     // Track referral if provided
@@ -52,7 +55,7 @@ export const getRoomShareData = async (req: Request, res: Response) => {
       room: {
         ...room,
         avgRating,
-        isGuestFavorite: avgRating >= 4.8 && room.reviews.length >= 5
+        isGuestFavorite: avgRating >= 4.8 && reviews.length >= 5
       }
     });
   } catch (error: any) {

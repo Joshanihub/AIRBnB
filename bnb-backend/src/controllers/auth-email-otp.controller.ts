@@ -85,7 +85,7 @@ export const verifyEmailOtp = async (req: Request, res: Response) => {
       if (user) {
         await prisma.user.update({
           where: { id: user.id },
-          data: { last_login: new Date() }
+          data: { lastLoginAt: new Date() }
         });
         return tokenResponse(res, user, req.headers['user-agent']);
       }
@@ -108,7 +108,7 @@ export const verifyEmailOtp = async (req: Request, res: Response) => {
     await prisma.otp.deleteMany({ where: { identifier: email, type: 'email_verification' } });
     await prisma.user.update({
       where: { id: user.id },
-      data: { last_login: new Date() }
+      data: { lastLoginAt: new Date() }
     });
     
     return tokenResponse(res, user, req.headers['user-agent']);

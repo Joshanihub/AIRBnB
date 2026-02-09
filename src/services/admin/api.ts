@@ -75,6 +75,10 @@ export const adminApiService = {
     return await fetchAuth('/payments');
   },
 
+  getHostPayments: async (): Promise<Payment[]> => {
+    return await fetchAuth('/host/payments');
+  },
+
   confirmPayment: async (paymentId: number): Promise<boolean> => {
     await fetchAuth(`/payments/${paymentId}/status`, {
       method: 'PATCH',
@@ -84,18 +88,22 @@ export const adminApiService = {
   },
 
   getExpenses: async (): Promise<Expense[]> => {
-    return await fetchAuth('/admin/expenses');
+    return await fetchAuth('/host/expenses');
+  },
+
+  getExpenseCategories: async (): Promise<any[]> => {
+    return await fetchAuth('/host/expense-categories');
   },
 
   createExpense: async (expenseData: Partial<Expense>): Promise<Expense> => {
-    return await fetchAuth('/admin/expenses', {
+    return await fetchAuth('/host/expenses', {
       method: 'POST',
       body: JSON.stringify(expenseData)
     });
   },
 
   deleteExpense: async (id: number): Promise<boolean> => {
-    await fetchAuth(`/admin/expenses/${id}`, { method: 'DELETE' });
+    await fetchAuth(`/host/expenses/${id}`, { method: 'DELETE' });
     return true;
   },
 
@@ -119,6 +127,10 @@ export const adminApiService = {
     return await fetchAuth('/admin/clients');
   },
 
+  getHostClients: async (): Promise<User[]> => {
+    return await fetchAuth('/host/clients');
+  },
+
   getClientDetail: async (id: number): Promise<User> => {
     return await fetchAuth(`/admin/clients/${id}`);
   },
@@ -128,5 +140,9 @@ export const adminApiService = {
       method: 'POST',
       body: JSON.stringify(clientData)
     });
+  },
+
+  getReportsData: async (timeframe?: string): Promise<{ revenueData: any[] }> => {
+    return await fetchAuth(`/host/reports-data${timeframe ? `?timeframe=${timeframe}` : ''}`);
   },
 };

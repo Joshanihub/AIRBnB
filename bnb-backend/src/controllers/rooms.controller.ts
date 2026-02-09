@@ -11,34 +11,52 @@ export const createRoom = async (req: Request, res: Response) => {
   const userRole = (req as any).user.role;
 
   try {
-    // SUPER_ADMINs can bypass subscription checks
-    if (userRole !== Role.SUPER_ADMIN) {
-      // 1. Get the user's current property count
-      const propertyCount = await prisma.room.count({
-        where: { owner_id: owner_id.toString() }
+    // Super Admins should NOT create rooms - they use admin endpoints
+    if (userRole === Role.SUPER_ADMIN) {
+      return res.status(403).json({
+        message: 'Super Admins cannot create rooms. Use admin endpoints for property management.',
+        admin_endpoint: '/api/v1/admin/properties'
       });
-
-      // 2. Get the user's active subscription and plan limits
-      const subscription = await prisma.subscription.findFirst({
-        where: { hostId: owner_id.toString(), status: 'ACTIVE' }
-      });
-
-      // For now, use a simple property limit based on subscription plan
-      const propertyLimit = subscription?.plan === 'FREE' ? 1 : subscription?.plan === 'STARTER' ? 5 : subscription?.plan === 'PROFESSIONAL' ? 20 : null;
-
-      // 4. Enforce the limit
-      // If limit is null or undefined, it means unlimited. If it's 0, it also means unlimited in some plans.
-      if (propertyLimit !== null && propertyLimit !== undefined && propertyCount >= propertyLimit) {
-        return res.status(403).json({
-          message: `You have reached your property limit of ${propertyLimit}. Please upgrade your plan to add more.`
-        });
-      }
     }
 
-    // Proceed with room creation if the limit is not reached or user is SUPER_ADMIN
+    // Only HOSTs can create rooms
+    if (userRole !== Role.HOST) {
+      return res.status(403).json({
+        message: 'Only hosts can create rooms'
+      });
+    }
+
+    // Get the user's current property count and subscription
+    const [propertyCount, subscription] = await Promise.all([
+      prisma.room.count({
+        where: { owner_id }
+      }),
+      prisma.subscription.findFirst({
+        where: { user_id: owner_id, status: 'ACTIVE' },
+        include: { Plan: true }
+      })
+    ]);
+
+    // Check subscription limits
+    const propertyLimit = subscription?.Plan?.name === 'FREE' ? 1 : 
+                        subscription?.Plan?.name === 'STARTER' ? 5 : 
+                        subscription?.Plan?.name === 'PROFESSIONAL' ? 20 : 
+                        subscription?.Plan?.name === 'ENTERPRISE' ? null : 1;
+
+    // Enforce property limit
+    if (propertyLimit !== null && propertyCount >= propertyLimit) {
+      return res.status(403).json({
+        message: `You have reached your property limit of ${propertyLimit}. Please upgrade your plan to add more.`,
+        current_count: propertyCount,
+        limit: propertyLimit,
+        plan: subscription?.Plan?.name || 'FREE'
+      });
+    }
+
+    // Create the room
     const room = await prisma.room.create({
       data: {
-        owner_id: owner_id.toString(),
+        owner_id: owner_id,
         name: name,
         description,
         price_per_night: parseFloat(price_per_night),
@@ -47,11 +65,10 @@ export const createRoom = async (req: Request, res: Response) => {
         beds: parseInt(beds),
         baths: parseInt(baths),
         address,
-        city: "Unknown", // Required field - should come from request
-        country: "Unknown", // Required field - should come from request
         is_published: false,
       }
     });
+
     res.status(201).json(room);
 
   } catch (error: any) {
@@ -71,30 +88,37 @@ export const addRoomImages = async (req: Request, res: Response) => {
 
   try {
     const room = await prisma.room.findFirst({
-      where: { id, owner_id }
+      where: { id: parseInt(id), owner_id }
     });
 
     if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
 
-    if (room.images.length + files.length > MAX_IMAGES) {
+    const roomImages = await prisma.roomImage.findMany({
+      where: { room_id: parseInt(id) }
+    });
+
+    if (roomImages.length + files.length > MAX_IMAGES) {
       return res.status(403).json({
         message: `Media limit exceeded. You can only have a maximum of ${MAX_IMAGES} images.`,
-        current_count: room.images.length,
-        can_upload: MAX_IMAGES - room.images.length
+        current_count: roomImages.length,
+        can_upload: MAX_IMAGES - roomImages.length
       });
     }
 
     const baseUrl = process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
-    const newImages = files.map(file => `${baseUrl}/uploads/stays/${file.filename}`);
     
-    await prisma.room.update({
-      where: { id },
-      data: {
-        images: [...room.images, ...newImages]
-      }
+    // Create new room images
+    const newRoomImages = files.map(file => ({
+      room_id: parseInt(id),
+      image_url: `${baseUrl}/uploads/stays/${file.filename}`,
+      is_primary: false
+    }));
+    
+    await prisma.roomImage.createMany({
+      data: newRoomImages
     });
 
-    res.status(201).json({ message: `${newImages.length} image(s) uploaded successfully.` });
+    res.status(201).json({ message: `${newRoomImages.length} image(s) uploaded successfully.` });
 
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -121,7 +145,7 @@ export const getRoomById = async (req: Request, res: Response) => {
     const room = await prisma.room.findUnique({
       where: { id: parseInt(id) },
       include: {
-        users: { select: { id: true, name: true } }
+        users: { select: { id: true, name: true, trust_score: true, is_verified: true, is_superhost: true } }
       }
     });
     if (!room) return res.status(404).json({ message: "Room not found" });
@@ -138,12 +162,12 @@ export const updateRoom = async (req: Request, res: Response) => {
 
   try {
     const room = await prisma.room.findFirst({
-      where: { id, owner_id }
+      where: { id: parseInt(id), owner_id }
     });
     if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
 
     const updated = await prisma.room.update({
-      where: { id },
+      where: { id: parseInt(id) },
       data: updateData
     });
     res.json(updated);
@@ -157,12 +181,12 @@ export const deleteRoom = async (req: Request, res: Response) => {
   const owner_id = (req as any).user.id;
   try {
     const room = await prisma.room.findFirst({
-      where: { id, owner_id }
+      where: { id: parseInt(id), owner_id }
     });
     if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
 
     await prisma.room.update({
-      where: { id },
+      where: { id: parseInt(id) },
       data: { is_published: false }
     });
     res.json({ message: 'Room has been unpublished.' });
@@ -180,6 +204,11 @@ export const getFeaturedRooms = async (req: Request, res: Response) => {
       },
       include: {
         users: { select: { id: true, name: true } },
+        RoomImage: {
+          select: { id: true, image_url: true, is_primary: true },
+          orderBy: { is_primary: 'desc' },
+          take: 3
+        }
       },
       take: limit,
       orderBy: { created_at: 'desc' }
@@ -225,14 +254,18 @@ export const publishRoom = async (req: Request, res: Response) => {
   const owner_id = (req as any).user.id;
   try {
     const room = await prisma.room.findFirst({
-      where: { id, owner_id }
+      where: { id: parseInt(id), owner_id }
+    });
+    
+    const roomImages = await prisma.roomImage.findMany({
+      where: { room_id: parseInt(id) }
     });
     
     if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });
-    if (room.images.length === 0) return res.status(400).json({ message: 'Room must have at least one image to publish' });
+    if (roomImages.length === 0) return res.status(400).json({ message: 'Room must have at least one image to publish' });
     
     const updated = await prisma.room.update({
-      where: { id },
+      where: { id: parseInt(id) },
       data: { is_published: true, published_at: new Date() }
     });
     res.json(updated);
@@ -259,7 +292,7 @@ export const getSmartPricing = async (req: Request, res: Response) => {
   
   try {
     const room = await prisma.room.findFirst({
-      where: { id, owner_id }
+      where: { id: parseInt(id), owner_id }
     });
     
     if (!room) return res.status(404).json({ message: 'Room not found or unauthorized' });

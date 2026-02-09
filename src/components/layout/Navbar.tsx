@@ -146,6 +146,7 @@ export const Navbar = () => {
           })}
         </div>
 
+        {/* Right Section - Notifications, User/Auth */}
         <div className="hidden md:flex items-center gap-6">
           <div className="relative" ref={notificationRef}>
             <button 
@@ -219,13 +220,47 @@ export const Navbar = () => {
             </div>
           ) : (
             <Link href="/login">
-              <Button variant="secondary" size="md" className="btn-glass px-8 text-xs">
+              <button className="block w-full text-center py-3 bg-bnb-accent text-white rounded-xl font-medium px-8">
                 {t('common.sign_in')}
-              </Button>
+              </button>
             </Link>
           )}
         </div>
+
+        {/* Mobile Menu Button */}
+        <div className="md:hidden flex items-center gap-4">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="p-2 text-bnb-silver/60 hover:text-bnb-accent transition-colors"
+          >
+            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
+
+      {/* Mobile Menu */}
+      {isOpen && (
+        <div className="md:hidden glass-panel border-t border-white/10 mt-2 rounded-b-3xl animate-in slide-in-from-top-2 duration-300">
+          <div className="px-6 py-4 space-y-4">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsOpen(false)}
+                  className={clsx(
+                    'block py-2 text-sm font-medium transition-colors',
+                    isActive ? 'text-bnb-accent' : 'text-bnb-silver/70 hover:text-bnb-cream'
+                  )}
+                >
+                  {link.name}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </nav>
   );
 };

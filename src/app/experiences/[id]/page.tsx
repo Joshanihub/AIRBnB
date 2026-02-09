@@ -14,9 +14,14 @@ import Link from 'next/link';
 import axios from 'axios';
 
 export default function ExperienceDetailsPage() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params?.id as string;
   const router = useRouter();
   const { user } = useAuth();
+  
+  if (!id) {
+    return <div>Invalid experience ID</div>;
+  }
 
   const [experience, setExperience] = useState<Experience | null>(null);
   const [loading, setLoading] = useState(true);

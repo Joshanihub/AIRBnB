@@ -19,7 +19,7 @@ export const createService = async (req: Request, res: Response) => {
   const { name, icon, description } = req.body;
   try {
     const service = await prisma.businessService.create({
-      data: { name, icon, description }
+      data: { name, icon, description, updated_at: new Date() }
     });
     res.status(201).json(service);
   } catch (error: any) {

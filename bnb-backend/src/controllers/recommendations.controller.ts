@@ -10,16 +10,23 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
   const { limit = 10 } = req.query;
 
   try {
-    let recommendations = [];
+    let recommendations: any[] = [];
 
     if (user_id) {
       // Get user's booking history and preferences
       const userBookings = await prisma.booking.findMany({
         where: { user_id },
         include: {
-          room: {
+          Room: {
             include: {
-              owner: true
+              RoomImage: true,
+              users: {
+                select: {
+                  id: true,
+                  name: true,
+                  is_superhost: true
+                }
+              }
             }
           }
         },
@@ -34,7 +41,15 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
 
       const savedRooms = await prisma.savedRoom.findMany({
         where: { user_id },
-        select: { room_id: true }
+        include: {
+          Room: {
+            include: {
+              RoomImage: true
+            }
+          }
+        },
+        orderBy: { created_at: 'desc' },
+        take: 20
       });
 
       // Calculate user preferences
@@ -42,14 +57,14 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
         ? userReviews.reduce((acc, rev) => acc + rev.rating, 0) / userReviews.length 
         : 3;
 
-      const bookedRoomIds = userBookings.map(b => b.room_id);
-      const savedRoomIds = savedRooms.map(s => s.room_id);
+      const bookedRoomIds = userBookings.map(b => b.Room?.id).filter(id => id !== null);
+      const savedRoomIds = savedRooms.map(s => s.Room.id);
       const excludedIds = [...bookedRoomIds, ...savedRoomIds];
 
       // Get recommendations based on user behavior
       recommendations = await prisma.room.findMany({
         where: {
-          id: { notIn: excludedIds.length > 0 ? excludedIds.filter(id => id !== null) : undefined },
+          id: { notIn: excludedIds.length > 0 ? excludedIds.filter((id): id is number => id !== null) : undefined },
           is_published: true,
           is_active: true,
           OR: [
@@ -59,23 +74,23 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
             {
               owner_id: {
                 in: userBookings
-                  .filter(b => b.room && b.room.owner_id)
-                  .map(b => b.room!.owner_id)
+                  .filter(b => b.Room && b.Room.users)
+                  .map(b => b.Room!.users!.id)
                   .filter(id => id !== null)
               }
             }
           ]
         },
         include: {
-          images: true,
-          owner: {
+          RoomImage: true,
+          users: {
             select: {
               id: true,
               name: true,
               is_superhost: true
             }
           },
-          reviews: {
+          Review: {
             where: { is_visible: true },
             take: 3
           }
@@ -94,15 +109,15 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
           is_active: true
         },
         include: {
-          images: true,
-          owner: {
+          RoomImage: true,
+          users: {
             select: {
               id: true,
               name: true,
               is_superhost: true
             }
           },
-          reviews: {
+          Review: {
             where: { is_visible: true },
             take: 3
           }
@@ -116,7 +131,7 @@ export const getPersonalizedRecommendations = async (req: Request, res: Response
     }
 
     // Add recommendation reasons
-    const enrichedRecommendations = recommendations.map((room, index) => ({
+    const enrichedRecommendations = recommendations.map((room: any, index: number) => ({
       ...room,
       recommendationReason: user_id 
         ? index === 0 ? 'Based on your booking history' : 'Popular with similar guests'
@@ -146,8 +161,8 @@ export const getSimilarRooms = async (req: Request, res: Response) => {
     const targetRoom = await prisma.room.findUnique({
       where: { id: parseInt(roomId) },
       include: {
-        owner: true,
-        services: true
+        users: true,
+        RoomService: true
       }
     });
 
@@ -176,15 +191,15 @@ export const getSimilarRooms = async (req: Request, res: Response) => {
         ]
       },
       include: {
-        images: true,
-        owner: {
+        RoomImage: true,
+        users: {
           select: {
             id: true,
             name: true,
             is_superhost: true
           }
         },
-        reviews: {
+        Review: {
           where: { is_visible: true },
           take: 3
         }
@@ -197,7 +212,7 @@ export const getSimilarRooms = async (req: Request, res: Response) => {
     });
 
     // Calculate similarity scores
-    const enrichedRooms = similarRooms.map(room => {
+    const enrichedRooms = similarRooms.map((room: any) => {
       let similarityScore = 0;
       
       // Price similarity
@@ -230,7 +245,7 @@ export const getSimilarRooms = async (req: Request, res: Response) => {
           ...(ratingSimilarity > 0.8 ? ['Similar rating'] : [])
         ]
       };
-    }).sort((a, b) => b.similarityScore - a.similarityScore);
+    }).sort((a: any, b: any) => b.similarityScore - a.similarityScore);
 
     res.json({
       similarRooms: enrichedRooms,
@@ -321,9 +336,9 @@ export const getPriceAlerts = async (req: Request, res: Response) => {
     const savedRooms = await prisma.savedRoom.findMany({
       where: { user_id },
       include: {
-        room: {
+        Room: {
           include: {
-            images: true
+            RoomImage: true
           }
         }
       }
@@ -333,14 +348,14 @@ export const getPriceAlerts = async (req: Request, res: Response) => {
       .filter(saved => {
         // Check if room has had price drops (simplified logic)
         // In production, you'd track price history
-        const room = saved.room;
+        const room = saved.Room;
         return Number(room.price_per_night) < 100; // Example: rooms under $100
       })
       .map(saved => ({
-        room: saved.room,
-        originalPrice: Number(saved.room.price_per_night) * 1.2, // Simulated original price
-        currentPrice: saved.room.price_per_night,
-        savings: Number(saved.room.price_per_night) * 0.2,
+        room: saved.Room,
+        originalPrice: Number(saved.Room.price_per_night) * 1.2, // Simulated original price
+        currentPrice: saved.Room.price_per_night,
+        savings: Number(saved.Room.price_per_night) * 0.2,
         savingsPercent: 20,
         alertType: 'price_drop',
         createdAt: saved.created_at

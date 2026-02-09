@@ -33,6 +33,10 @@ export default function CheckoutPage() {
   const searchParams = useSearchParams();
   const { user, token } = useAuth();
   const { t, formatPrice } = useTranslation();
+  
+  if (!params?.id) {
+    return <div>Invalid room ID</div>;
+  }
 
   const [room, setRoom] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -43,9 +47,9 @@ export default function CheckoutPage() {
     message: '', type: 'info', visible: false
   });
 
-  const checkIn = searchParams.get('checkIn');
-  const checkOut = searchParams.get('checkOut');
-  const guests = searchParams.get('guests');
+  const checkIn = searchParams?.get('checkIn');
+  const checkOut = searchParams?.get('checkOut');
+  const guests = searchParams?.get('guests');
 
   useEffect(() => {
     fetchRoom();

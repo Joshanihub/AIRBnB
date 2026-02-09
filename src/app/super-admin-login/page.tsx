@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import GatekeeperModal from '@/components/admin/GatekeeperModal';
 
 export default function SuperAdminLoginPage() {
   const router = useRouter();
@@ -12,45 +13,93 @@ export default function SuperAdminLoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showGatekeeperModal, setShowGatekeeperModal] = useState(false);
+
+  useEffect(() => {
+    // Check for gatekeeper token on page load
+    const gatekeeperToken = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('super_admin_gatekeeper='))
+      ?.split('=')[1];
+
+    if (!gatekeeperToken || gatekeeperToken !== 'dev-gatekeeper-secret-key-2024') {
+      setShowGatekeeperModal(true);
+      return;
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
+    // Get gatekeeper token from cookie
+    const gatekeeperToken = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('super_admin_gatekeeper='))
+      ?.split('=')[1];
+
+    if (!gatekeeperToken) {
+      setError('Gatekeeper access required. Please use Ctrl+Alt+4 to access gatekeeper first.');
+      setLoading(false);
+      return;
+    }
+
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
     try {
-      const response = await fetch('/api/v1/auth/login', {
+      const response = await fetch('/api/v1/auth/super-admin/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Gatekeeper-Auth': gatekeeperToken,
         },
         body: JSON.stringify({
           email,
           password,
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       const data = await response.json();
 
       if (response.ok) {
+        // Debug: Log the full response
+        console.log('API Response:', data);
+        console.log('User role:', data.data?.user?.role);
+        console.log('User role type:', typeof data.data?.user?.role);
+
+        // Normalize role to lowercase for frontend consistency
+        const userRole = data.data?.user?.role?.toLowerCase();
+        console.log('Normalized role:', userRole);
+
         // Verify it's a Super Admin
-        if (data.user?.role !== 'super_admin') {
-          setError('Access denied. This login is for Super Admins only.');
+        if (userRole !== 'super_admin') {
+          setError(`Access denied. This login is for Super Admins only. Your role: ${userRole}`);
+          setLoading(false);
           return;
         }
 
         // Store tokens in localStorage for frontend
-        localStorage.setItem('bnb_token', data.accessToken);
-        localStorage.setItem('bnb_refresh_token', data.refreshToken);
-        localStorage.setItem('bnb_user', JSON.stringify(data.user));
+        localStorage.setItem('admin_token', data.data?.token);
+        localStorage.setItem('admin_user', JSON.stringify(data.data?.user));
+        localStorage.setItem('bnb_token', data.data?.token);
+        localStorage.setItem('bnb_refresh_token', data.data?.refreshToken || '');
+        localStorage.setItem('bnb_user', JSON.stringify(data.data?.user));
 
         // Set cookies for middleware compatibility
-        document.cookie = `bnb_token=${data.accessToken}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-        document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(data.user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+        document.cookie = `admin_token=${data.data?.token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+        document.cookie = `admin_user=${encodeURIComponent(JSON.stringify(data.data?.user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+        document.cookie = `bnb_token=${data.data?.token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+        document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(data.data?.user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
 
-        console.log('✅ Super Admin login successful:', data.user);
+        console.log('✅ Super Admin login successful:', data.data?.user);
         console.log('🎯 Redirecting to Super Admin dashboard...');
-        
+
         // Force redirect to Super Admin dashboard
         window.location.href = '/super-admin';
       } else {
@@ -58,14 +107,23 @@ export default function SuperAdminLoginPage() {
       }
     } catch (error) {
       console.error('Login error:', error);
-      setError('Network error. Please try again.');
+      if (error instanceof Error && error.name === 'AbortError') {
+        setError('Request timed out. Please check if the server is running and try again.');
+      } else {
+        setError('Network error. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+    <>
+      <GatekeeperModal
+        isOpen={showGatekeeperModal}
+        onClose={() => setShowGatekeeperModal(false)}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
       
       <div className="relative w-full max-w-md">
@@ -102,7 +160,7 @@ export default function SuperAdminLoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="superadmin@bnb2024.com"
+                  placeholder="admin@bnb.app"
                   className="pl-11 bg-white/10 border-white/20 text-white placeholder-purple-300"
                   required
                 />
@@ -145,10 +203,10 @@ export default function SuperAdminLoginPage() {
           {/* Help Section */}
           <div className="mt-6 pt-6 border-t border-white/10">
             <div className="text-center">
-              <p className="text-purple-200 text-sm mb-2">Default Super Admin Credentials:</p>
+              <p className="text-purple-200 text-sm mb-2">Super Admin Credentials:</p>
               <div className="bg-black/20 rounded-lg p-3 text-xs">
-                <p className="text-purple-300">Email: superadmin@bnb2024.com</p>
-                <p className="text-purple-300">Password: Your password</p>
+                <p className="text-purple-300">Email: admin@bnb.app</p>
+                <p className="text-purple-300">Password: Admin@12345</p>
               </div>
             </div>
           </div>
@@ -173,5 +231,6 @@ export default function SuperAdminLoginPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

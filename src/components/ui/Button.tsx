@@ -4,7 +4,7 @@ import React from 'react';
 import { motion, HTMLMotionProps } from 'framer-motion';
 
 type ButtonProps = Omit<HTMLMotionProps<'button'>, 'whileHover' | 'whileTap' | 'children'> & {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
   children: React.ReactNode;
@@ -29,6 +29,7 @@ export const Button: React.FC<ButtonProps> = ({
     outline: 'border-2 border-brand-dark text-brand-dark hover:bg-surface-hover',
     ghost: 'text-brand-dark hover:bg-surface-hover',
     glass: 'glass-panel text-bnb-cream hover:bg-white/5 border border-white/10',
+    danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
   };
 
   const sizes = {

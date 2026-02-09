@@ -19,22 +19,57 @@ export default function PaymentsManagementPage() {
   const [hideAmounts, setHideAmounts] = useState(true);
   const [activeMenu, setActiveMenu] = useState<number | null>(null);
 
-  const fetchPayments = useCallback(() => adminApiService.getPayments(), []);
-  const { data: payments, isLoading, setData } = useAdminData(fetchPayments);
+  const fetchPayments = useCallback(() => adminApiService.getHostPayments(), []);
+  const { data: paymentsResponse, isLoading, setData } = useAdminData(fetchPayments);
+  const payments = paymentsResponse || [];
 
   const filteredPayments = useMemo(() => {
     if (!payments) return [];
     return payments.filter(payment => {
-      const matchesSearch = 
+      const matchesSearch =
         payment.user_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         payment.mpesa_transaction_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         payment.booking_id.toString().includes(searchQuery);
-      
+
       const matchesStatus = filterStatus === 'all' || payment.status.toLowerCase() === filterStatus.toLowerCase();
-      
+
       return matchesSearch && matchesStatus;
     });
   }, [payments, searchQuery, filterStatus]);
+
+  const paymentStats = useMemo(() => {
+    if (!payments || payments.length === 0) {
+      return {
+        successRate: 0,
+        pendingClearances: 0,
+        avgProcessingTime: 0
+      };
+    }
+
+    const totalPayments = payments.length;
+    const paidPayments = payments.filter(p => p.status.toLowerCase() === 'paid');
+    const successRate = totalPayments > 0 ? Math.round((paidPayments.length / totalPayments) * 100 * 10) / 10 : 0;
+
+    const pendingPayments = payments.filter(p => p.status.toLowerCase() === 'pending');
+    const pendingClearances = pendingPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+    // Calculate average processing time for paid payments
+    const paidWithTimes = paidPayments.filter(p => p.paid_at && p.created_at);
+    const processingTimes = paidWithTimes.map(p => {
+      const created = new Date(p.created_at as string);
+      const paid = new Date(p.paid_at as string);
+      return paid.getTime() - created.getTime();
+    });
+    const avgProcessingTime = processingTimes.length > 0
+      ? Math.round(processingTimes.reduce((sum, time) => sum + time, 0) / processingTimes.length / 1000)
+      : 0;
+
+    return {
+      successRate,
+      pendingClearances,
+      avgProcessingTime
+    };
+  }, [payments]);
 
   const handleConfirm = (payment: Payment) => {
     setSelectedPayment(payment);
@@ -207,17 +242,17 @@ export default function PaymentsManagementPage() {
         <div className="glass-panel p-6 rounded-3xl border-white/5">
           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Success Rate</p>
           <div className="flex items-end justify-between">
-            <p className="text-2xl font-bold text-bnb-cream">94.2%</p>
+            <p className="text-2xl font-bold text-bnb-cream">{paymentStats.successRate}%</p>
             <Zap className="w-5 h-5 text-bnb-accent animate-pulse" />
           </div>
         </div>
         <div className="glass-panel p-6 rounded-3xl border-white/5">
           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Pending Clearances</p>
-          <p className={clsx("text-2xl font-bold text-bnb-accent transition-all", hideAmounts && "blur-md")}>$1,240</p>
+          <p className={clsx("text-2xl font-bold text-bnb-accent transition-all", hideAmounts && "blur-md")}>${paymentStats.pendingClearances.toLocaleString()}</p>
         </div>
         <div className="glass-panel p-6 rounded-3xl border-white/5">
           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Avg. Processing Time</p>
-          <p className="text-2xl font-bold text-bnb-cream">45s</p>
+          <p className="text-2xl font-bold text-bnb-cream">{paymentStats.avgProcessingTime}s</p>
         </div>
       </div>
 

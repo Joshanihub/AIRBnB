@@ -31,10 +31,70 @@ export const subscriptionService = {
     }
   },
 
+  // Upgrade subscription
+  upgradeSubscription: async (planId, token) => {
+    try {
+      const response = await subscriptionsAPI.upgrade(planId, token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  // Downgrade subscription
+  downgradeSubscription: async (planId, token) => {
+    try {
+      const response = await subscriptionsAPI.downgrade(planId, token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  // Get available upgrades
+  getAvailableUpgrades: async (token) => {
+    try {
+      const response = await subscriptionsAPI.getUpgrades(token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  // Get available downgrades
+  getAvailableDowngrades: async (token) => {
+    try {
+      const response = await subscriptionsAPI.getDowngrades(token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
   // Cancel subscription
   cancelSubscription: async (token) => {
     try {
       const response = await subscriptionsAPI.cancel(token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  // Resume subscription
+  resumeSubscription: async (token) => {
+    try {
+      const response = await subscriptionsAPI.resume(token);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  // Get subscription history
+  getSubscriptionHistory: async (token) => {
+    try {
+      const response = await subscriptionsAPI.getHistory(token);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;

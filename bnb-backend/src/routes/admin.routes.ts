@@ -1,50 +1,69 @@
+/**
+ * Admin Management Routes
+ * Super Admin endpoints for comprehensive system management
+ */
+
 import { Router } from 'express';
-import * as adminController from '../controllers/admin.controller.js';
-import * as outcomeCategoriesController from '../controllers/outcome-categories.controller.js';
-import * as servicesController from '../controllers/services.controller.js';
-import * as featuredContentController from '../controllers/featured-content.controller.js';
-import * as amenitiesController from '../controllers/amenities.controller.js';
-import { requireAuth, requireRole } from '../middleware/rbac.middleware.js';
-import { blockSuperAdminFromUserEndpoints } from '../middleware/super-admin.middleware.js';
-import { Role } from '@prisma/client';
+import {
+  getDashboardStats,
+  getRecentActivity,
+  getAllUsers,
+  getAllProperties,
+  updateUser,
+  updateProperty,
+  verifyToken
+} from '../controllers/admin.controller.js';
+import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
 
 const router = Router();
 
-// Test route
-router.get("/test", (req, res) => {
-  res.json({ message: "Admin routes are working!", timestamp: new Date() });
-});
+/**
+ * @route   GET /api/v1/admin/stats
+ * @desc    Get comprehensive dashboard statistics
+ * @access  Super Admin
+ */
+router.get('/stats', requireSuperAdmin, getDashboardStats);
 
-// Admin only routes - CRITICAL: Only Hosts allowed, Super Admins blocked
-router.use(requireAuth);
-router.use(blockSuperAdminFromUserEndpoints);
-router.use(requireRole([Role.HOST]));
+/**
+ * @route   GET /api/v1/admin/activity
+ * @desc    Get recent admin activity
+ * @access  Super Admin
+ */
+router.get('/activity', requireSuperAdmin, getRecentActivity);
 
-router.get("/clients", adminController.getClients);
-router.post("/clients", adminController.createClient);
-router.post("/verify-access", adminController.verifyAdminAccess);
-router.get("/stats", adminController.getDashboardStats);
-router.post("/reset-demo", adminController.resetDemoData);
+/**
+ * @route   GET /api/v1/admin/users
+ * @desc    Get all users with pagination and filtering
+ * @access  Super Admin
+ */
+router.get('/users', requireSuperAdmin, getAllUsers);
 
-// Content Management
-router.get("/outcome-categories", outcomeCategoriesController.getOutcomeCategories);
-router.post("/outcome-categories", outcomeCategoriesController.createOutcomeCategory);
-router.put("/outcome-categories/:id", outcomeCategoriesController.updateOutcomeCategory);
-router.delete("/outcome-categories/:id", outcomeCategoriesController.deleteOutcomeCategory);
+/**
+ * @route   PUT /api/v1/admin/users/:id
+ * @desc    Update user status or role
+ * @access  Super Admin
+ */
+router.put('/users/:id', requireSuperAdmin, updateUser);
 
-router.get("/services", servicesController.getServices);
-router.post("/services", servicesController.createService);
-router.put("/services/:id", servicesController.updateService);
-router.delete("/services/:id", servicesController.deleteService);
+/**
+ * @route   GET /api/v1/admin/properties
+ * @desc    Get all properties with pagination and filtering
+ * @access  Super Admin
+ */
+router.get('/properties', requireSuperAdmin, getAllProperties);
 
-router.get("/featured-content", featuredContentController.getFeaturedContent);
-router.post("/featured-content", featuredContentController.createFeaturedContent);
-router.put("/featured-content/:id", featuredContentController.updateFeaturedContent);
-router.delete("/featured-content/:id", featuredContentController.deleteFeaturedContent);
+/**
+ * @route   PUT /api/v1/admin/properties/:id
+ * @desc    Update property status
+ * @access  Super Admin
+ */
+router.put('/properties/:id', requireSuperAdmin, updateProperty);
 
-router.get("/amenities", amenitiesController.getAmenities);
-router.post("/amenities", amenitiesController.createAmenity);
-router.put("/amenities/:id", amenitiesController.updateAmenity);
-router.delete("/amenities/:id", amenitiesController.deleteAmenity);
+/**
+ * @route   GET /api/v1/admin/verify-token
+ * @desc    Verify admin token
+ * @access  Super Admin
+ */
+router.get('/verify-token', requireSuperAdmin, verifyToken);
 
 export default router;

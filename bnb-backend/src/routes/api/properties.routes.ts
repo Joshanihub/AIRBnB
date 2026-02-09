@@ -4,10 +4,10 @@
  */
 
 import { Router } from 'express';
-import { PropertyService } from '../../services/property.service';
-import { requireAuth } from '../../middleware/auth.middleware';
-import { requireRole, requireHost, requireSuperAdmin } from '../../middleware/strict-role.middleware';
-import { validateRequest } from '../../middleware/validation.middleware';
+import { PrismaClient } from '@prisma/client';
+import { PropertyService } from '../../services/property.service.js';
+import { requireAuth, requireHost, requireSuperAdmin, AuthenticatedRequest } from '../../middleware/enhanced-rbac.middleware.js';
+import { validateRequest } from '../../middleware/validation.middleware.js';
 import {
   CreatePropertySchema,
   UpdatePropertySchema,
@@ -15,8 +15,10 @@ import {
   UpdatePropertyStatusSchema,
   AdminFeaturePropertySchema,
   AdminRejectHostSchema
-} from '../../validation/schemas';
-import { UserRole, PropertyStatus } from '@prisma/client';
+} from '../../validation/schemas.js';
+import { Role } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 const router = Router();
 const propertyService = new PropertyService();
@@ -29,15 +31,14 @@ const propertyService = new PropertyService();
 router.get(
   '/search',
   validateRequest(PropertySearchSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const result = await propertyService.searchProperties(req.query);
+      const result = await propertyService.searchRooms(req.query);
 
       res.json({
         success: true,
-        data: result.properties,
-        pagination: result.pagination,
-        filters: result.filters
+        data: result.rooms,
+        pagination: result.pagination
       });
     } catch (error) {
       next(error);
@@ -52,10 +53,10 @@ router.get(
  */
 router.get(
   '/:identifier',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const userId = req.user?.id;
-      const property = await propertyService.getProperty(
+      const userId = req.user?.id?.toString();
+      const property = await propertyService.getRoom(
         req.params.identifier,
         userId
       );
@@ -77,7 +78,7 @@ router.get(
  */
 router.get(
   '/:id/availability',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { startDate, endDate } = req.query;
 
@@ -89,7 +90,7 @@ router.get(
         });
       }
 
-      const availability = await propertyService.getAvailability(
+      const availability = await propertyService.getRoomAvailability(
         req.params.id,
         new Date(startDate as string),
         new Date(endDate as string)
@@ -115,10 +116,10 @@ router.post(
   requireAuth,
   requireHost,
   validateRequest(CreatePropertySchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const property = await propertyService.createProperty(
-        req.user!.id,
+      const property = await propertyService.createRoom(
+        req.user!.id.toString(),
         req.body
       );
 
@@ -142,32 +143,31 @@ router.get(
   '/host/my-properties',
   requireAuth,
   requireHost,
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       // Get host ID from user
-      const host = await prisma.host.findUnique({
-        where: { userId: req.user!.id }
+      const user = await prisma.user.findUnique({
+        where: { id: req.user!.id }
       });
 
-      if (!host) {
-        return res.status(404).json({
+      if (!user || user.role !== 'HOST') {
+        return res.status(403).json({
           success: false,
           error: 'HOST_NOT_FOUND',
           message: 'Host profile not found'
         });
       }
 
-      const { status, page, limit } = req.query;
+      const { page, limit } = req.query;
 
-      const result = await propertyService.getHostProperties(host.id, {
-        status: status as PropertyStatus,
+      const result = await propertyService.getHostRooms(user.id.toString(), {
         page: page ? parseInt(page as string) : undefined,
         limit: limit ? parseInt(limit as string) : undefined
       });
 
       res.json({
         success: true,
-        data: result.properties,
+        data: result.rooms,
         pagination: result.pagination
       });
     } catch (error) {
@@ -186,18 +186,12 @@ router.patch(
   requireAuth,
   requireHost,
   validateRequest(UpdatePropertySchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const property = await propertyService.updateProperty(
-        req.params.id,
-        req.user!.id,
-        req.body
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: 'Property updated successfully'
+      // TODO: Implement updateRoom method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property update not yet implemented'
       });
     } catch (error) {
       next(error);
@@ -214,17 +208,12 @@ router.delete(
   '/:id',
   requireAuth,
   requireHost,
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const property = await propertyService.deleteProperty(
-        req.params.id,
-        req.user!.id
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: 'Property archived successfully'
+      // TODO: Implement deleteRoom method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property deletion not yet implemented'
       });
     } catch (error) {
       next(error);
@@ -241,20 +230,14 @@ router.post(
   '/:id/approve',
   requireAuth,
   requireSuperAdmin,
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { notes } = req.body;
 
-      const property = await propertyService.approveProperty(
-        req.params.id,
-        req.user!.id,
-        notes
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: 'Property approved and published'
+      // TODO: Implement approveProperty method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property approval not yet implemented'
       });
     } catch (error) {
       next(error);
@@ -272,18 +255,12 @@ router.post(
   requireAuth,
   requireSuperAdmin,
   validateRequest(AdminRejectHostSchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const property = await propertyService.rejectProperty(
-        req.params.id,
-        req.user!.id,
-        req.body.reason
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: 'Property rejected'
+      // TODO: Implement rejectProperty method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property rejection not yet implemented'
       });
     } catch (error) {
       next(error);
@@ -300,7 +277,7 @@ router.post(
   '/:id/suspend',
   requireAuth,
   requireSuperAdmin,
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { reason } = req.body;
 
@@ -312,16 +289,10 @@ router.post(
         });
       }
 
-      const property = await propertyService.suspendProperty(
-        req.params.id,
-        req.user!.id,
-        reason
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: 'Property suspended'
+      // TODO: Implement suspendProperty method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property suspension not yet implemented'
       });
     } catch (error) {
       next(error);
@@ -339,21 +310,14 @@ router.post(
   requireAuth,
   requireSuperAdmin,
   validateRequest(AdminFeaturePropertySchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { featured, duration } = req.body;
 
-      const property = await propertyService.featureProperty(
-        req.params.id,
-        req.user!.id,
-        featured,
-        duration
-      );
-
-      res.json({
-        success: true,
-        data: property,
-        message: featured ? 'Property featured' : 'Property unfeatured'
+      // TODO: Implement featureProperty method in PropertyService
+      res.status(501).json({
+        success: false,
+        message: 'Property featuring not yet implemented'
       });
     } catch (error) {
       next(error);

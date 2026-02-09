@@ -27,32 +27,24 @@ interface Service {
   id: number;
   title: string;
   description: string;
-  base_price: number;
-  currency: string;
+  base_price?: number;
+  price_per_night?: number;
+  price: number;
+  currency?: string;
   avg_rating?: number;
-  review_count?: number;
-  provider: {
-    name: string;
-    profile_picture_url?: string;
-    provider_rating?: number;
-  };
-  category: {
-    name: string;
-    icon: string;
-  };
-  images: Array<{
-    image_url: string;
-    is_primary: boolean;
-  }>;
-  duration_minutes?: number;
-  is_mobile_service: boolean;
+  image_url?: string;
+  images?: Array<{ image_url: string }>;
+  RoomImage?: Array<{ image_url: string }>;
+  provider?: { name: string };
   service_area?: string;
-  auto_confirm: boolean;
+  category: { name: string };
+  is_mobile_service?: boolean;
   booking_count?: number;
+  type?: string;
 }
 
 const ExploreScreen = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const [activeTab, setActiveTab] = useState<'stays' | 'services' | 'experiences'>('stays');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
@@ -170,13 +162,13 @@ const ExploreScreen = () => {
     if (selectedCategory) params.append(activeTab === 'services' ? 'service_categories' : 'amenities', selectedCategory);
     
     const route = activeTab === 'services' ? 'ServicesList' : activeTab === 'experiences' ? 'ExperiencesList' : 'RoomsList';
-    navigation.navigate(route as never, { 
+    navigation.navigate(route, { 
       searchParams: params.toString(),
       filters: {
         location: searchQuery,
         [activeTab === 'services' ? 'service_categories' : 'amenities']: selectedCategory ? [selectedCategory] : []
       }
-    });
+    } as any);
   };
 
   const popularCategories = [
@@ -227,7 +219,7 @@ const ExploreScreen = () => {
           {/* Price */}
           <View style={styles.priceContainer}>
             <Text style={styles.priceText}>
-              From {formatPrice(item.price, item.currency)}
+              From {formatPrice(item.price, item.currency || 'USD')}
             </Text>
           </View>
         </View>

@@ -1,38 +1,34 @@
-# Use the official Node.js runtime as the base image
+# Use Node.js 18 Alpine as base image
 FROM node:18-alpine
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apk add --no-cache libc6-compat
+# Install system dependencies for Prisma
+RUN apk add --no-cache libc6-compat openssl
 
 # Copy package files
 COPY package*.json ./
-COPY tsconfig.json ./
 
 # Install dependencies
 RUN npm ci --only=production && npm cache clean --force
 
 # Copy source code
-COPY src/ ./src/
-COPY prisma/ ./prisma/
+COPY . .
 
 # Generate Prisma client
 RUN npx prisma generate
 
-# Create uploads directory
-RUN mkdir -p uploads
+# Build TypeScript
+RUN npm run build
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nodejs -u 1001
+RUN adduser -S nextjs -u 1001
 
 # Change ownership of the app directory
-RUN chown -R nodejs:nodejs /app
-
-# Switch to non-root user
-USER nodejs
+RUN chown -R nextjs:nodejs /app
+USER nextjs
 
 # Expose port
 EXPOSE 5000

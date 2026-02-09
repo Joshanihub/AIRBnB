@@ -52,31 +52,13 @@ export const createStayListing = async (req: Request, res: Response) => {
   }
 };
 
-// 🎭 Host an Experience
+// 🎭 Host an Experience (TODO: Implement Experience model)
 export const createExperienceListing = async (req: Request, res: Response) => {
   try {
-    const { title, description, category, price, duration, capacity, itinerary, location } = req.body;
-    const userId = (req as any).user.id;
-
-    const experience = await prisma.experience.create({
-      data: {
-        host_id: userId,
-        title,
-        description,
-        category,
-        price_per_guest: price,
-        duration_minutes: duration,
-        max_capacity: capacity,
-        location_address: location,
-        itinerary: itinerary || [],
-        status: 'pending' // Experiences require manual review for quality
-      }
-    });
-
-    res.status(201).json({
-      success: true,
-      message: "Experience submitted for review.",
-      data: experience
+    // Experience model not implemented yet
+    res.status(501).json({
+      success: false,
+      message: "Experience hosting not yet implemented"
     });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
@@ -103,12 +85,15 @@ export const getHostAnalytics = async (req: Request, res: Response) => {
     const userId = (req as any).user.id;
 
     const earnings = await prisma.booking.aggregate({
-      where: { room: { owner_id: userId }, status: 'checked_out' },
+      where: { 
+        Room: { users: { id: userId } },
+        status: 'checked_out' 
+      },
       _sum: { total_amount: true }
     });
 
     const totalBookings = await prisma.booking.count({
-      where: { room: { owner_id: userId } }
+      where: { Room: { users: { id: userId } } }
     });
 
     res.json({

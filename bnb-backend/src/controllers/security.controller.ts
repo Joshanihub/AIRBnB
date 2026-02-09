@@ -79,7 +79,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user.id },
-        data: { password_hash: hashedPassword }
+        data: { passwordHash: hashedPassword }
       });
 
       // Delete the reset token
@@ -198,7 +198,7 @@ export const verifyTwoFactor = async (req: AuthRequest, res: Response) => {
 
     const otpRecord = await prisma.phoneOtp.findFirst({
       where: {
-        id: phoneNumber,
+        user_id,
         otp,
         expires_at: { gt: new Date() }
       }
@@ -254,11 +254,11 @@ export const disableTwoFactor = async (req: AuthRequest, res: Response) => {
       where: { id: user_id }
     });
 
-    if (!user || !user.password_hash) {
+    if (!user || !user.passwordHash) {
       return res.status(400).json({ message: 'Invalid request' });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       return res.status(400).json({ message: 'Invalid password' });
     }
@@ -299,11 +299,11 @@ export const requestAccountDeletion = async (req: AuthRequest, res: Response) =>
       where: { id: user_id }
     });
 
-    if (!user || !user.password_hash) {
+    if (!user || !user.passwordHash) {
       return res.status(400).json({ message: 'Invalid request' });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       return res.status(400).json({ message: 'Invalid password' });
     }
@@ -356,7 +356,7 @@ export const confirmAccountDeletion = async (req: Request, res: Response) => {
         expires_at: { gt: new Date() }
       },
       include: {
-        user: true
+        users: true
       }
     });
 
@@ -370,8 +370,8 @@ export const confirmAccountDeletion = async (req: Request, res: Response) => {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user_id },
-        data: { 
-          email: `deleted_${Date.now()}_${deletionRecord.user.email}`,
+        data: {
+          email: `deleted_${Date.now()}_${deletionRecord.users.email}`,
           phone: null
         }
       });
@@ -413,8 +413,8 @@ export const getSecuritySettings = async (req: AuthRequest, res: Response) => {
         email: true,
         phone: true,
         two_factor_enabled: true,
-        created_at: true,
-        last_login: true
+        createdAt: true,
+        lastLoginAt: true
       }
     });
 
@@ -484,21 +484,21 @@ export const updateSecuritySettings = async (req: AuthRequest, res: Response) =>
 
     // If changing password, verify current password
     if (newPassword) {
-      if (!currentPassword || !user.password_hash) {
+      if (!currentPassword || !user.passwordHash) {
         return res.status(400).json({ message: 'Current password required' });
       }
 
-      const isPasswordValid = await bcrypt.compare(currentPassword, user.password_hash);
+      const isPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
       if (!isPasswordValid) {
         return res.status(400).json({ message: 'Invalid current password' });
       }
 
       // Hash new password
       const hashedNewPassword = await bcrypt.hash(newPassword, 12);
-      
+
       await prisma.user.update({
         where: { id: user_id },
-        data: { password_hash: hashedNewPassword }
+        data: { passwordHash: hashedNewPassword }
       });
 
       await createAuditLog({

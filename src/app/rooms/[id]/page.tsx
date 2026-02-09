@@ -51,11 +51,11 @@ export default function RoomDetailsPage() {
 
   useEffect(() => {
     fetchRoom();
-  }, [params.id]);
+  }, [params?.id]);
 
   const fetchRoom = async () => {
     try {
-      const res = await api.get(`/rooms/${params.id}`);
+      const res = await api.get(`/rooms/${params?.id}`);
       setRoom(res.data);
       setIsFavorite(res.data.is_saved || false);
       setLoading(false);
@@ -110,7 +110,7 @@ export default function RoomDetailsPage() {
 
   const handleContactHost = () => {
     if (!user) return router.push(`/login?redirect=${encodeURIComponent('/chat')}`);
-    router.push(`/chat?otherUserId=${room.owner.id}&context_id=${room.id}`);
+    router.push(`/chat?otherUserId=${room.owner?.id}&context_id=${room.id}`);
   };
 
   if (loading) return (
@@ -190,10 +190,10 @@ export default function RoomDetailsPage() {
                 </div>
                 <div>
                    <p className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Trust Score</p>
-                   <p className="text-xl font-black text-bnb-accent">{room.owner.trust_score}%</p>
+                   <p className="text-xl font-black text-bnb-accent">{room.owner?.trust_score || 0}%</p>
                 </div>
              </div>
-             {room.owner.is_verified && (
+             {room.owner?.is_verified && (
                 <div className="flex items-center gap-3">
                    <div className="w-12 h-12 rounded-2xl bg-green-400/10 flex items-center justify-center text-green-400">
                       <Verified size={24} />
@@ -286,7 +286,7 @@ export default function RoomDetailsPage() {
                            <p className="font-bold text-bnb-cream">{r.user?.name}</p>
                            {r.user.is_verified && <Verified size={12} className="text-bnb-accent" />}
                         </div>
-                        <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">Trust: {r.user.trust_score}%</p>
+                        <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">Trust: {r.user?.trust_score || 0}%</p>
                       </div>
                     </div>
                   </div>
@@ -309,16 +309,16 @@ export default function RoomDetailsPage() {
           {/* Host Info */}
           <div className="p-12 rounded-[56px] glass-panel border-bnb-accent/10 bg-bnb-accent/[0.02] flex flex-col md:flex-row gap-12 items-center">
              <div className="w-32 h-32 rounded-full border-4 border-bnb-accent/30 p-1 bg-bnb-dark">
-                <img src={room.owner.profile_picture_url || `https://ui-avatars.com/api/?name=${room.owner?.name}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
+                <img src={room.owner?.profile_picture_url || `https://ui-avatars.com/api/?name=${room.owner?.name || 'Unknown'}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
              </div>
              <div className="flex-1 text-center md:text-left space-y-6">
                 <div>
                   <div className="flex items-center justify-center md:justify-start gap-3">
                      <h3 className="text-4xl font-black text-bnb-cream tracking-tighter">Hosted by {room.owner?.business_name || room.owner?.name}</h3>
-                     {room.owner.is_superhost && <Award className="text-bnb-accent" size={32} />}
+                     {room.owner?.is_superhost && <Award className="text-bnb-accent" size={32} />}
                   </div>
                   <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-3">
-                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border border-white/5">Trust Score: {room.owner.trust_score}%</span>
+                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest border border-white/5">Trust Score: {room.owner?.trust_score || 0}%</span>
                     <span className="px-3 py-1 bg-bnb-accent/10 rounded-full text-[10px] font-bold text-bnb-accent uppercase tracking-widest border border-bnb-accent/10">Identified</span>
                   </div>
                 </div>

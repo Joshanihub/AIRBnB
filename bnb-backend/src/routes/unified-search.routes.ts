@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query, validationResult } from 'express-validator';
 import { SearchService } from '../services/search.service.js';
-import { authMiddleware } from '../middleware/auth.middleware.js';
+import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
 import { rateLimit } from 'express-rate-limit';
 import logger from '../utils/logger.js';
 

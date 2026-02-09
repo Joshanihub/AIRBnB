@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/Input';
 import axios from 'axios';
 
 export default function MarketingManagementPage() {
-  const [offers, setOffers] = useState([]);
-  const [candidates, setCandidates] = useState([]);
+  const [offers, setOffers] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
 

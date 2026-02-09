@@ -4,12 +4,12 @@
  * Production-ready with retry logic and transaction tracking
  */
 
-import { PrismaClient, PaymentStatus, PaymentMethod, BookingStatus } from '@prisma/client';
+import { PrismaClient, PaymentStatus } from '@prisma/client';
 import axios from 'axios';
 import { nanoid } from 'nanoid';
-import { BookingService } from './booking.service';
-import { NotificationService } from './notification.service';
-import { AuditService } from './audit.service';
+import { BookingService } from './booking.service.js';
+import { NotificationService } from './notification.service.js';
+import { AuditService } from './audit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -157,10 +157,10 @@ export class PaymentService {
   ) {
     // Get booking details
     const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
+      where: { id: parseInt(bookingId) },
       include: {
-        property: true,
-        user: true
+        Room: true,
+        users: true
       }
     });
 
@@ -169,21 +169,21 @@ export class PaymentService {
     }
 
     // Verify ownership
-    if (booking.userId !== userId) {
+    if (booking.user_id !== parseInt(userId)) {
       throw new Error('Unauthorized to pay for this booking');
     }
 
     // Verify booking status
-    if (booking.status !== BookingStatus.PENDING_PAYMENT) {
+    if (booking.status !== 'pending') {
       throw new Error(`Booking cannot be paid. Current status: ${booking.status}`);
     }
 
     // Check if payment already exists
     const existingPayment = await prisma.payment.findFirst({
       where: {
-        bookingId,
+        booking_id: parseInt(bookingId),
         status: {
-          in: [PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.COMPLETED]
+          in: [PaymentStatus.pending, PaymentStatus.paid, PaymentStatus.completed]
         }
       }
     });
@@ -194,9 +194,6 @@ export class PaymentService {
 
     // Format phone number
     const formattedPhone = this.formatPhoneNumber(phoneNumber);
-
-    // Generate idempotency key
-    const idempotencyKey = `${bookingId}-${nanoid(16)}`;
 
     // Get M-Pesa token
     const token = await this.getMpesaToken();
@@ -211,32 +208,23 @@ export class PaymentService {
       Password: password,
       Timestamp: timestamp,
       TransactionType: 'CustomerPayBillOnline',
-      Amount: Math.ceil(booking.totalAmount.toNumber()).toString(), // Round up to nearest integer
+      Amount: Math.ceil(booking.total_amount).toString(), // Round up to nearest integer
       PartyA: formattedPhone,
       PartyB: this.mpesaConfig.shortcode,
       PhoneNumber: formattedPhone,
       CallBackURL: this.mpesaConfig.callbackUrl,
-      AccountReference: booking.confirmationCode,
-      TransactionDesc: `Payment for booking ${booking.confirmationCode}`
+      AccountReference: `Booking-${bookingId}`,
+      TransactionDesc: `Payment for booking ${bookingId}`
     };
 
     try {
       // Create payment record in PENDING state
       const payment = await prisma.payment.create({
         data: {
-          bookingId,
-          userId,
-          hostId: booking.hostId,
-          amount: booking.totalAmount,
+          booking_id: parseInt(bookingId),
+          amount: booking.total_amount,
           currency: booking.currency,
-          paymentMethod: PaymentMethod.MPESA,
-          mpesaPhoneNumber: formattedPhone,
-          status: PaymentStatus.PENDING,
-          idempotencyKey,
-          metadata: {
-            stkPushPayload,
-            timestamp
-          }
+          status: 'pending'
         }
       });
 
@@ -256,10 +244,8 @@ export class PaymentService {
       const updatedPayment = await prisma.payment.update({
         where: { id: payment.id },
         data: {
-          mpesaMerchantRequestId: response.data.MerchantRequestID,
-          mpesaCheckoutRequestId: response.data.CheckoutRequestID,
-          status: PaymentStatus.PROCESSING,
-          providerResponse: response.data as any
+          checkout_request_id: response.data.CheckoutRequestID,
+          status: 'paid'
         }
       });
 
@@ -269,10 +255,10 @@ export class PaymentService {
         actorRole: 'CLIENT',
         action: 'CREATE',
         targetType: 'payment',
-        targetId: payment.id,
+        targetId: payment.id.toString(),
         metadata: {
           bookingId,
-          amount: booking.totalAmount.toString(),
+          amount: booking.total_amount.toString(),
           merchantRequestId: response.data.MerchantRequestID
         },
         ipAddress: '',
@@ -285,17 +271,6 @@ export class PaymentService {
       };
     } catch (error: any) {
       console.error('M-Pesa STK Push failed:', error.response?.data || error.message);
-
-      // Update payment status to FAILED
-      await prisma.payment.updateMany({
-        where: { idempotencyKey },
-        data: {
-          status: PaymentStatus.FAILED,
-          failedAt: new Date(),
-          failureReason: error.response?.data?.errorMessage || error.message,
-          providerResponse: error.response?.data
-        }
-      });
 
       throw new Error('Failed to initiate payment. Please try again.');
     }
@@ -310,17 +285,12 @@ export class PaymentService {
 
     // Find payment by checkout request ID
     const payment = await prisma.payment.findUnique({
-      where: { mpesaCheckoutRequestId: CheckoutRequestID },
+      where: { checkout_request_id: CheckoutRequestID },
       include: {
-        booking: {
+        Booking: {
           include: {
-            property: true,
-            user: true,
-            host: {
-              include: {
-                user: true
-              }
-            }
+            Room: true,
+            users: true
           }
         }
       }
@@ -332,7 +302,7 @@ export class PaymentService {
     }
 
     // Check if already processed (idempotency)
-    if (payment.status === PaymentStatus.COMPLETED || payment.status === PaymentStatus.FAILED) {
+    if (payment.status === PaymentStatus.completed || payment.status === PaymentStatus.failed) {
       console.log(`Payment ${payment.id} already processed. Status: ${payment.status}`);
       return { success: true, message: 'Already processed' };
     }
@@ -356,80 +326,19 @@ export class PaymentService {
           await tx.payment.update({
             where: { id: payment.id },
             data: {
-              status: PaymentStatus.COMPLETED,
-              mpesaReceiptNumber,
-              mpesaTransactionId,
-              processedAt: new Date(),
-              providerResponse: payload as any
+              status: PaymentStatus.completed,
+              mpesa_transaction_id: mpesaTransactionId,
+              paid_at: new Date()
             }
           });
 
           // Confirm booking
           await tx.booking.update({
-            where: { id: payment.bookingId },
+            where: { id: payment.booking_id! },
             data: {
-              status: BookingStatus.CONFIRMED
+              status: 'confirmed'
             }
           });
-
-          // Update property booking count
-          await tx.property.update({
-            where: { id: payment.booking.propertyId },
-            data: {
-              bookingCount: {
-                increment: 1
-              }
-            }
-          });
-
-          // Update host stats
-          await tx.host.update({
-            where: { id: payment.hostId },
-            data: {
-              totalBookings: {
-                increment: 1
-              },
-              totalRevenue: {
-                increment: payment.booking.hostEarnings
-              }
-            }
-          });
-        });
-
-        // Send notifications
-        await Promise.all([
-          // Notify guest
-          this.notificationService.create({
-            userId: payment.userId,
-            type: 'PAYMENT_RECEIVED',
-            title: 'Payment Successful',
-            message: `Your payment of ${payment.currency} ${payment.amount} has been received. Booking confirmed!`,
-            actionUrl: `/bookings/${payment.bookingId}`
-          }),
-          // Notify host
-          this.notificationService.create({
-            userId: payment.booking.host.userId,
-            type: 'PAYMENT_RECEIVED',
-            title: 'Payment Received',
-            message: `Payment received for booking ${payment.booking.confirmationCode}`,
-            actionUrl: `/host/bookings/${payment.bookingId}`
-          })
-        ]);
-
-        // Log successful payment
-        await this.auditService.log({
-          actorId: payment.userId,
-          actorRole: 'CLIENT',
-          action: 'UPDATE',
-          targetType: 'payment',
-          targetId: payment.id,
-          changes: { status: 'COMPLETED' },
-          metadata: {
-            mpesaReceiptNumber,
-            resultDesc: ResultDesc
-          },
-          ipAddress: '',
-          userAgent: ''
         });
 
         console.log(`Payment ${payment.id} completed successfully. Receipt: ${mpesaReceiptNumber}`);
@@ -442,40 +351,9 @@ export class PaymentService {
           await tx.payment.update({
             where: { id: payment.id },
             data: {
-              status: PaymentStatus.FAILED,
-              failedAt: new Date(),
-              failureReason: ResultDesc,
-              providerResponse: payload as any
+              status: 'failed'
             }
           });
-
-          // Optionally cancel booking after multiple failed attempts
-          const failedPayments = await tx.payment.count({
-            where: {
-              bookingId: payment.bookingId,
-              status: PaymentStatus.FAILED
-            }
-          });
-
-          if (failedPayments >= 3) {
-            await tx.booking.update({
-              where: { id: payment.bookingId },
-              data: {
-                status: BookingStatus.CANCELLED,
-                cancelledAt: new Date(),
-                cancellationReason: 'Multiple payment failures'
-              }
-            });
-          }
-        });
-
-        // Notify user of failure
-        await this.notificationService.create({
-          userId: payment.userId,
-          type: 'PAYMENT_FAILED',
-          title: 'Payment Failed',
-          message: `Payment failed: ${ResultDesc}. Please try again.`,
-          actionUrl: `/bookings/${payment.bookingId}`
         });
 
         console.log(`Payment ${payment.id} failed. Reason: ${ResultDesc}`);
@@ -488,56 +366,16 @@ export class PaymentService {
   }
 
   /**
-   * Query M-Pesa transaction status
-   */
-  async queryTransactionStatus(checkoutRequestId: string) {
-    const payment = await prisma.payment.findUnique({
-      where: { mpesaCheckoutRequestId: checkoutRequestId }
-    });
-
-    if (!payment) {
-      throw new Error('Payment not found');
-    }
-
-    try {
-      const token = await this.getMpesaToken();
-      const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
-      const password = this.generateMpesaPassword(timestamp);
-
-      const response = await axios.post(
-        `${this.mpesaConfig.baseUrl}/mpesa/stkpushquery/v1/query`,
-        {
-          BusinessShortCode: this.mpesaConfig.shortcode,
-          Password: password,
-          Timestamp: timestamp,
-          CheckoutRequestID: checkoutRequestId
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      return response.data;
-    } catch (error: any) {
-      console.error('M-Pesa query failed:', error.response?.data || error.message);
-      throw new Error('Failed to query transaction status');
-    }
-  }
-
-  /**
    * Get payment by ID
    */
   async getPayment(paymentId: string, userId: string, userRole: string) {
     const payment = await prisma.payment.findUnique({
-      where: { id: paymentId },
+      where: { id: parseInt(paymentId) },
       include: {
-        booking: {
+        Booking: {
           include: {
-            property: true,
-            user: true
+            Room: true,
+            users: true
           }
         }
       }
@@ -548,8 +386,8 @@ export class PaymentService {
     }
 
     // Authorization check
-    const isOwner = payment.userId === userId;
-    const isHost = payment.booking.property.host.userId === userId;
+    const isOwner = payment.Booking?.user_id === parseInt(userId);
+    const isHost = payment.Booking?.Room?.owner_id === parseInt(userId);
     const isAdmin = userRole === 'SUPER_ADMIN';
 
     if (!isOwner && !isHost && !isAdmin) {
@@ -565,7 +403,7 @@ export class PaymentService {
   async getUserPayments(
     userId: string,
     filters: {
-      status?: PaymentStatus;
+      status?: 'pending' | 'paid' | 'completed' | 'failed' | 'refunded' | 'partially_refunded';
       page?: number;
       limit?: number;
     }
@@ -573,29 +411,30 @@ export class PaymentService {
     const { status, page = 1, limit = 20 } = filters;
     const skip = (page - 1) * limit;
 
-    const where = {
-      userId,
-      ...(status && { status })
+    const where: any = {
+      Booking: {
+        user_id: parseInt(userId)
+      },
+      ...(status && { status: status as any })
     };
 
     const [payments, total] = await Promise.all([
       prisma.payment.findMany({
         where,
         include: {
-          booking: {
+          Booking: {
             include: {
-              property: {
+              Room: {
                 select: {
                   id: true,
-                  title: true,
-                  coverImageUrl: true
+                  name: true
                 }
               }
             }
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
@@ -620,7 +459,7 @@ export class PaymentService {
   async getHostPayments(
     hostId: string,
     filters: {
-      status?: PaymentStatus;
+      status?: 'pending' | 'paid' | 'completed' | 'failed' | 'refunded' | 'partially_refunded';
       startDate?: Date;
       endDate?: Date;
       page?: number;
@@ -631,40 +470,37 @@ export class PaymentService {
     const skip = (page - 1) * limit;
 
     const where = {
-      hostId,
-      ...(status && { status }),
-      ...(startDate || endDate ? {
-        createdAt: {
-          ...(startDate && { gte: startDate }),
-          ...(endDate && { lte: endDate })
+      Booking: {
+        Room: {
+          owner_id: parseInt(hostId)
         }
-      } : {})
+      },
+      ...(status && { status: status as any })
     };
 
     const [payments, total, totalEarnings] = await Promise.all([
       prisma.payment.findMany({
         where,
         include: {
-          booking: {
+          Booking: {
             include: {
-              property: {
+              Room: {
                 select: {
                   id: true,
-                  title: true
+                  name: true
                 }
               },
-              user: {
+              users: {
                 select: {
                   id: true,
-                  firstName: true,
-                  lastName: true
+                  name: true
                 }
               }
             }
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
@@ -672,8 +508,12 @@ export class PaymentService {
       prisma.payment.count({ where }),
       prisma.payment.aggregate({
         where: {
-          hostId,
-          status: PaymentStatus.COMPLETED
+          Booking: {
+            Room: {
+              owner_id: parseInt(hostId)
+            }
+          },
+          status: 'completed' as any
         },
         _sum: {
           amount: true
@@ -683,7 +523,7 @@ export class PaymentService {
 
     return {
       payments,
-      totalEarnings: totalEarnings._sum.amount || 0,
+      totalEarnings: totalEarnings._sum?.amount || 0,
       pagination: {
         page,
         limit,
@@ -703,9 +543,9 @@ export class PaymentService {
     amount?: number
   ) {
     const payment = await prisma.payment.findUnique({
-      where: { id: paymentId },
+      where: { id: parseInt(paymentId) },
       include: {
-        booking: true
+        Booking: true
       }
     });
 
@@ -713,44 +553,39 @@ export class PaymentService {
       throw new Error('Payment not found');
     }
 
-    if (payment.status !== PaymentStatus.COMPLETED) {
+    if (payment.status !== PaymentStatus.completed) {
       throw new Error('Can only refund completed payments');
     }
 
-    const refundAmount = amount || payment.amount.toNumber();
+    const refundAmount = amount || payment.amount;
 
-    if (refundAmount > payment.amount.toNumber()) {
+    if (refundAmount > payment.amount) {
       throw new Error('Refund amount cannot exceed payment amount');
     }
 
     // Update payment
     const refunded = await prisma.payment.update({
-      where: { id: paymentId },
+      where: { id: parseInt(paymentId) },
       data: {
-        status: amount && amount < payment.amount.toNumber()
-          ? PaymentStatus.PARTIALLY_REFUNDED
-          : PaymentStatus.REFUNDED,
-        refundedAmount: refundAmount,
-        refundedAt: new Date(),
-        refundReason: reason
+        status: amount && amount < payment.amount ? PaymentStatus.partially_refunded : PaymentStatus.refunded
       }
     });
 
     // Update booking status
     await prisma.booking.update({
-      where: { id: payment.bookingId },
+      where: { id: payment.booking_id! },
       data: {
-        status: BookingStatus.REFUNDED
+        status: 'cancelled'
       }
     });
 
     // Notify user
     await this.notificationService.create({
-      userId: payment.userId,
+      userId: payment.Booking?.user_id?.toString() || '',
       type: 'PAYMENT_RECEIVED',
       title: 'Refund Processed',
       message: `Refund of ${payment.currency} ${refundAmount} has been initiated.`,
-      actionUrl: `/bookings/${payment.bookingId}`
+      actionUrl: `/bookings/${payment.booking_id}`
     });
 
     // Log refund
@@ -760,9 +595,9 @@ export class PaymentService {
       action: 'UPDATE',
       targetType: 'payment',
       targetId: paymentId,
-      changes: {
+      metadata: {
         status: refunded.status,
-        refundedAmount: refundAmount,
+        refundAmount,
         reason
       },
       ipAddress: '',

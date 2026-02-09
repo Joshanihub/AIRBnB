@@ -98,32 +98,44 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
       setUserLocation(locationData);
       
     } catch (error) {
-      console.error('Location detection failed:', error);
+      // Improve error handling for empty error objects
+      let errorMessage = 'Location detection failed';
+      let errorCode = 'UNKNOWN';
       
-      // Provide helpful fallback options
-      if (error && typeof error === 'object' && 'code' in error) {
-        const geoError = error as { code: number; message: string };
-        switch (geoError.code) {
-          case 1: // PERMISSION_DENIED
-            console.log('Location permission denied by user');
-            break;
-          case 2: // POSITION_UNAVAILABLE
-            console.log('Location information unavailable');
-            break;
-          case 3: // TIMEOUT
-            console.log('Location request timed out');
-            break;
-          default:
-            console.log('Unknown geolocation error:', geoError.message);
+      if (error && typeof error === 'object') {
+        if ('code' in error) {
+          const geoError = error as { code: number; message: string };
+          errorCode = `GEO_${geoError.code}`;
+          switch (geoError.code) {
+            case 1: // PERMISSION_DENIED
+              errorMessage = 'Location permission denied. Please enable location access in your browser settings.';
+              break;
+            case 2: // POSITION_UNAVAILABLE
+              errorMessage = 'Location information unavailable. Please try searching manually.';
+              break;
+            case 3: // TIMEOUT
+              errorMessage = 'Location request timed out. Please try again or search manually.';
+              break;
+            default:
+              errorMessage = `Location error: ${geoError.message || 'Unknown geolocation error'}`;
+          }
+        } else if ('message' in error) {
+          errorMessage = `Location error: ${(error as { message: string }).message}`;
+        } else {
+          errorMessage = 'Location detection failed with an unknown error';
         }
       } else if (error instanceof Error) {
-        console.log('Location error:', error.message);
-      } else {
-        console.log('Unexpected location error format:', typeof error, error);
+        errorMessage = `Location error: ${error.message}`;
+        errorCode = error.name;
+      } else if (typeof error === 'string') {
+        errorMessage = `Location error: ${error}`;
+        errorCode = 'STRING_ERROR';
       }
       
-      // Set a default fallback location or clear it
-      setUserLocation(null);
+      console.error('Location detection failed:', { error, errorMessage, errorCode });
+      
+      // Set user-friendly message for UI display
+      setUserLocation(`Location unavailable: ${errorMessage.split('.')[0]}`);
     } finally {
       setIsLoading(false);
     }

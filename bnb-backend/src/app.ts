@@ -7,6 +7,7 @@ import { strictLimiter, generalLimiter, contentSecurityPolicy } from './middlewa
 import { startSubscriptionWorker } from './workers/subscription-expiry.worker.js';
 
 import authRoutes from './routes/auth.routes.js';
+import gatekeeperRoutes from './routes/gatekeeper.routes.js';
 import hostRoutes from './routes/host.routes.js';
 import superAdminRoutes from './routes/super-admin.routes.js';
 import clientRoutes from './routes/client.routes.js';
@@ -15,9 +16,9 @@ import bookingRoutes from './routes/bookings.routes.js';
 import paymentRoutes from './routes/payments.routes.js';
 import notificationRoutes from './routes/notifications.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import adminAuthRoutes from './routes/admin-auth.routes.js';
 import marketingRoutes from './routes/marketing.routes.js';
 import searchRoutes from './routes/search.routes.js';
-import unifiedSearchRoutes from './routes/unified-search.routes.js';
 import chatRoutes from './routes/chat.routes.js';
 import reviewsRoutes from './routes/reviews.routes.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
@@ -63,17 +64,18 @@ if (process.env.NODE_ENV !== 'test') {
 
 // 5. Routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/auth/super-admin/gatekeeper", gatekeeperRoutes);
+app.use("/api/v1/auth/super-admin", superAdminRoutes);
 app.use("/api/v1/host", hostRoutes);
-app.use("/api/v1/super-admin", superAdminRoutes);
 app.use("/api/v1/client", clientRoutes);
 app.use("/api/v1/rooms", roomRoutes);
 app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/payments", paymentRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/admin", adminAuthRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/search", searchRoutes);
-app.use("/api/v1/search", unifiedSearchRoutes);
 app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/reviews", reviewsRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);

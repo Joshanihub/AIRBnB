@@ -4,17 +4,19 @@
  */
 
 import { Router } from 'express';
-import { PaymentService } from '../../services/payment.service';
-import { requireAuth } from '../../middleware/auth.middleware';
-import { requireRole, requireClient, requireSuperAdmin } from '../../middleware/strict-role.middleware';
-import { validateRequest } from '../../middleware/validation.middleware';
-import { validateMpesaCallback } from '../../middleware/mpesa-validation.middleware';
+import { PrismaClient } from '@prisma/client';
+import { PaymentService } from '../../services/payment.service.js';
+import { requireAuth, requireClient, requireHost, requireSuperAdmin } from '../../middleware/enhanced-rbac.middleware.js';
+import { validateRequest } from '../../middleware/validation.middleware.js';
+import { validateMpesaCallback } from '../../middleware/mpesa-validation.middleware.js';
 import {
   InitiatePaymentSchema,
   MPesaCallbackSchema,
   RefundPaymentSchema
-} from '../../validation/schemas';
-import { UserRole, PaymentStatus } from '@prisma/client';
+} from '../../validation/schemas.js';
+import { Role, PaymentStatus } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 const router = Router();
 const paymentService = new PaymentService();
@@ -35,7 +37,7 @@ router.post(
 
       const result = await paymentService.initiatePayment(
         bookingId,
-        req.user!.id,
+        req.user!.id.toString(),
         phoneNumber
       );
 
@@ -43,7 +45,7 @@ router.post(
         success: true,
         data: {
           paymentId: result.payment.id,
-          checkoutRequestId: result.payment.mpesaCheckoutRequestId,
+          checkoutRequestId: result.payment.checkout_request_id,
           status: result.payment.status
         },
         message: 'Payment initiated. Please check your phone and enter M-Pesa PIN.'
@@ -101,7 +103,7 @@ router.get(
     try {
       const payment = await paymentService.getPayment(
         req.params.id,
-        req.user!.id,
+        req.user!.id.toString(),
         req.user!.role
       );
 
@@ -128,7 +130,7 @@ router.get(
     try {
       const { status, page, limit } = req.query;
 
-      const result = await paymentService.getUserPayments(req.user!.id, {
+      const result = await paymentService.getUserPayments(req.user!.id.toString(), {
         status: status as PaymentStatus,
         page: page ? parseInt(page as string) : undefined,
         limit: limit ? parseInt(limit as string) : undefined
@@ -153,15 +155,15 @@ router.get(
 router.get(
   '/host/earnings',
   requireAuth,
-  requireRole(UserRole.HOST),
+  requireHost,
   async (req, res, next) => {
     try {
-      // Get host ID from user
-      const host = await prisma.host.findUnique({
-        where: { userId: req.user!.id }
+      // Get user with HOST role
+      const user = await prisma.user.findUnique({
+        where: { id: req.user!.id }
       });
 
-      if (!host) {
+      if (!user || user.role !== Role.HOST) {
         return res.status(404).json({
           success: false,
           error: 'HOST_NOT_FOUND',
@@ -171,7 +173,7 @@ router.get(
 
       const { status, startDate, endDate, page, limit } = req.query;
 
-      const result = await paymentService.getHostPayments(host.id, {
+      const result = await paymentService.getHostPayments(user.id.toString(), {
         status: status as PaymentStatus,
         startDate: startDate ? new Date(startDate as string) : undefined,
         endDate: endDate ? new Date(endDate as string) : undefined,
@@ -197,7 +199,9 @@ router.get(
  * @route   GET /api/payments/:checkoutRequestId/status
  * @desc    Query M-Pesa transaction status
  * @access  Authenticated
+ * @deprecated - Method not implemented in PaymentService
  */
+/*
 router.get(
   '/:checkoutRequestId/status',
   requireAuth,
@@ -216,6 +220,7 @@ router.get(
     }
   }
 );
+*/
 
 /**
  * @route   POST /api/payments/:id/refund
@@ -233,7 +238,7 @@ router.post(
 
       const payment = await paymentService.initiateRefund(
         req.params.id,
-        req.user!.id,
+        req.user!.id.toString(),
         reason,
         amount
       );

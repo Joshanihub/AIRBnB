@@ -55,7 +55,7 @@ export const AUTH_CONFIG = {
   REGISTRABLE_ROLES: [Role.CLIENT, Role.HOST] as Role[],
 
   // Roles that require manual provisioning
-  ADMIN_ROLES: [] as Role[], // Using Prisma roles, no SUPER_ADMIN in schema
+  ADMIN_ROLES: [Role.SUPER_ADMIN] as Role[], // Super Admin requires manual provisioning
 
   // Development Credentials (NEVER use in production)
   DEV_CREDENTIALS: {
@@ -80,6 +80,12 @@ export const AUTH_CONFIG = {
       phone: '+254722000002',
       role: Role.HOST,
       provider: AuthProvider.PHONE
+    },
+    SUPER_ADMIN: {
+      email: 'admin@bnb.app',
+      password: 'Admin@12345',
+      role: Role.SUPER_ADMIN,
+      provider: AuthProvider.EMAIL
     }
   }
 } as const;
@@ -88,6 +94,7 @@ export const AUTH_CONFIG = {
 export const ROLE_ROUTES = {
   [Role.CLIENT]: '/client',
   [Role.HOST]: '/host',
+  [Role.SUPER_ADMIN]: '/admin',
   [Role.PROVIDER]: '/provider'
 } as const;
 
@@ -153,6 +160,7 @@ export const isDevelopmentCredential = (identifier: string): boolean => {
     identifier === devCreds.CLIENT_EMAIL.email ||
     identifier === devCreds.CLIENT_PHONE.phone ||
     identifier === devCreds.HOST_EMAIL.email ||
-    identifier === devCreds.HOST_PHONE.phone
+    identifier === devCreds.HOST_PHONE.phone ||
+    identifier === devCreds.SUPER_ADMIN.email
   );
 };

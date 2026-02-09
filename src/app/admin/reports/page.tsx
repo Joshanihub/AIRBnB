@@ -45,20 +45,10 @@ export default function ReportsPage() {
   const [assetType, setAssetType] = useState('all');
   const [revenueThreshold, setRevenueThreshold] = useState('0');
 
+  const { data: reportsData } = useAdminData(() => adminApiService.getReportsData(timeframe));
   const reportData = useMemo(() => {
-    // Mock data for revenue/expenses chart since it's not in the API yet
-    let data = [
-      { month: 'Jan', revenue: 12000, expenses: 8000 },
-      { month: 'Feb', revenue: 15000, expenses: 9000 },
-      { month: 'Mar', revenue: 18000, expenses: 10000 },
-    ];
-    
-    if (timeframe === 'quarterly') {
-       // Mock aggregation
-       data = data.slice(0, 3);
-    }
-    return data;
-  }, [timeframe]);
+    return reportsData?.revenueData || [];
+  }, [reportsData, timeframe]);
 
   const filteredAssets = useMemo(() => {
     return rooms.filter(room => {
@@ -90,7 +80,7 @@ export default function ReportsPage() {
           <p className="text-sm font-medium text-bnb-silver/40 mt-1">Real-time performance metrics and predictive insights.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="ghost" onClick={handleExportCSV} className="gap-2 h-12 border border-white/5 bg-white/5 rounded-2xl hover:bg-white/10 text-bnb-silver">
+          <Button variant="ghost" onClick={handleExportCSV} className="gap-2 h-12 px-4 border border-bnb-accent/30 bg-bnb-accent/10 rounded-2xl hover:bg-bnb-accent/20 text-bnb-accent hover:text-white">
             <Download className="w-4 h-4" /> Export CSV
           </Button>
           <Button onClick={() => window.print()} className="btn-primary h-12 gap-2 px-8">
@@ -193,7 +183,7 @@ export default function ReportsPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(204, 197, 185, 0.05)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 600 }} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 600 }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 600 }} />
                 <Tooltip 
                   contentStyle={{ 

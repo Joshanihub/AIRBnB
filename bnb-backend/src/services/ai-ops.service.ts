@@ -12,13 +12,13 @@ export class AIOpsService {
   static async getSmartPricing(roomId: number) {
     const room = await prisma.room.findUnique({
       where: { id: roomId },
-      include: { bookings: { where: { status: 'confirmed' } } }
+      include: { Booking: { where: { status: 'confirmed' } } }
     });
 
     if (!room) throw new Error('Room not found');
 
     const basePrice = room.price_per_night;
-    const occupancyRate = this.calculateOccupancyRate(room.bookings);
+    const occupancyRate = this.calculateOccupancyRate(room.Booking);
 
     // Logic: If occupancy is high (>80%), increase price. If low (<30%), decrease.
     let suggestedPrice = basePrice;
@@ -73,12 +73,12 @@ export class AIOpsService {
   static async analyzePostStayIntelligence(bookingId: number) {
       const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          include: { review: true, room: true }
+          include: { Review: true, Room: true }
       });
 
-      if (!booking || !booking.review || !booking.room) return;
+      if (!booking || !booking.Review || !booking.Room) return;
 
-      const comment = booking.review.comment?.toLowerCase() || "";
+      const comment = booking.Review.comment?.toLowerCase() || "";
       const tags: string[] = [];
 
       // Simple keyword analysis for outcomes
@@ -89,7 +89,7 @@ export class AIOpsService {
           'adventure': ['hiking', 'climbing', 'near', 'explore', 'trail', 'bike']
       };
 
-      const roomOutcomes = (booking.room.outcomes as Record<string, number>) || {};
+      const roomOutcomes = (booking.Room.outcomes as Record<string, number>) || {};
 
       Object.keys(keywordMap).forEach(outcome => {
           if (keywordMap[outcome].some(k => comment.includes(k))) {
@@ -100,7 +100,7 @@ export class AIOpsService {
 
       // Update room outcomes and booking tags
       await prisma.room.update({
-          where: { id: booking.room.id },
+          where: { id: booking.Room.id },
           data: { outcomes: roomOutcomes }
       });
 

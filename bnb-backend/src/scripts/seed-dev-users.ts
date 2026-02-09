@@ -9,7 +9,7 @@
 import { Pool } from 'pg';
 import bcrypt from 'bcrypt';
 import dotenv from 'dotenv';
-import { AUTH_CONFIG, UserRole, AuthProvider } from '../config/auth.config';
+import { AUTH_CONFIG, UserRole, AuthProvider } from '../config/auth.config.js';
 
 dotenv.config();
 

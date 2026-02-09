@@ -65,8 +65,8 @@ export const getTeam = async (req: Request, res: Response) => {
                 email: true,
                 phone: true,
                 role: true,
-                last_login: true,
-                created_at: true
+                lastLoginAt: true,
+                createdAt: true
             }
         });
         res.json(team);

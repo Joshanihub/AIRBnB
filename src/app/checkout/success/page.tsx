@@ -24,7 +24,7 @@ function BookingSuccessContent() {
   const [booking, setBooking] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const bookingIdParam = searchParams.get('bookingId');
+  const bookingIdParam = searchParams?.get('bookingId');
 
   useEffect(() => {
     const loadBooking = async () => {

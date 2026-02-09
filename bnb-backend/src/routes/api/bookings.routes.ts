@@ -4,16 +4,16 @@
  */
 
 import { Router } from 'express';
-import { BookingService } from '../../services/booking.service';
-import { requireAuth } from '../../middleware/auth.middleware';
-import { requireRole, requireClientOrHost } from '../../middleware/strict-role.middleware';
-import { validateRequest } from '../../middleware/validation.middleware';
+import { BookingService } from '../../services/booking.service.js';
+import { requireAuth, requireRole, requireClientOrHost, AuthenticatedRequest } from '../../middleware/enhanced-rbac.middleware.js';
+import { validateRequest } from '../../middleware/validation.middleware.js';
 import { 
   CreateBookingSchema, 
   CancelBookingSchema,
   BookingFiltersSchema 
-} from '../../validation/schemas';
-import { UserRole } from '@prisma/client';
+} from '../../validation/schemas.js';
+import { Role, BookingStatus } from '@prisma/client';
+import prisma from '../../config/db.js';
 
 const router = Router();
 const bookingService = new BookingService();
@@ -26,14 +26,14 @@ const bookingService = new BookingService();
 router.post(
   '/',
   requireAuth,
-  requireRole(UserRole.CLIENT),
+  requireRole(Role.CLIENT),
   validateRequest(CreateBookingSchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const booking = await bookingService.createBooking(
-        req.user!.id,
-        req.body
-      );
+      const booking = await bookingService.createBooking({
+        userId: req.user!.id,
+        ...req.body
+      });
 
       res.status(201).json({
         success: true,
@@ -54,19 +54,18 @@ router.post(
 router.get(
   '/my-bookings',
   requireAuth,
-  requireRole(UserRole.CLIENT),
+  requireRole(Role.CLIENT),
   validateRequest(BookingFiltersSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const result = await bookingService.getUserBookings(
         req.user!.id,
-        req.query
+        req.query.status as BookingStatus
       );
 
       res.json({
         success: true,
-        data: result.bookings,
-        pagination: result.pagination
+        data: result
       });
     } catch (error) {
       next(error);
@@ -83,12 +82,11 @@ router.get(
   '/:id',
   requireAuth,
   requireClientOrHost,
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const booking = await bookingService.getBooking(
-        req.params.id,
-        req.user!.id,
-        req.user!.role
+      const booking = await bookingService.getBookingById(
+        parseInt(req.params.id),
+        req.user!.id
       );
 
       res.json({
@@ -109,20 +107,19 @@ router.get(
 router.post(
   '/:id/cancel',
   requireAuth,
-  requireRole(UserRole.CLIENT),
+  requireRole(Role.CLIENT),
   validateRequest(CancelBookingSchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const result = await bookingService.cancelBooking(
-        req.params.id,
-        req.user!.id,
-        req.body.reason
+        parseInt(req.params.id),
+        req.user!.id
       );
 
       res.json({
         success: true,
         data: result,
-        message: `Booking cancelled. Refund: ${result.refundPercentage}%`
+        message: 'Booking cancelled successfully'
       });
     } catch (error) {
       next(error);
@@ -138,24 +135,24 @@ router.post(
 router.post(
   '/:id/check-in',
   requireAuth,
-  requireRole(UserRole.HOST),
-  async (req, res, next) => {
+  requireRole(Role.HOST),
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      // Get host ID from user
-      const host = await prisma.host.findUnique({
-        where: { userId: req.user!.id }
+      // Get host info from user table
+      const user = await prisma.user.findUnique({
+        where: { id: req.user!.id }
       });
 
-      if (!host) {
+      if (!user || user.role !== 'HOST') {
         return res.status(403).json({
           success: false,
           error: 'Host profile not found'
         });
       }
 
-      const booking = await bookingService.checkIn(
-        req.params.id,
-        host.id
+      const booking = await bookingService.checkInGuest(
+        parseInt(req.params.id),
+        user.id
       );
 
       res.json({
@@ -177,23 +174,23 @@ router.post(
 router.post(
   '/:id/check-out',
   requireAuth,
-  requireRole(UserRole.HOST),
-  async (req, res, next) => {
+  requireRole(Role.HOST),
+  async (req: AuthenticatedRequest, res, next) => {
     try {
-      const host = await prisma.host.findUnique({
-        where: { userId: req.user!.id }
+      const user = await prisma.user.findUnique({
+        where: { id: req.user!.id }
       });
 
-      if (!host) {
+      if (!user || user.role !== 'HOST') {
         return res.status(403).json({
           success: false,
           error: 'Host profile not found'
         });
       }
 
-      const booking = await bookingService.checkOut(
-        req.params.id,
-        host.id
+      const booking = await bookingService.checkOutGuest(
+        parseInt(req.params.id),
+        user.id
       );
 
       res.json({

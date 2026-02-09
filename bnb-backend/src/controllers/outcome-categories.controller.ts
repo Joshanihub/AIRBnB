@@ -19,7 +19,7 @@ export const createOutcomeCategory = async (req: Request, res: Response) => {
   const { name, label, icon, is_premium } = req.body;
   try {
     const category = await prisma.outcomeCategory.create({
-      data: { name, label, icon, is_premium: is_premium || false }
+      data: { name, label, icon, is_premium: is_premium || false, updated_at: new Date() }
     });
     res.status(201).json(category);
   } catch (error: any) {

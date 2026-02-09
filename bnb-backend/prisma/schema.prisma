@@ -65,6 +65,7 @@ model User {
   Share                                     Share[]
   Subscription                              Subscription[]
   UsageRecord                               UsageRecord[]
+  User2FASecret                             User2FASecret?
   UserAddOn                                 UserAddOn[]
   users_users_host_approved_byTousers       User?             @relation("users_host_approved_byTousers", fields: [host_approved_by], references: [id])
   other_users_users_host_approved_byTousers User[]            @relation("users_host_approved_byTousers")
@@ -148,7 +149,7 @@ model BusinessService {
   description String?
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now())
-  updated_at  DateTime
+  updated_at  DateTime @updatedAt
 }
 
 model Expense {
@@ -182,7 +183,7 @@ model FeaturedContent {
   type        String   @default("room")
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now())
-  updated_at  DateTime
+  updated_at  DateTime @updatedAt
 }
 
 model HelpfulVote {
@@ -202,7 +203,7 @@ model HostReply {
   host_id    Int
   content    String
   created_at DateTime @default(now())
-  updated_at DateTime
+  updated_at DateTime @updatedAt
   users      User     @relation(fields: [host_id], references: [id], onDelete: Cascade)
   Review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
 }
@@ -222,7 +223,7 @@ model Itinerary {
   user_id    Int
   plan       Json
   created_at DateTime @default(now())
-  updated_at DateTime
+  updated_at DateTime @updatedAt
   Booking    Booking  @relation(fields: [booking_id], references: [id], onDelete: Cascade)
   users      User     @relation(fields: [user_id], references: [id])
 }
@@ -292,7 +293,7 @@ model OutcomeCategory {
   is_premium Boolean  @default(false)
   is_active  Boolean  @default(true)
   created_at DateTime @default(now())
-  updated_at DateTime
+  updated_at DateTime @updatedAt
 }
 
 model PasswordReset {
@@ -537,7 +538,7 @@ model Subscription {
   current_period_end   DateTime
   cancel_at_period_end Boolean  @default(false)
   created_at           DateTime @default(now())
-  updated_at           DateTime
+  updated_at           DateTime @updatedAt
   Plan                 Plan     @relation(fields: [plan_id], references: [id])
   users                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
@@ -549,7 +550,7 @@ model UsageRecord {
   count        Int      @default(0)
   period_start DateTime @default(now())
   period_end   DateTime
-  updated_at   DateTime
+  updated_at   DateTime @updatedAt
   Feature      Feature  @relation(fields: [feature_id], references: [id], onDelete: Cascade)
   users        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
@@ -601,6 +602,18 @@ enum OtpType {
   password_reset
   phone_verification
   login
+}
+
+model User2FASecret {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  secret     String
+  backup_codes String[] // Array of backup codes
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_2fa_secrets")
 }
 
 enum PlanType {

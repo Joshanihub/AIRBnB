@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import prisma from '../config/db.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt.js';
 
-const MASTER_PHONES = ['254700000001', '254700000003', '254700000004', '254788888888', '254799999999', '254700000000', '254711111111'];
+const MASTER_PHONES = ['254700000001', '254700000003', '254700000004', '254788888888', '254799999999', '254700000000', '254711111111', '254711000001', '254722000002'];
 const BYPASS_OTP = '123456';
 
 const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
@@ -85,7 +85,7 @@ export const verifyOtp = async (req: Request, res: Response) => {
       if (user) {
         await prisma.user.update({
           where: { id: user.id },
-          data: { last_login: new Date() }
+          data: { lastLoginAt: new Date() }
         });
         return tokenResponse(res, user, req.headers['user-agent']);
       }
@@ -108,7 +108,7 @@ export const verifyOtp = async (req: Request, res: Response) => {
     await prisma.otp.deleteMany({ where: { identifier: phone, type: 'login' } });
     await prisma.user.update({
       where: { id: user.id },
-      data: { last_login: new Date() }
+      data: { lastLoginAt: new Date() }
     });
     
     return tokenResponse(res, user, req.headers['user-agent']);

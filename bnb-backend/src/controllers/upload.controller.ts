@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { AuthenticatedRequest } from '../middleware/rbac.middleware.js';
 import logger from '../utils/logger.js';
 import storageService from '../services/storage.service.js';
 import { ModerationService } from '../services/moderation.service.js';
@@ -6,10 +7,10 @@ import prisma from '../config/db.js';
 
 const moderationService = new ModerationService();
 
-export const uploadMedia = async (req: Request, res: Response) => {
+export const uploadMedia = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { ownerId, ownerType } = req.body; // ownerType: 'host', 'property', 'user'
-        const files = req.files as Express.Multer.File[];
+        const files = (req as any).files;
 
         if (!files || files.length === 0) {
             return res.status(400).json({ message: "No files uploaded" });
@@ -19,7 +20,7 @@ export const uploadMedia = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "ownerId and ownerType are required" });
         }
 
-        const uploadResults = [];
+        const uploadResults: any[] = [];
 
         for (const file of files) {
             // 1. Upload to storage (Local or S3)
@@ -43,7 +44,7 @@ export const uploadMedia = async (req: Request, res: Response) => {
 
             // 3. Trigger asynchronous moderation
             // In a production environment, this would be a background job (e.g., via BullMQ)
-            moderationService.processUploadedImage(media.id, (req as any).user.id)
+            moderationService.processUploadedImage(media.id, req.user!.id)
                 .catch(err => logger.error(`Moderation background error for media ${media.id}:`, err));
 
             uploadResults.push({
@@ -63,8 +64,8 @@ export const uploadMedia = async (req: Request, res: Response) => {
     }
 };
 
-export const getMyMedia = async (req: Request, res: Response) => {
-    const userId = (req as any).user.id;
+export const getMyMedia = async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user!.id;
     try {
         const media = await prisma.media.findMany({
             where: {

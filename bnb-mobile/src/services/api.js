@@ -98,6 +98,62 @@ export const adminAPI = {
   }),
 };
 
+// Subscriptions APIs
+export const subscriptionsAPI = {
+  // Get available plans
+  getPlans: () => axios.get(`${API_URL}/subscriptions/plans`),
+  
+  // Get current subscription
+  getCurrentPlan: (token) => axios.get(`${API_URL}/subscriptions/me`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Subscribe to plan
+  subscribe: (planId, token) => axios.post(`${API_URL}/subscriptions/subscribe`, { plan_id: planId }, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Upgrade subscription
+  upgrade: (planId, token) => axios.post(`${API_URL}/subscriptions/upgrade`, { plan_id: planId }, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Downgrade subscription
+  downgrade: (planId, token) => axios.post(`${API_URL}/subscriptions/downgrade`, { plan_id: planId }, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Get available upgrades
+  getUpgrades: (token) => axios.get(`${API_URL}/subscriptions/upgrades`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Get available downgrades
+  getDowngrades: (token) => axios.get(`${API_URL}/subscriptions/downgrades`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Cancel subscription
+  cancel: (token) => axios.post(`${API_URL}/subscriptions/cancel`, {}, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Resume subscription
+  resume: (token) => axios.post(`${API_URL}/subscriptions/resume`, {}, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Get subscription history
+  getHistory: (token) => axios.get(`${API_URL}/subscriptions/history`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+  
+  // Get usage stats
+  getUsage: (token) => axios.get(`${API_URL}/subscriptions/admin/usage`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }),
+};
+
 export default {
   health: healthAPI,
   auth: authAPI,
@@ -105,4 +161,5 @@ export default {
   bookings: bookingsAPI,
   payments: paymentsAPI,
   admin: adminAPI,
+  subscriptions: subscriptionsAPI,
 };

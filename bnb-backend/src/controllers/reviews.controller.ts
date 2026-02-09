@@ -40,7 +40,7 @@ export const getRoomReviews = async (req: Request, res: Response) => {
         is_visible: true
       },
       include: {
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -49,9 +49,9 @@ export const getRoomReviews = async (req: Request, res: Response) => {
             trust_score: true
           } as any
         },
-        host_replies: {
+        HostReply: {
           include: {
-            host: {
+            users: {
               select: {
                 id: true,
                 name: true,
@@ -61,7 +61,7 @@ export const getRoomReviews = async (req: Request, res: Response) => {
           }
         },
         _count: {
-          select: { helpful_votes: true }
+          select: { HelpfulVote: true }
         }
       },
       orderBy,
@@ -201,7 +201,7 @@ export const createReview = async (req: Request, res: Response) => {
           is_detailed: (comment?.trim().length || 0) > 50
         } as any,
         include: {
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -288,7 +288,7 @@ export const updateReview = async (req: Request, res: Response) => {
           comment: comment !== undefined ? (comment?.trim() || null) : review.comment
         },
         include: {
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -451,7 +451,7 @@ export const addHostReply = async (req: Request, res: Response) => {
     const review = await prisma.review.findUnique({
       where: { id: parseInt(reviewId) },
       include: {
-        room: {
+        Room: {
           select: { owner_id: true }
         }
       }
@@ -461,7 +461,7 @@ export const addHostReply = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Review not found" });
     }
 
-    if (review.room && review.room.owner_id !== user_id) {
+    if (review.Room && review.Room.owner_id !== user_id) {
       return res.status(403).json({ 
         message: "Only the host can reply to reviews" 
       });
@@ -471,10 +471,11 @@ export const addHostReply = async (req: Request, res: Response) => {
       data: {
         review_id: parseInt(reviewId),
         host_id: user_id,
-        content: content.trim()
+        content: content.trim(),
+        updated_at: new Date()
       },
       include: {
-        host: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -528,7 +529,7 @@ export const updateHostReply = async (req: Request, res: Response) => {
         updated_at: new Date()
       },
       include: {
-        host: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -563,8 +564,8 @@ export const getAllReviewsAdmin = async (req: Request, res: Response) => {
   try {
     const reviews = await prisma.review.findMany({
       include: {
-        user: { select: { id: true, name: true, profile_picture_url: true } },
-        room: { select: { id: true, name: true } }
+        users: { select: { id: true, name: true, profile_picture_url: true } },
+        Room: { select: { id: true, name: true } }
       },
       orderBy: { created_at: 'desc' }
     });

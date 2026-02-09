@@ -213,10 +213,10 @@ export const filterByAmenities = async (req: Request, res: Response) => {
     const stays = await prisma.room.findMany({
       where: whereClause,
       include: {
-        owner: {
+        users: {
           select: { id: true, name: true, is_superhost: true, trust_score: true }
         },
-        images: {
+        RoomImage: {
           where: { is_primary: true },
           take: 1
         },
@@ -224,7 +224,7 @@ export const filterByAmenities = async (req: Request, res: Response) => {
           include: { RoomAmenity: true }
         },
         _count: {
-          select: { bookings: true, reviews: true }
+          select: { Booking: true, Review: true }
         }
       }
     });
@@ -254,9 +254,9 @@ export const filterByAmenities = async (req: Request, res: Response) => {
     res.json({
       stays: stays.map(stay => ({
         ...stay,
-        amenities: stay.RoomService?.map(rs => rs.RoomAmenity) || [],
-        images: stay.images || [],
-        review_count: stay._count?.reviews || 0
+        amenities: stay.RoomService?.map((rs: any) => rs.RoomAmenity) || [],
+        images: stay.RoomImage || [],
+        review_count: stay._count?.Review || 0
       })),
       total: stays.length,
       matching_amenities: availableAmenities.filter(a => 

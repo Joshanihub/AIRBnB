@@ -10,7 +10,7 @@ export class SmartStayIntelligenceService {
     try {
       const room = await prisma.room.findUnique({
         where: { id: roomId },
-        include: { reviews: { where: { is_visible: true } } }
+        include: { Review: { where: { is_visible: true } } }
       });
 
       if (!room) throw new Error('Room not found');
@@ -18,7 +18,7 @@ export class SmartStayIntelligenceService {
       // logic: Match score based on user's past stays vs current room outcomes
       const userHistory = await prisma.booking.findMany({
         where: { user_id: userId, status: 'checked_out' },
-        include: { room: true }
+        include: { Room: true }
       });
 
       let matchScore = 75; // Default base
@@ -59,14 +59,14 @@ export class SmartStayIntelligenceService {
       const room = await prisma.room.findUnique({
         where: { id: roomId },
         include: {
-            bookings: { where: { status: 'confirmed' } },
-            maintenance: true
+            Booking: { where: { status: 'confirmed' } },
+            MaintenanceRequest: true
         }
       });
 
       if (!room) throw new Error('Room not found');
 
-      const occupancyRate = (room.bookings.length / 30) * 100;
+      const occupancyRate = (room.Booking.length / 30) * 100;
       const revenueLeak = occupancyRate < 60 ? Math.floor(room.price_per_night * 15 * 0.4) : 0;
 
       return {
@@ -83,9 +83,9 @@ export class SmartStayIntelligenceService {
             marketDemand: 'Rising'
         },
         riskAssessment: {
-            maintenanceRisk: room.maintenance.length > 2 ? 'High' : 'Low',
+            maintenanceRisk: room.MaintenanceRequest.length > 2 ? 'High' : 'Low',
             label: 'Maintenance Predictor',
-            advice: room.maintenance.length > 2
+            advice: room.MaintenanceRequest.length > 2
                 ? 'High usage detected. Schedule a proactive HVAC check to avoid guest disputes.'
                 : 'Systems performing within normal parameters.'
         }

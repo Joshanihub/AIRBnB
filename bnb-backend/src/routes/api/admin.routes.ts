@@ -4,10 +4,10 @@
  */
 
 import { Router } from 'express';
-import { AdminService } from '../../services/admin.service';
-import { requireAuth } from '../../middleware/auth.middleware';
-import { requireSuperAdmin } from '../../middleware/strict-role.middleware';
-import { validateRequest } from '../../middleware/validation.middleware';
+import { AdminService } from '../../services/admin.service.js';
+import { AuditService } from '../../services/audit.service.js';
+import { requireAuth, requireSuperAdmin, auditAccess, AuthenticatedRequest } from '../../middleware/enhanced-rbac.middleware.js';
+import { validateRequest } from '../../middleware/validation.middleware.js';
 import {
   AdminUserFiltersSchema,
   AdminHostFiltersSchema,
@@ -16,14 +16,14 @@ import {
   AdminRejectHostSchema,
   AdminSuspendHostSchema,
   BookingFiltersSchema
-} from '../../validation/schemas';
-import { VerificationStatus, PropertyStatus, BookingStatus } from '@prisma/client';
+} from '../../validation/schemas.js';
+import { BookingStatus } from '@prisma/client';
 
 const router = Router();
 const adminService = new AdminService();
 
-// All admin routes require SUPER_ADMIN role
-router.use(requireAuth, requireSuperAdmin);
+// All admin routes require SUPER_ADMIN role and audit logging
+router.use(requireAuth, requireSuperAdmin, auditAccess);
 
 /**
  * @route   GET /api/admin/overview
@@ -32,7 +32,7 @@ router.use(requireAuth, requireSuperAdmin);
  */
 router.get(
   '/overview',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { period } = req.query;
 
@@ -58,7 +58,7 @@ router.get(
 router.get(
   '/users',
   validateRequest(AdminUserFiltersSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const result = await adminService.getUsers(req.query);
 
@@ -80,7 +80,7 @@ router.get(
  */
 router.post(
   '/users/:id/ban',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { ban, reason } = req.body;
 
@@ -93,7 +93,7 @@ router.post(
       }
 
       const user = await adminService.toggleUserBan(
-        req.params.id,
+        parseInt(req.params.id),
         req.user!.id,
         ban,
         reason
@@ -117,7 +117,7 @@ router.post(
  */
 router.delete(
   '/users/:id',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { reason } = req.body;
 
@@ -130,7 +130,7 @@ router.delete(
       }
 
       const user = await adminService.deleteUser(
-        req.params.id,
+        parseInt(req.params.id),
         req.user!.id,
         reason
       );
@@ -154,7 +154,7 @@ router.delete(
 router.get(
   '/hosts',
   validateRequest(AdminHostFiltersSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const result = await adminService.getHosts(req.query);
 
@@ -176,12 +176,12 @@ router.get(
  */
 router.post(
   '/hosts/:id/verify',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { notes } = req.body;
 
       const host = await adminService.verifyHost(
-        req.params.id,
+        parseInt(req.params.id),
         req.user!.id,
         notes
       );
@@ -205,10 +205,10 @@ router.post(
 router.post(
   '/hosts/:id/reject',
   validateRequest(AdminRejectHostSchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const host = await adminService.rejectHost(
-        req.params.id,
+        parseInt(req.params.id),
         req.user!.id,
         req.body.reason
       );
@@ -232,12 +232,12 @@ router.post(
 router.post(
   '/hosts/:id/suspend',
   validateRequest(AdminSuspendHostSchema),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { suspend, reason } = req.body;
 
       const result = await adminService.toggleHostSuspension(
-        req.params.id,
+        parseInt(req.params.id),
         req.user!.id,
         suspend,
         reason
@@ -262,7 +262,7 @@ router.post(
 router.get(
   '/properties',
   validateRequest(AdminPropertyFiltersSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const result = await adminService.getProperties(req.query);
 
@@ -285,7 +285,7 @@ router.get(
 router.get(
   '/bookings',
   validateRequest(BookingFiltersSchema, 'query'),
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { startDate, endDate, ...rest } = req.query;
 
@@ -313,7 +313,7 @@ router.get(
  */
 router.get(
   '/analytics/payments',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { startDate, endDate, groupBy } = req.query;
 
@@ -340,11 +340,11 @@ router.get(
  */
 router.get(
   '/audit-logs',
-  async (req, res, next) => {
+  async (req: AuthenticatedRequest, res, next) => {
     try {
       const { actorId, targetType, targetId, action, startDate, endDate, page, limit } = req.query;
 
-      const auditService = new (await import('../../services/audit.service')).AuditService();
+      const auditService = new AuditService();
 
       const result = await auditService.getLogs({
         actorId: actorId as string,

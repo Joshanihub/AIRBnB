@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as roomsController from '../controllers/rooms.controller.js';
 import * as amenitiesController from '../controllers/amenities.controller.js';
-import authMiddleware from '../middleware/auth.middleware.js';
+import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
 import { requireFeature } from '../middleware/subscription.middleware.js';
 
 const router = Router();

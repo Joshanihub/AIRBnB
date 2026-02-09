@@ -3,14 +3,14 @@
  * Logs all sensitive actions for compliance and security
  */
 
-import { PrismaClient, UserRole, AuditAction } from '@prisma/client';
+import { PrismaClient, Role as UserRole } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 interface AuditLogInput {
   actorId: string;
   actorRole: UserRole;
-  action: AuditAction;
+  action: string;
   targetType: string;
   targetId: string;
   changes?: Record<string, any>;
@@ -26,15 +26,14 @@ export class AuditService {
   async log(input: AuditLogInput) {
     return await prisma.auditLog.create({
       data: {
-        actorId: input.actorId,
-        actorRole: input.actorRole,
+        user_id: parseInt(input.actorId),
         action: input.action,
-        targetType: input.targetType,
-        targetId: input.targetId,
-        changes: input.changes,
-        metadata: input.metadata,
-        ipAddress: input.ipAddress,
-        userAgent: input.userAgent
+        entity: input.targetType,
+        entity_id: parseInt(input.targetId),
+        old_values: input.changes,
+        new_values: input.metadata,
+        ip_address: input.ipAddress,
+        user_agent: input.userAgent
       }
     });
   }
@@ -46,7 +45,7 @@ export class AuditService {
     actorId?: string;
     targetType?: string;
     targetId?: string;
-    action?: AuditAction;
+    action?: string;
     startDate?: Date;
     endDate?: Date;
     page?: number;
@@ -66,12 +65,12 @@ export class AuditService {
     const skip = (page - 1) * limit;
 
     const where = {
-      ...(actorId && { actorId }),
-      ...(targetType && { targetType }),
-      ...(targetId && { targetId }),
+      ...(actorId && { user_id: parseInt(actorId) }),
+      ...(targetType && { entity: targetType }),
+      ...(targetId && { entity_id: parseInt(targetId) }),
       ...(action && { action }),
       ...(startDate || endDate ? {
-        createdAt: {
+        created_at: {
           ...(startDate && { gte: startDate }),
           ...(endDate && { lte: endDate })
         }
@@ -82,18 +81,17 @@ export class AuditService {
       prisma.auditLog.findMany({
         where,
         include: {
-          actor: {
+          users: {
             select: {
               id: true,
               email: true,
-              firstName: true,
-              lastName: true,
+              name: true,
               role: true
             }
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          created_at: 'desc'
         },
         skip,
         take: limit
@@ -118,22 +116,21 @@ export class AuditService {
   async getResourceHistory(targetType: string, targetId: string) {
     return await prisma.auditLog.findMany({
       where: {
-        targetType,
-        targetId
+        entity: targetType,
+        entity_id: parseInt(targetId)
       },
       include: {
-        actor: {
+        users: {
           select: {
             id: true,
             email: true,
-            firstName: true,
-            lastName: true,
+            name: true,
             role: true
           }
         }
       },
       orderBy: {
-        createdAt: 'asc'
+        created_at: 'asc'
       }
     });
   }

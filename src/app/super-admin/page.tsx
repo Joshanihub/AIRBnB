@@ -42,21 +42,34 @@ interface PlatformOverview {
 
 export default function SuperAdminDashboard() {
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user, loading } = useSuperAdminAuth();
 
   useEffect(() => {
-    fetchPlatformOverview();
-  }, []);
+    // Check for gatekeeper token on page load
+    const gatekeeperToken = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('super_admin_gatekeeper='))
+      ?.split('=')[1];
+
+    if (!gatekeeperToken || gatekeeperToken !== 'dev-gatekeeper-secret-key-2024') {
+      setError('Gatekeeper access required. Redirecting...');
+      // Instant redirect - no timeout
+      window.location.replace('/super-admin-login');
+      return;
+    }
+
+    if (user) {
+      fetchPlatformOverview();
+    }
+  }, [user]);
 
   const fetchPlatformOverview = async () => {
     try {
-      const response = await api.get('/super-admin/overview');
+      const response = await api.get('/auth/super-admin/overview');
       setOverview(response.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
     }
   };
 

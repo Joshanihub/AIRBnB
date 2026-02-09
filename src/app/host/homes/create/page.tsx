@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function CreateHomeListing() {
-  const { data, updateData, nextStep, prevStep } = useHostingWizard();
+  const { data, updateData, nextStep, prevStep, submitProperty, isSubmitting } = useHostingWizard();
 
   const renderStep = () => {
     switch (data.step) {
@@ -130,8 +130,12 @@ export default function CreateHomeListing() {
               animate={{ width: `${(data.step / 3) * 100}%` }}
             />
           </div>
-          <Button onClick={nextStep} variant="secondary">
-            {data.step === 3 ? 'Publish Listing' : 'Next'}
+          <Button 
+            onClick={data.step === 3 ? submitProperty : nextStep} 
+            variant="secondary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Creating...' : data.step === 3 ? 'Publish Listing' : 'Next'}
           </Button>
         </div>
       </footer>

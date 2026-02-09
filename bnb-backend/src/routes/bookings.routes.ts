@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import * as bookingsController from '../controllers/bookings.controller.js';
-import authMiddleware from '../middleware/auth.middleware.js';
-import { requireRole } from '../middleware/rbac.middleware.js';
+import { authenticate as authMiddleware, requireRole } from '../middleware/auth.middleware.js';
 import { Role } from '@prisma/client';
 
 const router = Router();

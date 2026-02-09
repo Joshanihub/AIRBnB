@@ -96,7 +96,7 @@ export const signup = async (req: Request, res: Response) => {
         email: validatedData.email ?? null,
         phone: validatedData.phone ?? null,
         name: validatedData.name,
-        password_hash: passwordHash ?? null,
+        passwordHash: passwordHash ?? null,
         role: validatedData.role
       }
     });
@@ -119,18 +119,18 @@ export const login = async (req: Request, res: Response) => {
       where: { email }
     });
 
-    if (!user || !user.password_hash) {
+    if (!user || !user.passwordHash) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const isValidPassword = await bcrypt.compare(password, user.password_hash);
+    const isValidPassword = await bcrypt.compare(password, user.passwordHash);
     if (!isValidPassword) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
     
     await prisma.user.update({
         where: { id: user.id },
-        data: { last_login: new Date() }
+        data: { lastLoginAt: new Date() }
     });
 
     return tokenResponse(res, user, req.headers['user-agent']);
@@ -231,11 +231,11 @@ export const googleLogin = async (req: Request, res: Response) => {
       // Exchange authorization code for tokens (mobile flow)
       const response = await googleClient.getToken({
         code,
-        redirect_uri: redirectUri,
-        scope: 'openid profile email'
+        redirect_uri: redirectUri
       });
       
-      const idToken = response.tokens.id_token;
+      const tokens = response.tokens;
+      const idToken = tokens.id_token;
       if (!idToken) {
         return res.status(400).json({ message: 'Failed to obtain ID token from authorization code' });
       }
@@ -274,7 +274,7 @@ export const googleLogin = async (req: Request, res: Response) => {
       await prisma.user.update({
         where: { id: user.id },
         data: { 
-          last_login: new Date(),
+          lastLoginAt: new Date(),
           profile_picture_url: profilePictureUrl || user.profile_picture_url
         }
       });
@@ -297,14 +297,14 @@ export const refreshToken = async (req: Request, res: Response) => {
 
     const refreshTokenRecord = await prisma.refreshToken.findUnique({
       where: { token },
-      include: { user: true }
+      include: { users: true }
     });
 
     if (!refreshTokenRecord || refreshTokenRecord.expires_at < new Date()) {
       return res.status(401).json({ message: 'Refresh token expired' });
     }
 
-    const user = refreshTokenRecord.user;
+    const user = refreshTokenRecord.users;
     const accessToken = generateAccessToken({ id: user.id, role: user.role, email: user.email || undefined });
 
     res.json({

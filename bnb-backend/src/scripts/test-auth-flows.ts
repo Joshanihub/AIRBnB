@@ -8,21 +8,25 @@ import axios from 'axios';
 const BASE_URL = 'http://localhost:5000';
 
 interface LoginResponse {
-  accessToken?: string;
-  refreshToken?: string;
-  user?: {
-    id: string;
-    email?: string;
-    phone?: string;
-    name?: string;
-    role: string;
-    auth_provider: string;
-    profile_picture_url?: string;
+  data?: {
+    tokens?: {
+      accessToken?: string;
+      refreshToken?: string;
+    };
+    user?: {
+      id: string;
+      email?: string;
+      phone?: string;
+      name?: string;
+      role: string;
+      auth_provider: string;
+      profile_picture_url?: string;
+    };
   };
   message?: string;
 }
 
-async function testLogin(email: string, password: string, expectedRole: string): Promise<boolean> {
+async function testLogin(email: string, password: string, expectedRole: string): Promise<{ success: boolean; token: string | null }> {
   try {
     console.log(`\n🔐 Testing ${expectedRole} login...`);
     console.log(`   Email: ${email}`);
@@ -37,25 +41,25 @@ async function testLogin(email: string, password: string, expectedRole: string):
       }
     });
 
-    if (response.data.accessToken && response.data.user) {
-      const { user } = response.data;
+    if (response.data.data?.tokens?.accessToken && response.data.data?.user) {
+      const { user } = response.data.data;
       
       console.log(`   ✅ Login successful!`);
       console.log(`   👤 User ID: ${user.id}`);
       console.log(`   📧 Email: ${user.email}`);
       console.log(`   🎭 Role: ${user.role}`);
       console.log(`   🔑 Auth Provider: ${user.auth_provider}`);
-      console.log(`   🎫 Access Token: ${response.data.accessToken.substring(0, 20)}...`);
+      console.log(`   🎫 Access Token: ${response.data.data.tokens.accessToken.substring(0, 20)}...`);
       
       // Store token for further testing
-      return { success: true, token: response.data.accessToken };
+      return { success: true, token: response.data.data.tokens.accessToken };
     } else {
       console.log(`   ❌ Login failed: ${response.data.message || 'Unknown error'}`);
       return { success: false, token: null };
     }
   } catch (error: any) {
     console.log(`   ❌ Login error: ${error.response?.data?.message || error.message}`);
-    return false;
+    return { success: false, token: null };
   }
 }
 
@@ -123,7 +127,7 @@ async function main() {
           password: testCase.password,
           authProvider: 'EMAIL'
         });
-        if (response.data.data?.tokens.accessToken) {
+        if (response.data.data?.tokens?.accessToken) {
           tokens[testCase.expectedRole] = response.data.data.tokens.accessToken;
         }
       } catch (error) {

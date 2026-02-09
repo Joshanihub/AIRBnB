@@ -23,7 +23,7 @@ export const sendMessage = async (req: Request, res: Response) => {
         translation: translation as any,
       },
       include: {
-        sender: { select: { id: true, name: true, profile_picture_url: true, trust_score: true } }
+        users_Message_sender_idTousers: { select: { id: true, name: true, profile_picture_url: true, trust_score: true } }
       }
     });
 
@@ -55,7 +55,7 @@ export const getMessages = async (req: Request, res: Response) => {
       },
       orderBy: { created_at: 'asc' },
       include: {
-        sender: { select: { id: true, name: true, profile_picture_url: true } }
+        users_Message_sender_idTousers: { select: { id: true, name: true, profile_picture_url: true } }
       }
     });
 

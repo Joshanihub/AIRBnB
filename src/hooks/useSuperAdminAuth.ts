@@ -35,18 +35,22 @@ export function useSuperAdminAuth() {
       // Check if user data is stored in localStorage (fallback from cookies)
       const userStr = localStorage.getItem('bnb_user');
       console.log('👤 User data found:', !!userStr);
-      let userData = null;
-      
+      let userData: User | null = null;
+
       if (userStr) {
         try {
-          userData = JSON.parse(userStr);
-          console.log('👤 Parsed user role:', userData.role);
-          if (userData.role !== 'super_admin') {
-            console.error('❌ Access denied: User is not a Super Admin');
-            localStorage.removeItem('bnb_token');
-            localStorage.removeItem('bnb_user');
-            router.push('/login');
-            return;
+          const parsed = JSON.parse(userStr);
+          if (parsed && typeof parsed === 'object' && 'role' in parsed && typeof parsed.role === 'string') {
+            if (parsed.role === 'super_admin') {
+              userData = parsed as User;
+              console.log('👤 Parsed user role:', userData.role);
+            } else {
+              console.error('❌ Access denied: Cached user is not a Super Admin');
+              localStorage.removeItem('bnb_token');
+              localStorage.removeItem('bnb_user');
+              router.push('/login');
+              return;
+            }
           }
         } catch (e) {
           console.error('❌ Failed to parse user data:', e);
@@ -74,9 +78,9 @@ export function useSuperAdminAuth() {
         throw new Error('Token validation failed');
       }
 
-      const serverUserData = await response.json();
+      const serverUserData = await response.json() as User;
       console.log('👤 Server user role:', serverUserData.role);
-      
+
       if (serverUserData.role !== 'super_admin') {
         console.error('❌ Access denied: User role is not Super Admin');
         localStorage.removeItem('bnb_token');

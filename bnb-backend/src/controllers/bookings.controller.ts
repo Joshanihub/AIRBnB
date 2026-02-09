@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BookingStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
+import { BookingStatus, PaymentStatus, Role } from '@prisma/client';
 import logger from '../utils/logger.js';
 import prisma from '../config/db.js';
 import { z } from 'zod';
@@ -11,7 +11,6 @@ const CreateBookingSchema = z.object({
 });
 
 export const createBooking = async (req: Request, res: Response) => {
-  // ... (existing createBooking function is unchanged)
   const validation = CreateBookingSchema.safeParse(req.body);
   if (!validation.success) {
     return res.status(400).json({ message: "Invalid input", errors: validation.error.errors });
@@ -27,32 +26,66 @@ export const createBooking = async (req: Request, res: Response) => {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      // 1. Check for conflicting bookings
       const conflictingBooking = await tx.booking.findFirst({
         where: {
           room_id: room_id,
-          status: { notIn: [BookingStatus.cancelled, BookingStatus.checked_out] },
-          check_in: { lt: end },
-          check_out: { gt: start },
+          status: { in: [BookingStatus.pending, BookingStatus.confirmed, BookingStatus.checked_in] },
+          AND: [
+            { check_in: { lt: end } },
+            { check_out: { gt: start } },
+          ],
         },
       });
 
       if (conflictingBooking) {
-        throw new Error("Conflict: Dates are unavailable.");
+        throw new Error("Conflict: Dates are already booked.");
       }
 
+      // 2. Check for manual blocks or unavailable status in Availability table
+      const unavailableDates = await tx.availability.findFirst({
+        where: {
+          room_id: room_id,
+          status: { not: 'available' },
+          date: { gte: start, lte: end }
+        }
+      });
+
+      if (unavailableDates) {
+        throw new Error("Conflict: Property is unavailable during these dates.");
+      }
+
+      // 3. Fetch property details
       const room = await tx.room.findUnique({ where: { id: room_id } });
       if (!room) throw new Error("Not Found: Property not found.");
       if (room.owner_id === user_id) throw new Error("Forbidden: Cannot book your own property.");
+      if (!room.is_active || !room.is_published) throw new Error("Forbidden: Listing is currently unavailable.");
 
+      // 4. Calculate pricing (using room's price_per_night, could be extended to use Availability.price overrides)
       const nights = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-      const total_amount = (room.price_per_night * nights);
+      const total_amount = (room.price_per_night * nights) + room.cleaning_fee;
 
+      // 5. Create Booking
       const newBooking = await tx.booking.create({
-        data: { user_id, room_id, check_in: start, check_out: end, total_amount, status: BookingStatus.pending },
+        data: {
+          user_id,
+          room_id,
+          check_in: start,
+          check_out: end,
+          total_amount,
+          status: BookingStatus.pending,
+          currency: room.currency
+        },
       });
 
+      // 6. Create initial Payment record
       await tx.payment.create({
-        data: { booking_id: newBooking.id, amount: total_amount, status: PaymentStatus.pending },
+        data: {
+          booking_id: newBooking.id,
+          amount: total_amount,
+          status: PaymentStatus.pending,
+          currency: room.currency
+        },
       });
 
       return newBooking;
@@ -65,7 +98,7 @@ export const createBooking = async (req: Request, res: Response) => {
     if (error.message.startsWith('Not Found')) return res.status(404).json({ message: error.message });
     if (error.message.startsWith('Forbidden')) return res.status(403).json({ message: error.message });
     logger.error('Booking Creation Error: ' + error.message);
-    res.status(500).json({ message: 'An unexpected error occurred.' });
+    res.status(500).json({ message: 'An unexpected error occurred during booking.' });
   }
 };
 
@@ -91,8 +124,7 @@ export const checkIn = async (req: Request, res: Response) => {
       data: { status: BookingStatus.checked_in }
     });
 
-    // TODO: Implement real-time notification to the host
-    logger.info(`Guest ${user_id} checked into booking ${id}. Notifying host.`);
+    logger.info(`Guest ${user_id} checked into booking ${id}.`);
 
     res.json({ message: "Successfully checked in.", booking: updatedBooking });
   } catch (error: any) {
@@ -123,8 +155,7 @@ export const checkOut = async (req: Request, res: Response) => {
       data: { status: BookingStatus.checked_out }
     });
 
-    // TODO: Implement real-time notification to the host
-    logger.info(`Guest ${user_id} checked out of booking ${id}. Notifying host.`);
+    logger.info(`Guest ${user_id} checked out of booking ${id}.`);
 
     res.json({ message: "Successfully checked out.", booking: updatedBooking });
   } catch (error: any) {
@@ -139,8 +170,13 @@ export const getMyBookings = async (req: Request, res: Response) => {
     const bookings = await prisma.booking.findMany({
       where: { user_id },
       include: {
-        room: { include: { images: { where: { is_primary: true } } } },
-        payment: true
+        Room: {
+          include: {
+            RoomImage: { where: { is_primary: true } },
+            users: { select: { id: true, name: true, profile_picture_url: true } }
+          }
+        },
+        Payment: true
       },
       orderBy: { created_at: 'desc' }
     });
@@ -152,11 +188,30 @@ export const getMyBookings = async (req: Request, res: Response) => {
 
 export const getBookingById = async (req: Request, res: Response) => {
     const { id } = req.params;
+    const user_id = (req as any).user.id;
+    const role = (req as any).user.role;
+
     try {
         const booking = await prisma.booking.findUnique({
             where: { id: parseInt(id) },
-            include: { room: true, payment: true }
+            include: {
+                Room: { include: { users: true } },
+                Payment: true,
+                users: true
+            }
         });
+
+        if (!booking) return res.status(404).json({ message: "Booking not found" });
+
+        // Security: Only Guest, Host, or Admin can see booking details
+        const isGuest = booking.user_id === user_id;
+        const isHost = booking.Room?.owner_id === user_id;
+        const isAdmin = role === Role.SUPER_ADMIN;
+
+        if (!isGuest && !isHost && !isAdmin) {
+            return res.status(403).json({ message: "Access denied" });
+        }
+
         res.json(booking);
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -166,15 +221,28 @@ export const getBookingById = async (req: Request, res: Response) => {
 export const cancelBooking = async (req: Request, res: Response) => {
     const { id } = req.params;
     const user_id = (req as any).user.id;
+    const role = (req as any).user.role;
+
     try {
-        const booking = await prisma.booking.findUnique({ where: { id: parseInt(id) } });
+        const booking = await prisma.booking.findUnique({
+            where: { id: parseInt(id) },
+            include: { Room: true }
+        });
+
         if (!booking) return res.status(404).json({ message: "Booking not found" });
-        if (booking.user_id !== user_id) return res.status(403).json({ message: "Unauthorized" });
+
+        // Authorization
+        if (booking.user_id !== user_id && booking.Room?.owner_id !== user_id && role !== Role.SUPER_ADMIN) {
+            return res.status(403).json({ message: "Unauthorized" });
+        }
+
         if (booking.status === BookingStatus.cancelled) return res.status(400).json({ message: "Booking already cancelled" });
+
         const updatedBooking = await prisma.booking.update({
             where: { id: parseInt(id) },
             data: { status: BookingStatus.cancelled }
         });
+
         res.json({ message: "Booking cancelled successfully", booking: updatedBooking });
     } catch (error: any) {
         res.status(500).json({ message: error.message });

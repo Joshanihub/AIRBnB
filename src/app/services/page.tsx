@@ -57,6 +57,9 @@ interface Filters {
   sort_by?: string;
   page: number;
   limit: number;
+  rating_min?: number;
+  instant_book?: boolean;
+  mobile_service?: boolean;
 }
 
 export default function ServicesPage() {
@@ -183,7 +186,7 @@ export default function ServicesPage() {
             >
               <Filter className="w-4 h-4" />
               Filters
-              {(filters.service_categories?.length || filters.min_price || filters.max_price) && (
+              {(filters.service_categories?.length || filters.min_price || filters.max_price || filters.rating_min || filters.instant_book || filters.mobile_service) && (
                 <span className="w-2 h-2 bg-bnb-accent rounded-full" />
               )}
             </Button>
@@ -195,7 +198,7 @@ export default function ServicesPage() {
       {showFilters && (
         <section className="bg-bnb-silver/5 border-b border-bnb-silver/10">
           <div className="max-w-7xl mx-auto px-4 py-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {/* Categories */}
               <div>
                 <h3 className="text-lg font-bold text-bnb-cream mb-4">Categories</h3>
@@ -223,8 +226,8 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       placeholder="No minimum"
-                      value={filters.min_price || ''}
-                      onChange={(e) => handleFilterChange('min_price', e.target.value ? parseInt(e.target.value) : undefined)}
+                      value={filters.min_price?.toString() || ''}
+                      onChange={(e) => handleFilterChange('min_price', e.target.value ? parseInt(e.target.value.toString()) : undefined)}
                       className="w-full px-3 py-2 bg-bnb-silver/10 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent"
                     />
                   </div>
@@ -233,7 +236,7 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       placeholder="No maximum"
-                      value={filters.max_price || ''}
+                      value={filters.max_price?.toString() || ''}
                       onChange={(e) => handleFilterChange('max_price', e.target.value ? parseInt(e.target.value) : undefined)}
                       className="w-full px-3 py-2 bg-bnb-silver/10 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent"
                     />
@@ -255,6 +258,49 @@ export default function ServicesPage() {
                   <option value="price_high">Price: High to Low</option>
                   <option value="bookings">Most Booked</option>
                 </select>
+              </div>
+
+              {/* Additional Filters */}
+              <div>
+                <h3 className="text-lg font-bold text-bnb-cream mb-4">Additional Filters</h3>
+                <div className="space-y-3">
+                  {/* Minimum Rating */}
+                  <div>
+                    <label className="text-sm text-bnb-silver/70 mb-1 block">Minimum Rating</label>
+                    <select
+                      value={filters.rating_min?.toString() || ''}
+                      onChange={(e) => handleFilterChange('rating_min', e.target.value ? parseFloat(e.target.value) : undefined)}
+                      className="w-full px-3 py-2 bg-bnb-silver/10 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent"
+                    >
+                      <option value="">Any Rating</option>
+                      <option value="4">4+ Stars</option>
+                      <option value="4.5">4.5+ Stars</option>
+                      <option value="5">5 Stars</option>
+                    </select>
+                  </div>
+
+                  {/* Instant Book */}
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.instant_book || false}
+                      onChange={(e) => handleFilterChange('instant_book', e.target.checked)}
+                      className="w-4 h-4 text-bnb-accent rounded focus:ring-bnb-accent"
+                    />
+                    <span className="text-bnb-cream">Instant Book Available</span>
+                  </label>
+
+                  {/* Mobile Service */}
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.mobile_service || false}
+                      onChange={(e) => handleFilterChange('mobile_service', e.target.checked)}
+                      className="w-4 h-4 text-bnb-accent rounded focus:ring-bnb-accent"
+                    />
+                    <span className="text-bnb-cream">Mobile Service</span>
+                  </label>
+                </div>
               </div>
 
               {/* Actions */}
@@ -296,7 +342,7 @@ export default function ServicesPage() {
           
           {/* Results per page */}
           <select
-            value={filters.limit}
+            value={filters.limit.toString()}
             onChange={(e) => handleFilterChange('limit', parseInt(e.target.value))}
             className="px-3 py-2 bg-bnb-silver/10 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent"
           >
@@ -418,7 +464,7 @@ export default function ServicesPage() {
                             <Star
                               key={i}
                               className={`w-4 h-4 ${
-                                i < Math.floor(service.avg_rating)
+                                i < Math.floor(service.avg_rating || 0)
                                   ? 'fill-bnb-accent text-bnb-accent'
                                   : 'text-bnb-silver/30'
                               }`}
@@ -426,7 +472,7 @@ export default function ServicesPage() {
                           ))}
                         </div>
                         <span className="text-sm font-medium text-bnb-cream ml-1">
-                          {service.avg_rating.toFixed(1)}
+                          {(service.avg_rating || 0).toFixed(1)}
                         </span>
                         <span className="text-sm text-bnb-silver/60">
                           ({service.review_count || 0})
