@@ -2,6 +2,7 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import * as Sentry from '@sentry/node';
 import logger from './utils/logger.js';
 import { strictLimiter, generalLimiter, contentSecurityPolicy } from './middleware/security.middleware.js';
 import { startSubscriptionWorker } from './workers/subscription-expiry.worker.js';
@@ -31,6 +32,16 @@ import rankingRoutes from './routes/ranking.routes.js';
 
 const app: Application = express();
 
+// Initialize Sentry
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+  });
+}
+
+// Middleware
 // 1. Security First
 app.use(helmet());
 app.use(contentSecurityPolicy);
@@ -45,6 +56,10 @@ const corsOptions = {
   credentials: true,
   optionsSuccessStatus: 200
 };
+
+// 🔧 Trust Proxy for Ngrok
+app.set('trust proxy', true);
+
 app.use(cors(corsOptions));
 
 // 2. Global Rate Limiting
@@ -100,8 +115,13 @@ app.use((req: Request, res: Response) => {
   res.status(404).json({ message: `Route ${req.originalUrl} not found` });
 });
 
+// Error handling middleware
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   logger.error(`${err.status || 500} - ${err.message} - ${req.originalUrl} - ${req.method} - ${req.ip}`);
+
+  // Send error to Sentry
+  Sentry.captureException(err);
+
   res.status(err.status || 500).json({
     message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : err.message,
     code: err.code || 'INTERNAL_ERROR'

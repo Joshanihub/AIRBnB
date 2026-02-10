@@ -64,11 +64,11 @@ export class ModerationService {
       await prisma.media.update({
         where: { id: mediaId },
         data: {
-          moderationStatus: status,
-          moderationNote: moderationResult.hasInappropriateContent 
+          moderation_status: status,
+          moderation_note: moderationResult.hasInappropriateContent 
             ? `Detected: ${moderationResult.categories.join(', ')}`
             : 'Content approved automatically',
-          moderatedAt: new Date()
+          moderated_at: new Date()
         }
       });
 
@@ -86,7 +86,7 @@ export class ModerationService {
     try {
       const pendingItems = await prisma.media.findMany({
         where: {
-          moderationStatus: 'pending'
+          moderation_status: 'pending'
         },
         include: {
           moderatedByAdminUser: {
@@ -116,7 +116,7 @@ export class ModerationService {
     try {
       const flaggedItems = await prisma.media.findMany({
         where: {
-          moderationStatus: 'flagged'
+          moderation_status: 'flagged'
         },
         include: {
           moderatedByAdminUser: {
@@ -147,10 +147,10 @@ export class ModerationService {
       await prisma.media.update({
         where: { id: mediaId },
         data: {
-          moderationStatus: 'approved',
-          moderationNote: note || 'Approved by admin',
-          moderatedByAdmin: adminId,
-          moderatedAt: new Date()
+          moderation_status: 'approved',
+          moderation_note: note || 'Approved by admin',
+          moderated_by_admin: adminId,
+          moderated_at: new Date()
         }
       });
 
@@ -169,10 +169,10 @@ export class ModerationService {
       await prisma.media.update({
         where: { id: mediaId },
         data: {
-          moderationStatus: 'rejected',
-          moderationNote: reason,
-          moderatedByAdmin: adminId,
-          moderatedAt: new Date()
+          moderation_status: 'rejected',
+          moderation_note: reason,
+          moderated_by_admin: adminId,
+          moderated_at: new Date()
         }
       });
 
@@ -196,10 +196,10 @@ export class ModerationService {
     try {
       const [total, pending, approved, rejected, flagged] = await Promise.all([
         prisma.media.count(),
-        prisma.media.count({ where: { moderationStatus: 'pending' } }),
-        prisma.media.count({ where: { moderationStatus: 'approved' } }),
-        prisma.media.count({ where: { moderationStatus: 'rejected' } }),
-        prisma.media.count({ where: { moderationStatus: 'flagged' } })
+        prisma.media.count({ where: { moderation_status: 'pending' } }),
+        prisma.media.count({ where: { moderation_status: 'approved' } }),
+        prisma.media.count({ where: { moderation_status: 'rejected' } }),
+        prisma.media.count({ where: { moderation_status: 'flagged' } })
       ]);
 
       return {
@@ -228,10 +228,10 @@ export class ModerationService {
           id: { in: mediaIds }
         },
         data: {
-          moderationStatus: status,
-          moderationNote,
-          moderatedByAdmin: adminId,
-          moderatedAt: new Date()
+          moderation_status: status,
+          moderation_note: moderationNote,
+          moderated_by_admin: adminId,
+          moderated_at: new Date()
         }
       });
 

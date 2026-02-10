@@ -20,8 +20,7 @@ export default function PaymentsManagementPage() {
   const [activeMenu, setActiveMenu] = useState<number | null>(null);
 
   const fetchPayments = useCallback(() => adminApiService.getHostPayments(), []);
-  const { data: paymentsResponse, isLoading, setData } = useAdminData(fetchPayments);
-  const payments = paymentsResponse || [];
+  const { data: payments, isLoading, setData } = useAdminData(fetchPayments);
 
   const filteredPayments = useMemo(() => {
     if (!payments) return [];
@@ -80,7 +79,9 @@ export default function PaymentsManagementPage() {
     if (!selectedPayment) return;
     try {
       // In a real app: await adminApiService.confirmPayment(selectedPayment.id);
-      setData(prev => prev?.map(p => p.id === selectedPayment.id ? { ...p, status: 'paid' } : p) || null);
+      setData(prev => prev ? 
+        prev.map(p => p.id === selectedPayment.id ? { ...p, status: 'paid' } : p)
+      : null);
       setIsConfirmModalOpen(false);
     } catch (err) {
       console.error(err);

@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BookingStatus, PaymentStatus, Role } from '@prisma/client';
+import { BookingStatus, PaymentStatus, Role, PrismaClient } from '@prisma/client';
 import logger from '../utils/logger.js';
 import prisma from '../config/db.js';
 import { z } from 'zod';
@@ -22,7 +22,11 @@ export const createBooking = async (req: Request, res: Response) => {
   const end = new Date(check_out);
 
   if (start >= end) return res.status(400).json({ message: "Check-out must be after check-in." });
-  if (start < new Date()) return res.status(400).json({ message: "Booking date cannot be in the past." });
+  
+  // Compare only dates, not times, to allow same-day bookings
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Set to midnight for proper date comparison
+  if (start < today) return res.status(400).json({ message: "Booking date cannot be in the past." });
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -42,16 +46,20 @@ export const createBooking = async (req: Request, res: Response) => {
         throw new Error("Conflict: Dates are already booked.");
       }
 
-      // 2. Check for manual blocks or unavailable status in Availability table
-      const unavailableDates = await tx.availability.findFirst({
+      // 2. Check room availability by checking existing bookings
+      const existingBookings = await tx.booking.count({
         where: {
           room_id: room_id,
-          status: { not: 'available' },
-          date: { gte: start, lte: end }
-        }
+          status: { in: [BookingStatus.confirmed, BookingStatus.checked_in] },
+          AND: [
+            { check_in: { lt: end } },
+            { check_out: { gt: start } },
+          ],
+        },
       });
 
-      if (unavailableDates) {
+      // If there are existing confirmed bookings, the dates are unavailable
+      if (existingBookings > 0) {
         throw new Error("Conflict: Property is unavailable during these dates.");
       }
 

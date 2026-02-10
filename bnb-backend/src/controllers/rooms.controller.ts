@@ -26,32 +26,7 @@ export const createRoom = async (req: Request, res: Response) => {
       });
     }
 
-    // Get the user's current property count and subscription
-    const [propertyCount, subscription] = await Promise.all([
-      prisma.room.count({
-        where: { owner_id }
-      }),
-      prisma.subscription.findFirst({
-        where: { user_id: owner_id, status: 'ACTIVE' },
-        include: { Plan: true }
-      })
-    ]);
-
-    // Check subscription limits
-    const propertyLimit = subscription?.Plan?.name === 'FREE' ? 1 : 
-                        subscription?.Plan?.name === 'STARTER' ? 5 : 
-                        subscription?.Plan?.name === 'PROFESSIONAL' ? 20 : 
-                        subscription?.Plan?.name === 'ENTERPRISE' ? null : 1;
-
-    // Enforce property limit
-    if (propertyLimit !== null && propertyCount >= propertyLimit) {
-      return res.status(403).json({
-        message: `You have reached your property limit of ${propertyLimit}. Please upgrade your plan to add more.`,
-        current_count: propertyCount,
-        limit: propertyLimit,
-        plan: subscription?.Plan?.name || 'FREE'
-      });
-    }
+    // Subscription limits are enforced by middleware
 
     // Create the room
     const room = await prisma.room.create({
@@ -309,6 +284,41 @@ export const getSmartPricing = async (req: Request, res: Response) => {
       max_price: maxPrice,
       current_price: room.price_per_night
     });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getRoomBookedDates = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  
+  try {
+    const bookings = await prisma.booking.findMany({
+      where: {
+        room_id: parseInt(id),
+        status: {
+          in: ['pending', 'confirmed', 'checked_in']
+        }
+      },
+      select: {
+        check_in: true,
+        check_out: true
+      }
+    });
+    
+    // Convert bookings to array of blocked dates
+    const blockedDates: string[] = [];
+    bookings.forEach(booking => {
+      const start = new Date(booking.check_in);
+      const end = new Date(booking.check_out);
+      
+      // Add all dates from check_in to check_out (exclusive)
+      for (let date = new Date(start); date < end; date.setDate(date.getDate() + 1)) {
+        blockedDates.push(date.toISOString().split('T')[0]); // Format as YYYY-MM-DD
+      }
+    });
+    
+    res.json({ blocked_dates: blockedDates });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

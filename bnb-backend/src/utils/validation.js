@@ -1,4 +1,4 @@
-const { z } = require('zod');
+import { z } from 'zod';
 
 // 1. Auth Schemas
 const registerSchema = z.zobject({

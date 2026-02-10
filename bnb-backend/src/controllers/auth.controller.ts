@@ -1,12 +1,11 @@
 import { Request, Response } from 'express';
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, Role, AuthProvider, OtpType } from '@prisma/client';
+import { Role, AuthProvider, OtpType } from '@prisma/client';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import logger from '../utils/logger.js';
 import { z } from 'zod';
 import { OAuth2Client } from 'google-auth-library';
-
-const prisma = new PrismaClient();
+import prisma from '../config/db.js';
 
 // Initialize Google OAuth2 client
 const googleClient = new OAuth2Client(

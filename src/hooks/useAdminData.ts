@@ -18,11 +18,11 @@ export function useAdminData<T>(fetchFn: () => Promise<T>) {
     } finally {
       setIsLoading(false);
     }
-  }, [fetchFn]);
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, []);
 
   return { data, isLoading, error, setData, refetch: loadData };
 }

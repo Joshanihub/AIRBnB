@@ -2,19 +2,38 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
+import api from '@/services/api';
 
 interface BookingWidgetProps {
   pricePerNight: number;
   cleaningFee: number;
   maxGuests: number;
+  roomId: number;
 }
 
-export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cleaningFee, maxGuests }) => {
+export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cleaningFee, maxGuests, roomId }) => {
   const [dates, setDates] = useState({ checkIn: '', checkOut: '' });
   const [guests, setGuests] = useState(1);
   const [total, setTotal] = useState(0);
+  const [bookedDates, setBookedDates] = useState<string[]>([]);
 
   const SERVICE_FEE_PERCENT = 0.12;
+
+  useEffect(() => {
+    // Fetch booked dates for this room
+    const fetchBookedDates = async () => {
+      try {
+        const response = await api.get(`/rooms/${roomId}/booked-dates`);
+        setBookedDates(response.data.blocked_dates || []);
+      } catch (error) {
+        console.error('Failed to fetch booked dates:', error);
+      }
+    };
+
+    if (roomId) {
+      fetchBookedDates();
+    }
+  }, [roomId]);
 
   useEffect(() => {
     if (dates.checkIn && dates.checkOut) {
@@ -29,6 +48,15 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cle
       }
     }
   }, [dates, pricePerNight, cleaningFee]);
+
+  const isDateBooked = (dateStr: string) => {
+    return bookedDates.includes(dateStr);
+  };
+
+  const getMinDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
 
   return (
     <div className="border border-surface-border rounded-bnb p-6 shadow-premium sticky top-24 bg-white">
@@ -47,7 +75,10 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cle
             <input
               type="date"
               className="w-full text-sm outline-none"
+              min={getMinDate()}
               onChange={(e) => setDates({...dates, checkIn: e.target.value})}
+              // Disable booked dates
+              {...(isDateBooked(dates.checkIn) ? { disabled: true, title: 'This date is already booked' } : {})}
             />
           </div>
           <div className="p-3">
@@ -55,7 +86,10 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cle
             <input
               type="date"
               className="w-full text-sm outline-none"
+              min={dates.checkIn || getMinDate()}
               onChange={(e) => setDates({...dates, checkOut: e.target.value})}
+              // Disable booked dates
+              {...(isDateBooked(dates.checkOut) ? { disabled: true, title: 'This date is already booked' } : {})}
             />
           </div>
         </div>
@@ -72,6 +106,15 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cle
           </select>
         </div>
       </div>
+
+      {/* Show booked dates warning */}
+      {bookedDates.length > 0 && (
+        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-800">
+            Some dates are already booked. Unavailable dates are disabled.
+          </p>
+        </div>
+      )}
 
       <Button variant="primary" className="w-full py-4 text-lg mb-4">
         {dates.checkIn && dates.checkOut ? 'Reserve' : 'Check Availability'}

@@ -30,7 +30,7 @@ export default function SubscriptionPage() {
 
   const fetchUsageStats = async () => {
     try {
-      const response = await api.get('/subscriptions/admin/usage');
+      const response = await api.get('/subscriptions/usage');
       setUsage(response.data);
     } catch (error) {
       console.error('Failed to fetch usage stats:', error);

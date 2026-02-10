@@ -134,4 +134,108 @@ export class AuditService {
       }
     });
   }
+
+  /**
+   * Log subscription-related actions
+   */
+  async logSubscriptionAction(
+    actorId: string,
+    actorRole: UserRole,
+    action: string,
+    subscriptionId: string,
+    changes?: Record<string, any>,
+    metadata?: Record<string, any>,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.log({
+      actorId,
+      actorRole,
+      action,
+      targetType: 'subscription',
+      targetId: subscriptionId,
+      changes,
+      metadata,
+      ipAddress: ipAddress || '',
+      userAgent: userAgent || ''
+    });
+  }
+
+  /**
+   * Log payment-related actions
+   */
+  async logPaymentAction(
+    actorId: string,
+    actorRole: UserRole,
+    action: string,
+    paymentId: string,
+    changes?: Record<string, any>,
+    metadata?: Record<string, any>,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.log({
+      actorId,
+      actorRole,
+      action,
+      targetType: 'payment',
+      targetId: paymentId,
+      changes,
+      metadata,
+      ipAddress: ipAddress || '',
+      userAgent: userAgent || ''
+    });
+  }
+
+  /**
+   * Log room/property-related actions
+   */
+  async logRoomAction(
+    actorId: string,
+    actorRole: UserRole,
+    action: string,
+    roomId: string,
+    changes?: Record<string, any>,
+    metadata?: Record<string, any>,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.log({
+      actorId,
+      actorRole,
+      action,
+      targetType: 'room',
+      targetId: roomId,
+      changes,
+      metadata,
+      ipAddress: ipAddress || '',
+      userAgent: userAgent || ''
+    });
+  }
+
+  /**
+   * Log user-related actions
+   */
+  async logUserAction(
+    actorId: string,
+    actorRole: UserRole,
+    action: string,
+    targetUserId: string,
+    changes?: Record<string, any>,
+    metadata?: Record<string, any>,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.log({
+      actorId,
+      actorRole,
+      action,
+      targetType: 'user',
+      targetId: targetUserId,
+      changes,
+      metadata,
+      ipAddress: ipAddress || '',
+      userAgent: userAgent || ''
+    });
+  }
 }

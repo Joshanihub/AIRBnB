@@ -62,10 +62,17 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
     setError(null);
     try {
       const paymentRes = await paymentsAPI.initiateMpesaPayment(booking.id, phone);
-      const paymentId = booking.payment?.id || paymentRes.data?.payment_id;
+      const paymentId = paymentRes.data?.payment_id || paymentRes.data?.checkout_request_id;
 
       if (!paymentId) {
         setError('Payment initiated, but status ID missing. Please retry.');
+        return;
+      }
+
+      // For FREE rooms ($0), skip status check and show success immediately
+      if (booking.total_amount === 0) {
+        setSuccess(true);
+        setError(null);
         return;
       }
 

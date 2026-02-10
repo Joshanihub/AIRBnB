@@ -1,202 +1,169 @@
-import { PrismaClient, Room } from '@prisma/client';
-import logger from '../utils/logger.js';
+import prisma from '../config/db.js';
+import { cacheService } from './cache.service.js';
 
-const prisma = new PrismaClient();
-
-export interface SearchFilters {
-  // Location
-  location?: string;
+interface SearchFilters {
+  query?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
   latitude?: number;
   longitude?: number;
-  radius?: number; // km
-  service_area?: string; // for services
-  
-  // Dates
-  check_in?: Date;
-  check_out?: Date;
-  service_date?: Date;
-  
-  // Guests
-  adults?: number;
-  children?: number;
-  infants?: number;
-  pets?: boolean;
-  
-  // Price
-  min_price?: number;
-  max_price?: number;
-  
-  // Property/Service filters
-  property_types?: string[];
+  radius?: number;
+  checkIn?: Date;
+  checkOut?: Date;
+  guests?: number;
   amenities?: string[];
-  service_categories?: string[];
-  instant_book?: boolean;
-  self_check_in?: boolean;
-  is_eco?: boolean;
-  
-  // Pagination
-  page?: number;
-  limit?: number;
-  sort_by?: string;
-  order?: 'asc' | 'desc';
+  minRating?: number;
+  sortBy?: string;
+  page: number;
+  limit: number;
 }
 
-export interface SearchResult {
-  stays?: Room[];
-  services?: any[];
-  total_stays: number;
-  total_services: number;
-  categories: any[];
-  facets: {
-    price_ranges: { min: number; max: number; count: number }[];
-    amenities: { name: string; count: number }[];
-    property_types: { type: string; count: number }[];
-    service_categories: { category: string; count: number }[];
+interface SearchResult {
+  data: any[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
   };
+  appliedFilters: Partial<SearchFilters>;
 }
 
 export class SearchService {
-  async comprehensiveSearch(filters: SearchFilters): Promise<SearchResult> {
-    try {
-      logger.info('Starting comprehensive search', { filters });
-      
-      const [stays, services, categories, facets] = await Promise.all([
-        this.searchStays(filters),
-        this.searchServices(filters),
-        this.getServiceCategories(),
-        this.getSearchFacets(filters)
-      ]);
+  async searchRooms(filters: SearchFilters): Promise<SearchResult> {
+    const {
+      query,
+      category,
+      minPrice,
+      maxPrice,
+      latitude,
+      longitude,
+      radius = 10,
+      checkIn,
+      checkOut,
+      guests,
+      amenities,
+      minRating,
+      sortBy = 'relevance',
+      page = 1,
+      limit = 20
+    } = filters;
 
-      return {
-        stays: stays.rooms,
-        services: services.services,
-        total_stays: stays.total,
-        total_services: services.total,
-        categories,
-        facets
-      };
-    } catch (error) {
-      logger.error('Comprehensive search failed', { error, filters });
-      throw error;
-    }
-  }
+    const offset = (page - 1) * limit;
 
-  public async searchStays(filters: SearchFilters) {
+    // Build where clause
     const where: any = {
-      is_active: true,
       is_published: true,
-      users: {
-        host_approved: true,
-        is_active: true
-      }
+      is_active: true
     };
 
-    // Location filtering
-    if (filters.location) {
+    // Text search
+    if (query) {
       where.OR = [
-        { address: { contains: filters.location, mode: 'insensitive' } },
-        { name: { contains: filters.location, mode: 'insensitive' } }
+        { name: { contains: query, mode: 'insensitive' } },
+        { description: { contains: query, mode: 'insensitive' } },
+        { address: { contains: query, mode: 'insensitive' } }
       ];
     }
 
-    // Geospatial search
-    if (filters.latitude && filters.longitude && filters.radius) {
-      // Using approximate distance calculation
-      const latRange = filters.radius / 111; // 1 degree ≈ 111 km
-      const lngRange = filters.radius / (111 * Math.cos(filters.latitude * Math.PI / 180));
-      
+    // Category filter
+    if (category) {
+      where.category = category;
+    }
+
+    // Price range
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      where.price_per_night = {};
+      if (minPrice !== undefined) where.price_per_night.gte = minPrice;
+      if (maxPrice !== undefined) where.price_per_night.lte = maxPrice;
+    }
+
+    // Guest capacity
+    if (guests) {
+      where.capacity = { gte: guests };
+    }
+
+    // Rating filter
+    if (minRating) {
+      where.avg_rating = { gte: minRating };
+    }
+
+    // Location-based search with PostGIS
+    if (latitude && longitude) {
+      // Use PostGIS ST_DWithin for distance search
+      where.location = {
+        not: null // Ensure location is set
+      };
+      // Note: PostGIS distance queries would be added here
+      // For now, use simple bounding box approximation
+      const latDelta = (radius / 111.32); // ~111km per degree latitude
+      const lonDelta = (radius / (111.32 * Math.cos(latitude * Math.PI / 180)));
+
       where.latitude = {
-        gte: filters.latitude - latRange,
-        lte: filters.latitude + latRange
+        gte: latitude - latDelta,
+        lte: latitude + latDelta
       };
       where.longitude = {
-        gte: filters.longitude - lngRange,
-        lte: filters.longitude + lngRange
+        gte: longitude - lonDelta,
+        lte: longitude + lonDelta
       };
     }
 
-    // Availability check
-    if (filters.check_in && filters.check_out) {
-      where.bookings = {
-        none: {
-          AND: [
-            { status: { in: ['confirmed', 'checked_in'] } },
-            {
-              OR: [
-                {
-                  AND: [
-                    { check_in: { lte: filters.check_out } },
-                    { check_out: { gte: filters.check_in } }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      };
-
-      where.blocked_dates = {
-        none: {
-          AND: [
-            { start_date: { lte: filters.check_out } },
-            { end_date: { gte: filters.check_in } }
-          ]
-        }
-      };
-    }
-
-    // Capacity filtering
-    if (filters.adults || filters.children || filters.infants) {
-      const totalGuests = (filters.adults || 0) + (filters.children || 0) + (filters.infants || 0);
-      where.capacity = { gte: totalGuests };
-    }
-
-    // Price filtering
-    if (filters.min_price || filters.max_price) {
-      where.price_per_night = {};
-      if (filters.min_price) where.price_per_night.gte = filters.min_price;
-      if (filters.max_price) where.price_per_night.lte = filters.max_price;
-    }
-
-    // Amenities filtering
-    if (filters.amenities && filters.amenities.length > 0) {
-      where.RoomService = {
-        some: {
-          RoomAmenity: {
-            name: { in: filters.amenities }
+    // Availability filter (check for conflicting bookings)
+    if (checkIn && checkOut) {
+      where.NOT = {
+        Booking: {
+          some: {
+            OR: [
+              {
+                check_in: { lte: checkOut },
+                check_out: { gte: checkIn }
+              }
+            ],
+            status: { in: ['confirmed', 'checked_in'] }
           }
         }
       };
     }
 
-    // Boolean filters
-    if (filters.instant_book) where.self_check_in = true;
-    if (filters.self_check_in) where.self_check_in = true;
-    if (filters.is_eco) where.is_eco = true;
-
-    // Sorting
-    const orderBy: any = {};
-    switch (filters.sort_by) {
-      case 'price_low':
-        orderBy.price_per_night = 'asc';
-        break;
-      case 'price_high':
-        orderBy.price_per_night = 'desc';
-        break;
-      case 'rating':
-        orderBy.avg_rating = 'desc';
-        break;
-      case 'reviews':
-        orderBy.review_count = 'desc';
-        break;
-      default:
-        orderBy.created_at = 'desc';
+    // Amenities filter
+    if (amenities && amenities.length > 0) {
+      where.RoomService = {
+        some: {
+          RoomAmenity: {
+            name: { in: amenities }
+          }
+        }
+      };
     }
 
-    const page = filters.page || 1;
-    const limit = filters.limit || 20;
-    const skip = (page - 1) * limit;
+    // Build order by
+    let orderBy: any = { created_at: 'desc' };
+    switch (sortBy) {
+      case 'price_low':
+        orderBy = { price_per_night: 'asc' };
+        break;
+      case 'price_high':
+        orderBy = { price_per_night: 'desc' };
+        break;
+      case 'rating':
+        orderBy = { avg_rating: 'desc' };
+        break;
+      case 'newest':
+        orderBy = { created_at: 'desc' };
+        break;
+      case 'relevance':
+      default:
+        // For relevance, prioritize by rating and recency
+        orderBy = [
+          { avg_rating: 'desc' },
+          { review_count: 'desc' },
+          { created_at: 'desc' }
+        ];
+    }
 
+    // Execute search
     const [rooms, total] = await Promise.all([
       prisma.room.findMany({
         where,
@@ -205,132 +172,178 @@ export class SearchService {
             select: {
               id: true,
               name: true,
-              profile_picture_url: true,
+              trust_score: true,
+              is_verified: true,
               is_superhost: true
             }
           },
           RoomImage: {
             where: { is_primary: true },
-            take: 1
+            take: 1,
+            select: { image_url: true }
           },
           RoomService: {
-            include: { RoomAmenity: true }
+            include: {
+              RoomAmenity: {
+                select: { name: true }
+              }
+            }
           },
-          Review: {
-            select: { rating: true },
-            take: 5
+          _count: {
+            select: { Review: true }
           }
         },
         orderBy,
-        skip,
+        skip: offset,
         take: limit
       }),
       prisma.room.count({ where })
     ]);
 
-    return { rooms, total };
-  }
+    // Calculate distance if location provided
+    const results = rooms.map(room => {
+      let distance: number | undefined;
+      if (latitude && longitude && room.latitude && room.longitude) {
+        distance = this.calculateDistance(
+          latitude, longitude,
+          room.latitude, room.longitude
+        );
+      }
 
-  public async searchServices(filters: SearchFilters) {
-    // Service search not implemented - returning empty results
-    return { services: [], total: 0 };
-  }
-
-  public async getServiceCategories(): Promise<any[]> {
-    // Service categories not implemented - returning empty array
-    return [];
-  }
-
-  public async getSearchFacets(filters: SearchFilters) {
-    // Get price ranges for stays
-    const stayPrices = await prisma.room.aggregate({
-      where: {
-        is_active: true,
-        is_published: true
-      },
-      _min: { price_per_night: true },
-      _max: { price_per_night: true }
+      return {
+        ...room,
+        distance,
+        primaryImage: room.RoomImage[0]?.image_url,
+        amenities: room.RoomService.map(rs => rs.RoomAmenity.name)
+      };
     });
 
-    // Service prices not available
-    const servicePrices = { _min: { base_price: 0 }, _max: { base_price: 0 } };
-
-    // Get popular amenities
-    const amenities = await prisma.roomAmenity.findMany({
-      include: {
-        RoomService: {
-          include: {
-            Room: true
-          }
-        }
-      },
-      take: 20
-    });
-
-    // Sort by room count
-    amenities.sort((a: any, b: any) => {
-      const aCount = a.RoomService?.length || 0;
-      const bCount = b.RoomService?.length || 0;
-      return bCount - aCount;
+    // Filter by distance if PostGIS not available
+    const filteredResults = results.filter(room => {
+      if (!latitude || !longitude || !room.distance) return true;
+      return room.distance <= radius;
     });
 
     return {
-      price_ranges: [
-        {
-          min: stayPrices._min.price_per_night || 0,
-          max: stayPrices._max.price_per_night || 1000,
-          count: await prisma.room.count({
-            where: { is_active: true, is_published: true }
-          })
-        }
-      ],
-      amenities: amenities.map(amenity => ({
-        name: amenity.name,
-        count: amenity.RoomService?.length || 0
-      })),
-      property_types: [], // Would need to be implemented based on property categorization
-      service_categories: [], // Service categories not implemented
+      data: filteredResults,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      },
+      appliedFilters: {
+        query,
+        category,
+        minPrice,
+        maxPrice,
+        latitude,
+        longitude,
+        radius,
+        checkIn,
+        checkOut,
+        guests,
+        minRating,
+        sortBy
+      }
     };
   }
 
-  async getSuggestions(query: string, type: 'stays' | 'services' | 'all' = 'all') {
-    try {
-      const suggestions: any = { stays: [], services: [] };
+  async getSearchSuggestions(query: string, limit: number = 5) {
+    if (!query || query.length < 2) return [];
 
-      if (type === 'stays' || type === 'all') {
-        suggestions.stays = await prisma.room.findMany({
-          where: {
-            is_active: true,
-            is_published: true,
-            OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { address: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } }
-            ]
-          },
-          select: {
-            id: true,
-            name: true,
-            address: true,
-            price_per_night: true,
-            RoomImage: {
-              where: { is_primary: true },
-              take: 1
-            }
-          },
-          take: 5
-        });
+    // Search for room names, locations, and amenities
+    const [rooms, amenities] = await Promise.all([
+      prisma.room.findMany({
+        where: {
+          is_published: true,
+          OR: [
+            { name: { contains: query, mode: 'insensitive' } },
+            { address: { contains: query, mode: 'insensitive' } }
+          ]
+        },
+        select: {
+          name: true,
+          address: true
+        },
+        take: limit
+      }),
+      prisma.roomAmenity.findMany({
+        where: {
+          name: { contains: query, mode: 'insensitive' }
+        },
+        select: { name: true },
+        take: limit
+      })
+    ]);
+
+    const suggestions = [
+      ...rooms.map(r => ({ type: 'location', text: r.address || r.name })),
+      ...amenities.map(a => ({ type: 'amenity', text: a.name }))
+    ];
+
+    // Remove duplicates and limit
+    const unique = suggestions.filter((s, index, arr) =>
+      arr.findIndex(x => x.text === s.text) === index
+    );
+
+    return unique.slice(0, limit);
+  }
+
+  async getPopularDestinations() {
+    // Get top destinations based on booking count
+    const destinations = await prisma.room.groupBy({
+      by: ['address'],
+      where: {
+        address: { not: null },
+        is_published: true
+      },
+      _count: {
+        id: true
+      },
+      orderBy: {
+        _count: {
+          id: 'desc'
+        }
+      },
+      take: 10
+    });
+
+    return destinations
+      .filter(d => d.address)
+      .map(d => ({
+        name: d.address!,
+        count: d._count.id
+      }));
+  }
+
+  async getOutcomes() {
+    // Get outcome categories
+    const outcomes = await prisma.outcomeCategory.findMany({
+      where: {
+        is_active: true
+      },
+      orderBy: {
+        name: 'asc'
       }
+    });
 
-      if (type === 'services' || type === 'all') {
-        // Services not implemented
-        suggestions.services = [];
-      }
+    return outcomes;
+  }
 
-      return suggestions;
-    } catch (error) {
-      logger.error('Search suggestions failed', { error, query });
-      throw error;
-    }
+  private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const R = 6371; // Earth's radius in km
+    const dLat = this.toRadians(lat2 - lat1);
+    const dLon = this.toRadians(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.toRadians(lat1)) * Math.cos(this.toRadians(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  private toRadians(degrees: number): number {
+    return degrees * (Math.PI / 180);
   }
 }

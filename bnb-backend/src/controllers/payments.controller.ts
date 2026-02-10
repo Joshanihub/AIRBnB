@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient, PaymentStatus, BookingStatus } from '@prisma/client';
+import { PaymentStatus, BookingStatus, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import logger from '../utils/logger.js';
 import mpesaService from '../services/mpesa.service.js';
@@ -45,6 +45,39 @@ export const initiateStkPush = async (req: Request, res: Response) => {
 
     // Call M-Pesa service to trigger the STK push
     const response = await mpesaService.stkPush(phone, booking.total_amount, `BNB-${booking.id}`);
+
+    // Handle free bookings differently
+    if (response.Message && response.Message.includes('Free booking')) {
+      // For free bookings, mark as paid immediately
+      await prisma.payment.upsert({
+        where: { booking_id },
+        update: {
+          checkout_request_id: response.CheckoutRequestID,
+          status: PaymentStatus.paid,
+          paid_at: new Date()
+        },
+        create: {
+          booking_id,
+          amount: booking.total_amount,
+          currency: booking.currency,
+          checkout_request_id: response.CheckoutRequestID,
+          status: PaymentStatus.paid,
+          paid_at: new Date()
+        }
+      });
+
+      // Also update booking status to confirmed
+      await prisma.booking.update({
+        where: { id: booking_id },
+        data: { status: BookingStatus.confirmed }
+      });
+
+      return res.json({ 
+        message: "Free booking confirmed! No payment required.", 
+        checkout_request_id: response.CheckoutRequestID,
+        is_free: true
+      });
+    }
 
     // Use the CheckoutRequestID to track the transaction
     await prisma.payment.upsert({
@@ -202,7 +235,7 @@ export const mpesaCallback = async (req: Request, res: Response) => {
       });
       if (!booking) throw new Error('Booking lost');
 
-      await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx: PrismaClient) => {
         await tx.payment.update({
           where: { id: payment.id },
           data: {

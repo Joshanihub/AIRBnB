@@ -35,8 +35,8 @@ export const Navbar = () => {
   const fetchUnreadCount = useCallback(async () => {
     if (!token) return;
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      const res = await fetch(`${API_URL}/notifications`, {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+      const res = await fetch(`${API_URL}/api/v1/notifications`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -68,7 +68,7 @@ export const Navbar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (pathname.startsWith('/admin')) {
+  if (pathname?.startsWith('/admin')) {
     return null;
   }
 
@@ -115,7 +115,7 @@ export const Navbar = () => {
                       </>
                     )}
                   </div>
-                  <PlanBadge planName={subscription?.plan?.name} />
+                  <PlanBadge planName={subscription?.Plan?.name} />
                 </div>
               ) : (
                 <div className="flex items-center gap-1">
@@ -179,7 +179,7 @@ export const Navbar = () => {
               >
                 <div className="text-right">
                   <p className="text-xs font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors truncate max-w-[100px]">{user.name || 'Guest User'}</p>
-                  <p className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">{subscription?.plan?.name || 'Free'} Plan</p>
+                  <p className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">{subscription?.Plan?.name || 'Free'} Plan</p>
                 </div>
                 <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/10 group-hover:border-bnb-accent/30 transition-all">
                   <User className="w-5 h-5 text-bnb-silver group-hover:text-bnb-accent" />

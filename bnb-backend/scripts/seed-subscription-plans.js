@@ -78,6 +78,7 @@ async function seedSubscriptionPlans() {
         price: 0,
         currency: 'USD',
         interval: 'monthly',
+        trial_days: 0, // No trial for free plan
         description: 'Perfect for new hosts starting out',
         features: [
           { featureId: features[0].id, limit: 1 }, // 1 property
@@ -90,6 +91,7 @@ async function seedSubscriptionPlans() {
         price: 29,
         currency: 'USD',
         interval: 'monthly',
+        trial_days: 30, // 30-day free trial
         description: 'For growing hosts with multiple properties',
         features: [
           { featureId: features[0].id, limit: 5 }, // 5 properties
@@ -104,6 +106,7 @@ async function seedSubscriptionPlans() {
         price: 99,
         currency: 'USD',
         interval: 'monthly',
+        trial_days: 14, // 14-day free trial
         description: 'For large property management companies',
         features: [
           { featureId: features[0].id, limit: null }, // Unlimited properties

@@ -68,14 +68,36 @@ export default function CheckoutPage() {
 
   const handleBooking = async () => {
     if (!token || !room) return router.push('/login');
+    
+    // Validate dates are present and valid
+    if (!checkIn || !checkOut) {
+      setToast({ message: "Missing booking dates. Please go back and select dates.", type: "error", visible: true });
+      return;
+    }
+    
+    // Parse and validate date range
+    const startDate = new Date(checkIn);
+    const endDate = new Date(checkOut);
+    
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      setToast({ message: "Invalid date format. Please select valid dates.", type: "error", visible: true });
+      return;
+    }
+    
+    if (endDate.getTime() <= startDate.getTime()) {
+      setToast({ message: "Check-out date must be after check-in date.", type: "error", visible: true });
+      return;
+    }
+    
     setProcessing(true);
     try {
       const res = await bookingsAPI.createBooking({
         room_id: room.id,
-        check_in: checkIn || '',
-        check_out: checkOut || '',
-        includeInsurance
-      } as any);
+        check_in: new Date(checkIn).toISOString(),
+        check_out: new Date(checkOut).toISOString(),
+        total_amount: room?.price_per_night === 0 ? 0 : total, // FREE rooms pay 0
+        currency: room.currency || 'KES'
+      });
       setProcessing(false);
       router.push(`/checkout/payment/${res.data.id}`);
     } catch (err: any) {
@@ -86,10 +108,37 @@ export default function CheckoutPage() {
 
   if (loading) return <div className="min-h-screen bg-bnb-dark flex items-center justify-center text-bnb-silver animate-pulse">Initializing Secure Checkout...</div>;
 
-  const nights = checkIn && checkOut ? Math.ceil((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 60 * 60 * 24)) : 1;
+  // Parse dates robustly
+  const parseDate = (dateStr: string) => {
+    if (!dateStr) return null;
+    
+    try {
+      // Try parsing as ISO format first
+      const date = new Date(dateStr);
+      if (!isNaN(date.getTime())) return date;
+      
+      // Try parsing as YYYY-MM-DD format
+      if (dateStr.includes('-')) {
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const parsed = new Date(year, month - 1, day);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+    } catch (error) {
+      console.error('Date parsing error:', error);
+    }
+    
+    return null;
+  };
+
+  const startDate = parseDate(checkIn || '');
+  const endDate = parseDate(checkOut || '');
+  
+  // Validate that check-out is after check-in
+  const isValidDateRange = startDate && endDate && endDate.getTime() > startDate.getTime();
+  const nights = isValidDateRange ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) : 1;
   const baseAccommodation = (room?.price_per_night || 0) * nights;
-  const luxuryTax = 45;
-  const insuranceFee = includeInsurance ? 1.5 : 0;
+  const luxuryTax = room?.price_per_night === 0 ? 0 : 45; // No tax for FREE rooms
+  const insuranceFee = includeInsurance && room?.price_per_night !== 0 ? 1.5 : 0; // No insurance for FREE rooms
   const total = baseAccommodation + luxuryTax + insuranceFee;
 
   return (

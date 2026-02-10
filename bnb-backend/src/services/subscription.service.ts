@@ -22,11 +22,21 @@ export class SubscriptionService {
 
             // Check for usage limits
             if (featureEntry.limit !== null) {
-                const startOfMonth = new Date();
-                startOfMonth.setDate(1);
-                startOfMonth.setHours(0, 0, 0, 0);
+                let currentUsage = 0;
 
-                const currentUsage = await this.getFeatureUsage(userId, featureEntry.Feature.id, startOfMonth);
+                // Handle different feature types
+                if (featureCode === 'properties_limit') {
+                    currentUsage = await prisma.room.count({
+                        where: { owner_id: userId }
+                    });
+                } else {
+                    // For other metered features, use usage record
+                    const startOfMonth = new Date();
+                    startOfMonth.setDate(1);
+                    startOfMonth.setHours(0, 0, 0, 0);
+                    currentUsage = await this.getFeatureUsage(userId, featureEntry.Feature.id, startOfMonth);
+                }
+
                 if (currentUsage >= featureEntry.limit) {
                     logger.warn(`User ${userId} reached limit for feature ${featureCode}`);
                     return false;
@@ -88,8 +98,16 @@ export class SubscriptionService {
         return prisma.subscription.findFirst({
             where: {
                 user_id: userId,
-                status: 'active',
-                ends_at: { gte: new Date() },
+                OR: [
+                    {
+                        status: 'active',
+                        current_period_end: { gte: new Date() },
+                    },
+                    {
+                        status: 'pending_payment',
+                        grace_period_end: { gte: new Date() },
+                    }
+                ]
             },
             include: {
                 Plan: {
@@ -143,50 +161,60 @@ export class SubscriptionService {
         const plan = await prisma.plan.findUnique({ where: { id: planId } });
         if (!plan) throw new Error('Plan not found');
 
+        // Check if user has an existing subscription
+        const existingSubscription = await prisma.subscription.findFirst({
+            where: { user_id: userId }
+        });
+
+        const isEligibleForTrial = !existingSubscription && plan.trial_days > 0;
         const now = new Date();
-        const endsAt = new Date(now);
 
-        // Handle trial period if applicable
-        if (plan.trial_days > 0) {
-            // Check if user has already had a trial for this plan or any plan
-            const hadPreviousSub = await prisma.subscription.findFirst({
-                where: { user_id: userId }
-            });
+        // Calculate period end based on trial or paid
+        let periodEnd = new Date(now);
+        let status: string;
+        let trialEnd: Date | null = null;
 
-            if (!hadPreviousSub) {
-                endsAt.setDate(endsAt.getDate() + plan.trial_days);
-            } else {
-                // If they had a previous sub, they don't get another trial
-                if (plan.interval === 'monthly') endsAt.setMonth(endsAt.getMonth() + 1);
-                else endsAt.setFullYear(endsAt.getFullYear() + 1);
-            }
+        if (isEligibleForTrial) {
+            // Give free trial
+            trialEnd = new Date(now);
+            trialEnd.setDate(trialEnd.getDate() + plan.trial_days);
+            periodEnd = new Date(trialEnd); // Trial period becomes the first billing period
+            status = 'trialing';
         } else {
-            if (plan.interval === 'monthly') endsAt.setMonth(endsAt.getMonth() + 1);
-            else endsAt.setFullYear(endsAt.getFullYear() + 1);
+            // No trial, go straight to payment required
+            if (plan.interval === 'monthly') {
+                periodEnd.setMonth(periodEnd.getMonth() + 1);
+            } else if (plan.interval === 'yearly') {
+                periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+            }
+            status = plan.price > 0 ? 'pending_payment' : 'active';
         }
 
-        return prisma.subscription.upsert({
-            where: {
-                id: (await prisma.subscription.findFirst({ where: { user_id: userId } }))?.id || 0
-            },
-            update: {
-                plan_id: planId,
-                status: 'active',
-                starts_at: now,
-                ends_at: endsAt,
-                auto_renew: true,
-                updated_at: now,
-            },
-            create: {
-                user_id: userId,
-                plan_id: planId,
-                status: 'active',
-                starts_at: now,
-                ends_at: endsAt,
-                auto_renew: true,
-                updated_at: now,
-            },
-        });
+        if (existingSubscription) {
+            // Update existing subscription
+            return prisma.subscription.update({
+                where: { id: existingSubscription.id },
+                data: {
+                    plan_id: planId,
+                    status,
+                    current_period_start: now,
+                    current_period_end: periodEnd,
+                    updated_at: now,
+                },
+            });
+        } else {
+            // Create new subscription
+            return prisma.subscription.create({
+                data: {
+                    user_id: userId,
+                    plan_id: planId,
+                    status,
+                    current_period_start: now,
+                    current_period_end: periodEnd,
+                    updated_at: now,
+                },
+            });
+        }
     }
 
     static async getAvailablePlans() {

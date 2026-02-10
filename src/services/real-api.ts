@@ -61,6 +61,8 @@ export const bookingsAPI = {
     room_id: number;
     check_in: string;
     check_out: string;
+    total_amount?: number;
+    currency?: string;
   }) => api.post('/bookings', bookingData),
   
   updateBooking: (id: number, status: string) =>
@@ -75,7 +77,7 @@ export const paymentsAPI = {
     api.get('/payments', { params: { booking_id: bookingId } }),
   
   initiateMpesaPayment: (bookingId: number, phone: string) =>
-    api.post('/payments/mpesa/initiate', { booking_id: bookingId, phone }),
+    api.post('/payments/stk-push', { booking_id: bookingId, phone }),
   
   getPaymentStatus: (paymentId: number) => api.get(`/payments/${paymentId}/status`),
 
@@ -100,7 +102,7 @@ export const reviewsAPI = {
 
 // Admin API
 export const adminAPI = {
-  getDashboard: () => api.get('/admin/stats'),
+  getDashboard: () => api.get('/host/dashboard-stats'),
   
   getUsers: () => api.get('/admin/users'),
   

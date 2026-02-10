@@ -80,14 +80,14 @@ async function calculateProration(currentSubscription: any, newPlan: any, userId
   }
 }
 
-async function logSubscriptionChange(userId: number, oldPlanId: number, newPlanId: number, changeType: string) {
+async function logSubscriptionChange(userId: number, oldPlanId: number | null, newPlanId: number, changeType: string) {
   try {
     await prisma.auditLog.create({
       data: {
         user_id: userId,
         action: `subscription_${changeType}`,
         entity: 'subscription',
-        old_values: { plan_id: oldPlanId },
+        old_values: oldPlanId ? { plan_id: oldPlanId } : undefined,
         new_values: { plan_id: newPlanId },
         ip_address: null, // Would be populated from request
         user_agent: null // Would be populated from request
@@ -137,7 +137,7 @@ export const subscribe = async (req: AuthenticatedRequest, res: Response) => {
     const existingSubscription = await prisma.subscription.findFirst({
       where: {
         user_id: hostId,
-        status: 'active'
+        status: { in: ['active', 'trialing'] }
       }
     });
 
@@ -146,28 +146,61 @@ export const subscribe = async (req: AuthenticatedRequest, res: Response) => {
       return res.status(409).json({ message: "You already have an active subscription. Please manage it from your dashboard." });
     }
 
-    // Handle subscription creation
-    const periodEnd = new Date();
-    if (plan.interval === 'monthly') {
-      periodEnd.setMonth(periodEnd.getMonth() + 1);
-    } else if (plan.interval === 'yearly') {
-      periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+    // Check if user has ever had a subscription (for trial eligibility)
+    const hasHadSubscription = await prisma.subscription.findFirst({
+      where: { user_id: hostId }
+    });
+
+    const isEligibleForTrial = !hasHadSubscription && plan.trial_days > 0;
+    const now = new Date();
+
+    // Calculate period end based on trial or paid
+    let periodEnd = new Date(now);
+    let status: string;
+    let trialEnd: Date | null = null;
+
+    if (isEligibleForTrial) {
+      // Give free trial
+      trialEnd = new Date(now);
+      trialEnd.setDate(trialEnd.getDate() + plan.trial_days);
+      periodEnd = new Date(trialEnd); // Trial period becomes the first billing period
+      status = 'trialing';
+    } else {
+      // No trial, go straight to payment required
+      if (plan.interval === 'monthly') {
+        periodEnd.setMonth(periodEnd.getMonth() + 1);
+      } else if (plan.interval === 'yearly') {
+        periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+      }
+      status = plan.price > 0 ? 'pending_payment' : 'active';
     }
 
     const subscription = await prisma.subscription.create({
       data: {
         user_id: hostId,
         plan_id: plan.id,
-        status: plan.price > 0 ? 'pending_payment' : 'active', // Free plans are active immediately
+        status,
+        current_period_start: now,
         current_period_end: periodEnd,
-        ends_at: periodEnd,
+        trial_end: trialEnd,
         updated_at: new Date()
       }
     });
 
+    // Log subscription creation
+    await logSubscriptionChange(hostId, null, plan.id, 'subscribe');
+
+    if (isEligibleForTrial) {
+      return res.status(201).json({
+        message: `Successfully started ${plan.trial_days}-day free trial!`,
+        subscription,
+        payment_required: false,
+        trial_ends_at: trialEnd
+      });
+    }
+
     if (plan.price > 0) {
-      // For a paid plan, the next step for the frontend is to initiate payment.
-      // The payment flow would then update the subscription status to 'active'.
+      // For a paid plan without trial, require immediate payment
       return res.status(201).json({
         message: "Subscription created. Please complete payment.",
         subscription,
@@ -175,7 +208,7 @@ export const subscribe = async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    // For a free plan, the subscription is active immediately.
+    // For a free plan without trial, activate immediately
     res.status(201).json({
       message: "Successfully subscribed to the free plan!",
       subscription,
@@ -516,16 +549,6 @@ export const getSubscriptionHistory = async (req: AuthenticatedRequest, res: Res
             where: { user_id: hostId },
             include: {
                 Plan: {
-                    select: {
-                        id: true,
-                        name: true,
-                        type: true,
-                        price: true,
-                        currency: true,
-                        interval: true
-                    }
-                },
-                PendingPlan: {
                     select: {
                         id: true,
                         name: true,

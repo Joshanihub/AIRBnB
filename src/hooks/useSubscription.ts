@@ -59,6 +59,7 @@ export const useSubscription = () => {
       if (err.response?.status !== 404) {
         console.error('Failed to fetch subscription', err);
       }
+      // 404 is expected for users without subscription
       setSubscription(null);
     } finally {
       setIsLoading(false);

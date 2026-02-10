@@ -1,0 +1,20 @@
+{
+  "Body": {
+    "stkCallback": {
+      "CheckoutRequestID": "test123",
+      "ResultCode": 0,
+      "CallbackMetadata": {
+        "Item": [
+          {
+            "Name": "MpesaReceiptNumber",
+            "Value": "ABC123"
+          },
+          {
+            "Name": "TransactionDate", 
+            "Value": "20260210000000"
+          }
+        ]
+      }
+    }
+  }
+}

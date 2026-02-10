@@ -15,8 +15,9 @@ router.get("/saved", authMiddleware, roomsController.getSavedRooms);
 router.get("/amenities", amenitiesController.getAmenities);
 
 router.get("/:id", roomsController.getRoomById);
+router.get("/:id/booked-dates", roomsController.getRoomBookedDates);
 
-router.post("/", authMiddleware, requireFeature('BASIC_LISTING'), roomsController.createRoom);
+router.post("/", authMiddleware, requireFeature('properties_limit'), roomsController.createRoom);
 router.post("/:id/publish", authMiddleware, roomsController.publishRoom);
 router.post("/:id/save", authMiddleware, roomsController.toggleSaveRoom);
 

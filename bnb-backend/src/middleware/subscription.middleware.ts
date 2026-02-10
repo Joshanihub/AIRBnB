@@ -1,38 +1,63 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from './rbac.middleware.js';
 import { SubscriptionService } from '../services/subscription.service.js';
-import logger from '../utils/logger.js';
 
 /**
- * Middleware to enforce subscription-based feature gating.
- * @param featureCode The unique code of the feature to check.
+ * Middleware to enforce subscription limits for specific features
  */
-export const requireFeature = (featureCode: string) => {
-  return async (req: Request, res: Response, next: NextFunction) => {
+export const requireFeatureAccess = (featureCode: string) => {
+  return async (req: AuthenticatedRequest, res: Response, next: Function) => {
     try {
-      const userId = (req as any).user?.id;
-      if (!userId) {
-        return res.status(401).json({
-            message: 'Authentication required for feature access verification.',
-            code: 'AUTH_REQUIRED'
-        });
-      }
-
+      const userId = req.user!.id;
       const hasAccess = await SubscriptionService.checkFeatureAccess(userId, featureCode);
 
       if (!hasAccess) {
-        logger.warn(`User ${userId} attempted to access gated feature: ${featureCode}`);
         return res.status(403).json({
-          message: `Your current plan does not include access to the '${featureCode.replace(/_/g, ' ')}' feature.`,
-          code: 'SUBSCRIPTION_GATED',
-          feature: featureCode,
-          upgradeRequired: true
+          message: `Your current plan does not allow this action. Feature: ${featureCode}`,
+          upgrade_required: true
         });
       }
 
       next();
     } catch (error: any) {
-      logger.error(`Subscription middleware error: ${error.message}`);
-      res.status(500).json({ message: 'Internal validation error during feature gating.' });
+      console.error('Feature access check error:', error);
+      res.status(500).json({ message: 'Error checking feature access' });
     }
   };
 };
+
+/**
+ * Middleware to record feature usage (for metered features)
+ */
+export const recordFeatureUsage = (featureCode: string) => {
+  return async (req: AuthenticatedRequest, res: Response, next: Function) => {
+    try {
+      const userId = req.user!.id;
+
+      // Record usage after successful operation
+      res.on('finish', async () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          await SubscriptionService.recordFeatureUsage(userId, featureCode);
+        }
+      });
+
+      next();
+    } catch (error: any) {
+      console.error('Feature usage recording error:', error);
+      // Don't block the request for recording errors
+      next();
+    }
+  };
+};
+
+/**
+ * Combined middleware for features that need both access check and usage recording
+ */
+export const enforceAndRecordFeature = (featureCode: string) => {
+  return [requireFeatureAccess(featureCode), recordFeatureUsage(featureCode)];
+};
+
+/**
+ * Alias for requireFeatureAccess for backward compatibility
+ */
+export const requireFeature = requireFeatureAccess;

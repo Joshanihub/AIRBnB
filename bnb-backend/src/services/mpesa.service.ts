@@ -21,10 +21,51 @@ class MpesaService {
     }
   };
 
+  private formatPhoneNumber(phone: string): string {
+    // Remove any non-digit characters
+    let cleaned = phone.replace(/\D/g, '');
+
+    // Handle different formats
+    if (cleaned.startsWith('0')) {
+      cleaned = '254' + cleaned.substring(1);
+    } else if (cleaned.startsWith('+254')) {
+      cleaned = cleaned.substring(1);
+    } else if (cleaned.startsWith('254')) {
+      // Already in correct format
+    } else if (cleaned.length === 9) {
+      cleaned = '254' + cleaned;
+    }
+
+    // Validate length
+    if (cleaned.length !== 12 || !cleaned.startsWith('254')) {
+      throw new Error('Invalid phone number format. Expected: 254XXXXXXXXX');
+    }
+
+    return cleaned;
+  }
+
   public stkPush = async (phone: string, amount: number, reference: string) => {
     if (process.env.EXTERNAL_PROVIDER_MODE === 'mock') {
       logger.info(`[MOCK] STK Push sent to ${phone} for ${amount}`);
       return { CheckoutRequestID: `mock_${Date.now()}`, ResponseCode: "0" };
+    }
+
+    // Check if this is a free booking (0 KES)
+    if (amount === 0) {
+      logger.info(`Free booking detected for ${reference}. No payment required.`);
+      return { 
+        CheckoutRequestID: `free_${Date.now()}`, 
+        ResponseCode: "0",
+        Message: "Free booking - no payment required"
+      };
+    }
+
+    // Format phone number to M-Pesa format (254XXXXXXXXX)
+    const formattedPhone = this.formatPhoneNumber(phone);
+
+    // Validate amount - must be at least 1 KES (Daraja API requirement)
+    if (!amount || amount < 1) {
+      throw new Error('Invalid amount. Minimum payment is 1 KES');
     }
 
     const token = await this.getAuthToken();
@@ -38,10 +79,10 @@ class MpesaService {
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
-      Amount: amount,
-      PartyA: phone,
+      Amount: Math.max(1, Math.ceil(amount)), // Ensure minimum 1 KES for Daraja API
+      PartyA: formattedPhone,
       PartyB: process.env.MPESA_SHORTCODE,
-      PhoneNumber: phone,
+      PhoneNumber: formattedPhone,
       CallBackURL: `${process.env.BACKEND_URL}/api/v1/payments/callback`,
       AccountReference: reference,
       TransactionDesc: "Payment for BnB Booking"

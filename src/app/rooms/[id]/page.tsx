@@ -44,6 +44,7 @@ export default function RoomDetailsPage() {
   const [guests, setGuests] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
+  const [bookedDates, setBookedDates] = useState<string[]>([]);
 
   const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
     message: '', type: 'info', visible: false
@@ -51,7 +52,17 @@ export default function RoomDetailsPage() {
 
   useEffect(() => {
     fetchRoom();
+    fetchBookedDates();
   }, [params?.id]);
+
+  const fetchBookedDates = async () => {
+    try {
+      const response = await api.get(`/rooms/${params?.id}/booked-dates`);
+      setBookedDates(response.data.blocked_dates || []);
+    } catch (error) {
+      console.error('Failed to fetch booked dates:', error);
+    }
+  };
 
   const fetchRoom = async () => {
     try {
@@ -68,19 +79,77 @@ export default function RoomDetailsPage() {
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
+    
+    // Parse dates robustly - handle both URL format and date input format
+    let start: Date, end: Date;
+    
+    try {
+      // Try parsing as ISO format first (from URL params)
+      start = new Date(checkIn);
+      end = new Date(checkOut);
+      
+      // If invalid, try parsing as date input format (YYYY-MM-DD)
+      if (isNaN(start.getTime()) && checkIn.includes('/')) {
+        const [year, month, day] = checkIn.split('-').map(Number);
+        start = new Date(year, month - 1, day);
+      }
+      
+      if (isNaN(end.getTime()) && checkOut.includes('/')) {
+        const [year, month, day] = checkOut.split('-').map(Number);
+        end = new Date(year, month - 1, day);
+      }
+    } catch (error) {
+      console.error('Date parsing error:', error);
+      return 0;
+    }
+    
+    // Validate dates are valid
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      return 0;
+    }
+    
+    // Validate that check-out is after check-in
+    if (end.getTime() <= start.getTime()) {
+      return 0;
+    }
+    
     const diff = end.getTime() - start.getTime();
     return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   }, [checkIn, checkOut]);
 
   const totalBasePrice = useMemo(() => (room?.price_per_night || 0) * nights, [room, nights]);
-  const serviceFee = 25;
-  const cleaningFee = 15;
+  const serviceFee = room?.price_per_night === 0 ? 0 : 25; // No service fee for FREE rooms
+  const cleaningFee = room?.price_per_night === 0 ? 0 : 15; // No cleaning fee for FREE rooms
   const total = totalBasePrice + serviceFee + cleaningFee;
 
   const showToast = (message: string, type: ToastType = 'info') => {
     setToast({ message, type, visible: true });
+  };
+
+  const isDateBooked = (dateStr: string) => {
+    return bookedDates.includes(dateStr);
+  };
+
+  const getMinDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
+
+  const handleDateChange = (dateType: 'checkIn' | 'checkOut', value: string) => {
+    if (isDateBooked(value)) {
+      showToast('This date is already booked', 'error');
+      return;
+    }
+    
+    if (dateType === 'checkIn') {
+      setCheckIn(value);
+      // Reset checkout if it's before new check-in
+      if (checkOut && new Date(value) >= new Date(checkOut)) {
+        setCheckOut('');
+      }
+    } else {
+      setCheckOut(value);
+    }
   };
 
   const handleToggleSave = async () => {
@@ -352,11 +421,25 @@ export default function RoomDetailsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
                   <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check In</label>
-                  <input type="date" className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+                  <input 
+                    type="date" 
+                    className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" 
+                    value={checkIn} 
+                    min={getMinDate()}
+                    onChange={(e) => handleDateChange('checkIn', e.target.value)}
+                    {...(isDateBooked(checkIn) ? { disabled: true, title: 'This date is already booked' } : {})}
+                  />
                 </div>
                 <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
                   <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check Out</label>
-                  <input type="date" className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+                  <input 
+                    type="date" 
+                    className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" 
+                    value={checkOut} 
+                    min={checkIn || getMinDate()}
+                    onChange={(e) => handleDateChange('checkOut', e.target.value)}
+                    {...(isDateBooked(checkOut) ? { disabled: true, title: 'This date is already booked' } : {})}
+                  />
                 </div>
               </div>
               <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 flex items-center justify-between">
@@ -370,6 +453,16 @@ export default function RoomDetailsPage() {
                 </div>
               </div>
             </div>
+
+            {/* Show booked dates warning */}
+            {bookedDates.length > 0 && (
+              <div className="p-4 rounded-[24px] bg-yellow-400/10 border border-yellow-400/20 flex gap-3">
+                <Info size={16} className="text-yellow-400 shrink-0" />
+                <p className="text-xs text-yellow-400/80 leading-relaxed font-medium">
+                  Some dates are already booked. Unavailable dates are disabled for selection.
+                </p>
+              </div>
+            )}
 
             {nights > 0 ? (
               <div className="space-y-5 py-8 border-y border-white/5 mb-10 animate-in fade-in slide-in-from-top-4">
