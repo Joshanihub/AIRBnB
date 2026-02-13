@@ -21,6 +21,8 @@ export const uploadMedia = async (req: AuthenticatedRequest, res: Response) => {
         }
 
         const uploadResults: any[] = [];
+        const entityType = ownerType === 'property' ? 'property' : ownerType === 'host' ? 'host' : 'user';
+        const entityIdNum = parseInt(ownerId);
 
         for (const file of files) {
             // 1. Upload to storage (Local or S3)
@@ -32,13 +34,12 @@ export const uploadMedia = async (req: AuthenticatedRequest, res: Response) => {
             // 2. Create Media record in DB
             const media = await prisma.media.create({
                 data: {
-                    ownerId: parseInt(ownerId),
-                    ownerType,
+                    entity_type: entityType,
+                    entity_id: entityIdNum,
                     url,
-                    fileName: file.originalname,
-                    mimeType: file.mimetype,
-                    fileSize: BigInt(file.size),
-                    moderationStatus: 'pending'
+                    type: 'IMAGE',
+                    file_size: file.size,
+                    moderation_status: 'pending'
                 }
             });
 
@@ -70,11 +71,11 @@ export const getMyMedia = async (req: AuthenticatedRequest, res: Response) => {
         const media = await prisma.media.findMany({
             where: {
                 OR: [
-                    { ownerType: 'user', ownerId: userId },
-                    { ownerType: 'host', ownerId: userId },
+                    { entity_type: 'user', entity_id: userId },
+                    { entity_type: 'host', entity_id: userId },
                     {
-                        ownerType: 'property',
-                        ownerId: {
+                        entity_type: 'property',
+                        entity_id: {
                             in: (await prisma.room.findMany({
                                 where: { owner_id: userId },
                                 select: { id: true }
@@ -83,7 +84,7 @@ export const getMyMedia = async (req: AuthenticatedRequest, res: Response) => {
                     }
                 ]
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { created_at: 'desc' }
         });
         res.json(media);
     } catch (error: any) {

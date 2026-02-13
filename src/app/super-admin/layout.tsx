@@ -41,26 +41,20 @@ export default function SuperAdminLayout({
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useSuperAdminAuth();
+  const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'SUPER_ADMIN';
 
   useEffect(() => {
-    console.log('🔍 Layout auth check - User:', user);
-    console.log('🔍 Layout auth check - User role:', user?.role);
-    
-    // Only redirect if we're sure about to user's role
-    if (user && user.role !== 'super_admin' && user.role !== 'SUPER_ADMIN') {
-      console.log('❌ Redirecting non-super admin from super admin route. Role:', user.role);
+    if (user && !isSuperAdmin) {
       router.push('/super-admin-login');
-    } else {
-      console.log('✅ User authenticated in layout. Role:', user?.role);
     }
-  }, [user, router]);
+  }, [user, isSuperAdmin, router]);
 
   const handleLogout = async () => {
     await logout();
     router.push('/super-admin-login');
   };
 
-  if (!user || user.role !== 'super_admin') {
+  if (!user || !isSuperAdmin) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>

@@ -25,8 +25,9 @@ export default function PaymentsManagementPage() {
   const filteredPayments = useMemo(() => {
     if (!payments) return [];
     return payments.filter(payment => {
+      const userName = payment.user_name || payment.Booking?.users?.name || 'N/A';
       const matchesSearch =
-        payment.user_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         payment.mpesa_transaction_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         payment.booking_id.toString().includes(searchQuery);
 
@@ -46,13 +47,13 @@ export default function PaymentsManagementPage() {
     }
 
     const totalPayments = payments.length;
-    const paidPayments = payments.filter(p => p.status.toLowerCase() === 'paid');
+    const paidPayments = payments.filter(p => p.status.toLowerCase() === 'paid' || p.status.toLowerCase() === 'completed');
     const successRate = totalPayments > 0 ? Math.round((paidPayments.length / totalPayments) * 100 * 10) / 10 : 0;
 
     const pendingPayments = payments.filter(p => p.status.toLowerCase() === 'pending');
     const pendingClearances = pendingPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
 
-    // Calculate average processing time for paid payments
+    // Calculate average processing time for paid/completed payments
     const paidWithTimes = paidPayments.filter(p => p.paid_at && p.created_at);
     const processingTimes = paidWithTimes.map(p => {
       const created = new Date(p.created_at as string);
@@ -129,9 +130,12 @@ export default function PaymentsManagementPage() {
     },
     {
       header: 'Client',
-      accessor: (item: Payment) => (
-        <span className="font-bold text-bnb-cream text-sm">{item.user_name || 'N/A'}</span>
-      )
+      accessor: (item: Payment) => {
+        const userName = item.user_name || item.Booking?.users?.name || 'N/A';
+        return (
+          <span className="font-bold text-bnb-cream text-sm">{userName}</span>
+        );
+      }
     },
     {
       header: 'Amount',
@@ -154,8 +158,11 @@ export default function PaymentsManagementPage() {
       accessor: (item: Payment) => {
         const variants: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
           'paid': 'success',
+          'completed': 'success',
           'pending': 'warning',
           'failed': 'error',
+          'refunded': 'neutral',
+          'partially_refunded': 'neutral'
         };
         return <Badge variant={variants[item.status.toLowerCase()] || 'neutral'}>{item.status}</Badge>;
       }

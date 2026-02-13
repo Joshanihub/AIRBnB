@@ -57,10 +57,10 @@ export const bookingsAPI = {
   create: (bookingData, token) => axios.post(`${API_URL}/bookings`, bookingData, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  getUserBookings: (token) => axios.get(`${API_URL}/bookings/user`, {
+  getUserBookings: (token) => axios.get(`${API_URL}/bookings`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
-  getHostBookings: (token) => axios.get(`${API_URL}/bookings/host`, {
+  getHostBookings: (token) => axios.get(`${API_URL}/bookings`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
   updateStatus: (id, status, token) => axios.patch(`${API_URL}/bookings/${id}/status`, { status }, {
@@ -124,12 +124,12 @@ export const subscriptionsAPI = {
   }),
   
   // Get available upgrades
-  getUpgrades: (token) => axios.get(`${API_URL}/subscriptions/upgrades`, {
+  getUpgrades: (token) => axios.get(`${API_URL}/subscriptions/available-upgrades`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
   
   // Get available downgrades
-  getDowngrades: (token) => axios.get(`${API_URL}/subscriptions/downgrades`, {
+  getDowngrades: (token) => axios.get(`${API_URL}/subscriptions/available-downgrades`, {
     headers: { Authorization: `Bearer ${token}` }
   }),
   

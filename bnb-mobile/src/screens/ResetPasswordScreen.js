@@ -13,17 +13,21 @@ import { Lock, ChevronLeft, CheckCircle2 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 
 export default function ResetPasswordScreen({ route, navigation }) {
-  const { token } = route.params; // Token passed from deep link or previous screen
+  const { email } = route.params || {};
+  const [otp, setOtp] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const API_URL = 'http://localhost:5000/api/v1';
-
   const handleReset = async () => {
+    if (!email || !otp.trim()) {
+      Alert.alert("Error", "Email and OTP are required.");
+      return;
+    }
     if (password !== confirmPassword) {
       Alert.alert("Error", "Passwords do not match.");
       return;
@@ -35,11 +39,11 @@ export default function ResetPasswordScreen({ route, navigation }) {
 
     setLoading(true);
     try {
-      await axios.post(`${API_URL}/auth/reset-password`, { token, newPassword: password });
+      await axios.post(`${API_URL}/auth/reset-password`, { email, otp: otp.trim(), newPassword: password });
       setSuccess(true);
       setTimeout(() => navigation.replace('Login'), 3000);
     } catch (err) {
-      Alert.alert("Link Expired", "This reset link is no longer valid. Please request a new one.");
+      Alert.alert("Error", "Invalid or expired code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -55,6 +59,21 @@ export default function ResetPasswordScreen({ route, navigation }) {
                 <Text style={styles.title}>Secure Reset</Text>
                 <Text style={styles.subtitle}>Create a new strong password for your account.</Text>
               </View>
+
+              <AppInput 
+                label="Email"
+                placeholder="name@example.com"
+                value={email || ''}
+                editable={false}
+              />
+
+              <AppInput 
+                label="OTP Code"
+                placeholder="6-digit code"
+                value={otp}
+                onChangeText={setOtp}
+                keyboardType="numeric"
+              />
 
               <AppInput 
                 label="New Password"

@@ -42,7 +42,7 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
       
       // Use a more reliable reverse geocoding service with multiple fallbacks
       const { latitude, longitude } = position.coords;
-      let locationData = null;
+      let locationData: string | null = null;
       
       // Try OpenStreetMap Nominatim first
       try {

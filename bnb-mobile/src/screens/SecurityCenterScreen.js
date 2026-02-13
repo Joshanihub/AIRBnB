@@ -6,9 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
-  Platform,
-  Dimensions
+  Alert
 } from 'react-native';
 import {
   ShieldCheck,
@@ -27,8 +25,6 @@ import { useAuth } from '../hooks/useAuth';
 import { API_URL } from '../config/api';
 import axios from 'axios';
 
-const { width } = Dimensions.get('window');
-
 export default function SecurityCenterScreen({ navigation }) {
   const { user, token, logout } = useAuth();
   const [logs, setLogs] = useState([]);
@@ -37,12 +33,13 @@ export default function SecurityCenterScreen({ navigation }) {
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_URL}/auth/activity-logs`, {
+      const res = await axios.get(`${API_URL}/security/activity-logs`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setLogs(res.data);
+      setLogs(Array.isArray(res.data?.activities) ? res.data.activities : []);
     } catch (err) {
       console.error(err);
+      setLogs([]);
     } finally {
       setLoading(false);
     }
@@ -128,9 +125,9 @@ export default function SecurityCenterScreen({ navigation }) {
                   <Globe color={COLORS.silver} size={18} opacity={0.4} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.logMsg}>{log.message.split(' from IP')[0]}</Text>
+                  <Text style={styles.logMsg}>{String(log.action || 'Security activity').replaceAll('_', ' ')}</Text>
                   <Text style={styles.logMeta}>
-                    {log.message.split(' from IP')[1]?.split(' using ')[0] || 'Unknown'} • {formatTime(log.created_at)}
+                    {log.ip_address || 'Unknown IP'} • {formatTime(log.created_at)}
                   </Text>
                 </View>
               </View>

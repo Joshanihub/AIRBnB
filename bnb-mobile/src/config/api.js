@@ -2,32 +2,28 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 const getApiUrl = () => {
-  // For development on physical device, use your computer's IP address
-  // For emulator/simulator, localhost works
+  const envApiUrl =
+    process.env.EXPO_PUBLIC_API_BASE_URL ||
+    Constants.expoConfig?.extra?.apiBaseUrl;
+
+  if (envApiUrl) {
+    return envApiUrl;
+  }
+
   if (__DEV__) {
-    // Check if we have an environment variable set
-    if (process.env.API_BASE_URL) {
-      return process.env.API_BASE_URL;
-    }
-    
-    // For Expo Go on physical devices, always use computer's IP
-    // For Android emulator, use 10.0.2.2
-    // For iOS simulator, use localhost
     const isExpoGo = Constants.appOwnership === 'expo';
     
     if (isExpoGo) {
-      return 'http://192.168.100.231:5000/api/v1'; // Physical device with Expo Go
+      return 'http://localhost:5000/api/v1';
     } else if (Platform.OS === 'android') {
-      return 'http://10.0.2.2:5000/api/v1'; // Android emulator
+      return 'http://10.0.2.2:5000/api/v1';
     } else if (Platform.OS === 'ios') {
-      return 'http://localhost:5000/api/v1'; // iOS simulator
+      return 'http://localhost:5000/api/v1';
     }
     
-    // Fallback for physical device testing
-    return 'http://192.168.100.231:5000/api/v1';
+    return 'http://localhost:5000/api/v1';
   }
   
-  // Production URL
   return 'https://your-production-api.com/api/v1';
 };
 

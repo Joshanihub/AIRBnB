@@ -23,11 +23,6 @@ export default function SubscriptionPage() {
   const { hasAccess, isLoading } = useRoleAccess(['super_admin', 'host']);
   const [usage, setUsage] = useState<UsageStats | null>(null);
 
-  useEffect(() => {
-    if (!hasAccess) return; // Don't fetch data if user doesn't have access
-    fetchUsageStats();
-  }, [subscription, hasAccess]);
-
   const fetchUsageStats = async () => {
     try {
       const response = await api.get('/subscriptions/usage');
@@ -43,6 +38,11 @@ export default function SubscriptionPage() {
       });
     }
   };
+
+  useEffect(() => {
+    if (!hasAccess) return; // Don't fetch data if user doesn't have access
+    fetchUsageStats();
+  }, [subscription, hasAccess]);
 
   if (isLoading || subLoading) {
     return <div className="text-bnb-cream">Loading...</div>;

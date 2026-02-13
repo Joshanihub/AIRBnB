@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import api from '@/services/api';
+import { Booking, User } from '@/types';
+import { Calendar, MapPin, Star, Clock, ChevronRight, Award, ShieldCheck, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/Button';
+import { clsx } from 'clsx';
+
+export default function MyBookingsPage() {
+  const { user } = useAuth();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loyaltyData, setLoyaltyData] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [bookingsRes, userRes] = await Promise.all([
+          api.get('/bookings/my-bookings'),
+          api.get('/auth/me')
+        ]);
+        setBookings(bookingsRes.data);
+        setLoyaltyData({
+            points: userRes.data.loyalty_points || 0,
+            trustScore: userRes.data.trust_score || 0
+        });
+      } catch (err) {
+        console.error('Failed to fetch bookings', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) return <div className="pt-40 text-center text-bnb-cream">Loading your journey...</div>;
+
+  return (
+    <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
+      <div className="flex flex-col md:flex-row justify-between items-start mb-16 gap-8">
+        <div>
+          <h1 className="text-5xl font-black text-bnb-cream tracking-tighter">Your Stays</h1>
+          <p className="text-bnb-silver/40 text-sm mt-2 font-medium uppercase tracking-widest">Global Hospitality Portfolio</p>
+        </div>
+
+        {/* 1️⃣ TRUST & 6️⃣ POST-STAY INTELLIGENCE (Loyalty) */}
+        <div className="flex gap-4">
+            <div className="glass-panel p-6 rounded-3xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6">
+                <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
+                    <Award size={24} />
+                </div>
+                <div>
+                    <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Loyalty Points</p>
+                    <p className="text-2xl font-black text-bnb-cream">{loyaltyData?.points || 0}</p>
+                </div>
+            </div>
+            <div className="glass-panel p-6 rounded-3xl border-white/5 bg-white/[0.02] flex items-center gap-6">
+                <div className="w-12 h-12 rounded-2xl bg-green-400/10 flex items-center justify-center text-green-400">
+                    <ShieldCheck size={24} />
+                </div>
+                <div>
+                    <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Global Trust</p>
+                    <p className="text-2xl font-black text-bnb-cream">{loyaltyData?.trustScore}%</p>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div className="space-y-8">
+        {bookings.length > 0 ? (
+          bookings.map((booking: any) => (
+            <div key={booking.id} className="glass-panel p-8 rounded-[40px] border-white/5 group hover:bg-white/[0.02] transition-all">
+              <div className="grid lg:grid-cols-4 gap-8">
+                <div className="lg:col-span-1 aspect-video lg:aspect-square rounded-3xl overflow-hidden">
+                  <img src={booking.room?.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                </div>
+
+                <div className="lg:col-span-2 flex flex-col justify-center space-y-4">
+                  <div className="flex items-center gap-3">
+                    <span className={clsx("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
+                      booking.status === 'confirmed' ? "bg-green-500/10 text-green-400" : "bg-bnb-accent/10 text-bnb-accent")}>
+                      {booking.status}
+                    </span>
+                    <span className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">#{booking.id}</span>
+                  </div>
+                  <h3 className="text-3xl font-bold text-bnb-cream">{booking.room?.name}</h3>
+                  <div className="flex flex-wrap gap-6 text-bnb-silver/60">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-bnb-accent" />
+                      <span className="text-sm font-medium">{new Date(booking.check_in).toLocaleDateString()} — {new Date(booking.check_out).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-bnb-accent" />
+                      <span className="text-sm font-medium">{booking.room?.address}</span>
+                    </div>
+                  </div>
+
+                  {/* 2️⃣ EXPERIENCE-FIRST: Smart Itinerary Link */}
+                  {booking.status === 'confirmed' && (
+                      <div className="pt-4">
+                          <Link href={`/my-bookings/${booking.id}/itinerary`}>
+                            <button className="flex items-center gap-2 text-xs font-bold text-bnb-accent uppercase tracking-widest group/link">
+                                <Zap size={14} className="fill-bnb-accent" />
+                                View Smart Itinerary
+                                <ChevronRight size={14} className="group-hover/link:translate-x-1 transition-transform" />
+                            </button>
+                          </Link>
+                      </div>
+                  )}
+                </div>
+
+                <div className="lg:col-span-1 flex flex-col justify-center items-end space-y-4 border-l border-white/5 pl-8">
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-1">Total Paid</p>
+                    <p className="text-3xl font-black text-bnb-cream">${booking.total_amount}</p>
+                  </div>
+                  <Link href={`/rooms/${booking.room_id}`} className="w-full">
+                    <Button variant="ghost" className="w-full border-white/10 text-xs font-bold uppercase tracking-widest">View Property</Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="text-center py-32 glass-panel rounded-[40px] border-dashed border-white/10">
+            <Clock className="w-16 h-16 text-bnb-silver/20 mx-auto mb-6" />
+            <h3 className="text-2xl font-bold text-bnb-cream">No journeys planned yet</h3>
+            <p className="text-bnb-silver/40 mt-2 mb-8">Start your global experience today.</p>
+            <Link href="/rooms">
+              <Button className="btn-primary px-12">Browse Stays</Button>
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

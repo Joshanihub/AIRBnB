@@ -27,21 +27,15 @@ export default function MyBookingsScreen({ navigation }) {
       const res = await axios.get(`${API_URL}/bookings`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // Fetch payment details for each booking
-      const bookingsWithPayments = await Promise.all(
-        res.data.map(async (booking) => {
-          try {
-            const paymentRes = await axios.get(`${API_URL}/payments/${booking.id}/status`, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            return { ...booking, payment: paymentRes.data };
-          } catch (error) {
-            // If no payment exists, set default status
-            return { ...booking, payment: { status: 'not_initiated' } };
-          }
-        })
-      );
-      setBookings(bookingsWithPayments);
+      const normalized = (Array.isArray(res.data) ? res.data : []).map((booking) => ({
+        ...booking,
+        room_id: booking.room_id || booking.Room?.id,
+        room_name: booking.Room?.name || `Booking #${booking.id}`,
+        image: booking.Room?.RoomImage?.[0]?.image_url || 'https://via.placeholder.com/800x600?text=Stay',
+        location: booking.Room?.address || booking.Room?.location || 'Location unavailable',
+        payment: booking.Payment || { status: 'not_initiated' }
+      }));
+      setBookings(normalized);
     } catch (err) {
       console.log('Fetch Error:', err.message);
     } finally {
@@ -69,7 +63,7 @@ export default function MyBookingsScreen({ navigation }) {
       "Would you like to change your stay dates? This will recalculate the total amount.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Modify Dates", onPress: () => navigation.navigate('RoomDetails', { id: booking.room_id }) }
+                        { text: "Modify Dates", onPress: () => navigation.navigate('RoomDetails', { id: booking.room_id }) }
       ]
     );
   };

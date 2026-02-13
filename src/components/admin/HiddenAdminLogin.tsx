@@ -1,6 +1,6 @@
 /**
  * Hidden Admin Login Component
- * Triggered by Ctrl+Alt+9 key combination
+ * Triggered by Ctrl+Alt+4 key combination
  * Enhanced with IP allowlist and 2FA enforcement
  */
 
@@ -36,8 +36,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
   // Check if admin login is enabled
   useEffect(() => {
     setAdminLoginEnabled(
-      process.env.NODE_ENV !== 'production' || 
-      process.env.NEXT_PUBLIC_ADMIN_LOGIN_ENABLED === 'true'
+      process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true'
     );
   }, []);
 
@@ -398,12 +397,9 @@ export function useGatekeeperShortcut() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      console.log('🔑 Key pressed:', e.key, 'Ctrl:', e.ctrlKey, 'Alt:', e.altKey);
-      // Check for Ctrl+Alt+4
       if (e.ctrlKey && e.altKey && e.key === '4') {
         e.preventDefault();
         e.stopPropagation();
-        console.log('🎯 Ctrl+Alt+4 detected! Showing gatekeeper modal...');
         setShowGatekeeper(true);
       }
     };

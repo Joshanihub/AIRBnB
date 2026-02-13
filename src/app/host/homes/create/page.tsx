@@ -76,22 +76,80 @@ export default function CreateHomeListing() {
             className="space-y-6"
           >
             <h2 className="text-3xl font-bold">Set your pricing</h2>
-            <div className="bg-brand-light p-8 rounded-bnb border border-surface-border">
-              <div className="flex items-center gap-4 mb-6">
-                <span className="text-5xl font-bold">$</span>
-                <input
-                  type="number"
-                  className="text-6xl font-bold bg-transparent border-none outline-none w-full"
-                  value={data.pricing.basePrice}
-                  onChange={(e) => updateData({ pricing: { ...data.pricing, basePrice: parseInt(e.target.value) } })}
-                />
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-brand-light p-6 rounded-bnb border border-surface-border">
+                  <label className="block text-brand-gray mb-2 font-semibold">Base Price per Night</label>
+                  <div className="flex items-center gap-4">
+                    <span className="text-3xl font-bold">$</span>
+                    <input
+                      type="number"
+                      className="text-3xl font-bold bg-transparent border-none outline-none w-full"
+                      value={data.pricing.basePrice || ''}
+                      onChange={(e) => updateData({ pricing: { ...data.pricing, basePrice: parseInt(e.target.value) || 0 } })}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div className="bg-brand-light p-6 rounded-bnb border border-surface-border">
+                  <label className="block text-brand-gray mb-2 font-semibold">Cleaning Fee</label>
+                  <div className="flex items-center gap-4">
+                    <span className="text-3xl font-bold">$</span>
+                    <input
+                      type="number"
+                      className="text-3xl font-bold bg-transparent border-none outline-none w-full"
+                      value={data.pricing.cleaningFee || ''}
+                      onChange={(e) => updateData({ pricing: { ...data.pricing, cleaningFee: parseInt(e.target.value) || 0 } })}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
               </div>
-              <p className="text-brand-gray">The average price for similar homes in your area is $142.</p>
+              <div className="flex items-center gap-4 p-4 border rounded-bnb">
+                <input type="checkbox" className="w-5 h-5 accent-brand-primary" checked />
+                <label>Enable Smart Pricing (suggestions based on local demand)</label>
+              </div>
             </div>
-            <div className="flex items-center gap-4 p-4 border rounded-bnb">
-              <input type="checkbox" className="w-5 h-5 accent-brand-primary" checked />
-              <label>Enable Smart Pricing (suggestions based on local demand)</label>
-            </div>
+
+            {/* Price Breakdown Preview */}
+            {(data.pricing.basePrice > 0) && (
+              <div className="bg-surface-hover p-8 rounded-bnb border border-surface-border">
+                <h3 className="text-xl font-bold mb-6">What guests will pay (for 1 night example)</h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between text-brand-gray">
+                    <span>Base Accommodation</span>
+                    <span className="font-semibold">${data.pricing.basePrice}</span>
+                  </div>
+                  <div className="flex justify-between text-brand-gray">
+                    <span>Cleaning Fee</span>
+                    <span className="font-semibold">${data.pricing.cleaningFee || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-brand-gray">
+                    <span>Service Fee</span>
+                    <span className="font-semibold">${data.pricing.basePrice === 0 ? 0 : 25}</span>
+                  </div>
+                  <div className="flex justify-between text-brand-gray">
+                    <span>Luxury Tax</span>
+                    <span className="font-semibold">${data.pricing.basePrice === 0 ? 0 : 45}</span>
+                  </div>
+                  <div className="flex justify-between text-brand-gray">
+                    <span>Insurance (optional)</span>
+                    <span className="font-semibold">${data.pricing.basePrice === 0 ? 0 : 2}</span>
+                  </div>
+                  <div className="flex justify-between text-xl font-bold pt-4 border-t border-surface-border">
+                    <span>Total (what guests pay)</span>
+                    <span className="text-brand-dark">
+                      ${(data.pricing.basePrice || 0) + (data.pricing.cleaningFee || 0) + (data.pricing.basePrice === 0 ? 0 : 25) + (data.pricing.basePrice === 0 ? 0 : 45) + (data.pricing.basePrice === 0 ? 0 : 2)}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs text-brand-gray mt-4">
+                  This is what your guests will see and pay. You receive the base price minus platform fees.
+                </p>
+              </div>
+            )}
+
+            <p className="text-brand-gray">The average price for similar homes in your area is $142.</p>
           </motion.div>
         );
       default:

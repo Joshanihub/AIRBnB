@@ -35,17 +35,15 @@ async function logAdminAttempt(
   email: string, 
   ip: string, 
   userAgent: string | undefined, 
-  success: boolean, 
-  failureReason?: string
+  success: boolean
 ): Promise<void> {
   try {
     await prisma.adminLoginAttempt.create({
       data: {
         email,
-        ipAddress: ip,
-        userAgent,
-        success,
-        failureReason
+        ip_address: ip,
+        user_agent: userAgent,
+        success
       }
     });
   } catch (error) {
@@ -61,11 +59,12 @@ async function check2FAStatus(userId: number): Promise<boolean> {
     return true;
   }
 
-  const user2FA = await prisma.user2FASecret.findUnique({
-    where: { userId }
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { two_factor_enabled: true }
   });
 
-  return user2FA?.isEnabled || false;
+  return !!user?.two_factor_enabled;
 }
 
 // Enhanced Super Admin authentication middleware
@@ -77,8 +76,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
         'unknown',
         req.ip || 'unknown',
         req.get('User-Agent'),
-        false,
-        'Admin login disabled'
+        false
       );
       return res.status(403).json({ message: 'Admin access is currently disabled' });
     }
@@ -92,8 +90,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
         req.user?.email || 'unknown',
         clientIp,
         req.get('User-Agent'),
-        false,
-        'IP not in allowlist'
+        false
       );
       
       return res.status(403).json({ 
@@ -111,8 +108,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
         req.user.email || 'unknown',
         clientIp,
         req.get('User-Agent'),
-        false,
-        'Insufficient role'
+        false
       );
 
       await prisma.auditLog.create({
@@ -136,8 +132,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
         req.user.email || 'unknown',
         clientIp,
         req.get('User-Agent'),
-        false,
-        '2FA required but not enabled'
+        false
       );
 
       return res.status(403).json({ 
@@ -159,8 +154,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
         req.user.email || 'unknown',
         clientIp,
         req.get('User-Agent'),
-        false,
-        'Super Admin with host attributes'
+        false
       );
 
       return res.status(403).json({ message: 'Account configuration error. Contact support.' });
@@ -190,8 +184,7 @@ export const requireSuperAdmin = async (req: AuthenticatedRequest, res: Response
       req.user?.email || 'unknown',
       clientIp,
       req.get('User-Agent'),
-      false,
-      'Authentication error'
+      false
     );
 
     res.status(401).json({ 

@@ -36,9 +36,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     "**/*.ts",
-    "**/*.tsx"
+    "**/*.tsx",
+    ".next-web/types/**/*.ts",
+    ".next-web/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "bnb-backend/**",
+    "bnb-mobile/**"
   ]
 }

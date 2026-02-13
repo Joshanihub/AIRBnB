@@ -23,12 +23,9 @@ import { clsx } from 'clsx';
 
 export default function RoomReviewsPage() {
   const params = useParams();
+  const roomId = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
   const { token } = useAuth();
-  
-  if (!params?.id) {
-    return <div>Invalid room ID</div>;
-  }
   
   const [room, setRoom] = useState<any>(null);
   const [recommendations, setRecommendations] = useState<any[]>([]);
@@ -36,13 +33,18 @@ export default function RoomReviewsPage() {
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
+    if (!roomId) {
+      setLoading(false);
+      return;
+    }
     fetchRoomAndReviews();
     fetchRecommendations();
-  }, [params.id]);
+  }, [roomId]);
 
   const fetchRoomAndReviews = async () => {
+    if (!roomId) return;
     try {
-      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${params.id}`);
+      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${roomId}`);
       setRoom(res.data);
     } catch (err) {
       console.error(err);
@@ -52,9 +54,10 @@ export default function RoomReviewsPage() {
   };
 
   const fetchRecommendations = async () => {
+    if (!roomId) return;
     try {
       const res = await axios.get('http://localhost:5000/api/v1/rooms');
-      setRecommendations(res.data.filter((r: any) => r.id !== parseInt(params.id as string)).slice(0, 3));
+      setRecommendations(res.data.filter((r: any) => r.id !== parseInt(roomId, 10)).slice(0, 3));
     } catch (err) {
       console.error(err);
     }
@@ -73,6 +76,7 @@ export default function RoomReviewsPage() {
   }, [room]);
 
   if (loading) return <div className="min-h-screen bg-bnb-dark flex items-center justify-center animate-pulse text-bnb-silver">Loading Verified Reviews...</div>;
+  if (!roomId) return <div>Invalid room ID</div>;
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16">

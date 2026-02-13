@@ -22,15 +22,23 @@ import { format } from 'date-fns';
 const { width } = Dimensions.get('window');
 
 export default function ChatScreen({ route, navigation }) {
-  const { receiverId } = route.params;
+  const { receiverId, assistant } = route.params || {};
   const { token, user } = useAuth();
   const [messages, setMessages] = useState([]);
+  const [assistantMessages, setAssistantMessages] = useState([]);
+  const [assistantLoading, setAssistantLoading] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [receiver, setReceiver] = useState(null);
   const [loading, setLoading] = useState(true);
   const scrollViewRef = useRef();
+  const isAssistantMode = !!assistant;
 
   useEffect(() => {
+    if (isAssistantMode) {
+      setLoading(false);
+      return;
+    }
+
     fetchChat();
     const interval = setInterval(fetchChat, 5000);
     return () => clearInterval(interval);
@@ -55,6 +63,10 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   const handleSend = async () => {
+    if (isAssistantMode) {
+      return handleAssistantSend();
+    }
+
     if (!newMessage.trim()) return;
     try {
       const res = await axios.post(`${API_URL}/chat/send`, {
@@ -68,6 +80,42 @@ export default function ChatScreen({ route, navigation }) {
       scrollViewRef.current?.scrollToEnd({ animated: true });
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleAssistantSend = async () => {
+    if (!newMessage.trim()) return;
+
+    const outbound = newMessage;
+    setAssistantMessages(prev => [...prev, { role: 'user', content: outbound, created_at: new Date().toISOString() }]);
+    setNewMessage('');
+    setAssistantLoading(true);
+
+    try {
+      const sessionId = `mira_mobile_${user?.id || 'guest'}`;
+      const res = await axios.post(`${API_URL}/intelligence/assistant/chat`, {
+        message: outbound,
+        sessionId
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      setAssistantMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: res.data?.reply || 'I could not generate a response right now.',
+          suggestions: res.data?.suggestions || [],
+          created_at: new Date().toISOString()
+        }
+      ]);
+    } catch (err) {
+      setAssistantMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: 'Mira is unavailable right now. Please try again.', created_at: new Date().toISOString() }
+      ]);
+    } finally {
+      setAssistantLoading(false);
     }
   };
 
@@ -88,12 +136,12 @@ export default function ChatScreen({ route, navigation }) {
           <ArrowLeft color={COLORS.cream} size={24} />
         </TouchableOpacity>
         <Image
-          source={{ uri: `https://ui-avatars.com/api/?name=${receiver?.name || 'User'}&background=EB5E28&color=fff` }}
+          source={{ uri: `https://ui-avatars.com/api/?name=${isAssistantMode ? 'Mira AI' : (receiver?.name || 'User')}&background=EB5E28&color=fff` }}
           style={styles.avatar}
         />
         <View style={styles.headerInfo}>
-          <Text style={styles.headerName}>{receiver?.name || 'Host'}</Text>
-          <Text style={styles.headerStatus}>Online</Text>
+          <Text style={styles.headerName}>{isAssistantMode ? 'Mira AI Assistant' : (receiver?.name || 'Host')}</Text>
+          <Text style={styles.headerStatus}>{isAssistantMode ? 'AI READY' : 'Online'}</Text>
         </View>
       </View>
 
@@ -102,14 +150,14 @@ export default function ChatScreen({ route, navigation }) {
         contentContainerStyle={styles.chatContent}
         onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
       >
-        {messages.length === 0 ? (
+        {(isAssistantMode ? assistantMessages : messages).length === 0 ? (
           <View style={styles.emptyContainer}>
             <MessageSquare color={COLORS.silver} size={40} opacity={0.1} />
-            <Text style={styles.emptyText}>Start your conversation with the host</Text>
+            <Text style={styles.emptyText}>{isAssistantMode ? 'Ask Mira about stays, prices, and bookings' : 'Start your conversation with the host'}</Text>
           </View>
         ) : (
-          messages.map((msg, i) => {
-            const isMe = msg.sender_id === user.id;
+          (isAssistantMode ? assistantMessages : messages).map((msg, i) => {
+            const isMe = isAssistantMode ? msg.role === 'user' : msg.sender_id === user.id;
             return (
               <View key={i} style={[styles.msgWrapper, isMe ? styles.myMsgWrapper : styles.theirMsgWrapper]}>
                 <View style={[styles.bubble, isMe ? styles.myBubble : styles.theirBubble]}>
@@ -121,6 +169,9 @@ export default function ChatScreen({ route, navigation }) {
               </View>
             );
           })
+        )}
+        {isAssistantMode && assistantLoading && (
+          <Text style={styles.time}>Mira is thinking...</Text>
         )}
       </ScrollView>
 

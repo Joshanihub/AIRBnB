@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { 
-  Wifi, 
+import {
+  Wifi,
   MapPin,
-  Star, 
-  ChevronLeft, 
+  Star,
+  ChevronLeft,
   ShieldCheck,
   Users,
   ChevronRight,
@@ -23,6 +23,7 @@ import {
   Zap,
   Briefcase
 } from 'lucide-react';
+import { DatePicker } from '@/components/ui/DatePicker';
 import Link from 'next/link';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -118,9 +119,10 @@ export default function RoomDetailsPage() {
   }, [checkIn, checkOut]);
 
   const totalBasePrice = useMemo(() => (room?.price_per_night || 0) * nights, [room, nights]);
+  const cleaningFee = room?.cleaning_fee || 0;
   const serviceFee = room?.price_per_night === 0 ? 0 : 25; // No service fee for FREE rooms
-  const cleaningFee = room?.price_per_night === 0 ? 0 : 15; // No cleaning fee for FREE rooms
-  const total = totalBasePrice + serviceFee + cleaningFee;
+  const luxuryTax = room?.price_per_night === 0 ? 0 : 45; // No tax for FREE rooms
+  const total = totalBasePrice + cleaningFee + serviceFee + luxuryTax;
 
   const showToast = (message: string, type: ToastType = 'info') => {
     setToast({ message, type, visible: true });
@@ -471,15 +473,19 @@ export default function RoomDetailsPage() {
                   <span className="font-bold text-bnb-cream">${totalBasePrice}</span>
                 </div>
                 <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
-                  <span>Platform fee</span>
+                  <span>Cleaning Fee</span>
+                  <span className="font-bold text-bnb-cream">${cleaningFee}</span>
+                </div>
+                <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
+                  <span>Service Fee</span>
                   <span className="font-bold text-bnb-cream">${serviceFee}</span>
                 </div>
                 <div className="flex justify-between text-base text-bnb-silver/60 font-medium">
-                  <span>Premium Care</span>
-                  <span className="font-bold text-bnb-cream">${cleaningFee}</span>
+                  <span>Luxury Tax</span>
+                  <span className="font-bold text-bnb-cream">${luxuryTax}</span>
                 </div>
                 <div className="flex justify-between text-2xl font-black text-bnb-cream pt-6 border-t border-white/10 mt-2 tracking-tighter">
-                  <span>Total amount</span>
+                  <span>Total (All fees included)</span>
                   <span className="text-bnb-accent">${total}</span>
                 </div>
               </div>

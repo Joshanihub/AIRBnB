@@ -217,8 +217,35 @@ export const getPopularStays = async (req: Request, res: Response) => {
 export const getSavedRooms = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;
   try {
-    // Since savedRoom model doesn't exist, return empty array for now
-    res.json([]);
+    const saved = await prisma.savedRoom.findMany({
+      where: { user_id },
+      include: {
+        Room: {
+          include: {
+            RoomImage: {
+              where: { is_primary: true },
+              take: 1,
+              select: { image_url: true }
+            },
+            users: { select: { id: true, name: true } }
+          }
+        }
+      },
+      orderBy: { created_at: 'desc' }
+    });
+
+    const normalized = saved.map((entry) => ({
+      id: entry.id,
+      room_id: entry.room_id,
+      category: entry.category,
+      created_at: entry.created_at,
+      room: {
+        ...entry.Room,
+        image_url: entry.Room?.RoomImage?.[0]?.image_url || null
+      }
+    }));
+
+    res.json(normalized);
   } catch (error: any) {
     res.status(500).json({ message: "Failed to retrieve saved rooms." });
   }
@@ -254,8 +281,25 @@ export const toggleSaveRoom = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;
   
   try {
-    // Since savedRoom model doesn't exist, return a mock response
-    res.json({ saved: true, message: 'Room saved functionality not implemented yet' });
+    const room_id = parseInt(id);
+    const existing = await prisma.savedRoom.findUnique({
+      where: { user_id_room_id: { user_id, room_id } }
+    });
+
+    if (existing) {
+      await prisma.savedRoom.delete({ where: { id: existing.id } });
+      return res.json({ saved: false, message: 'Room removed from saved list.' });
+    }
+
+    await prisma.savedRoom.create({
+      data: {
+        user_id,
+        room_id,
+        category: 'favorite'
+      }
+    });
+
+    res.json({ saved: true, message: 'Room saved successfully.' });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

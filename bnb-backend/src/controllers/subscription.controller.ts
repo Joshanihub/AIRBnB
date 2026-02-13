@@ -3,10 +3,61 @@ import { PrismaClient, Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../middleware/rbac.middleware.js';
 import { z } from 'zod';
 import prisma from '../config/db.js';
+import { SubscriptionPaymentService } from '../services/subscription-payment.service.js';
+import * as crypto from 'crypto';
 
 const SubscribeSchema = z.object({
   plan_id: z.number().int().positive(),
 });
+const subscriptionPaymentService = new SubscriptionPaymentService();
+
+function getHeaderValue(req: Request, names: string[]): string | undefined {
+  const headerBag = req.headers as Record<string, string | string[] | undefined>;
+  for (const name of names) {
+    const direct = req.header(name);
+    if (direct) return direct;
+    const lower = headerBag[name.toLowerCase()];
+    if (Array.isArray(lower)) return lower[0];
+    if (typeof lower === 'string') return lower;
+  }
+  return undefined;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function isTrustedMpesaCallback(req: Request): boolean {
+  if (process.env.NODE_ENV !== 'production') return true;
+
+  const expectedToken = process.env.MPESA_CALLBACK_TOKEN;
+  const providedToken = getHeaderValue(req, ['x-callback-token', 'x-mpesa-callback-token']);
+  if (expectedToken && providedToken && safeEqual(providedToken, expectedToken)) {
+    return true;
+  }
+
+  const secret = process.env.MPESA_WEBHOOK_SECRET;
+  const signature = getHeaderValue(req, ['x-mpesa-signature']);
+  if (secret && signature) {
+    const digest = crypto.createHmac('sha256', secret).update(JSON.stringify(req.body || {})).digest('hex');
+    if (safeEqual(digest, signature)) {
+      return true;
+    }
+  }
+
+  const allowlist = (process.env.MPESA_ALLOWED_IPS || '')
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean);
+  if (allowlist.length > 0) {
+    return allowlist.includes(req.ip || '');
+  }
+
+  return false;
+}
 
 // Helper functions for subscription management
 async function validateSubscriptionChange(currentPlanId: number, newPlanId: number, userId: number) {
@@ -690,4 +741,97 @@ export const resumeSubscription = async (req: AuthenticatedRequest, res: Respons
         console.error('Resume subscription error:', error);
         res.status(500).json({ message: 'Failed to resume subscription.' });
     }
+};
+
+export const initiateSubscriptionPayment = async (req: AuthenticatedRequest, res: Response) => {
+  const hostId = req.user!.id;
+  const { subscription_id } = req.body || {};
+
+  if (!subscription_id || !Number.isFinite(Number(subscription_id))) {
+    return res.status(400).json({ message: 'subscription_id is required' });
+  }
+
+  try {
+    const subscription = await prisma.subscription.findUnique({
+      where: { id: Number(subscription_id) }
+    });
+    if (!subscription || subscription.user_id !== hostId) {
+      return res.status(404).json({ message: 'Subscription not found' });
+    }
+
+    const result = await subscriptionPaymentService.initiateSubscriptionPayment(Number(subscription_id));
+    return res.json({
+      message: 'Subscription payment initiated',
+      payment: result.payment,
+      checkout_request_id: result.mpesaResponse?.CheckoutRequestID
+    });
+  } catch (error: any) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+export const retrySubscriptionPayment = async (req: AuthenticatedRequest, res: Response) => {
+  const hostId = req.user!.id;
+  const { subscription_id } = req.body || {};
+
+  if (!subscription_id || !Number.isFinite(Number(subscription_id))) {
+    return res.status(400).json({ message: 'subscription_id is required' });
+  }
+
+  try {
+    const subscription = await prisma.subscription.findUnique({
+      where: { id: Number(subscription_id) }
+    });
+    if (!subscription || subscription.user_id !== hostId) {
+      return res.status(404).json({ message: 'Subscription not found' });
+    }
+
+    const result = await subscriptionPaymentService.retrySubscriptionPayment(Number(subscription_id));
+    return res.json({
+      message: 'Subscription payment retried',
+      payment: result.payment,
+      checkout_request_id: result.mpesaResponse?.CheckoutRequestID
+    });
+  } catch (error: any) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+export const getSubscriptionPayments = async (req: AuthenticatedRequest, res: Response) => {
+  const hostId = req.user!.id;
+  const subscriptionId = Number(req.params.subscription_id);
+
+  if (!Number.isFinite(subscriptionId) || subscriptionId <= 0) {
+    return res.status(400).json({ message: 'Invalid subscription_id' });
+  }
+
+  try {
+    const payments = await subscriptionPaymentService.getSubscriptionPayments(subscriptionId, hostId);
+    return res.json({ payments, total: payments.length });
+  } catch (error: any) {
+    if (error.message.includes('Unauthorized')) {
+      return res.status(403).json({ message: error.message });
+    }
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+export const handleSubscriptionMpesaCallback = async (req: Request, res: Response) => {
+  if (!isTrustedMpesaCallback(req)) {
+    return res.status(403).json({ ResultCode: 'C2B00012', ResultDesc: 'Unauthorized callback source' });
+  }
+
+  const stk = req.body?.Body?.stkCallback;
+  if (!stk || !stk.CheckoutRequestID) {
+    return res.status(400).json({ ResultCode: 'C2B00011', ResultDesc: 'Invalid Body' });
+  }
+
+  // Immediate acknowledge to reduce provider retries.
+  res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
+
+  try {
+    await subscriptionPaymentService.handleSubscriptionPaymentCallback(req.body);
+  } catch (error: any) {
+    console.error('Subscription callback error:', error.message);
+  }
 };

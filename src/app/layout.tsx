@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AuthProvider } from "@/hooks/useAuth";
 import { Providers } from "./providers";
-import { LanguageDetectionPrompt } from "@/components/common/LanguageDetectionPrompt";
 import { AdminLoginWrapper } from "@/components/admin/AdminLoginWrapper";
-
-const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "BNB Global SaaS — Future of Hospitality",
@@ -28,7 +24,7 @@ export default function RootLayout({
       <head>
         <script src="https://accounts.google.com/gsi/client" async defer></script>
       </head>
-      <body className={`${inter.className} bg-bnb-dark text-bnb-cream selection:bg-bnb-accent selection:text-white`}>
+      <body className="bg-bnb-dark text-bnb-cream selection:bg-bnb-accent selection:text-white">
         <AuthProvider>
           <Providers>
             <AdminLoginWrapper />

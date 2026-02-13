@@ -18,4 +18,10 @@ router.get('/destinations/popular', searchController.getPopularDestinations);
 // Get outcome categories
 router.get('/outcomes', searchController.getOutcomes);
 
+// Get experience categories
+router.get('/categories', searchController.getCategories);
+
+// Search services
+router.get('/services', searchController.searchServices);
+
 export default router;

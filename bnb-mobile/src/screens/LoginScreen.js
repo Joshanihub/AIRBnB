@@ -12,21 +12,20 @@ import {
   ActivityIndicator,
   Image
 } from 'react-native';
-import { Phone, Mail, ChevronRight, Lock, ShieldCheck } from 'lucide-react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Phone, Mail, ChevronRight, Lock } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { AppInput } from '../components/common/AppInput';
-import { API_URL, apiClient } from '../config/api';
+import { apiClient } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../hooks/useTranslation';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
+import Constants from 'expo-constants';
 
 export default function LoginScreen({ navigation }) {
   const { login, token: currentToken, loading: authLoading } = useAuth();
   const { t } = useTranslation();
   const [method, setMethod] = useState('phone');
-  const [isAdminLogin, setIsAdminLogin] = useState(false);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
 
@@ -36,7 +35,10 @@ export default function LoginScreen({ navigation }) {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpInputs = useRef([]);
 
-  const accentColor = isAdminLogin ? '#3b82f6' : COLORS.accent;
+  const accentColor = COLORS.accent;
+  const googleClientId =
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+    Constants.expoConfig?.extra?.googleClientId;
 
   useEffect(() => {
     if (currentToken && !authLoading) {
@@ -62,7 +64,7 @@ export default function LoginScreen({ navigation }) {
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
-      clientId: '178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com', // Match backend client ID
+      clientId: googleClientId || '',
       scopes: ['openid', 'profile', 'email'],
       redirectUri: AuthSession.makeRedirectUri({
         scheme: 'bnb-mobile',
@@ -91,6 +93,11 @@ export default function LoginScreen({ navigation }) {
   }, [login]);
 
   const handleGoogleLogin = async () => {
+    if (!googleClientId) {
+      Alert.alert('Google Sign-In', 'Google client ID is not configured.');
+      return;
+    }
+
     setLoading(true);
     try {
       const result = await promptAsync();
@@ -144,8 +151,9 @@ export default function LoginScreen({ navigation }) {
         password
       });
 
-      if (isAdminLogin && res.data.user.role !== 'admin') {
-        Alert.alert(t('auth.unauthorized'), t('auth.admin_only'));
+      const normalizedRole = String(res.data?.user?.role || '').toUpperCase();
+      if (normalizedRole === 'SUPER_ADMIN') {
+        Alert.alert(t('auth.unauthorized'), 'Super Admin must use the hidden secure admin login flow.');
         setLoading(false);
         return;
       }
@@ -197,8 +205,9 @@ export default function LoginScreen({ navigation }) {
     try {
       const res = await apiClient.post(`/auth/phone/verify`, { phone: fullPhone, otp: otpCode });
 
-      if (isAdminLogin && res.data.user.role !== 'admin') {
-        Alert.alert(t('auth.unauthorized'), t('auth.admin_only'));
+      const normalizedRole = String(res.data?.user?.role || '').toUpperCase();
+      if (normalizedRole === 'SUPER_ADMIN') {
+        Alert.alert(t('auth.unauthorized'), 'Super Admin must use the hidden secure admin login flow.');
         setLoading(false);
         return;
       }
@@ -219,13 +228,7 @@ export default function LoginScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <View style={styles.header}>
-            {isAdminLogin && (
-              <View style={styles.adminBadge}>
-                <ShieldCheck color="#3b82f6" size={12} />
-                <Text style={styles.adminBadgeText}>{t('auth.property_manager')}</Text>
-              </View>
-            )}
-            <Text style={styles.title}>{isAdminLogin ? t('auth.manager_login') : t('auth.sign_in')}</Text>
+            <Text style={styles.title}>{t('auth.sign_in')}</Text>
           </View>
 
           {/* Google Button */}
@@ -291,9 +294,6 @@ export default function LoginScreen({ navigation }) {
             </View>
           )}
 
-          <TouchableOpacity style={styles.switchBtn} onPress={() => setIsAdminLogin(!isAdminLogin)}>
-            <Text style={styles.switchBtnText}>{isAdminLogin ? t('auth.switch_to_guest') : t('auth.are_you_property_manager')}</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -306,8 +306,6 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   card: { backgroundColor: COLORS.glass, borderRadius: 30, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   header: { alignItems: 'center', marginBottom: 25 },
-  adminBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(59, 130, 246, 0.1)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100, marginBottom: 8 },
-  adminBadgeText: { color: '#3b82f6', fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase', marginLeft: 4 },
   title: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold' },
   googleBtn: { height: 55, backgroundColor: '#fff', borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   googleIcon: { width: 20, height: 20, marginRight: 12 },

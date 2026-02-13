@@ -61,13 +61,6 @@ export default function SuperAdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeSection, setActiveSection] = useState('overview');
 
-  // Fetch dashboard data
-  useEffect(() => {
-    fetchDashboardData();
-    const interval = setInterval(fetchDashboardData, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
-
   const fetchDashboardData = async () => {
     try {
       const token = localStorage.getItem('admin_token');
@@ -101,6 +94,13 @@ export default function SuperAdminDashboard() {
       setLoading(false);
     }
   };
+
+  // Fetch dashboard data
+  useEffect(() => {
+    fetchDashboardData();
+    const interval = setInterval(fetchDashboardData, 30000); // Refresh every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('admin_token');

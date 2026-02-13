@@ -1,0 +1,778 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                                        Int               @id @default(autoincrement())
+  name                                      String?
+  email                                     String?           @unique
+  phone                                     String?           @unique
+  passwordHash                              String?           @map("password_hash")
+  google_id                                 String?           @unique
+  profile_picture_url                       String?
+  biometric_token                           String?           @unique
+  role                                      Role              @default(CLIENT)
+  auth_provider                             AuthProvider      @default(EMAIL)
+  is_active                                 Boolean           @default(true) @map("is_active")
+  is_superhost                              Boolean?          @default(false) @map("is_superhost")
+  business_name                             String?
+  business_phone                            String?
+  bank_account_number                       String?
+  payout_preference                         String?           @default("mpesa")
+  host_approved                             Boolean?          @default(false) @map("host_approved")
+  host_approved_at                          DateTime?         @map("host_approved_at")
+  host_approved_by                          Int?              @map("host_approved_by")
+  trust_score                               Float             @default(0.0) @map("trust_score")
+  is_verified                               Boolean           @default(false) @map("is_verified")
+  verification_data                         Json?
+  identity_doc_type                         String?
+  preferred_language                        String?           @default("en")
+  preferred_currency                        String?           @default("USD")
+  security_question                         String?
+  security_answer_hash                      String?
+  two_factor_enabled                        Boolean           @default(false) @map("two_factor_enabled")
+  referral_credits                          Int               @default(0) @map("referral_credits")
+  lastLoginAt                               DateTime?         @map("last_login")
+  createdAt                                 DateTime          @default(now()) @map("created_at")
+  updatedAt                                 DateTime          @updatedAt @map("updated_at")
+  loyalty_points                            Int               @default(0) @map("loyalty_points")
+  team_owner_id                             Int?              @map("team_owner_id")
+  AccountDeletion                           AccountDeletion[]
+  AuditLog                                  AuditLog[]
+  Booking                                   Booking[]
+  Expense                                   Expense[]
+  HelpfulVote                               HelpfulVote[]
+  HostReply                                 HostReply[]
+  Itinerary                                 Itinerary[]
+  Message_Message_receiver_idTousers        Message[]         @relation("Message_receiver_idTousers")
+  Message_Message_sender_idTousers          Message[]         @relation("Message_sender_idTousers")
+  Notification                              Notification[]
+  Offer                                     Offer[]
+  PasswordReset                             PasswordReset[]
+  PhoneOtp                                  PhoneOtp[]
+  Referral                                  Referral[]
+  ReferralClaim                             ReferralClaim[]
+  RefreshToken                              RefreshToken[]
+  Review                                    Review[]
+  Room                                      Room[]
+  SavedRoom                                 SavedRoom[]
+  SecurityTicket                            SecurityTicket[]
+  Share                                     Share[]
+  Subscription                              Subscription[]
+  UsageRecord                               UsageRecord[]
+  User2FASecret                             User2FASecret?
+  UserAddOn                                 UserAddOn[]
+  users_users_host_approved_byTousers       User?             @relation("users_host_approved_byTousers", fields: [host_approved_by], references: [id])
+  other_users_users_host_approved_byTousers User[]            @relation("users_host_approved_byTousers")
+  users_users_team_owner_idTousers          User?             @relation("users_team_owner_idTousers", fields: [team_owner_id], references: [id])
+  other_users_users_team_owner_idTousers    User[]            @relation("users_team_owner_idTousers")
+  PromotionAssignment                       PromotionAssignment[]
+  Payout                                    Payout[]
+  Conversation_Conversation_user1_idTousers Conversation[]    @relation("Conversation_user1_idTousers")
+  Conversation_Conversation_user2_idTousers Conversation[]    @relation("Conversation_user2_idTousers")
+
+  @@map("users")
+}
+
+model AccountDeletion {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  token      String
+  expires_at DateTime
+  created_at DateTime @default(now())
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model AddOn {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique
+  name        String
+  description String?
+  price       Float
+  currency    String      @default("USD")
+  interval    String      @default("once")
+  UserAddOn   UserAddOn[]
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  action     String
+  entity     String
+  entity_id  Int?
+  old_values Json?
+  new_values Json?
+  ip_address String?
+  user_agent String?
+  created_at DateTime @default(now())
+  users      User     @relation(fields: [user_id], references: [id])
+}
+
+model BlockedDate {
+  id         Int      @id @default(autoincrement())
+  room_id    Int
+  start_date DateTime
+  end_date   DateTime
+  notes      String?
+  created_at DateTime @default(now())
+  Room       Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+  @@unique([room_id, start_date, end_date])
+}
+
+model Booking {
+  id                    Int           @id @default(autoincrement())
+  user_id               Int
+  room_id               Int?
+  check_in              DateTime
+  check_out             DateTime
+  status                BookingStatus @default(pending)
+  total_amount          Int
+  currency              String        @default("USD")
+  loyalty_points_earned Int           @default(0)
+  guest_feedback_tags   String[]
+  is_insured            Boolean       @default(false)
+  created_at            DateTime      @default(now())
+  Room                  Room?         @relation(fields: [room_id], references: [id])
+  users                 User          @relation(fields: [user_id], references: [id])
+  Invoice               Invoice?
+  Itinerary             Itinerary?
+  Payment               Payment?
+  Review                Review?
+  PromotionAssignment   PromotionAssignment[]
+
+  @@index([room_id, check_in, check_out])
+}
+
+model BusinessService {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  icon        String
+  description String?
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model Expense {
+  id           Int      @id @default(autoincrement())
+  owner_id     Int
+  category     String
+  amount       Int
+  expense_date DateTime
+  notes        String?
+  created_at   DateTime @default(now())
+  users        User     @relation(fields: [owner_id], references: [id])
+}
+
+model Feature {
+  id          Int           @id @default(autoincrement())
+  code        String        @unique
+  name        String
+  description String?
+  category    String?
+  PlanFeature PlanFeature[]
+  UsageRecord UsageRecord[]
+}
+
+model FeaturedContent {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  image_url   String
+  price       String?
+  rating      Float?
+  type        String   @default("room")
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model HelpfulVote {
+  id         Int      @id @default(autoincrement())
+  review_id  Int
+  user_id    Int
+  created_at DateTime @default(now())
+  Review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([review_id, user_id])
+}
+
+model HostReply {
+  id         Int      @id @default(autoincrement())
+  review_id  Int
+  host_id    Int
+  content    String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  users      User     @relation(fields: [host_id], references: [id], onDelete: Cascade)
+  Review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id             Int      @id @default(autoincrement())
+  booking_id     Int      @unique
+  invoice_number String   @unique
+  pdf_url        String?
+  created_at     DateTime @default(now())
+  Booking        Booking  @relation(fields: [booking_id], references: [id])
+}
+
+model Itinerary {
+  id         Int      @id @default(autoincrement())
+  booking_id Int      @unique
+  user_id    Int
+  plan       Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  Booking    Booking  @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  users      User     @relation(fields: [user_id], references: [id])
+}
+
+model MaintenanceRequest {
+  id          Int      @id @default(autoincrement())
+  room_id     Int
+  description String
+  status      String   @default("pending")
+  priority    String   @default("medium")
+  created_at  DateTime @default(now())
+  Room        Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id                               Int          @id @default(autoincrement())
+  conversation_id                  Int
+  sender_id                        Int
+  receiver_id                      Int
+  content                          String
+  is_read                          Boolean      @default(false)
+  context_id                       String?
+  translation                      Json?
+  created_at                       DateTime     @default(now())
+  Conversation                     Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  users_Message_receiver_idTousers User         @relation("Message_receiver_idTousers", fields: [receiver_id], references: [id])
+  users_Message_sender_idTousers   User         @relation("Message_sender_idTousers", fields: [sender_id], references: [id])
+}
+
+model Notification {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  type         String
+  title        String
+  message      String
+  redirect_url String?
+  is_read      Boolean  @default(false)
+  created_at   DateTime @default(now())
+  users        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Offer {
+  id               Int       @id @default(autoincrement())
+  owner_id         Int
+  type             String
+  discount_percent Int
+  valid_until      DateTime?
+  is_active        Boolean   @default(true)
+  created_at       DateTime  @default(now())
+  users            User      @relation(fields: [owner_id], references: [id])
+}
+
+model Otp {
+  id         Int      @id @default(autoincrement())
+  identifier String
+  type       OtpType
+  otp        String
+  expires_at DateTime
+  created_at DateTime @default(now())
+
+  @@unique([identifier, type])
+}
+
+model OutcomeCategory {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  label      String
+  icon       String
+  is_premium Boolean  @default(false)
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model PasswordReset {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  token      String
+  expires_at DateTime
+  created_at DateTime @default(now())
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                   Int           @id @default(autoincrement())
+  booking_id           Int?          @unique
+  mpesa_transaction_id String?       @unique
+  checkout_request_id  String?       @unique
+  provider             String?       @default("mpesa")
+  provider_payment_id  String?
+  raw_payload          Json?
+  idempotency_key      String?       @unique
+  amount               Int
+  currency             String        @default("USD")
+  status               PaymentStatus @default(pending)
+  paid_at              DateTime?
+  created_at           DateTime      @default(now())
+  Booking              Booking?      @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+}
+
+model PhoneOtp {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  otp        String
+  expires_at DateTime
+  created_at DateTime @default(now())
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id           Int            @id @default(autoincrement())
+  name         String
+  type         PlanType       @default(HOST)
+  price        Int            @default(0)
+  currency     String         @default("USD")
+  interval     String         @default("monthly")
+  description  String?
+  trial_days   Int            @default(0)
+  is_active    Boolean        @default(true)
+  created_at   DateTime       @default(now())
+  PlanFeature  PlanFeature[]
+  Subscription Subscription[]
+}
+
+model PlanFeature {
+  plan_id    Int
+  feature_id Int
+  limit      Int?
+  Feature    Feature @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+  Plan       Plan    @relation(fields: [plan_id], references: [id], onDelete: Cascade)
+
+  @@id([plan_id, feature_id])
+}
+
+model Referral {
+  id              Int             @id @default(autoincrement())
+  referrer_id     Int
+  referee_contact String
+  referral_code   String          @unique
+  used            Boolean         @default(false)
+  reward_amount   Int             @default(10)
+  expires_at      DateTime?
+  created_at      DateTime        @default(now())
+  users           User            @relation(fields: [referrer_id], references: [id])
+  ReferralClaim   ReferralClaim[]
+}
+
+model ReferralClaim {
+  id               Int      @id @default(autoincrement())
+  referral_id      Int
+  referred_user_id Int
+  claimed_at       DateTime @default(now())
+  Referral         Referral @relation(fields: [referral_id], references: [id], onDelete: Cascade)
+  users            User     @relation(fields: [referred_user_id], references: [id], onDelete: Cascade)
+
+  @@unique([referral_id, referred_user_id])
+}
+
+model RefreshToken {
+  id          Int      @id @default(autoincrement())
+  token       String   @unique
+  user_id     Int
+  device_info String?
+  expires_at  DateTime
+  created_at  DateTime @default(now())
+  users       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id              Int           @id @default(autoincrement())
+  booking_id      Int           @unique
+  room_id         Int?
+  user_id         Int
+  rating          Int
+  comment         String?
+  is_detailed     Boolean       @default(false)
+  sentiment_score Float?
+  is_visible      Boolean       @default(true)
+  created_at      DateTime      @default(now())
+  HelpfulVote     HelpfulVote[]
+  HostReply       HostReply[]
+  Booking         Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  Room            Room?         @relation(fields: [room_id], references: [id])
+  users           User          @relation(fields: [user_id], references: [id])
+}
+
+model Room {
+  id                    Int                  @id @default(autoincrement())
+  owner_id              Int
+  name                  String
+  description           String?
+  about_space           String?
+  price_per_night       Int
+  cleaning_fee          Int                  @default(0)
+  currency              String               @default("USD")
+  capacity              Int                  @default(2)
+  bedrooms              Int                  @default(1)
+  beds                  Int                  @default(1)
+  baths                 Int                  @default(1)
+  is_active             Boolean              @default(true)
+  is_published          Boolean              @default(false)
+  published_at          DateTime?
+  outcomes              Json?
+  experience_tags       String[]
+  smart_pricing_enabled Boolean              @default(false)
+  base_price            Int?
+  min_price             Int?
+  max_price             Int?
+  is_eco                Boolean              @default(false)
+  self_check_in         Boolean              @default(false)
+  house_rules           Json?
+  cancellation_policy   String?
+  avg_rating            Decimal?             @default(0) @db.Decimal(3, 2)
+  review_count          Int                  @default(0)
+  smart_lock_status     String               @default("locked")
+  climate_temp          Int                  @default(22)
+  lights_status         String               @default("off")
+  latitude              Float?
+  longitude             Float?
+  location              String?
+  category              RoomCategory         @default(STAY)
+  address               String?
+  created_at            DateTime             @default(now())
+  is_spotlight          Boolean              @default(false)
+  spotlight_expires_at  DateTime?
+  BlockedDate           BlockedDate[]
+  Booking               Booking[]
+  MaintenanceRequest    MaintenanceRequest[]
+  Review                Review[]
+  users                 User                 @relation(fields: [owner_id], references: [id])
+  RoomImage             RoomImage[]
+  RoomService           RoomService[]
+  RoomTranslation       RoomTranslation[]
+  SavedRoom             SavedRoom[]
+}
+
+model RoomAmenity {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  RoomService RoomService[]
+}
+
+model RoomImage {
+  id         Int      @id @default(autoincrement())
+  room_id    Int
+  image_url  String
+  is_primary Boolean  @default(false)
+  created_at DateTime @default(now())
+  Room       Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+}
+
+model RoomService {
+  room_id     Int
+  service_id  Int
+  Room        Room        @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  RoomAmenity RoomAmenity @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@id([room_id, service_id])
+}
+
+model RoomTranslation {
+  id          Int     @id @default(autoincrement())
+  room_id     Int
+  language    String
+  name        String
+  description String?
+  about_space String?
+  Room        Room    @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+  @@unique([room_id, language])
+}
+
+model SavedRoom {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  room_id    Int
+  category   String   @default("favorite")
+  created_at DateTime @default(now())
+  Room       Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, room_id])
+}
+
+model SecurityTicket {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  message    String
+  status     String   @default("open")
+  created_at DateTime @default(now())
+  users      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Share {
+  id             String       @id
+  user_id        Int?
+  type           String
+  entity_id      Int
+  custom_message String?
+  clicks         Int          @default(0)
+  created_at     DateTime     @default(now())
+  users          User?        @relation(fields: [user_id], references: [id])
+  ShareClick     ShareClick[]
+}
+
+model ShareClick {
+  id         Int      @id @default(autoincrement())
+  share_id   String
+  ip_address String?
+  user_agent String?
+  clicked_at DateTime @default(now())
+  Share      Share    @relation(fields: [share_id], references: [id])
+}
+
+model Subscription {
+  id                   Int      @id @default(autoincrement())
+  user_id              Int
+  plan_id              Int
+  pending_plan_id      Int?
+  status               String   @default("active")
+  current_period_start DateTime @default(now())
+  current_period_end   DateTime
+  ends_at              DateTime?
+  trial_end            DateTime?
+  grace_period_end     DateTime?
+  cancel_at_period_end Boolean  @default(false)
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+  Plan                 Plan     @relation(fields: [plan_id], references: [id])
+  users                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  SubscriptionPayment  SubscriptionPayment[]
+}
+
+model SubscriptionPayment {
+  id                   Int      @id @default(autoincrement())
+  subscription_id      Int
+  mpesa_transaction_id String?  @unique
+  checkout_request_id  String?  @unique
+  amount               Int
+  currency             String   @default("USD")
+  status               PaymentStatus @default(pending)
+  paid_at              DateTime?
+  created_at           DateTime @default(now())
+  subscription         Subscription @relation(fields: [subscription_id], references: [id], onDelete: Cascade)
+}
+
+model UsageRecord {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  feature_id   Int
+  count        Int      @default(0)
+  period_start DateTime @default(now())
+  period_end   DateTime
+  updated_at   DateTime @updatedAt
+  Feature      Feature  @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+  users        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, feature_id, period_start])
+}
+
+model UserAddOn {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  addon_id   Int
+  status     String    @default("active")
+  expires_at DateTime?
+  created_at DateTime  @default(now())
+  AddOn      AddOn     @relation(fields: [addon_id], references: [id], onDelete: Cascade)
+  users      User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, addon_id])
+}
+
+enum Role {
+  CLIENT
+  HOST
+  SUPER_ADMIN
+}
+
+enum AuthProvider {
+  EMAIL
+  PHONE
+  GOOGLE
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  checked_in
+  checked_out
+  cancelled
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  completed
+  failed
+  refunded
+  partially_refunded
+}
+
+enum OtpType {
+  email_verification
+  password_reset
+  phone_verification
+  login
+}
+
+model User2FASecret {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  secret     String
+  backup_codes String[] // Array of backup codes
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_2fa_secrets")
+}
+
+enum PlanType {
+  HOST
+  SUPER_ADMIN
+}
+
+enum RoomCategory {
+  STAY
+  EXPERIENCE
+  SERVICE
+}
+
+model Media {
+  id                Int              @id @default(autoincrement())
+  url               String
+  type              MediaType        @default(IMAGE)
+  entity_type       String
+  entity_id         Int
+  alt_text          String?
+  file_size         Int?
+  width             Int?
+  height            Int?
+  moderation_status ModerationStatus @default(pending)
+  moderation_note   String?
+  moderated_by_admin Int?
+  moderated_at      DateTime?
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum ModerationStatus {
+  pending
+  approved
+  rejected
+  flagged
+}
+
+model Promotion {
+  id                Int                 @id @default(autoincrement())
+  code              String              @unique
+  name              String
+  description       String?
+  discount_percent  Int
+  discount_amount   Int?
+  target_type       PromotionTarget     @default(global)
+  target_ids        Int[]
+  max_uses          Int?
+  used_count        Int                 @default(0)
+  start_date        DateTime?
+  end_date          DateTime?
+  is_active         Boolean             @default(true)
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @updatedAt
+  PromotionAssignment PromotionAssignment[]
+}
+
+model PromotionAssignment {
+  id            Int       @id @default(autoincrement())
+  promotion_id  Int
+  user_id       Int?
+  booking_id    Int?
+  applied_at    DateTime  @default(now())
+  discount_used Int
+  Promotion     Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+  User          User?     @relation(fields: [user_id], references: [id])
+  Booking       Booking?  @relation(fields: [booking_id], references: [id])
+}
+
+model Conversation {
+  id         Int       @id @default(autoincrement())
+  user1_id   Int
+  user2_id   Int
+  last_message_at DateTime @default(now())
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  Message    Message[]
+  User1      User      @relation("Conversation_user1_idTousers", fields: [user1_id], references: [id])
+  User2      User      @relation("Conversation_user2_idTousers", fields: [user2_id], references: [id])
+
+  @@unique([user1_id, user2_id])
+}
+
+model AdminLoginAttempt {
+  id         Int      @id @default(autoincrement())
+  email      String
+  ip_address String?
+  user_agent String?
+  success    Boolean  @default(false)
+  attempted_at DateTime @default(now())
+}
+
+model Payout {
+  id                Int           @id @default(autoincrement())
+  user_id           Int
+  provider          String        @default("mpesa")
+  provider_payout_id String?
+  amount            Int
+  currency          String        @default("USD")
+  status            PayoutStatus  @default(pending)
+  raw_payload       Json?
+  idempotency_key   String?       @unique
+  paid_at           DateTime?
+  created_at        DateTime      @default(now())
+  User              User          @relation(fields: [user_id], references: [id])
+}
+
+enum PromotionTarget {
+  global
+  user
+  host
+  property
+}
+
+enum PayoutStatus {
+  pending
+  paid
+  failed
+  cancelled
+}

@@ -46,6 +46,10 @@ export default function ProfileScreen({ navigation }) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const normalizedRole = String(user.role || '').toLowerCase();
+  const isHost = normalizedRole === 'host';
+  const isSuperAdmin = normalizedRole === 'super_admin';
+  const isClient = normalizedRole === 'client';
 
   useEffect(() => {
     if (authUser) {
@@ -122,21 +126,28 @@ export default function ProfileScreen({ navigation }) {
             <TouchableOpacity style={styles.cameraBtn} onPress={pickImage}>
               <Camera color={COLORS.cream} size={16} />
             </TouchableOpacity>
-            {user.role === 'admin' && (
+            {(isHost || isSuperAdmin) && (
               <View style={styles.adminBadge}>
                 <ShieldCheck color={COLORS.cream} size={14} />
               </View>
             )}
           </View>
           <Text style={styles.userName}>{user.name}</Text>
-          <Text style={styles.userRole}>{user.role === 'admin' ? 'BnB Owner / Admin' : 'Registered Client'}</Text>
+          <Text style={styles.userRole}>{isHost || isSuperAdmin ? 'Host Account' : 'Registered Client'}</Text>
         </View>
 
         {/* Admin Dashboard Entry */}
-        {user.role === 'admin' && (
+        {(isHost || isSuperAdmin) && (
           <TouchableOpacity
             style={styles.adminEntry}
-            onPress={() => navigation.navigate('AdminAssets')}
+            onPress={() => {
+              const parent = navigation.getParent?.();
+              if (isSuperAdmin) {
+                parent?.navigate('Rooms');
+              } else {
+                parent?.navigate('My Rooms');
+              }
+            }}
           >
             <View style={styles.adminIconBox}>
                <Building2 color={COLORS.accent} size={24} />
@@ -150,11 +161,11 @@ export default function ProfileScreen({ navigation }) {
         )}
 
         {/* Become Owner Section */}
-        {user.role === 'client' && (
+        {isClient && (
           <View style={styles.becomeOwnerPanel}>
             <TouchableOpacity
               style={styles.upgradeCard}
-              onPress={() => navigation.navigate('Register', { isAdmin: true })}
+              onPress={() => navigation.navigate('Subscription')}
             >
               <View style={styles.upgradeInfo}>
                 <Text style={styles.upgradeTitle}>Host Your Stay</Text>

@@ -25,7 +25,7 @@ function LoginPageContent() {
   const { t } = useTranslation();
 
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
-  const [isAdminLogin, setIsAdminLogin] = useState(searchParams?.get('admin') === 'true');
+  const [isAdminLogin, setIsAdminLogin] = useState(false);
   const [recognizedUser, setRecognizedUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
@@ -39,6 +39,14 @@ function LoginPageContent() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
   const redirectPath = searchParams?.get('redirect') || '/rooms';
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const superAdminEnabled = process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true';
+
+  useEffect(() => {
+    const adminModeRequested = searchParams?.get('admin') === 'true';
+    setIsAdminLogin(adminModeRequested && superAdminEnabled);
+  }, [searchParams, superAdminEnabled]);
 
   const handleLoginSuccess = useCallback((token: string, refreshToken: string, user: User) => {
     // Normalize role to lowercase for frontend consistency
@@ -67,13 +75,13 @@ function LoginPageContent() {
 
   // Google Sign In Initialization
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.google && !isAdminLogin) {
+    if (typeof window !== 'undefined' && window.google && !isAdminLogin && googleClientId) {
       window.google.accounts.id.initialize({
-        client_id: "178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com",
+        client_id: googleClientId,
         callback: async (response: any) => {
           setLoading(true);
           try {
-            const res = await axios.post('http://localhost:5000/api/v1/auth/google/login', {
+            const res = await axios.post(`${apiBaseUrl}/auth/google/login`, {
               id_token: response.credential
             }, { withCredentials: true });
 
@@ -101,7 +109,7 @@ function LoginPageContent() {
         });
       }
     }
-  }, [handleLoginSuccess, isAdminLogin]);
+  }, [handleLoginSuccess, isAdminLogin, googleClientId, apiBaseUrl]);
 
   useEffect(() => {
     const savedUser = localStorage.getItem('bnb_recognized_user');
@@ -123,13 +131,28 @@ function LoginPageContent() {
     }
   }, [currentAuthUser, router]);
 
+  // Hidden admin login trigger
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.altKey && event.key === '4') {
+        event.preventDefault();
+        if (superAdminEnabled) {
+          router.push('/super-admin-login');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [router, superAdminEnabled]);
+
   const handleRequestOtp = async () => {
     const cleaned = phone.replace(/\D/g, '');
     const fullPhone = cleaned.startsWith('254') ? cleaned : `254${cleaned.startsWith('0') ? cleaned.substring(1) : cleaned}`;
 
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/v1/auth/phone/request-otp', { phone: fullPhone });
+      await axios.post(`${apiBaseUrl}/auth/phone/request-otp`, { phone: fullPhone });
       setStep(2);
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to send code');
@@ -145,10 +168,17 @@ function LoginPageContent() {
 
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/v1/auth/phone/verify', { phone: fullPhone, otp: otpCode }, { withCredentials: true });
+      const res = await axios.post(`${apiBaseUrl}/auth/phone/verify`, { phone: fullPhone, otp: otpCode }, { withCredentials: true });
 
       // Normalize role to lowercase for comparison
       const userRole = res.data.user.role.toLowerCase();
+
+      // Prevent host/admin accounts from logging in via client login
+      if (!isAdminLogin && ['super_admin', 'host'].includes(userRole)) {
+        alert("This account is for property managers. Please use the admin login.");
+        setLoading(false);
+        return;
+      }
 
       // If logging in through Admin Console but account is not super_admin or host
       if (isAdminLogin && !['super_admin', 'host'].includes(userRole)) {
@@ -169,10 +199,17 @@ function LoginPageContent() {
     if (!email || !password) return;
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/v1/auth/login', { email, password }, { withCredentials: true });
+      const res = await axios.post(`${apiBaseUrl}/auth/login`, { email, password }, { withCredentials: true });
 
       // Normalize role to lowercase for comparison
       const userRole = res.data.user.role.toLowerCase();
+
+      // Prevent host/admin accounts from logging in via client login
+      if (!isAdminLogin && ['super_admin', 'host'].includes(userRole)) {
+        alert("This account is for property managers. Please use the admin login.");
+        setLoading(false);
+        return;
+      }
 
       // If logging in through Admin Console but account is not super_admin or host
       if (isAdminLogin && !['super_admin', 'host'].includes(userRole)) {
@@ -300,10 +337,7 @@ function LoginPageContent() {
           )}
 
           <div className="mt-12 pt-8 border-t border-white/5 flex flex-col gap-4">
-            <button onClick={() => setIsAdminLogin(!isAdminLogin)} className="text-sm font-bold text-bnb-silver/60 hover:text-bnb-cream">
-              {isAdminLogin ? t('login.switch_to_guest_login') : t('login.are_you_property_manager')}
-            </button>
-                        <p className="text-sm text-bnb-silver/60 text-center">
+            <p className="text-sm text-bnb-silver/60 text-center">
               {t('login.dont_have_account')} <Link href="/register" className="text-bnb-accent font-bold">{t('login.sign_up')}</Link>
             </p>
           </div>

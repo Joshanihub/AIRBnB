@@ -1,87 +1,45 @@
-/**
- * Promotions Engine
- * Flexible discount management with assignment and lottery features
- */
-
-import { PrismaClient, Role } from '@prisma/client';
+import { Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../middleware/rbac.middleware.js';
 import { requireSuperAdmin, logAdminAction } from '../middleware/super-admin.middleware.js';
 import logger from '../utils/logger.js';
+import prisma from '../config/db.js';
 
-const prisma = new PrismaClient();
+const isActiveInWindow = (start?: Date | null, end?: Date | null) => {
+  const now = new Date();
+  if (start && start > now) return false;
+  if (end && end < now) return false;
+  return true;
+};
 
-interface CreatePromotionData {
-  name: string;
-  type: 'percentage' | 'fixed' | 'free_nights';
-  target: 'global' | 'host' | 'user' | 'property';
-  criteria: any;
-  discountValue: number;
-  startAt: string;
-  endAt?: string;
-  code?: string;
-  usageLimit?: number;
-}
-
-/**
- * GET /admin/promotions
- * List all promotions with filters
- */
 export const getPromotions = [
   requireSuperAdmin,
   logAdminAction('VIEW_PROMOTIONS', 'PROMOTION'),
   async (req: AuthenticatedRequest, res: any) => {
     try {
-      const {
-        page = 1,
-        limit = 20,
-        search,
-        type,
-        status,
-        sortBy = 'created_at',
-        sortOrder = 'desc'
-      } = req.query;
-
+      const { page = 1, limit = 20, search, status } = req.query;
       const skip = (Number(page) - 1) * Number(limit);
       const where: any = {};
 
       if (search) {
         where.OR = [
-          { name: { contains: search as string, mode: 'insensitive' } },
-          { code: { contains: search as string, mode: 'insensitive' } }
+          { name: { contains: String(search), mode: 'insensitive' } },
+          { code: { contains: String(search), mode: 'insensitive' } }
         ];
       }
 
-      if (type && type !== 'all') {
-        where.type = type;
-      }
-
-      if (status === 'active') {
-        where.is_active = true;
-      } else if (status === 'inactive') {
-        where.is_active = false;
-      }
+      if (status === 'active') where.is_active = true;
+      if (status === 'inactive') where.is_active = false;
 
       const [promotions, total] = await Promise.all([
         prisma.promotion.findMany({
           where,
-          skip,
-          take: Number(limit),
-          orderBy: { [sortBy as string]: sortOrder },
           include: {
-            createdByAdminUser: {
-              select: { id: true, name: true, email: true }
-            },
-            PromotionAssignment: {
-              include: {
-                promotion: true
-              }
-            },
-            _count: {
-              select: {
-                PromotionAssignment: true
-              }
-            }
-          }
+            PromotionAssignment: true,
+            _count: { select: { PromotionAssignment: true } }
+          },
+          orderBy: { created_at: 'desc' },
+          skip,
+          take: Number(limit)
         }),
         prisma.promotion.count({ where })
       ]);
@@ -100,252 +58,140 @@ export const getPromotions = [
       });
     } catch (error) {
       logger.error('Failed to get promotions:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Failed to retrieve promotions'
-      });
+      res.status(500).json({ success: false, error: 'Failed to retrieve promotions' });
     }
   }
 ];
 
-/**
- * POST /admin/promotions
- * Create a new promotion
- */
 export const createPromotion = [
   requireSuperAdmin,
   logAdminAction('CREATE_PROMOTION', 'PROMOTION'),
   async (req: AuthenticatedRequest, res: any) => {
     try {
-      const data: CreatePromotionData = req.body;
-      const adminId = req.user!.id;
+      const {
+        code,
+        name,
+        description,
+        discountPercent,
+        discountAmount,
+        targetType = 'global',
+        targetIds = [],
+        maxUses,
+        startDate,
+        endDate,
+        isActive = true
+      } = req.body;
 
-      // Validate promotion data
-      if (data.discountValue <= 0) {
-        return res.status(400).json({
-          success: false,
-          error: 'Discount value must be greater than 0'
-        });
-      }
-
-      if (data.type === 'percentage' && data.discountValue > 100) {
-        return res.status(400).json({
-          success: false,
-          error: 'Percentage discount cannot exceed 100%'
-        });
+      if (!code || !name || !discountPercent) {
+        return res.status(400).json({ success: false, error: 'code, name, discountPercent are required' });
       }
 
       const promotion = await prisma.promotion.create({
         data: {
-          name: data.name,
-          type: data.type,
-          target: data.target,
-          criteria: data.criteria || {},
-          discountValue: data.discountValue,
-          startAt: new Date(data.startAt),
-          endAt: data.endAt ? new Date(data.endAt) : null,
-          code: data.code,
-          usageLimit: data.usageLimit,
-          createdByAdmin: adminId
-        },
-        include: {
-          createdByAdminUser: {
-            select: { id: true, name: true, email: true }
-          }
+          code: String(code),
+          name: String(name),
+          description: description ? String(description) : null,
+          discount_percent: Number(discountPercent),
+          discount_amount: discountAmount ? Number(discountAmount) : null,
+          target_type: targetType,
+          target_ids: Array.isArray(targetIds) ? targetIds.map((x: any) => Number(x)) : [],
+          max_uses: maxUses ? Number(maxUses) : null,
+          start_date: startDate ? new Date(startDate) : null,
+          end_date: endDate ? new Date(endDate) : null,
+          is_active: !!isActive
         }
       });
 
-      res.status(201).json({
-        success: true,
-        message: 'Promotion created successfully',
-        data: promotion
-      });
+      res.status(201).json({ success: true, message: 'Promotion created successfully', data: promotion });
     } catch (error) {
       logger.error('Failed to create promotion:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Failed to create promotion'
-      });
+      res.status(500).json({ success: false, error: 'Failed to create promotion' });
     }
   }
 ];
 
-/**
- * POST /admin/promotions/:id/assign
- * Assign promotion to specific users/hosts/properties
- */
 export const assignPromotion = [
   requireSuperAdmin,
   logAdminAction('ASSIGN_PROMOTION', 'PROMOTION'),
   async (req: AuthenticatedRequest, res: any) => {
     try {
       const { id } = req.params;
-      const { assigneeType, assigneeIds, expiresAt } = req.body;
+      const { userIds = [], bookingIds = [], discountUsed = 0 } = req.body;
 
-      if (!['user', 'host', 'property'].includes(assigneeType)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid assignee type'
-        });
-      }
-
-      const promotion = await prisma.promotion.findUnique({
-        where: { id: Number(id) }
-      });
-
+      const promotion = await prisma.promotion.findUnique({ where: { id: Number(id) } });
       if (!promotion) {
-        return res.status(404).json({
-          success: false,
-          error: 'Promotion not found'
-        });
+        return res.status(404).json({ success: false, error: 'Promotion not found' });
       }
 
-      // Create assignments in batch
-      const assignments = assigneeIds.map((assigneeId: number) => ({
-        promotionId: Number(id),
-        assigneeType,
-        assigneeId,
-        expiresAt: expiresAt ? new Date(expiresAt) : null
-      }));
+      if (!isActiveInWindow(promotion.start_date, promotion.end_date) || !promotion.is_active) {
+        return res.status(400).json({ success: false, error: 'Promotion is not active' });
+      }
 
-      const result = await prisma.promotionAssignment.createMany({
-        data: assignments,
-        skipDuplicates: true
-      });
+      const rows: any[] = [];
+      for (const userId of userIds as number[]) {
+        rows.push({ promotion_id: Number(id), user_id: Number(userId), discount_used: Number(discountUsed) || 0 });
+      }
+      for (const bookingId of bookingIds as number[]) {
+        rows.push({ promotion_id: Number(id), booking_id: Number(bookingId), discount_used: Number(discountUsed) || 0 });
+      }
+
+      if (rows.length === 0) {
+        return res.status(400).json({ success: false, error: 'No assignees provided' });
+      }
+
+      const result = await prisma.promotionAssignment.createMany({ data: rows });
 
       res.json({
         success: true,
-        message: `Promotion assigned to ${result.count} ${assigneeType}(s)`,
+        message: `Promotion assigned ${result.count} time(s)`,
         data: { assignedCount: result.count }
       });
     } catch (error) {
       logger.error('Failed to assign promotion:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Failed to assign promotion'
-      });
+      res.status(500).json({ success: false, error: 'Failed to assign promotion' });
     }
   }
 ];
 
-/**
- * POST /admin/promotions/:id/lottery
- * Run lottery for promotion assignment
- */
 export const runPromotionLottery = [
   requireSuperAdmin,
   logAdminAction('RUN_PROMOTION_LOTTERY', 'PROMOTION'),
   async (req: AuthenticatedRequest, res: any) => {
     try {
       const { id } = req.params;
-      const { 
-        assigneeType, 
-        winnerCount, 
-        criteria,
-        excludeExisting = false 
-      } = req.body;
+      const { assigneeType = 'user', winnerCount = 10 } = req.body;
 
-      const promotion = await prisma.promotion.findUnique({
-        where: { id: Number(id) }
+      const promotion = await prisma.promotion.findUnique({ where: { id: Number(id) } });
+      if (!promotion) {
+        return res.status(404).json({ success: false, error: 'Promotion not found' });
+      }
+
+      if (!isActiveInWindow(promotion.start_date, promotion.end_date) || !promotion.is_active) {
+        return res.status(400).json({ success: false, error: 'Promotion is not active' });
+      }
+
+      const candidates = await prisma.user.findMany({
+        where: {
+          role: assigneeType === 'host' ? Role.HOST : Role.CLIENT,
+          is_active: true
+        },
+        select: { id: true, name: true, email: true }
       });
 
-      if (!promotion) {
-        return res.status(404).json({
-          success: false,
-          error: 'Promotion not found'
-        });
-      }
-
-      // Get eligible candidates based on criteria
-      let candidates: any[] = [];
-
-      if (assigneeType === 'user') {
-        candidates = await prisma.user.findMany({
-          where: {
-            role: Role.CLIENT,
-            is_active: true,
-            is_verified: true,
-            ...(criteria?.minBookings && {
-              Booking: {
-                some: {
-                  status: 'checked_out'
-                }
-              }
-            }),
-            ...(criteria?.minSpent && {
-              Payment: {
-                some: {
-                  status: 'paid',
-                  amount: { gte: criteria.minSpent }
-                }
-              }
-            })
-          },
-          select: { id: true, name: true, email: true }
-        });
-      } else if (assigneeType === 'host') {
-        candidates = await prisma.user.findMany({
-          where: {
-            role: Role.HOST,
-            is_active: true,
-            host_approved: true,
-            ...(criteria?.minProperties && {
-              Room: {
-                some: {
-                  is_published: true
-                }
-              }
-            })
-          },
-          select: { id: true, name: true, email: true }
-        });
-      }
-
-      // Exclude existing assignments if requested
-      if (excludeExisting) {
-        const existingAssignments = await prisma.promotionAssignment.findMany({
-          where: {
-            promotionId: Number(id),
-            assigneeType
-          },
-          select: { assigneeId: true }
-        });
-
-        const existingIds = new Set(existingAssignments.map(a => a.assigneeId));
-        candidates = candidates.filter(c => !existingIds.has(c.id));
-      }
-
-      // Run lottery
+      const pool = [...candidates];
       const winners: any[] = [];
-      const candidatePool = [...candidates];
-      
-      for (let i = 0; i < Math.min(winnerCount, candidatePool.length); i++) {
-        const randomIndex = Math.floor(Math.random() * candidatePool.length);
-        winners.push(candidatePool[randomIndex]);
-        candidatePool.splice(randomIndex, 1);
+      for (let i = 0; i < Math.min(Number(winnerCount), pool.length); i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        winners.push(pool[idx]);
+        pool.splice(idx, 1);
       }
 
-      // Create assignments for winners
       if (winners.length > 0) {
-        const assignments = winners.map(winner => ({
-          promotionId: Number(id),
-          assigneeType,
-          assigneeId: winner.id,
-          expiresAt: criteria?.expiresAt ? new Date(criteria.expiresAt) : null
-        }));
-
         await prisma.promotionAssignment.createMany({
-          data: assignments
-        });
-
-        // Create notifications for winners
-        await prisma.notification.createMany({
-          data: winners.map(winner => ({
-            user_id: winner.id,
-            type: 'promotion_won',
-            title: 'Congratulations! You Won a Promotion',
-            message: `You've been selected for our special promotion: ${promotion.name}`,
-            redirect_url: '/client/promotions'
+          data: winners.map((w) => ({
+            promotion_id: Number(id),
+            user_id: w.id,
+            discount_used: 0
           }))
         });
       }
@@ -361,18 +207,11 @@ export const runPromotionLottery = [
       });
     } catch (error) {
       logger.error('Failed to run promotion lottery:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Failed to run promotion lottery'
-      });
+      res.status(500).json({ success: false, error: 'Failed to run promotion lottery' });
     }
   }
 ];
 
-/**
- * GET /admin/promotions/:id/analytics
- * Get promotion analytics and usage
- */
 export const getPromotionAnalytics = [
   requireSuperAdmin,
   logAdminAction('VIEW_PROMOTION_ANALYTICS', 'PROMOTION'),
@@ -383,66 +222,35 @@ export const getPromotionAnalytics = [
       const promotion = await prisma.promotion.findUnique({
         where: { id: Number(id) },
         include: {
-          PromotionAssignment: {
-            include: {
-              promotion: true
-            }
-          },
-          _count: {
-            select: {
-              PromotionAssignment: true
-            }
-          }
+          PromotionAssignment: true,
+          _count: { select: { PromotionAssignment: true } }
         }
       });
 
       if (!promotion) {
-        return res.status(404).json({
-          success: false,
-          error: 'Promotion not found'
-        });
+        return res.status(404).json({ success: false, error: 'Promotion not found' });
       }
 
-      // Calculate usage statistics
       const totalAssignments = promotion._count.PromotionAssignment;
-      const usedAssignments = promotion.PromotionAssignment.filter(a => a.usedCount > 0).length;
-      const totalUsage = promotion.PromotionAssignment.reduce((sum, a) => sum + a.usedCount, 0);
-
-      // Get usage by assignee type
-      const usageByType = promotion.PromotionAssignment.reduce((acc: any, assignment) => {
-        acc[assignment.assigneeType] = (acc[assignment.assigneeType] || 0) + 1;
-        return acc;
-      }, {});
-
-      const analytics = {
-        promotion: {
-          id: promotion.id,
-          name: promotion.name,
-          type: promotion.type,
-          discountValue: promotion.discountValue,
-          usageLimit: promotion.usageLimit,
-          usedCount: promotion.usedCount
-        },
-        usage: {
-          totalAssignments,
-          usedAssignments,
-          totalUsage,
-          usageRate: totalAssignments > 0 ? (usedAssignments / totalAssignments) * 100 : 0
-        },
-        usageByType,
-        assignments: promotion.PromotionAssignment
-      };
+      const totalUsage = promotion.PromotionAssignment.reduce((sum, a) => sum + a.discount_used, 0);
+      const userAssignments = promotion.PromotionAssignment.filter((a) => a.user_id !== null).length;
+      const bookingAssignments = promotion.PromotionAssignment.filter((a) => a.booking_id !== null).length;
 
       res.json({
         success: true,
-        data: analytics
+        data: {
+          promotion,
+          usage: {
+            totalAssignments,
+            totalUsage,
+            userAssignments,
+            bookingAssignments
+          }
+        }
       });
     } catch (error) {
       logger.error('Failed to get promotion analytics:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Failed to retrieve promotion analytics'
-      });
+      res.status(500).json({ success: false, error: 'Failed to retrieve promotion analytics' });
     }
   }
 ];

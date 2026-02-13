@@ -31,6 +31,131 @@ interface SearchResult {
 }
 
 export class SearchService {
+  async comprehensiveSearch(filters: any): Promise<{ stays: any[]; services: any[]; total_stays: number; total_services: number }> {
+    const stays = await this.searchStays(filters);
+    const services = await this.searchServices(filters);
+    return {
+      stays: stays.rooms,
+      services: services.services,
+      total_stays: stays.total,
+      total_services: services.total
+    };
+  }
+
+  async searchStays(filters: any): Promise<{ rooms: any[]; total: number }> {
+    const result = await this.searchRooms({
+      query: filters.location,
+      category: 'STAY',
+      minPrice: filters.min_price,
+      maxPrice: filters.max_price,
+      latitude: filters.latitude,
+      longitude: filters.longitude,
+      radius: filters.radius,
+      checkIn: filters.check_in ? new Date(filters.check_in) : undefined,
+      checkOut: filters.check_out ? new Date(filters.check_out) : undefined,
+      guests: filters.adults,
+      amenities: filters.amenities,
+      sortBy: filters.sort_by,
+      page: filters.page || 1,
+      limit: filters.limit || 20
+    });
+
+    return {
+      rooms: result.data,
+      total: result.pagination.total
+    };
+  }
+
+  async searchServices(filters: any): Promise<{ services: any[]; total: number }> {
+    const where: any = {
+      is_published: true,
+      is_active: true,
+      category: 'SERVICE'
+    };
+
+    if (filters.location) {
+      where.OR = [
+        { name: { contains: filters.location, mode: 'insensitive' } },
+        { address: { contains: filters.location, mode: 'insensitive' } }
+      ];
+    }
+
+    if (filters.min_price !== undefined || filters.max_price !== undefined) {
+      where.price_per_night = {};
+      if (filters.min_price !== undefined) where.price_per_night.gte = filters.min_price;
+      if (filters.max_price !== undefined) where.price_per_night.lte = filters.max_price;
+    }
+
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const [services, total] = await Promise.all([
+      prisma.room.findMany({
+        where,
+        include: {
+          RoomImage: {
+            where: { is_primary: true },
+            take: 1
+          }
+        },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit
+      }),
+      prisma.room.count({ where })
+    ]);
+
+    return { services, total };
+  }
+
+  async getSuggestions(query: string, type: 'stays' | 'services' | 'all' = 'all') {
+    const suggestions = await this.getSearchSuggestions(query, 8);
+    if (type === 'all') {
+      return suggestions;
+    }
+    if (type === 'stays') {
+      return suggestions.filter(s => s.type === 'location');
+    }
+    return suggestions.filter(s => s.type !== 'location');
+  }
+
+  async getSearchFacets(_: any) {
+    const [minMaxPrice, categories, amenities] = await Promise.all([
+      prisma.room.aggregate({
+        where: { is_published: true, is_active: true },
+        _min: { price_per_night: true },
+        _max: { price_per_night: true }
+      }),
+      prisma.room.groupBy({
+        by: ['category'],
+        where: { is_published: true, is_active: true },
+        _count: { id: true }
+      }),
+      prisma.roomAmenity.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' }
+      })
+    ]);
+
+    return {
+      price: {
+        min: minMaxPrice._min.price_per_night || 0,
+        max: minMaxPrice._max.price_per_night || 0
+      },
+      categories,
+      amenities
+    };
+  }
+
+  async getServiceCategories() {
+    return prisma.room.groupBy({
+      by: ['category'],
+      where: { category: { in: ['SERVICE', 'EXPERIENCE'] }, is_published: true },
+      _count: { id: true }
+    });
+  }
+
   async searchRooms(filters: SearchFilters): Promise<SearchResult> {
     const {
       query,
@@ -329,6 +454,73 @@ export class SearchService {
     });
 
     return outcomes;
+  }
+
+  async getCategories() {
+    // Get unique experience tags from rooms and format them as categories
+    const roomsWithTags = await prisma.room.findMany({
+      where: {
+        is_published: true,
+        is_active: true
+      },
+      select: {
+        experience_tags: true
+      }
+    });
+
+    // Filter rooms that have non-empty experience_tags arrays
+    const roomsWithNonEmptyTags = roomsWithTags.filter(
+      room => room.experience_tags && room.experience_tags.length > 0
+    );
+
+    // Extract all unique tags
+    const allTags = roomsWithNonEmptyTags
+      .flatMap(room => room.experience_tags || [])
+      .filter(tag => tag && tag.trim() !== '');
+
+    const uniqueTags = [...new Set(allTags)];
+
+    // Count occurrences of each tag
+    const tagCounts = uniqueTags.map(tag => ({
+      id: uniqueTags.indexOf(tag) + 1,
+      name: tag,
+      label: tag.charAt(0).toUpperCase() + tag.slice(1),
+      icon: this.getCategoryIcon(tag),
+      count: roomsWithNonEmptyTags.filter(room => 
+        room.experience_tags?.includes(tag)
+      ).length
+    }));
+
+    // Sort by count (descending) then by name
+    return tagCounts.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
+
+  private getCategoryIcon(tag: string): string {
+    const iconMap: { [key: string]: string } = {
+      'safari': '🦁',
+      'tour': '🚌',
+      'adventure': '🏔️',
+      'beach': '🏖️',
+      'wildlife': '🐘',
+      'cultural': '🏛️',
+      'nature': '🌿',
+      'hiking': '🥾',
+      'photography': '📸',
+      'food': '🍽️',
+      'music': '🎵',
+      'sports': '⚽',
+      'wellness': '🧘',
+      'nightlife': '🌃',
+      'shopping': '🛍️',
+      'history': '📚',
+      'art': '🎨',
+      'family': '👨‍👩‍👧‍👦',
+      'romantic': '💕',
+      'luxury': '💎'
+    };
+
+    const lowerTag = tag.toLowerCase();
+    return iconMap[lowerTag] || '⭐';
   }
 
   private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {

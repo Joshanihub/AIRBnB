@@ -198,14 +198,14 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-xl bg-bnb-accent/20 text-bnb-accent">
-              {getPlanIcon(subscription.plan.name)}
+              {getPlanIcon(subscription.Plan.name)}
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-bnb-cream">{subscription.plan.name}</h3>
-              <p className="text-bnb-silver/60">{subscription.plan.description}</p>
+              <h3 className="text-2xl font-bold text-bnb-cream">{subscription.Plan.name}</h3>
+              <p className="text-bnb-silver/60">{subscription.Plan.description}</p>
               <div className="flex items-center gap-4 mt-2">
                 <span className="text-lg font-semibold text-bnb-cream">
-                  {formatPrice(subscription.plan.price, subscription.plan.currency)}/{subscription.plan.interval}
+                  {formatPrice(subscription.Plan.price, subscription.Plan.currency)}/{subscription.Plan.interval}
                 </span>
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                   subscription.status === 'active' 
@@ -221,7 +221,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
           <div className="text-right">
             <div className="text-sm text-bnb-silver/60 mb-1">Next billing date</div>
             <div className="text-bnb-cream font-medium">
-              {new Date(subscription.current_period_end).toLocaleDateString()}
+              {new Date(subscription.ends_at).toLocaleDateString()}
             </div>
             {subscription.cancel_at_period_end && (
               <div className="text-xs text-red-400 mt-1">Cancels on this date</div>

@@ -215,15 +215,14 @@ export default function ExplorePage() {
         image_url: activeTab === 'services'
           ? item.images?.[0]?.image_url
           : item.RoomImage?.[0]?.image_url || item.images?.[0]?.image_url,
-        is_spotlight: Math.random() > 0.8, // Random spotlight for demo
+        is_spotlight: Boolean(item.is_spotlight),
         experience_tags: item.experience_tags || [],
-        reviews_count: item.reviews_count || Math.floor(Math.random() * 100) + 1
+        reviews_count: item.reviews_count || 0
       })) : [];
 
       setFeaturedItems(items);
     } catch (error) {
       console.error('Failed to fetch featured items:', error);
-      // Fallback to mock data for better UX
       setFeaturedItems([]);
     } finally {
       setLoading(false);
@@ -253,9 +252,9 @@ export default function ExplorePage() {
         price: item.price_per_night,
         rating: Number(item.avg_rating || 0),
         image_url: item.RoomImage?.[0]?.image_url || item.images?.[0]?.image_url,
-        is_spotlight: Math.random() > 0.8,
+        is_spotlight: Boolean(item.is_spotlight),
         experience_tags: [],
-        reviews_count: item.reviews_count || Math.floor(Math.random() * 100) + 1
+        reviews_count: item.reviews_count || 0
       })) : [];
       
       setPopularStays(items);
@@ -1454,7 +1453,7 @@ export default function ExplorePage() {
                             ))}
                           </div>
                           <span className="text-sm font-medium text-bnb-cream ml-1">
-                            {Number(item.rating || 0).toFixed(1)} ({Math.floor(Math.random() * 50) + 10} reviews)
+                            {Number(item.rating || 0).toFixed(1)} ({item.reviews_count || 0} reviews)
                           </span>
                         </div>
                       )}

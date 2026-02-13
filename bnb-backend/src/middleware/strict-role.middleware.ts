@@ -72,20 +72,15 @@ export const requireClient = requireRole(Role.CLIENT);
 export const requireHost = requireRole(Role.HOST);
 
 /**
- * Middleware to ensure ONLY providers can access provider routes
- */
-export const requireProvider = requireRole(Role.PROVIDER);
-
-/**
  * Middleware to allow both clients and hosts
  * Useful for shared resources like profiles, notifications
  */
 export const requireClientOrHost = requireRole(Role.CLIENT, Role.HOST);
 
 /**
- * Middleware to allow both hosts and providers
+ * Middleware to allow host routes
  */
-export const requireHostOrProvider = requireRole(Role.HOST, Role.PROVIDER);
+export const requireHostOrProvider = requireRole(Role.HOST);
 
 /**
  * Middleware to verify user owns resource

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -38,6 +38,8 @@ export default function SubscriptionScreen({ navigation }) {
     cancelSubscription,
     upgradeSubscription,
     downgradeSubscription,
+    getAvailableUpgrades,
+    getAvailableDowngrades,
     getStatus,
     getCurrentPlan 
   } = useSubscription();
@@ -55,12 +57,12 @@ export default function SubscriptionScreen({ navigation }) {
 
     try {
       const [upgradesRes, downgradesRes] = await Promise.all([
-        subscriptionService.getAvailableUpgrades(token),
-        subscriptionService.getAvailableDowngrades(token)
+        getAvailableUpgrades(),
+        getAvailableDowngrades()
       ]);
       
-      setAvailableUpgrades(upgradesRes.availableUpgrades || []);
-      setAvailableDowngrades(downgradesRes.availableDowngrades || []);
+      setAvailableUpgrades(Array.isArray(upgradesRes) ? upgradesRes : []);
+      setAvailableDowngrades(Array.isArray(downgradesRes) ? downgradesRes : []);
     } catch (error) {
       console.error('Failed to fetch available plans:', error);
     }
@@ -100,7 +102,7 @@ export default function SubscriptionScreen({ navigation }) {
         Alert.alert(
           'Upgrade Initiated',
           'Please complete the payment to activate your upgraded subscription.',
-          [{ text: 'OK', onPress: () => navigation.navigate('Payment', { planId }) }]
+          [{ text: 'OK' }]
         );
       } else {
         Alert.alert('Success', 'Your subscription has been upgraded successfully!');
@@ -232,7 +234,7 @@ export default function SubscriptionScreen({ navigation }) {
               {plan.name}
             </Text>
             <Text style={styles.planPrice}>
-              ${plan.price}/<Text style={styles.planPeriod}>{plan.billing_period}</Text>
+              ${plan.price}/<Text style={styles.planPeriod}>{plan.interval || plan.billing_period || 'month'}</Text>
             </Text>
           </View>
           {isCurrentPlan && (
@@ -265,10 +267,12 @@ export default function SubscriptionScreen({ navigation }) {
         )}
 
         <View style={styles.featuresList}>
-          {plan.features.map((feature, index) => (
+          {(Array.isArray(plan.features) ? plan.features : []).map((feature, index) => (
             <View key={index} style={styles.featureItem}>
               <CheckCircle2 size={16} color={COLORS.accent} />
-              <Text style={styles.featureText}>{feature}</Text>
+              <Text style={styles.featureText}>
+                {typeof feature === 'string' ? feature : feature?.feature?.code || feature?.name || 'Feature'}
+              </Text>
             </View>
           ))}
         </View>

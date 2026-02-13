@@ -19,7 +19,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.josh.airbnbbnb",
       "config": {
-        "googleMapsApiKey": "AIzaSyAfHnLqyRS-UagJeqUhUbx-Ei5PBNwE9fw"
+        "googleMapsApiKey": "REQUIRED_AT_BUILD_TIME"
       }
     },
     "android": {
@@ -31,7 +31,7 @@
       "usesCleartextTraffic": true,
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyAfHnLqyRS-UagJeqUhUbx-Ei5PBNwE9fw"
+          "apiKey": "REQUIRED_AT_BUILD_TIME"
         }
       },
       "permissions": [
@@ -49,6 +49,10 @@
     },
     "plugins": [
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "apiBaseUrl": "http://localhost:5000/api/v1",
+      "googleClientId": "REQUIRED_AT_BUILD_TIME"
+    }
   }
 }

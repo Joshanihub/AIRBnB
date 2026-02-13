@@ -197,8 +197,7 @@ export default function ContentManagementPage() {
   };
 
   const handleImageUpload = async () => {
-    // TODO: Implement actual image upload functionality
-    console.log('Image upload not implemented yet');
+    window.location.href = '/admin/assets';
   };
 
   if (loading) {

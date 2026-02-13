@@ -9,22 +9,23 @@ import { Button } from '@/components/ui/Button';
 
 export default function SmartItineraryPage() {
   const params = useParams();
+  const bookingId = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
-  
-  if (!params?.id) {
-    return <div>Invalid booking ID</div>;
-  }
   
   const [itinerary, setItinerary] = useState<any>(null);
   const [booking, setBooking] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!bookingId) {
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         const [itineraryRes, bookingRes] = await Promise.all([
-          api.get(`/bookings/${params.id}/itinerary`),
-          api.get(`/bookings/${params.id}`)
+          api.get(`/bookings/${bookingId}/itinerary`),
+          api.get(`/bookings/${bookingId}`)
         ]);
         setItinerary(itineraryRes.data);
         setBooking(bookingRes.data);
@@ -35,9 +36,10 @@ export default function SmartItineraryPage() {
       }
     };
     fetchData();
-  }, [params.id]);
+  }, [bookingId]);
 
   if (loading) return <div className="pt-40 text-center text-bnb-cream">Generating your smart itinerary...</div>;
+  if (!bookingId) return <div>Invalid booking ID</div>;
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1000px] mx-auto">

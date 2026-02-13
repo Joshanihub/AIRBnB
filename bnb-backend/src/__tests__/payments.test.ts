@@ -35,11 +35,13 @@ jest.mock('../config/db.js', () => ({
     payment: {
       upsert: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
     $transaction: jest.fn(),
     invoice: {
       create: jest.fn(),
+      upsert: jest.fn(),
     },
     notification: {
       create: jest.fn(),
@@ -98,6 +100,7 @@ describe('Payments Controller', () => {
       mockReq.body = {
         booking_id: 1,
         phone: '+254712345678',
+        idempotency_key: 'test-idempotency-key-12345'
       };
 
       mockPrisma.booking.findUnique.mockResolvedValue({
@@ -224,17 +227,7 @@ describe('Payments Controller', () => {
       mockPrisma.$transaction.mockImplementation(async (callback: any) => {
         return await callback(mockPrisma);
       });
-      mockPrisma.payment.update.mockResolvedValue({
-        id: 1,
-        status: PaymentStatus.paid,
-        currency: 'KES',
-        created_at: new Date(),
-        amount: 1000,
-        booking_id: 1,
-        mpesa_transaction_id: 'ABC123',
-        checkout_request_id: 'ws_CO_123456789',
-        paid_at: new Date(),
-      } as any);
+      mockPrisma.payment.updateMany.mockResolvedValue({ count: 1 } as any);
       mockPrisma.booking.update.mockResolvedValue({
         id: 1,
         user_id: 1,
@@ -249,7 +242,7 @@ describe('Payments Controller', () => {
         is_insured: false,
         created_at: new Date(),
       } as any);
-      mockPrisma.invoice.create.mockResolvedValue({
+      mockPrisma.invoice.upsert.mockResolvedValue({
         id: 1,
         created_at: new Date(),
         booking_id: 1,
@@ -270,8 +263,8 @@ describe('Payments Controller', () => {
       await paymentsController.mpesaCallback(mockReq as Request, mockRes as Response);
 
       expect(mockRes.json).toHaveBeenCalledWith({ ResultCode: 0, ResultDesc: 'Accepted' });
-      expect(mockPrisma.payment.update).toHaveBeenCalledWith({
-        where: { id: 1 },
+      expect(mockPrisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, status: PaymentStatus.pending },
         data: expect.objectContaining({
           status: PaymentStatus.paid,
           mpesa_transaction_id: 'ABC123',
@@ -306,12 +299,13 @@ describe('Payments Controller', () => {
         checkout_request_id: 'ws_CO_123456789',
         paid_at: null,
       } as any);
+      mockPrisma.payment.updateMany.mockResolvedValue({ count: 1 } as any);
 
       await paymentsController.mpesaCallback(mockReq as Request, mockRes as Response);
 
-      expect(mockPrisma.payment.update).toHaveBeenCalledWith({
-        where: { id: 1 },
-        data: { status: PaymentStatus.failed },
+      expect(mockPrisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, status: PaymentStatus.pending },
+        data: expect.objectContaining({ status: PaymentStatus.failed }),
       });
     });
   });

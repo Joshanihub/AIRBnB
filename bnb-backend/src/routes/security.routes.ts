@@ -4,20 +4,18 @@ import { authenticate as authMiddleware } from '../middleware/auth.middleware.js
 
 const router = Router();
 
-// All security routes require authentication
-router.use(authMiddleware);
+// Public password recovery routes
+router.post('/forgot-password', securityController.forgotPassword);
+router.post('/reset-password', securityController.resetPassword);
 
 // Get security activity logs
+router.use(authMiddleware);
 router.get('/activity-logs', securityController.getSecurityActivity);
 
 // Two-factor authentication
 router.post('/2fa/enable', securityController.enableTwoFactor);
 router.post('/2fa/verify', securityController.verifyTwoFactor);
 router.post('/2fa/disable', securityController.disableTwoFactor);
-
-// Password management
-router.post('/forgot-password', securityController.forgotPassword);
-router.post('/reset-password', securityController.resetPassword);
 
 // Account management
 router.post('/account/deletion/request', securityController.requestAccountDeletion);

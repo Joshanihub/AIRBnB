@@ -71,6 +71,10 @@ model User {
   other_users_users_host_approved_byTousers User[]            @relation("users_host_approved_byTousers")
   users_users_team_owner_idTousers          User?             @relation("users_team_owner_idTousers", fields: [team_owner_id], references: [id])
   other_users_users_team_owner_idTousers    User[]            @relation("users_team_owner_idTousers")
+  PromotionAssignment                       PromotionAssignment[]
+  Payout                                    Payout[]
+  Conversation_Conversation_user1_idTousers Conversation[]    @relation("Conversation_user1_idTousers")
+  Conversation_Conversation_user2_idTousers Conversation[]    @relation("Conversation_user2_idTousers")
 
   @@map("users")
 }
@@ -140,6 +144,9 @@ model Booking {
   Itinerary             Itinerary?
   Payment               Payment?
   Review                Review?
+  PromotionAssignment   PromotionAssignment[]
+
+  @@index([room_id, check_in, check_out])
 }
 
 model BusinessService {
@@ -239,16 +246,18 @@ model MaintenanceRequest {
 }
 
 model Message {
-  id                               Int      @id @default(autoincrement())
+  id                               Int          @id @default(autoincrement())
+  conversation_id                  Int
   sender_id                        Int
   receiver_id                      Int
   content                          String
-  is_read                          Boolean  @default(false)
+  is_read                          Boolean      @default(false)
   context_id                       String?
   translation                      Json?
-  created_at                       DateTime @default(now())
-  users_Message_receiver_idTousers User     @relation("Message_receiver_idTousers", fields: [receiver_id], references: [id])
-  users_Message_sender_idTousers   User     @relation("Message_sender_idTousers", fields: [sender_id], references: [id])
+  created_at                       DateTime     @default(now())
+  Conversation                     Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  users_Message_receiver_idTousers User         @relation("Message_receiver_idTousers", fields: [receiver_id], references: [id])
+  users_Message_sender_idTousers   User         @relation("Message_sender_idTousers", fields: [sender_id], references: [id])
 }
 
 model Notification {
@@ -310,6 +319,10 @@ model Payment {
   booking_id           Int?          @unique
   mpesa_transaction_id String?       @unique
   checkout_request_id  String?       @unique
+  provider             String?       @default("mpesa")
+  provider_payment_id  String?
+  raw_payload          Json?
+  idempotency_key      String?       @unique
   amount               Int
   currency             String        @default("USD")
   status               PaymentStatus @default(pending)
@@ -679,4 +692,87 @@ enum ModerationStatus {
   approved
   rejected
   flagged
+}
+
+model Promotion {
+  id                Int                 @id @default(autoincrement())
+  code              String              @unique
+  name              String
+  description       String?
+  discount_percent  Int
+  discount_amount   Int?
+  target_type       PromotionTarget     @default(global)
+  target_ids        Int[]
+  max_uses          Int?
+  used_count        Int                 @default(0)
+  start_date        DateTime?
+  end_date          DateTime?
+  is_active         Boolean             @default(true)
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @updatedAt
+  PromotionAssignment PromotionAssignment[]
+}
+
+model PromotionAssignment {
+  id            Int       @id @default(autoincrement())
+  promotion_id  Int
+  user_id       Int?
+  booking_id    Int?
+  applied_at    DateTime  @default(now())
+  discount_used Int
+  Promotion     Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+  User          User?     @relation(fields: [user_id], references: [id])
+  Booking       Booking?  @relation(fields: [booking_id], references: [id])
+}
+
+model Conversation {
+  id         Int       @id @default(autoincrement())
+  user1_id   Int
+  user2_id   Int
+  last_message_at DateTime @default(now())
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  Message    Message[]
+  User1      User      @relation("Conversation_user1_idTousers", fields: [user1_id], references: [id])
+  User2      User      @relation("Conversation_user2_idTousers", fields: [user2_id], references: [id])
+
+  @@unique([user1_id, user2_id])
+}
+
+model AdminLoginAttempt {
+  id         Int      @id @default(autoincrement())
+  email      String
+  ip_address String?
+  user_agent String?
+  success    Boolean  @default(false)
+  attempted_at DateTime @default(now())
+}
+
+model Payout {
+  id                Int           @id @default(autoincrement())
+  user_id           Int
+  provider          String        @default("mpesa")
+  provider_payout_id String?
+  amount            Int
+  currency          String        @default("USD")
+  status            PayoutStatus  @default(pending)
+  raw_payload       Json?
+  idempotency_key   String?       @unique
+  paid_at           DateTime?
+  created_at        DateTime      @default(now())
+  User              User          @relation(fields: [user_id], references: [id])
+}
+
+enum PromotionTarget {
+  global
+  user
+  host
+  property
+}
+
+enum PayoutStatus {
+  pending
+  paid
+  failed
+  cancelled
 }

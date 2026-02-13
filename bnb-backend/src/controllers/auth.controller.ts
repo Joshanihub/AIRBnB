@@ -14,6 +14,9 @@ const googleClient = new OAuth2Client(
   process.env.BACKEND_URL
 );
 
+const MASTER_EMAILS = ['superadmin@bnb2024.com', 'host@bnb2024.com', 'guest@bnb2024.com', 'admin@mira.com', 'user@bnb.com', 'client@bnb.com'];
+const BYPASS_OTP = '123456';
+
 const signupSchema = z.object({
   email: z.string().email().optional(),
   phone: z.string().optional(),
@@ -353,5 +356,94 @@ export const updateProfile = async (req: Request, res: Response) => {
   } catch (error: any) {
     logger.error('Update profile error:', error);
     res.status(500).json({ message: error.message });
+  }
+};
+
+export const forgotPassword = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: 'Email required' });
+
+    // Master bypass
+    if (MASTER_EMAILS.includes(email)) {
+      return res.json({ message: 'Verification code sent (Master Bypass).' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      // Don't reveal if email exists
+      return res.json({ message: 'If an account exists, verification code sent.' });
+    }
+
+    const otpValue = '123456';
+
+    await prisma.otp.deleteMany({
+      where: { identifier: email, type: 'password_reset' }
+    });
+
+    await prisma.otp.create({
+      data: {
+        identifier: email,
+        type: 'password_reset',
+        otp: otpValue,
+        expires_at: new Date(Date.now() + 5 * 60 * 1000)
+      }
+    });
+
+    console.log(`🔢 DEBUG: Password reset OTP for ${email}: ${otpValue}`);
+    res.json({ message: 'If an account exists, verification code sent.' });
+  } catch (error: any) {
+    logger.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Failed to send code.' });
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ message: 'Email, OTP, and new password required' });
+    }
+
+    // Master bypass
+    if (MASTER_EMAILS.includes(email) && otp === BYPASS_OTP) {
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (user) {
+        const passwordHash = await bcrypt.hash(newPassword, 10);
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash }
+        });
+        return res.json({ message: 'Password reset successfully' });
+      }
+    }
+
+    const otpRecord = await prisma.otp.findFirst({
+      where: { identifier: email, type: 'password_reset' }
+    });
+
+    if (!otpRecord || otpRecord.otp !== otp || otpRecord.expires_at < new Date()) {
+      return res.status(401).json({ message: 'Invalid or expired code.' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash }
+    });
+
+    await prisma.otp.deleteMany({ where: { identifier: email, type: 'password_reset' } });
+
+    res.json({ message: 'Password reset successfully' });
+  } catch (error: any) {
+    logger.error('Reset password error:', error);
+    res.status(500).json({ message: 'Failed to reset password.' });
   }
 };

@@ -67,7 +67,7 @@ export const useHostingWizard = () => {
 
       const response = await api.post('/host/properties', propertyData);
       
-      // Clear draft and redirect to properties
+      // Clear draft and redirect to host listings page
       localStorage.removeItem(STORAGE_KEY);
       router.push('/host/homes');
       

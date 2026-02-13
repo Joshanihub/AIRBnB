@@ -94,7 +94,13 @@ export class SubscriptionPaymentService {
     });
 
     if (existingPayment) {
-      throw new Error('Payment already initiated for this subscription period');
+      return {
+        payment: existingPayment,
+        mpesaResponse: {
+          CheckoutRequestID: existingPayment.checkout_request_id,
+          ResultDesc: 'Payment already initiated for this subscription period'
+        }
+      };
     }
 
     // Get user's phone number
@@ -128,7 +134,7 @@ export class SubscriptionPaymentService {
         where: { id: subscriptionPayment.id },
         data: {
           checkout_request_id: stkResponse.CheckoutRequestID,
-          status: 'paid' // STK Push initiated
+          status: PaymentStatus.pending
         }
       });
 
@@ -159,7 +165,7 @@ export class SubscriptionPaymentService {
       await prisma.subscriptionPayment.update({
         where: { id: subscriptionPayment.id },
         data: {
-          status: 'failed'
+          status: PaymentStatus.failed
         }
       });
 
@@ -202,43 +208,45 @@ export class SubscriptionPaymentService {
       if (ResultCode === 0) {
         // Payment successful
         let mpesaReceiptNumber: string | undefined;
-        let mpesaTransactionId: string | undefined;
 
         if (CallbackMetadata?.Item) {
           const receiptItem = CallbackMetadata.Item.find(item => item.Name === 'MpesaReceiptNumber');
-          const transactionItem = CallbackMetadata.Item.find(item => item.Name === 'TransactionDate');
 
           mpesaReceiptNumber = receiptItem?.Value as string;
-          mpesaTransactionId = `${CheckoutRequestID}-${transactionItem?.Value || Date.now()}`;
         }
 
         await prisma.$transaction(async (tx) => {
-          // Update subscription payment to PAID
-          await tx.subscriptionPayment.update({
-            where: { id: subscriptionPayment.id },
+          const paymentUpdate = await tx.subscriptionPayment.updateMany({
+            where: { id: subscriptionPayment.id, status: PaymentStatus.pending },
             data: {
               status: PaymentStatus.paid,
-              mpesa_transaction_id: mpesaTransactionId,
+              mpesa_transaction_id: mpesaReceiptNumber || CheckoutRequestID,
               paid_at: new Date()
             }
           });
 
-          // Update subscription status and extend period
-          const subscription = subscriptionPayment.subscription;
-          const newPeriodEnd = new Date(subscription.current_period_end);
+          if (paymentUpdate.count === 0) {
+            return;
+          }
 
-          if (subscription.Plan.interval === 'monthly') {
-            newPeriodEnd.setMonth(newPeriodEnd.getMonth() + 1);
-          } else if (subscription.Plan.interval === 'yearly') {
+          // Update subscription payment to PAID
+          // Update subscription status and extend period exactly once after confirmed payment
+          const subscription = subscriptionPayment.subscription;
+          const previousPeriodEnd = new Date(subscription.current_period_end);
+          const newPeriodEnd = new Date(previousPeriodEnd);
+          if (subscription.Plan.interval === 'yearly') {
             newPeriodEnd.setFullYear(newPeriodEnd.getFullYear() + 1);
+          } else {
+            newPeriodEnd.setMonth(newPeriodEnd.getMonth() + 1);
           }
 
           await tx.subscription.update({
             where: { id: subscription.id },
             data: {
               status: 'active',
-              current_period_start: subscription.current_period_end,
+              current_period_start: previousPeriodEnd,
               current_period_end: newPeriodEnd,
+              grace_period_end: null,
               updated_at: new Date()
             }
           });
@@ -263,10 +271,10 @@ export class SubscriptionPaymentService {
 
         await prisma.$transaction(async (tx) => {
           // Update subscription payment to FAILED
-          await tx.subscriptionPayment.update({
-            where: { id: subscriptionPayment.id },
+          await tx.subscriptionPayment.updateMany({
+            where: { id: subscriptionPayment.id, status: PaymentStatus.pending },
             data: {
-              status: 'failed'
+              status: PaymentStatus.failed
             }
           });
 

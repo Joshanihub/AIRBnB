@@ -77,6 +77,7 @@ router.post('/hosts/:id/suspend', superAdminController.suspendHost);
 
 // --- USER MANAGEMENT ---
 router.get('/users', superAdminController.getUsers);
+router.post('/users/:id/suspend', superAdminController.suspendUser);
 
 // --- PROPERTY MANAGEMENT ---
 router.get('/properties', superAdminController.getProperties);

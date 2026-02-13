@@ -15,13 +15,9 @@ import axios from 'axios';
 
 export default function ExperienceDetailsPage() {
   const params = useParams();
-  const id = params?.id as string;
+  const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
   const { user } = useAuth();
-  
-  if (!id) {
-    return <div>Invalid experience ID</div>;
-  }
 
   const [experience, setExperience] = useState<Experience | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +25,10 @@ export default function ExperienceDetailsPage() {
   const [guests, setGuests] = useState(1);
 
   useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
     const fetchExp = async () => {
       try {
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
@@ -44,6 +44,7 @@ export default function ExperienceDetailsPage() {
   }, [id]);
 
   const handleBookingStart = () => {
+    if (!id) return;
     if (!user) {
       router.push(`/login?redirect=/experiences/${id}`);
       return;
@@ -60,6 +61,7 @@ export default function ExperienceDetailsPage() {
       <Compass className="w-12 h-12 text-bnb-accent animate-spin" />
     </div>
   );
+  if (!id) return <div>Invalid experience ID</div>;
 
   if (!experience) return (
     <div className="min-h-screen bg-bnb-dark pt-40 text-center">

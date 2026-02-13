@@ -30,7 +30,7 @@ interface MapComponentProps {
 
 export default function MapComponent({ rooms }: MapComponentProps) {
   // Get coordinates for rooms - only use real coordinates
-  const getCoords = (room: Room): [number, number] => {
+  const getCoords = (room: Room): [number, number] | null => {
     // Only use actual coordinates from the room
     if (room.latitude && room.longitude) {
       return [room.latitude, room.longitude];
@@ -42,7 +42,9 @@ export default function MapComponent({ rooms }: MapComponentProps) {
 
   // Calculate map center based on available rooms
   const getMapCenter = (): [number, number] => {
-    const validCoords = rooms.map(room => getCoords(room)).filter(coords => coords !== null);
+    const validCoords = rooms
+      .map((room) => getCoords(room))
+      .filter((coords): coords is [number, number] => coords !== null);
     if (validCoords.length === 0) return [-3.5, 40.0];
     
     const avgLat = validCoords.reduce((sum, coords) => sum + coords[0], 0) / validCoords.length;

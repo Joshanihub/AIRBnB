@@ -162,7 +162,7 @@ export default function SubscriptionPlans() {
       <div className="grid md:grid-cols-3 gap-8 mb-16">
         {plans.map((plan) => {
           const adjustedPrice = getAdjustedPrice(plan);
-          const isCurrentPlan = subscription?.plan?.name?.toLowerCase() === plan.name.toLowerCase();
+          const isCurrentPlan = subscription?.Plan?.name?.toLowerCase() === plan.name.toLowerCase();
 
           return (
             <div

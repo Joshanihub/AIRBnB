@@ -11,7 +11,7 @@ import { TranslationProvider } from './src/hooks/useTranslation';
 
 // Screens
 import HomeScreen from './src/screens/HomeScreen';
-import ExploreScreen from './src/screens/ExploreScreen';
+import ExploreScreen from './src/screens/ExploreScreen.js';
 import ExperiencesScreen from './src/screens/ExperiencesScreen';
 import ExperienceDetailsScreen from './src/screens/ExperienceDetailsScreen';
 import RoomDetailsScreen from './src/screens/RoomDetailsScreen';
@@ -169,6 +169,8 @@ function ProfileStack() {
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
       <Stack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
       <Stack.Screen name="Subscription" component={SubscriptionScreen} />
+      <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="AddRoom" component={AddRoomScreen} />
     </Stack.Navigator>
   );

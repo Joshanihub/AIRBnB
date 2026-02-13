@@ -9,12 +9,26 @@ export const strictLimiter = rateLimit({
   message: { message: "Security threshold reached. Please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
+  // Skip rate limiting if trust proxy is not properly configured
+  skip: (req: Request) => {
+    return req.app.get('trust proxy') === true;
+  },
+  // Use IP address that respects trust proxy configuration
+  keyGenerator: (req: Request) => {
+    return req.ip || req.connection.remoteAddress || 'unknown';
+  },
 });
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'development' ? 5000 : 500, // Much higher limit for development
+  max: process.env.NODE_ENV === 'development' ? 5000 : 500,
   message: { message: "Too many requests from this IP" },
+  skip: (req: Request) => {
+    return req.app.get('trust proxy') === true;
+  },
+  keyGenerator: (req: Request) => {
+    return req.ip || req.connection.remoteAddress || 'unknown';
+  },
 });
 
 // CSP Configuration

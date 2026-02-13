@@ -23,4 +23,8 @@ router.post('/phone/verify', authOtpController.verifyOtp);
 router.post('/email/request-otp', authEmailOtpController.requestEmailOtp);
 router.post('/email/verify', authEmailOtpController.verifyEmailOtp);
 
+// Password Reset
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password', authController.resetPassword);
+
 export default router;

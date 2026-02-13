@@ -8,6 +8,7 @@ const CreateBookingSchema = z.object({
   room_id: z.number().int().positive(),
   check_in: z.string().datetime(),
   check_out: z.string().datetime(),
+  is_insured: z.boolean().optional(),
 });
 
 export const createBooking = async (req: Request, res: Response) => {
@@ -16,7 +17,7 @@ export const createBooking = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Invalid input", errors: validation.error.errors });
   }
 
-  const { room_id, check_in, check_out } = validation.data;
+  const { room_id, check_in, check_out, is_insured } = validation.data;
   const user_id = (req as any).user.id;
   const start = new Date(check_in);
   const end = new Date(check_out);
@@ -71,7 +72,12 @@ export const createBooking = async (req: Request, res: Response) => {
 
       // 4. Calculate pricing (using room's price_per_night, could be extended to use Availability.price overrides)
       const nights = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-      const total_amount = (room.price_per_night * nights) + room.cleaning_fee;
+      const accommodation = room.price_per_night * nights;
+      const cleaningFee = room.cleaning_fee;
+      const serviceFee = room.price_per_night === 0 ? 0 : 25;
+      const luxuryTax = room.price_per_night === 0 ? 0 : 45;
+      const insuranceFee = (is_insured && room.price_per_night !== 0) ? 2 : 0; // Rounded from 1.5
+      const total_amount = accommodation + cleaningFee + serviceFee + luxuryTax + insuranceFee;
 
       // 5. Create Booking
       const newBooking = await tx.booking.create({
@@ -82,7 +88,8 @@ export const createBooking = async (req: Request, res: Response) => {
           check_out: end,
           total_amount,
           status: BookingStatus.pending,
-          currency: room.currency
+          currency: room.currency,
+          is_insured: is_insured || false
         },
       });
 

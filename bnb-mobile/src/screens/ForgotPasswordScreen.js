@@ -28,7 +28,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       setStep(true);
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Could not send reset link. Check your connection.");
+      Alert.alert("Error", "Could not send reset code. Check your connection.");
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ export default function ForgotPasswordScreen({ navigation }) {
               <View style={styles.header}>
                 <Text style={styles.title}>Forgot Password</Text>
                 <Text style={styles.subtitle}>
-                  Enter your verified email and we'll send you a link to reset your console access.
+                  Enter your verified email and we'll send a one-time code to reset your password.
                 </Text>
               </View>
 
@@ -69,7 +69,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                 onPress={handleSubmit}
                 disabled={loading}
               >
-                <Text style={styles.submitBtnText}>Send Reset Link</Text>
+                <Text style={styles.submitBtnText}>Send OTP</Text>
                 <ArrowRight color={COLORS.cream} size={20} />
               </TouchableOpacity>
             </>
@@ -80,13 +80,13 @@ export default function ForgotPasswordScreen({ navigation }) {
               </View>
               <Text style={styles.title}>Secure Link Sent</Text>
               <Text style={styles.subtitle}>
-                If an account exists for {email}, you will receive a reset link shortly.
+                If an account exists for {email}, you will receive a 6-digit OTP shortly.
               </Text>
               <TouchableOpacity 
-                onPress={() => navigation.navigate('Login')}
+                onPress={() => navigation.navigate('ResetPassword', { email })}
                 style={styles.returnBtn}
               >
-                <Text style={styles.returnText}>Return to Login</Text>
+                <Text style={styles.returnText}>Continue to Reset</Text>
               </TouchableOpacity>
             </View>
           )}

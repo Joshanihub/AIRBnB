@@ -2,16 +2,33 @@ import axios from 'axios';
 import logger from '../utils/logger.js';
 
 class MpesaService {
-  private getAuthToken = async () => {
-    if (process.env.EXTERNAL_PROVIDER_MODE === 'mock') return 'mock_token';
+  private getBaseUrl = () => {
+    const mode = process.env.EXTERNAL_PROVIDER_MODE;
+    if (mode === 'production') return 'https://api.safaricom.co.ke';
+    if (mode === 'sandbox') return 'https://sandbox.safaricom.co.ke';
+    if (mode === 'mock') {
+      throw new Error('EXTERNAL_PROVIDER_MODE=mock is not allowed for payment-critical flows.');
+    }
+    throw new Error('EXTERNAL_PROVIDER_MODE must be set to sandbox or production.');
+  };
 
-    const consumerKey = process.env.MPESA_CONSUMER_KEY;
-    const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
+  private requireEnv = (name: string) => {
+    const value = process.env[name];
+    if (!value) {
+      throw new Error(`Missing required env var: ${name}`);
+    }
+    return value;
+  };
+
+  private getAuthToken = async () => {
+    const consumerKey = this.requireEnv('MPESA_CONSUMER_KEY');
+    const consumerSecret = this.requireEnv('MPESA_CONSUMER_SECRET');
     const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+    const baseUrl = this.getBaseUrl();
 
     try {
       const response = await axios.get(
-        'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials',
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
         { headers: { Authorization: `Basic ${auth}` } }
       );
       return response.data.access_token;
@@ -45,11 +62,6 @@ class MpesaService {
   }
 
   public stkPush = async (phone: string, amount: number, reference: string) => {
-    if (process.env.EXTERNAL_PROVIDER_MODE === 'mock') {
-      logger.info(`[MOCK] STK Push sent to ${phone} for ${amount}`);
-      return { CheckoutRequestID: `mock_${Date.now()}`, ResponseCode: "0" };
-    }
-
     // Check if this is a free booking (0 KES)
     if (amount === 0) {
       logger.info(`Free booking detected for ${reference}. No payment required.`);
@@ -68,29 +80,39 @@ class MpesaService {
       throw new Error('Invalid amount. Minimum payment is 1 KES');
     }
 
+    const shortCode = this.requireEnv('MPESA_SHORTCODE');
+    const passKey = this.requireEnv('MPESA_PASSKEY');
+    const callbackUrl =
+      process.env.MPESA_STK_CALLBACK_URL ||
+      (process.env.BACKEND_URL ? `${process.env.BACKEND_URL}/api/v1/payments/callback` : undefined);
+    if (!callbackUrl) {
+      throw new Error('Missing MPESA_STK_CALLBACK_URL or BACKEND_URL.');
+    }
+
     const token = await this.getAuthToken();
+    const baseUrl = this.getBaseUrl();
     const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
     const password = Buffer.from(
-      process.env.MPESA_SHORTCODE + process.env.MPESA_PASSKEY! + timestamp
+      shortCode + passKey + timestamp
     ).toString('base64');
 
     const payload = {
-      BusinessShortCode: process.env.MPESA_SHORTCODE,
+      BusinessShortCode: shortCode,
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
       Amount: Math.max(1, Math.ceil(amount)), // Ensure minimum 1 KES for Daraja API
       PartyA: formattedPhone,
-      PartyB: process.env.MPESA_SHORTCODE,
+      PartyB: shortCode,
       PhoneNumber: formattedPhone,
-      CallBackURL: `${process.env.BACKEND_URL}/api/v1/payments/callback`,
+      CallBackURL: callbackUrl,
       AccountReference: reference,
       TransactionDesc: "Payment for BnB Booking"
     };
 
     try {
       const response = await axios.post(
-        'https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest',
+        `${baseUrl}/mpesa/stkpush/v1/processrequest`,
         payload,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -102,22 +124,20 @@ class MpesaService {
   };
 
   public queryStkStatus = async (checkoutRequestId: string) => {
-    if (process.env.EXTERNAL_PROVIDER_MODE === 'mock') {
-      logger.info(`[MOCK] STK Query for ${checkoutRequestId}`);
-      return { ResultCode: '0', ResultDesc: 'Mocked success' };
-    }
-
+    const shortCode = this.requireEnv('MPESA_SHORTCODE');
+    const passKey = this.requireEnv('MPESA_PASSKEY');
     const token = await this.getAuthToken();
+    const baseUrl = this.getBaseUrl();
     const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
     const password = Buffer.from(
-      process.env.MPESA_SHORTCODE + process.env.MPESA_PASSKEY! + timestamp
+      shortCode + passKey + timestamp
     ).toString('base64');
 
     try {
       const response = await axios.post(
-        'https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query',
+        `${baseUrl}/mpesa/stkpushquery/v1/query`,
         {
-          BusinessShortCode: process.env.MPESA_SHORTCODE,
+          BusinessShortCode: shortCode,
           Password: password,
           Timestamp: timestamp,
           CheckoutRequestID: checkoutRequestId

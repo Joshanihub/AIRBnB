@@ -21,16 +21,19 @@ import { Button } from '@/components/ui/Button';
 
 export default function ClientDetailPage() {
   const params = useParams();
-  const id = params?.id as string;
+  const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
-  
+
+  // Custom fetch function for single client
+  const fetchClient = React.useCallback(() => {
+    if (!id) return Promise.resolve(null as any);
+    return adminApiService.getClientDetail(Number(id));
+  }, [id]);
+  const { data: client, isLoading } = useAdminData(fetchClient);
+
   if (!id) {
     return <div>Invalid client ID</div>;
   }
-  
-  // Custom fetch function for single client
-  const fetchClient = React.useCallback(() => adminApiService.getClientDetail(Number(id)), [id]);
-  const { data: client, isLoading } = useAdminData(fetchClient);
 
   if (isLoading) return <div className="p-20 text-center animate-pulse text-bnb-silver">Fetching client profile...</div>;
   if (!client) return <div className="p-20 text-center text-bnb-accent font-bold uppercase tracking-widest">Profile not found</div>;

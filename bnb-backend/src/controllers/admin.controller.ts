@@ -71,7 +71,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       prisma.adminLoginAttempt.count({
         where: {
           success: false,
-          attemptedAt: {
+          attempted_at: {
             gte: new Date(Date.now() - 24 * 60 * 60 * 1000) // Last 24 hours
           }
         }
@@ -111,11 +111,11 @@ export const getRecentActivity = async (req: Request, res: Response) => {
       // Recent admin logins
       prisma.adminLoginAttempt.findMany({
         where: {
-          attemptedAt: {
+          attempted_at: {
             gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // Last 7 days
           }
         },
-        orderBy: { attemptedAt: 'desc' },
+        orderBy: { attempted_at: 'desc' },
         take: 10
       }),
       
@@ -167,8 +167,8 @@ export const getRecentActivity = async (req: Request, res: Response) => {
       ...recentLogins.map(login => ({
         id: `login-${login.id}`,
         type: 'login' as const,
-        description: `${login.success ? 'Successful' : 'Failed'} admin login attempt from ${login.ipAddress}`,
-        timestamp: login.attemptedAt.toISOString(),
+        description: `${login.success ? 'Successful' : 'Failed'} admin login attempt from ${login.ip_address}`,
+        timestamp: login.attempted_at.toISOString(),
         severity: login.success ? 'low' : 'high'
       })),
       

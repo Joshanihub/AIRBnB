@@ -5,6 +5,9 @@ import { Role } from '@prisma/client';
 
 const router = Router();
 
+// Public callback endpoint for M-Pesa recurring subscription billing.
+router.post("/mpesa/callback", subController.handleSubscriptionMpesaCallback);
+
 // Host and Admin Subscription Endpoints
 // All these routes require authentication
 router.use(authenticate);
@@ -21,6 +24,9 @@ router.post("/upgrade", subController.upgradeSubscription);
 router.post("/downgrade", subController.downgradeSubscription);
 router.post("/cancel", subController.cancelSubscription);
 router.post("/resume", subController.resumeSubscription);
+router.post("/payments/initiate", subController.initiateSubscriptionPayment);
+router.post("/payments/retry", subController.retrySubscriptionPayment);
+router.get("/payments/:subscription_id", subController.getSubscriptionPayments);
 
 // Upgrades/Downgrades Discovery
 router.get("/available-upgrades", subController.getAvailableUpgrades);

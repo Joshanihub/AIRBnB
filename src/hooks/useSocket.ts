@@ -16,7 +16,7 @@ export const useSocket = (): UseSocketReturn => {
   const [isConnected, setIsConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
   const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
-  const typingTimeouts = useRef<Record<string, NodeJS.Timeout>>({});
+  const typingTimeouts = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
     if (!token) return;
@@ -28,12 +28,10 @@ export const useSocket = (): UseSocketReturn => {
 
     newSocket.on('connect', () => {
       setIsConnected(true);
-      console.log('Connected to chat server');
     });
 
     newSocket.on('disconnect', () => {
       setIsConnected(false);
-      console.log('Disconnected from chat server');
     });
 
     newSocket.on('online_users', (users: string[]) => {
@@ -71,9 +69,8 @@ export const useSocket = (): UseSocketReturn => {
       });
     });
 
-    newSocket.on('new_message', (message: any) => {
-      // This will be handled by the chat component
-      console.log('New message received:', message);
+    newSocket.on('new_message', () => {
+      // This event is consumed by active chat listeners in UI screens.
     });
 
     setSocket(newSocket);

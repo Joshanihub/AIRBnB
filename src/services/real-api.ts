@@ -63,6 +63,7 @@ export const bookingsAPI = {
     check_out: string;
     total_amount?: number;
     currency?: string;
+    is_insured?: boolean;
   }) => api.post('/bookings', bookingData),
   
   updateBooking: (id: number, status: string) =>

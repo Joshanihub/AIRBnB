@@ -88,17 +88,8 @@ export class ModerationService {
         where: {
           moderation_status: 'pending'
         },
-        include: {
-          moderatedByAdminUser: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        },
         orderBy: {
-          createdAt: 'asc'
+          created_at: 'asc'
         }
       });
 
@@ -118,17 +109,8 @@ export class ModerationService {
         where: {
           moderation_status: 'flagged'
         },
-        include: {
-          moderatedByAdminUser: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        },
         orderBy: {
-          createdAt: 'asc'
+          created_at: 'asc'
         }
       });
 

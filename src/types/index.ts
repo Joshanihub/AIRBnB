@@ -94,19 +94,29 @@ export interface Booking {
   guest_feedback_tags?: string[];
 }
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+export type PaymentStatus = 'pending' | 'paid' | 'completed' | 'failed' | 'refunded' | 'partially_refunded';
 
 export interface Payment {
   id: number;
   booking_id: number;
-  mpesa_transaction_id: string;
-  phone: string;
+  mpesa_transaction_id?: string;
+  phone?: string;
   amount: number;
   currency: string;
   status: PaymentStatus;
   paid_at?: string;
   created_at?: string;
   user_name?: string;
+  Booking?: {
+    users: {
+      id: number;
+      name: string;
+    };
+    Room: {
+      id: number;
+      name: string;
+    };
+  };
 }
 
 export interface Review {

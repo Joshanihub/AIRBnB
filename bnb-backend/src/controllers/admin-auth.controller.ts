@@ -276,7 +276,7 @@ export const verify2FA = async (req: Request, res: Response) => {
 
     // Get user's 2FA secret
     const user2FASecret = await prisma.user2FASecret.findUnique({
-      where: { userId: userId }
+      where: { user_id: userId }
     });
 
     if (!user2FASecret) {
@@ -404,7 +404,7 @@ export const setup2FA = async (req: Request, res: Response) => {
 
     // Check if user already has 2FA set up
     const existingSecret = await prisma.user2FASecret.findUnique({
-      where: { userId: userId }
+      where: { user_id: userId }
     });
 
     if (existingSecret) {
@@ -418,7 +418,7 @@ export const setup2FA = async (req: Request, res: Response) => {
     });
 
     // Generate backup codes (10 codes)
-    const backupCodes = [];
+    const backupCodes: string[] = [];
     for (let i = 0; i < 10; i++) {
       backupCodes.push(Math.random().toString(36).substring(2, 10).toUpperCase());
     }
@@ -426,9 +426,9 @@ export const setup2FA = async (req: Request, res: Response) => {
     // Save to database
     await prisma.user2FASecret.create({
       data: {
-        userId: userId,
+        user_id: userId,
         secret: secret.base32,
-        backupCodes: backupCodes
+        backup_codes: backupCodes
       }
     });
 
@@ -466,7 +466,7 @@ export const enable2FA = async (req: Request, res: Response) => {
 
     // Get user's 2FA secret
     const user2FASecret = await prisma.user2FASecret.findUnique({
-      where: { userId: userId }
+      where: { user_id: userId }
     });
 
     if (!user2FASecret) {

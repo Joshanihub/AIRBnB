@@ -76,7 +76,8 @@ export const adminApiService = {
   },
 
   getHostPayments: async (): Promise<Payment[]> => {
-    return await fetchAuth('/host/payments');
+    const response = await fetchAuth('/host/earnings');
+    return response.data.payments;
   },
 
   confirmPayment: async (paymentId: number): Promise<boolean> => {

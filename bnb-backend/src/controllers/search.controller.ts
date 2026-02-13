@@ -123,3 +123,70 @@ export const getOutcomes = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const getCategories = async (req: Request, res: Response) => {
+  try {
+    const categories = await searchService.getCategories();
+
+    res.json({
+      success: true,
+      data: categories
+    });
+
+  } catch (error: any) {
+    logger.error('Get categories error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get categories'
+    });
+  }
+};
+
+export const searchServices = async (req: Request, res: Response) => {
+  try {
+    const {
+      query,
+      service_categories,
+      min_price,
+      max_price,
+      rating_min,
+      instant_book,
+      mobile_service,
+      page = 1,
+      limit = 12
+    } = req.query;
+
+    const filters = {
+      query: query as string,
+      category: 'SERVICE',
+      serviceCategories: service_categories ? (service_categories as string).split(',') : undefined,
+      minPrice: min_price ? parseInt(min_price as string) : undefined,
+      maxPrice: max_price ? parseInt(max_price as string) : undefined,
+      minRating: rating_min ? parseFloat(rating_min as string) : undefined,
+      instantBook: instant_book === 'true',
+      mobileService: mobile_service === 'true',
+      page: parseInt(page as string),
+      limit: parseInt(limit as string)
+    };
+
+    const results = await searchService.searchServices(filters);
+
+    res.json({
+      success: true,
+      data: results.services,
+      pagination: {
+        page: filters.page,
+        limit: filters.limit,
+        total: results.total,
+        totalPages: Math.ceil(results.total / filters.limit)
+      }
+    });
+
+  } catch (error: any) {
+    logger.error('Search services error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to search services'
+    });
+  }
+};

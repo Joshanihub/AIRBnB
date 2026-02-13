@@ -105,12 +105,7 @@ export default function ServiceDetailPage() {
   const { t } = useTranslation();
   const params = useParams();
   const router = useRouter();
-  
-  if (!params?.id) {
-    return <div>Invalid service ID</div>;
-  }
-  
-  const serviceId = params.id as string;
+  const serviceId = typeof params?.id === 'string' ? params.id : '';
   const [service, setService] = useState<Service | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +117,10 @@ export default function ServiceDetailPage() {
   const [showBookingModal, setShowBookingModal] = useState(false);
 
   useEffect(() => {
+    if (!serviceId) {
+      setLoading(false);
+      return;
+    }
     fetchService();
     fetchReviews();
   }, [serviceId]);
@@ -212,6 +211,7 @@ export default function ServiceDetailPage() {
   };
 
   const confirmBooking = async () => {
+    if (!serviceId) return;
     try {
       const bookingData = {
         service_id: parseInt(serviceId),
@@ -222,11 +222,20 @@ export default function ServiceDetailPage() {
         total_amount: calculateTotalPrice()
       };
 
-      await api.post('/bookings/service', bookingData);
-      
-      // Redirect to payment or confirmation
-      router.push('/checkout/service');
+      const bookingResponse = await api.post('/bookings/service', bookingData);
+      const createdBookingId = bookingResponse?.data?.id;
+      if (createdBookingId) {
+        router.push(`/checkout/payment/${createdBookingId}`);
+        return;
+      }
+      router.push('/checkout/success');
     } catch (error) {
+      const status = (error as any)?.response?.status;
+      if (status === 404 && service?.provider?.id) {
+        alert('Direct service checkout is not available yet. Opening chat with the provider.');
+        router.push(`/chat?user=${service.provider.id}`);
+        return;
+      }
       console.error('Booking failed:', error);
       alert('Booking failed. Please try again.');
     }
@@ -238,6 +247,9 @@ export default function ServiceDetailPage() {
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-bnb-accent border-t-transparent"></div>
       </div>
     );
+  }
+  if (!serviceId) {
+    return <div>Invalid service ID</div>;
   }
 
   if (!service) {
@@ -612,7 +624,7 @@ export default function ServiceDetailPage() {
                   </a>
                 )}
                 <Link
-                  href={`/messages/${service.provider.id}`}
+                  href={`/chat?user=${service.provider.id}`}
                   className="flex items-center gap-2 text-bnb-accent hover:text-bnb-cream transition-colors"
                 >
                   <Mail className="w-4 h-4" />

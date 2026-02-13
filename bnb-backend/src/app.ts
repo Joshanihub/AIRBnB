@@ -28,7 +28,9 @@ import addonRoutes from './routes/addon.routes.js';
 import storageRoutes from './routes/storage.routes.js';
 import providerRoutes from './routes/provider.routes.js';
 import securityRoutes from './routes/security.routes.js';
+import servicesRoutes from './routes/services.routes.js';
 import rankingRoutes from './routes/ranking.routes.js';
+import supportRoutes from './routes/support.routes.js';
 
 const app: Application = express();
 
@@ -57,8 +59,14 @@ const corsOptions = {
   optionsSuccessStatus: 200
 };
 
-// 🔧 Trust Proxy for Ngrok
-app.set('trust proxy', true);
+// 🔧 Trust Proxy for Ngrok - Only trust specific proxies
+if (process.env.NODE_ENV === 'production') {
+  // In production, only trust specific proxy IPs if needed
+  app.set('trust proxy', process.env.TRUSTED_PROXY_IPS ? process.env.TRUSTED_PROXY_IPS.split(',') : false);
+} else {
+  // In development, be more restrictive - only trust localhost
+  app.set('trust proxy', ['127.0.0.1', '::1']);
+}
 
 app.use(cors(corsOptions));
 
@@ -91,6 +99,7 @@ app.use("/api/v1/admin", adminAuthRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/marketing", marketingRoutes);
 app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/services", servicesRoutes);
 app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/reviews", reviewsRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);
@@ -100,6 +109,7 @@ app.use("/api/v1/storage", storageRoutes);
 app.use("/api/v1/provider", providerRoutes);
 app.use("/api/v1/security", securityRoutes);
 app.use("/api/v1/ranking", rankingRoutes);
+app.use("/api/v1/support", supportRoutes);
 
 app.get("/health", (req: Request, res: Response) => {
   res.json({

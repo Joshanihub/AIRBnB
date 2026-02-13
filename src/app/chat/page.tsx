@@ -1,32 +1,63 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import axios from 'axios';
-import { Search, Send, User as UserIcon, MessageSquare, ChevronLeft, ArrowLeft } from 'lucide-react';
+import { Search, Send, MessageSquare, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { format } from 'date-fns';
 
+type Conversation = {
+  id: number;
+  name: string;
+  business_name?: string;
+  profile_picture_url?: string;
+  unread_count?: number;
+};
+
+type ChatMessage = {
+  id: number;
+  sender_id: number;
+  content: string;
+  created_at: string;
+  is_read?: boolean;
+};
+
+type AssistantAction = { label: string; href: string };
+
+type AssistantMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  suggestions?: string[];
+  actions?: AssistantAction[];
+  recommendations?: Array<{ id: number; name: string; address?: string; price_per_night: number; currency?: string }>;
+  escalateToHuman?: boolean;
+};
+
 export default function ChatPage() {
   const { user, token } = useAuth();
-  const [conversations, setConversations] = useState<any[]>([]);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
-  const [messages, setMessages] = useState<any[]>([]);
+  const searchParams = useSearchParams();
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedUser, setSelectedUser] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [assistantMode, setAssistantMode] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const [isTyping, setIsTyping] = useState(false);
-  const [onlineUsers, setOnlineUsers] = useState<number[]>([]);
+  const [error, setError] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (token) {
-      fetchConversations();
-    }
+    if (token) fetchConversations();
   }, [token]);
 
   useEffect(() => {
-    if (selectedUser) {
+    if (selectedUser && token) {
       fetchMessages(selectedUser.id);
       const interval = setInterval(() => fetchMessages(selectedUser.id), 5000);
       return () => clearInterval(interval);
@@ -34,135 +65,134 @@ export default function ChatPage() {
   }, [selectedUser, token]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, [messages, assistantMessages]);
 
   const fetchConversations = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/v1/chat/conversations', {
+      setLoading(true);
+      const res = await axios.get(`${apiBaseUrl}/chat/conversations`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // Ensure we always set an array
+
       const data = Array.isArray(res.data) ? res.data : [];
       setConversations(data);
-      setLoading(false);
-    } catch (err: any) {
-      console.error('Error fetching conversations:', err);
-      if (err.response?.status === 404) {
-        console.log('Chat endpoints not yet implemented - showing demo data');
-        // Demo data for now
-        setConversations([
-          {
-            id: 1,
-            name: 'Sarah Johnson',
-            business_name: 'Luxury Stays Ltd',
-            profile_picture_url: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150'
-          },
-          {
-            id: 2,
-            name: 'Mike Chen',
-            business_name: 'City Properties',
-            profile_picture_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'
+      setError('');
+
+      const requestedUserId = Number(searchParams?.get('user'));
+      if (requestedUserId) {
+        const matched = data.find((c: Conversation) => c.id === requestedUserId);
+        setSelectedUser(
+          matched || {
+            id: requestedUserId,
+            name: `User #${requestedUserId}`,
+            business_name: 'Direct conversation'
           }
-        ]);
-      } else {
-        // Ensure we always have an array even on other errors
-        setConversations([]);
+        );
       }
+    } catch (err: any) {
+      setConversations([]);
+      setError(err?.response?.data?.message || 'Failed to load conversations');
+    } finally {
       setLoading(false);
     }
   };
 
   const fetchMessages = async (otherUserId: number) => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/v1/chat/${otherUserId}`, {
+      const res = await axios.get(`${apiBaseUrl}/chat/${otherUserId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // Ensure we always set an array
-      const data = Array.isArray(res.data) ? res.data : [];
-      setMessages(data);
+      setMessages(Array.isArray(res.data) ? res.data : []);
+      setError('');
     } catch (err: any) {
-      console.error('Error fetching messages:', err);
-      if (err.response?.status === 404) {
-        console.log('Chat messages endpoint not yet implemented - showing demo data');
-        // Demo messages
-        setMessages([
-          {
-            id: 1,
-            sender_id: otherUserId,
-            content: "Hi! I'm interested in booking your property.",
-            created_at: new Date(Date.now() - 3600000).toISOString()
-          },
-          {
-            id: 2,
-            sender_id: user?.id || 1,
-            content: "Hello! I'd be happy to help you with your booking. Which property are you interested in?",
-            created_at: new Date(Date.now() - 1800000).toISOString()
-          }
-        ]);
-      } else {
-        // Ensure we always have an array even on other errors
-        setMessages([]);
-      }
+      setMessages([]);
+      setError(err?.response?.data?.message || 'Failed to load messages');
     }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !selectedUser) return;
+    if (!newMessage.trim() || !selectedUser || !token) return;
 
-    // Add message locally for immediate feedback
-    const newMsg = {
-      id: messages.length + 1,
-      sender_id: user?.id || 1,
-      content: newMessage,
+    const outbound = newMessage;
+    setNewMessage('');
+
+    const localMessage: ChatMessage = {
+      id: Date.now(),
+      sender_id: user?.id || 0,
+      content: outbound,
       created_at: new Date().toISOString(),
       is_read: false
     };
-    setMessages([...messages, newMsg]);
-    setNewMessage('');
+    setMessages((prev) => [...prev, localMessage]);
 
     try {
-      const res = await axios.post('http://localhost:5000/api/v1/chat/send', {
-        receiver_id: selectedUser.id,
-        content: newMessage
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      // Update with server response if successful
-      setMessages(prev => prev.map(msg => 
-        msg.id === newMsg.id ? { ...res.data, is_read: false } : msg
-      ));
-    } catch (err: any) {
-      console.error('Error sending message:', err);
-      if (err.response?.status !== 404) {
-        // If it's not a 404, remove the message as it failed
-        setMessages(prev => prev.filter(msg => msg.id !== newMsg.id));
-      }
+      const res = await axios.post(
+        `${apiBaseUrl}/chat/send`,
+        { receiver_id: selectedUser.id, content: outbound },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setMessages((prev) => prev.map((m) => (m.id === localMessage.id ? res.data : m)));
+    } catch {
+      setMessages((prev) => prev.filter((m) => m.id !== localMessage.id));
+      alert('Message failed to send. Please retry.');
     }
   };
 
-  const handleTyping = (value: string) => {
-    setNewMessage(value);
-    if (!isTyping && value.length > 0) {
-      setIsTyping(true);
-      setTimeout(() => setIsTyping(false), 1000);
+  const handleAssistantSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !token) return;
+
+    const outbound = newMessage;
+    setAssistantMessages((prev) => [...prev, { role: 'user', content: outbound }]);
+    setNewMessage('');
+    setAssistantLoading(true);
+
+    try {
+      const sessionKey = 'mira_chat_session_id';
+      let sessionId = localStorage.getItem(sessionKey);
+      if (!sessionId) {
+        sessionId = `mira_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(sessionKey, sessionId);
+      }
+
+      const res = await axios.post(
+        `${apiBaseUrl}/intelligence/assistant/chat`,
+        { message: outbound, sessionId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setAssistantMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: res.data?.reply || 'I could not generate a response right now.',
+          suggestions: res.data?.suggestions || [],
+          actions: res.data?.actions || [],
+          recommendations: res.data?.recommendations || [],
+          escalateToHuman: !!res.data?.escalateToHuman
+        }
+      ]);
+    } catch {
+      setAssistantMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: 'I am currently unavailable. Please try again in a moment.',
+          actions: [{ label: 'Browse stays', href: '/rooms' }]
+        }
+      ]);
+    } finally {
+      setAssistantLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-24 pb-10 px-6 sm:px-10 lg:px-16">
       <div className="max-w-6xl mx-auto h-[80vh] flex glass-panel rounded-[40px] border-white/10 overflow-hidden shadow-2xl">
-
-        {/* Sidebar */}
-        <div className={clsx(
-          "w-full md:w-80 border-r border-white/5 flex flex-col transition-all",
-          selectedUser ? "hidden md:flex" : "flex"
-        )}>
+        <div className={clsx('w-full md:w-80 border-r border-white/5 flex flex-col transition-all', selectedUser ? 'hidden md:flex' : 'flex')}>
           <div className="p-8 border-b border-white/5">
             <h1 className="text-2xl font-bold text-bnb-cream tracking-tight mb-6">Messages</h1>
             <div className="relative">
@@ -170,140 +200,191 @@ export default function ChatPage() {
               <input
                 type="text"
                 placeholder="Search conversations..."
-                className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-4 py-3 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none"
+                className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-4 py-3 text-sm text-bnb-cream"
+                disabled
               />
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar">
-            {conversations.length === 0 ? (
+            <button
+              onClick={() => {
+                setAssistantMode(true);
+                setSelectedUser(null);
+              }}
+              className={clsx(
+                'w-full p-6 flex items-center gap-4 transition-all hover:bg-white/5 border-b border-white/5',
+                assistantMode ? 'bg-bnb-accent/5 border-r-4 border-r-bnb-accent' : ''
+              )}
+            >
+              <div className="w-12 h-12 rounded-full border-2 border-white/5 shrink-0 bg-bnb-accent/20 flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-bnb-accent" />
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <p className="font-bold text-bnb-cream truncate">Mira AI Assistant</p>
+                <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest truncate">Actionable recommendations</p>
+              </div>
+            </button>
+
+            {loading ? (
+              <div className="p-6 text-xs text-bnb-silver/40 uppercase tracking-widest">Loading conversations...</div>
+            ) : conversations.length === 0 ? (
               <div className="p-10 text-center space-y-4">
                 <MessageSquare className="w-10 h-10 text-bnb-silver/10 mx-auto" />
-                <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest leading-relaxed">No conversations yet</p>
+                <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest">No conversations yet</p>
+                <Link href="/rooms" className="inline-block text-xs text-bnb-accent underline">Browse stays and start a chat</Link>
               </div>
             ) : (
               conversations.map((conv) => (
                 <button
                   key={conv.id}
-                  onClick={() => setSelectedUser(conv)}
+                  onClick={() => {
+                    setAssistantMode(false);
+                    setSelectedUser(conv);
+                  }}
                   className={clsx(
-                    "w-full p-6 flex items-center gap-4 transition-all hover:bg-white/5 border-b border-white/5",
-                    selectedUser?.id === conv.id ? "bg-bnb-accent/5 border-r-4 border-r-bnb-accent" : ""
+                    'w-full p-6 flex items-center gap-4 transition-all hover:bg-white/5 border-b border-white/5',
+                    selectedUser?.id === conv.id ? 'bg-bnb-accent/5 border-r-4 border-r-bnb-accent' : ''
                   )}
                 >
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white/5 shrink-0">
-                      <img src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`} alt={conv.name} />
-                    </div>
-                    <div className={clsx(
-                      "absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-bnb-dark",
-                      onlineUsers.includes(conv.id) ? "bg-green-500" : "bg-bnb-silver/30"
-                    )} />
+                  <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white/5 shrink-0">
+                    <img src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`} alt={conv.name} />
                   </div>
                   <div className="flex-1 text-left min-w-0">
                     <p className="font-bold text-bnb-cream truncate">{conv.name}</p>
-                    <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest truncate">{conv.business_name || 'Guest'}</p>
+                    <p className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest truncate">{conv.business_name || 'Conversation'}</p>
                   </div>
+                  {(conv.unread_count || 0) > 0 && (
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-bnb-accent text-white text-[10px] flex items-center justify-center">
+                      {conv.unread_count}
+                    </span>
+                  )}
                 </button>
               ))
             )}
           </div>
         </div>
 
-        {/* Chat Area */}
-        <div className={clsx(
-          "flex-1 flex flex-col bg-white/[0.01]",
-          !selectedUser ? "hidden md:flex" : "flex"
-        )}>
-          {selectedUser ? (
+        <div className={clsx('flex-1 flex flex-col bg-white/[0.01]', !selectedUser && !assistantMode ? 'hidden md:flex' : 'flex')}>
+          {assistantMode ? (
             <>
-              {/* Chat Header */}
-              <div className="p-6 border-b border-white/5 flex items-center justify-between bg-bnb-dark/40 backdrop-blur-xl">
-                <div className="flex items-center gap-4">
-                  <button onClick={() => setSelectedUser(null)} className="md:hidden p-2 text-bnb-silver">
-                    <ArrowLeft size={20} />
-                  </button>
-                  <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10">
-                    <img src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} alt={selectedUser.name} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
-                    <div className="flex items-center gap-2">
-                      <div className={clsx(
-                        "w-1.5 h-1.5 rounded-full",
-                        onlineUsers.includes(selectedUser.id) ? "bg-green-500 animate-pulse" : "bg-bnb-silver/30"
-                      )} />
-                      <span className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">
-                        {onlineUsers.includes(selectedUser.id) ? "Active Now" : "Offline"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
+                <button onClick={() => setAssistantMode(false)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
+                <h3 className="font-bold text-bnb-cream">Mira AI Assistant</h3>
               </div>
 
-              {/* Messages Container */}
               <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
-                {messages.map((msg, i) => {
-                  const isMe = msg.sender_id === user?.id;
+                {assistantMessages.length === 0 && (
+                  <div className="text-sm text-bnb-silver/50">
+                    Ask: `Find me stays under 120`, `Show my booking status`, or `Help me upgrade plan`.
+                  </div>
+                )}
+
+                {assistantMessages.map((msg, i) => {
+                  const isMe = msg.role === 'user';
                   return (
-                    <div key={i} className={clsx("flex flex-col", isMe ? "items-end" : "items-start")}>
-                      <div className={clsx(
-                        "max-w-[70%] p-5 rounded-3xl text-sm font-medium relative",
-                        isMe ? "bg-bnb-accent text-bnb-cream rounded-tr-none" : "bg-white/5 text-bnb-silver rounded-tl-none border border-white/5"
-                      )}>
+                    <div key={i} className={clsx('flex flex-col', isMe ? 'items-end' : 'items-start')}>
+                      <div className={clsx('max-w-[75%] p-5 rounded-3xl text-sm whitespace-pre-line', isMe ? 'bg-bnb-accent text-bnb-cream rounded-tr-none' : 'bg-white/5 text-bnb-silver rounded-tl-none border border-white/5')}>
                         {msg.content}
-                        {isMe && (
-                          <div className="absolute -bottom-1 -right-1">
-                            <div className={clsx(
-                              "w-2 h-2 rounded-full border-2 border-bnb-accent",
-                              msg.is_read ? "bg-blue-500" : "bg-bnb-silver/30"
-                            )} />
-                          </div>
-                        )}
                       </div>
-                      <div className="flex items-center gap-2 mt-2 px-2">
-                        <span className="text-[9px] font-bold text-bnb-silver/20 uppercase tracking-widest">
-                          {format(new Date(msg.created_at), 'p')}
-                        </span>
-                        {isMe && (
-                          <span className="text-[8px] font-bold text-bnb-silver/20 uppercase tracking-widest">
-                            {msg.is_read ? "Read" : "Delivered"}
-                          </span>
-                        )}
-                      </div>
+
+                      {msg.actions && msg.actions.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2 max-w-[75%]">
+                          {msg.actions.map((action, idx) => (
+                            <Link key={`${action.href}-${idx}`} href={action.href} className="text-[11px] px-3 py-1.5 rounded-full bg-bnb-accent/20 text-bnb-accent border border-bnb-accent/30">
+                              {action.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.recommendations && msg.recommendations.length > 0 && (
+                        <div className="mt-3 grid gap-2 w-full max-w-[75%]">
+                          {msg.recommendations.slice(0, 3).map((room) => (
+                            <Link key={room.id} href={`/rooms/${room.id}`} className="block p-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10">
+                              <div className="text-bnb-cream text-sm font-semibold">{room.name}</div>
+                              <div className="text-bnb-silver/60 text-xs">{room.address || 'Selected area'}</div>
+                              <div className="text-bnb-accent text-xs mt-1">{room.currency || 'USD'} {room.price_per_night} / night</div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.suggestions && msg.suggestions.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2 max-w-[75%]">
+                          {msg.suggestions.map((s, idx) => (
+                            <button key={idx} onClick={() => setNewMessage(s)} className="text-[10px] px-3 py-1 rounded-full bg-white/5 text-bnb-silver/70 border border-white/10">
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.escalateToHuman && (
+                        <Link href="/support" className="mt-2 text-[10px] text-bnb-accent font-bold uppercase tracking-widest">Contact human support</Link>
+                      )}
                     </div>
                   );
                 })}
-                
-                {/* Typing Indicator */}
-                {isTyping && (
-                  <div className="flex items-center gap-2 px-2">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 bg-bnb-silver/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <div className="w-2 h-2 bg-bnb-silver/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 bg-bnb-silver/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                    <span className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">typing...</span>
-                  </div>
-                )}
-                
+
+                {assistantLoading && <div className="text-[10px] text-bnb-silver/40 uppercase tracking-widest">Mira is thinking...</div>}
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Input Area */}
+              <form onSubmit={handleAssistantSend} className="p-8 bg-bnb-dark/40 border-t border-white/5">
+                <div className="relative flex items-center gap-4">
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Ask Mira anything about stays, pricing, or booking choices..."
+                    className="flex-1 bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm text-bnb-cream"
+                  />
+                  <button type="submit" className="h-14 w-14 rounded-2xl bg-bnb-accent flex items-center justify-center text-white">
+                    <Send size={20} />
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : selectedUser ? (
+            <>
+              <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
+                <button onClick={() => setSelectedUser(null)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
+                <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10">
+                  <img src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} alt={selectedUser.name} />
+                </div>
+                <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
+                {messages.length === 0 ? (
+                  <div className="text-sm text-bnb-silver/50">No messages yet. Start the conversation.</div>
+                ) : (
+                  messages.map((msg) => {
+                    const isMe = msg.sender_id === user?.id;
+                    return (
+                      <div key={msg.id} className={clsx('flex flex-col', isMe ? 'items-end' : 'items-start')}>
+                        <div className={clsx('max-w-[70%] p-5 rounded-3xl text-sm font-medium', isMe ? 'bg-bnb-accent text-bnb-cream rounded-tr-none' : 'bg-white/5 text-bnb-silver rounded-tl-none border border-white/5')}>
+                          {msg.content}
+                        </div>
+                        <div className="mt-1 text-[9px] text-bnb-silver/30">{format(new Date(msg.created_at), 'p')}</div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
               <form onSubmit={handleSendMessage} className="p-8 bg-bnb-dark/40 border-t border-white/5">
                 <div className="relative flex items-center gap-4">
                   <input
                     type="text"
                     value={newMessage}
-                    onChange={(e) => handleTyping(e.target.value)}
+                    onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Type your message..."
-                    className="flex-1 bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm text-bnb-cream focus:ring-2 focus:ring-bnb-accent/50 outline-none transition-all"
+                    className="flex-1 bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm text-bnb-cream"
                   />
-                  <button
-                    type="submit"
-                    className="h-14 w-14 rounded-2xl bg-bnb-accent flex items-center justify-center text-white shadow-xl shadow-bnb-accent/20 hover:scale-105 active:scale-95 transition-all"
-                  >
+                  <button type="submit" className="h-14 w-14 rounded-2xl bg-bnb-accent flex items-center justify-center text-white">
                     <Send size={20} />
                   </button>
                 </div>
@@ -316,7 +397,8 @@ export default function ChatPage() {
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-bnb-cream">Secure Chat</h2>
-                <p className="text-bnb-silver/40 text-sm mt-2 max-w-xs">Select a contact to discuss property details or coordinate your upcoming stay.</p>
+                <p className="text-bnb-silver/40 text-sm mt-2 max-w-xs">Select a conversation or switch to Mira AI Assistant.</p>
+                {error && <p className="text-red-300 text-xs mt-3">{error}</p>}
               </div>
             </div>
           )}

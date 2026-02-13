@@ -50,6 +50,32 @@ export const useSubscription = () => {
     return res.data;
   };
 
+  const upgradeSubscription = async (planId) => {
+    if (!token) throw new Error("Authentication required.");
+    const res = await subscriptionsAPI.upgrade(planId, token);
+    await fetchData();
+    return res.data;
+  };
+
+  const downgradeSubscription = async (planId) => {
+    if (!token) throw new Error("Authentication required.");
+    const res = await subscriptionsAPI.downgrade(planId, token);
+    await fetchData();
+    return res.data;
+  };
+
+  const getAvailableUpgrades = async () => {
+    if (!token) return [];
+    const res = await subscriptionsAPI.getUpgrades(token);
+    return res.data?.availableUpgrades || res.data || [];
+  };
+
+  const getAvailableDowngrades = async () => {
+    if (!token) return [];
+    const res = await subscriptionsAPI.getDowngrades(token);
+    return res.data?.availableDowngrades || res.data || [];
+  };
+
   const hasReachedLimit = useCallback((featureCode) => {
     if (!usage || !subscription) return false;
     const planFeature = plans
@@ -89,6 +115,10 @@ export const useSubscription = () => {
     loading,
     subscribe,
     cancelSubscription,
+    upgradeSubscription,
+    downgradeSubscription,
+    getAvailableUpgrades,
+    getAvailableDowngrades,
     hasReachedLimit,
     canAccessFeature,
     getStatus,

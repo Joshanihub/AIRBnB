@@ -111,7 +111,7 @@ export default function CheckoutScreen({ route, navigation }) {
       Alert.alert(
         'Check Your Phone',
         'A payment request has been sent to your phone. Please complete the transaction to confirm your booking.',
-        [{ text: 'OK', onPress: () => navigation.navigate('MyBookings') }]
+        [{ text: 'OK', onPress: () => navigation.getParent?.()?.navigate('Bookings') }]
       );
     } catch (error) {
       console.error('Booking error:', error.response ? error.response.data : error.message);

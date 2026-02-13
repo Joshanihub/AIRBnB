@@ -108,21 +108,11 @@ export const startSubscriptionWorker = () => {
           if (sub.Plan.price > 0) {
             // Attempt to charge for recurring billing via M-Pesa STK Push
             logger.info(`Attempting recurring charge for subscription ${sub.id} - amount: ${sub.Plan.price}`);
-
-            // Extend the subscription period first
-            const newPeriodEnd = new Date(sub.current_period_end!);
-            if (sub.Plan.interval === 'monthly') {
-              newPeriodEnd.setMonth(newPeriodEnd.getMonth() + 1);
-            } else {
-              newPeriodEnd.setFullYear(newPeriodEnd.getFullYear() + 1);
-            }
-
-            // Update subscription to pending_payment and extend period
+            // Mark pending payment. Period extension is applied only after successful callback.
             await prisma.subscription.update({
               where: { id: sub.id },
               data: {
-                status: 'pending_payment',
-                current_period_end: newPeriodEnd
+                status: 'pending_payment'
               }
             });
 

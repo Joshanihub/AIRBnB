@@ -29,14 +29,11 @@ import { clsx } from 'clsx';
 
 export default function CheckoutPage() {
   const params = useParams();
+  const roomId = typeof params?.id === 'string' ? Number(params.id) : NaN;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, token } = useAuth();
   const { t, formatPrice } = useTranslation();
-  
-  if (!params?.id) {
-    return <div>Invalid room ID</div>;
-  }
 
   const [room, setRoom] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -51,13 +48,10 @@ export default function CheckoutPage() {
   const checkOut = searchParams?.get('checkOut');
   const guests = searchParams?.get('guests');
 
-  useEffect(() => {
-    fetchRoom();
-  }, [params.id]);
-
   const fetchRoom = async () => {
+    if (!Number.isFinite(roomId)) return;
     try {
-      const res = await roomsAPI.getRoom(Number(params.id));
+      const res = await roomsAPI.getRoom(roomId);
       setRoom(res.data);
       setLoading(false);
     } catch (err) {
@@ -65,6 +59,14 @@ export default function CheckoutPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!Number.isFinite(roomId)) {
+      setLoading(false);
+      return;
+    }
+    fetchRoom();
+  }, [roomId]);
 
   const handleBooking = async () => {
     if (!token || !room) return router.push('/login');
@@ -96,7 +98,8 @@ export default function CheckoutPage() {
         check_in: new Date(checkIn).toISOString(),
         check_out: new Date(checkOut).toISOString(),
         total_amount: room?.price_per_night === 0 ? 0 : total, // FREE rooms pay 0
-        currency: room.currency || 'KES'
+        currency: room.currency || 'KES',
+        is_insured: includeInsurance
       });
       setProcessing(false);
       router.push(`/checkout/payment/${res.data.id}`);
@@ -107,6 +110,7 @@ export default function CheckoutPage() {
   };
 
   if (loading) return <div className="min-h-screen bg-bnb-dark flex items-center justify-center text-bnb-silver animate-pulse">Initializing Secure Checkout...</div>;
+  if (!Number.isFinite(roomId)) return <div>Invalid room ID</div>;
 
   // Parse dates robustly
   const parseDate = (dateStr: string) => {
@@ -137,9 +141,11 @@ export default function CheckoutPage() {
   const isValidDateRange = startDate && endDate && endDate.getTime() > startDate.getTime();
   const nights = isValidDateRange ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) : 1;
   const baseAccommodation = (room?.price_per_night || 0) * nights;
+  const cleaningFee = room?.cleaning_fee || 0;
+  const serviceFee = room?.price_per_night === 0 ? 0 : 25; // No service fee for FREE rooms
   const luxuryTax = room?.price_per_night === 0 ? 0 : 45; // No tax for FREE rooms
-  const insuranceFee = includeInsurance && room?.price_per_night !== 0 ? 1.5 : 0; // No insurance for FREE rooms
-  const total = baseAccommodation + luxuryTax + insuranceFee;
+  const insuranceFee = includeInsurance && room?.price_per_night !== 0 ? 2 : 0; // No insurance for FREE rooms, rounded to 2
+  const total = baseAccommodation + cleaningFee + serviceFee + luxuryTax + insuranceFee;
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16">
@@ -230,6 +236,14 @@ export default function CheckoutPage() {
                   <span className="font-bold text-bnb-cream">{formatPrice(baseAccommodation)}</span>
                 </div>
                 <div className="flex justify-between text-bnb-silver/60">
+                  <span>Cleaning Fee</span>
+                  <span className="font-bold text-bnb-cream">{formatPrice(cleaningFee)}</span>
+                </div>
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>Service Fee</span>
+                  <span className="font-bold text-bnb-cream">{formatPrice(serviceFee)}</span>
+                </div>
+                <div className="flex justify-between text-bnb-silver/60">
                   <span>Luxury Tax</span>
                   <span className="font-bold text-bnb-cream">{formatPrice(luxuryTax)}</span>
                 </div>
@@ -240,7 +254,7 @@ export default function CheckoutPage() {
                     </div>
                 )}
                 <div className="flex justify-between text-2xl font-black text-bnb-cream pt-6 border-t border-white/5 tracking-tighter mt-4">
-                  <span>Total</span>
+                  <span>Total (All fees included)</span>
                   <span className="text-bnb-accent">{formatPrice(total)}</span>
                 </div>
               </div>
