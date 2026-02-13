@@ -395,6 +395,193 @@ All endpoints require JWT token except:
 - GET /api/locations/popular
 - GET /api/reviews/:item_id
 
+## 9. Authentication APIs
+
+### POST /api/v1/auth/login
+**Purpose**: Authenticate user with email and password
+```typescript
+interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: number;
+    email: string;
+    phone?: string;
+    name: string;
+    role: 'CLIENT' | 'HOST' | 'SUPER_ADMIN';
+    auth_provider: 'EMAIL' | 'PHONE' | 'GOOGLE';
+    profile_picture_url?: string;
+  };
+}
+```
+
+### POST /api/v1/auth/signup
+**Purpose**: Register a new user account
+```typescript
+interface SignupRequest {
+  email?: string;
+  phone?: string;
+  password?: string;
+  name: string;
+  role?: 'CLIENT' | 'HOST' | 'SUPER_ADMIN';
+  auth_provider?: 'EMAIL' | 'PHONE' | 'GOOGLE';
+}
+
+interface SignupResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+```
+
+### POST /api/v1/auth/forgot-password
+**Purpose**: Request password reset OTP
+```typescript
+interface ForgotPasswordRequest {
+  email: string;
+}
+
+interface ForgotPasswordResponse {
+  message: string; // "If an account exists, verification code sent." or "Verification code sent (Master Bypass)."
+}
+```
+
+**Master Bypass**: For master emails (superadmin@bnb2024.com, host@bnb2024.com, guest@bnb2024.com, admin@mira.com, user@bnb.com, client@bnb.com), the endpoint returns success without sending actual OTP.
+
+### POST /api/v1/auth/reset-password
+**Purpose**: Reset password using OTP
+```typescript
+interface ResetPasswordRequest {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
+interface ResetPasswordResponse {
+  message: string; // "Password reset successfully"
+}
+```
+
+**Master Bypass**: For master emails, use OTP "123456" to reset password without requiring actual OTP verification.
+
+### POST /api/v1/auth/refresh-token
+**Purpose**: Refresh access token using refresh token
+```typescript
+interface RefreshTokenRequest {
+  refreshToken?: string; // Can also be sent as cookie
+}
+
+interface RefreshTokenResponse {
+  accessToken: string;
+  user: User;
+}
+```
+
+### POST /api/v1/auth/logout
+**Purpose**: Logout user by invalidating refresh token
+```typescript
+interface LogoutResponse {
+  message: string; // "Logged out successfully"
+}
+```
+
+### GET /api/v1/auth/me
+**Purpose**: Get current user profile (requires authentication)
+```typescript
+interface MeResponse {
+  user: User;
+}
+```
+
+### PATCH /api/v1/auth/profile
+**Purpose**: Update user profile (requires authentication)
+```typescript
+interface UpdateProfileRequest {
+  name?: string;
+  email?: string;
+  phone?: string;
+}
+
+interface UpdateProfileResponse {
+  user: User;
+}
+```
+
+### POST /api/v1/auth/google/login
+**Purpose**: Login with Google OAuth
+```typescript
+interface GoogleLoginRequest {
+  id_token?: string; // For web flow
+  code?: string; // For mobile flow
+  redirectUri?: string; // For mobile flow
+}
+
+interface GoogleLoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+```
+
+### POST /api/v1/auth/phone/request-otp
+**Purpose**: Request OTP for phone authentication
+```typescript
+interface RequestOtpRequest {
+  phone: string;
+}
+
+interface RequestOtpResponse {
+  message: string; // "Verification code sent."
+}
+```
+
+### POST /api/v1/auth/phone/verify
+**Purpose**: Verify phone OTP and login
+```typescript
+interface VerifyOtpRequest {
+  phone: string;
+  otp: string;
+}
+
+interface VerifyOtpResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+```
+
+### POST /api/v1/auth/email/request-otp
+**Purpose**: Request OTP for email verification
+```typescript
+interface RequestEmailOtpRequest {
+  email: string;
+}
+
+interface RequestEmailOtpResponse {
+  message: string; // "Verification code sent."
+}
+```
+
+### POST /api/v1/auth/email/verify
+**Purpose**: Verify email OTP
+```typescript
+interface VerifyEmailOtpRequest {
+  email: string;
+  otp: string;
+}
+
+interface VerifyEmailOtpResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+```
+
 ## Pagination
 
 All list endpoints support:

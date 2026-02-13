@@ -338,7 +338,7 @@ export class SearchService {
       return {
         ...room,
         distance,
-        primaryImage: room.RoomImage[0]?.image_url,
+        images: room.RoomImage.map(img => img.image_url),
         amenities: room.RoomService.map(rs => rs.RoomAmenity.name)
       };
     });

@@ -362,7 +362,7 @@ export default function ExperiencesPage() {
                             <div className="flex items-center gap-4 text-bnb-silver/60 text-sm">
                               <div className="flex items-center gap-1">
                                 <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
-                                <span>{experience.avg_rating?.toFixed(1) || '0.0'} ({experience.review_count || 0})</span>
+                                <span>{(experience.avg_rating ? parseFloat(experience.avg_rating.toString()).toFixed(1) : '0.0')} ({experience.review_count || 0})</span>
                               </div>
                               <div className="flex items-center gap-1">
                                 <Users className="w-4 h-4" />

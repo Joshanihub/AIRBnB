@@ -378,13 +378,13 @@ export const forgotPassword = async (req: Request, res: Response) => {
     const otpValue = '123456';
 
     await prisma.otp.deleteMany({
-      where: { identifier: email, type: 'password_reset' }
+      where: { identifier: email, type: OtpType.password_reset }
     });
 
     await prisma.otp.create({
       data: {
         identifier: email,
-        type: 'password_reset',
+        type: OtpType.password_reset,
         otp: otpValue,
         expires_at: new Date(Date.now() + 5 * 60 * 1000)
       }
@@ -420,7 +420,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     }
 
     const otpRecord = await prisma.otp.findFirst({
-      where: { identifier: email, type: 'password_reset' }
+      where: { identifier: email, type: OtpType.password_reset }
     });
 
     if (!otpRecord || otpRecord.otp !== otp || otpRecord.expires_at < new Date()) {
@@ -439,7 +439,7 @@ export const resetPassword = async (req: Request, res: Response) => {
       data: { passwordHash }
     });
 
-    await prisma.otp.deleteMany({ where: { identifier: email, type: 'password_reset' } });
+    await prisma.otp.deleteMany({ where: { identifier: email, type: OtpType.password_reset } });
 
     res.json({ message: 'Password reset successfully' });
   } catch (error: any) {

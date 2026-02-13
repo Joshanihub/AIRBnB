@@ -120,11 +120,45 @@ export const getRoomById = async (req: Request, res: Response) => {
     const room = await prisma.room.findUnique({
       where: { id: parseInt(id) },
       include: {
-        users: { select: { id: true, name: true, trust_score: true, is_verified: true, is_superhost: true } }
+        users: { select: { id: true, name: true, trust_score: true, is_verified: true, is_superhost: true, profile_picture_url: true, business_name: true } },
+        RoomImage: {
+          select: { id: true, image_url: true, is_primary: true },
+          orderBy: { is_primary: 'desc' }
+        },
+        Review: {
+          include: {
+            users: {
+              select: { id: true, name: true, profile_picture_url: true, trust_score: true, is_verified: true }
+            },
+      HostReply: {
+        select: { id: true, content: true, created_at: true, users: { select: { name: true } } }
       }
-    });
+          },
+          where: { is_visible: true },
+          orderBy: { created_at: 'desc' }
+        },
+        _count: {
+          select: { Review: true }
+        }
+      }
+    }) as any;
     if (!room) return res.status(404).json({ message: "Room not found" });
-    res.json(room);
+
+    // Transform the data to match frontend expectations
+    const transformedRoom = {
+      ...room,
+      images: room.RoomImage,
+      reviews: room.Review.map((review: any) => ({
+        ...review,
+        host_replies: review.HostReply
+      })),
+      avgRating: room.Review.length > 0
+        ? room.Review.reduce((sum: number, review: any) => sum + review.rating, 0) / room.Review.length
+        : 0,
+      owner: room.users
+    };
+
+    res.json(transformedRoom);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

@@ -51,7 +51,7 @@ export default function ForgotPasswordScreen({ navigation }) {
               <View style={styles.header}>
                 <Text style={styles.title}>Forgot Password</Text>
                 <Text style={styles.subtitle}>
-                  Enter your verified email and we'll send a one-time code to reset your password.
+                  Enter your verified email and we&apos;ll send a one-time code to reset your password.
                 </Text>
               </View>
 
