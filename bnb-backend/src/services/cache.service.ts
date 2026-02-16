@@ -2,51 +2,74 @@ import { createClient, RedisClientType } from 'redis';
 import logger from '../utils/logger.js';
 
 export class CacheService {
-  private client: RedisClientType;
+  private client: RedisClientType | null = null;
   private isConnected: boolean = false;
+  private redisDisabled: boolean = false;
+  private memoryCache: Map<string, { value: string; expiry: number }> = new Map();
 
   constructor() {
-    this.client = createClient({
-      url: process.env.REDIS_URL || 'redis://localhost:6379',
-      socket: {
-        connectTimeout: 60000,
-      },
-    });
+    this.redisDisabled = process.env.DISABLE_REDIS === 'true';
+    
+    if (!this.redisDisabled) {
+      this.client = createClient({
+        url: process.env.REDIS_URL || 'redis://localhost:6379',
+        socket: {
+          connectTimeout: 60000,
+        },
+      });
 
-    this.client.on('error', (err) => {
-      logger.error('Redis Client Error:', err);
-      this.isConnected = false;
-    });
+      this.client.on('error', (err) => {
+        logger.error('Redis Client Error:', err);
+        this.isConnected = false;
+      });
 
-    this.client.on('connect', () => {
-      logger.info('Connected to Redis');
-      this.isConnected = true;
-    });
+      this.client.on('connect', () => {
+        logger.info('Connected to Redis');
+        this.isConnected = true;
+      });
 
-    this.client.on('disconnect', () => {
-      logger.info('Disconnected from Redis');
-      this.isConnected = false;
-    });
+      this.client.on('disconnect', () => {
+        logger.info('Disconnected from Redis');
+        this.isConnected = false;
+      });
+    } else {
+      logger.info('Redis is disabled, using memory cache');
+    }
   }
 
   async connect(): Promise<void> {
-    if (!this.isConnected) {
+    if (!this.isConnected && this.client) {
       await this.client.connect();
     }
   }
 
   async disconnect(): Promise<void> {
-    if (this.isConnected) {
+    if (this.isConnected && this.client) {
       await this.client.disconnect();
     }
   }
 
   // Generic cache methods
   async get(key: string): Promise<string | null> {
+    if (this.redisDisabled) {
+      const cached = this.memoryCache.get(key);
+      if (!cached) return null;
+      
+      if (Date.now() > cached.expiry) {
+        this.memoryCache.delete(key);
+        return null;
+      }
+      
+      return cached.value;
+    }
+
     try {
       if (!this.isConnected) await this.connect();
-      const result = await this.client.get(key);
-      return result as string | null;
+      if (this.client) {
+        const result = await this.client.get(key);
+        return result as string | null;
+      }
+      return null;
     } catch (error) {
       logger.error('Cache get error:', error);
       return null;
@@ -54,12 +77,20 @@ export class CacheService {
   }
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    if (this.redisDisabled) {
+      const expiry = ttlSeconds ? Date.now() + (ttlSeconds * 1000) : Date.now() + (300 * 1000); // Default 5 minutes
+      this.memoryCache.set(key, { value, expiry });
+      return;
+    }
+
     try {
       if (!this.isConnected) await this.connect();
-      if (ttlSeconds) {
-        await this.client.setEx(key, ttlSeconds, value);
-      } else {
-        await this.client.set(key, value);
+      if (this.client) {
+        if (ttlSeconds) {
+          await this.client.setEx(key, ttlSeconds, value);
+        } else {
+          await this.client.set(key, value);
+        }
       }
     } catch (error) {
       logger.error('Cache set error:', error);
@@ -67,9 +98,16 @@ export class CacheService {
   }
 
   async del(key: string): Promise<void> {
+    if (this.redisDisabled) {
+      this.memoryCache.delete(key);
+      return;
+    }
+
     try {
       if (!this.isConnected) await this.connect();
-      await this.client.del(key);
+      if (this.client) {
+        await this.client.del(key);
+      }
     } catch (error) {
       logger.error('Cache del error:', error);
     }
@@ -78,8 +116,11 @@ export class CacheService {
   async exists(key: string): Promise<boolean> {
     try {
       if (!this.isConnected) await this.connect();
-      const result = await this.client.exists(key);
-      return result === 1;
+      if (this.client) {
+        const result = await this.client.exists(key);
+        return result === 1;
+      }
+      return false;
     } catch (error) {
       logger.error('Cache exists error:', error);
       return false;
@@ -99,9 +140,11 @@ export class CacheService {
   async invalidateSearchCache(): Promise<void> {
     try {
       if (!this.isConnected) await this.connect();
-      const keys = await this.client.keys('search:*');
-      if (keys.length > 0) {
-        await this.client.del(keys);
+      if (this.client) {
+        const keys = await this.client.keys('search:*');
+        if (keys.length > 0) {
+          await this.client.del(keys);
+        }
       }
     } catch (error) {
       logger.error('Search cache invalidation error:', error);
@@ -149,9 +192,11 @@ export class CacheService {
   async invalidateFeatureAccess(userId: number): Promise<void> {
     try {
       if (!this.isConnected) await this.connect();
-      const keys = await this.client.keys(`feature:${userId}:*`);
-      if (keys.length > 0) {
-        await this.client.del(keys);
+      if (this.client) {
+        const keys = await this.client.keys(`feature:${userId}:*`);
+        if (keys.length > 0) {
+          await this.client.del(keys);
+        }
       }
     } catch (error) {
       logger.error('Feature access cache invalidation error:', error);
@@ -172,8 +217,11 @@ export class CacheService {
   async ping(): Promise<boolean> {
     try {
       if (!this.isConnected) await this.connect();
-      const result = await this.client.ping();
-      return result === 'PONG';
+      if (this.client) {
+        const result = await this.client.ping();
+        return result === 'PONG';
+      }
+      return false;
     } catch (error) {
       return false;
     }

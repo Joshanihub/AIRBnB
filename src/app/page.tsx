@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from '@/components/ui/Button';
@@ -12,7 +13,7 @@ import api from '@/services/api';
 // Services are now fetched dynamically from API
 
 export default function HomePage() {
-  const { t } = useTranslation();
+  const { t, formatPrice } = useTranslation();
   const [showLocationModal, setShowLocationModal] = useState(false);
   const { location, setAndSearchLocation, nearbyProperties } = useLocationSearch();
   const [featuredExperiences, setFeaturedExperiences] = useState<any[]>([]);
@@ -115,10 +116,11 @@ export default function HomePage() {
             {nearbyProperties.map((property) => (
               <div key={property.id} className="group cursor-pointer">
                 <div className="relative h-[450px] rounded-[32px] overflow-hidden mb-6">
-                  <img
+                  <Image
                     src={property.image}
                     alt={property.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
                   <div className="absolute top-6 left-6 flex gap-2">
@@ -134,7 +136,7 @@ export default function HomePage() {
                     <h3 className="text-2xl font-bold text-bnb-cream mb-2">{property.title}</h3>
                     <div className="flex items-center justify-between">
                       <p className="text-bnb-silver/60 text-sm">{property.location}</p>
-                      <p className="text-bnb-cream font-bold">From ${property.price}/night</p>
+                      <p className="text-bnb-cream font-bold">{formatPrice(property.price)}/night</p>
                     </div>
                   </div>
                 </div>
@@ -164,10 +166,11 @@ export default function HomePage() {
             featuredExperiences.map((exp) => (
               <div key={exp.id} className="group cursor-pointer">
                 <div className="relative h-[450px] rounded-[32px] overflow-hidden mb-6">
-                  <img
+                  <Image
                     src={exp.images?.[0]?.image_url || exp.images?.[0] || '/placeholder-property.jpg'}
                     alt={exp.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
                   <div className="absolute top-6 left-6 flex gap-2">
@@ -183,7 +186,7 @@ export default function HomePage() {
                     <h3 className="text-2xl font-bold text-bnb-cream mb-2">{exp.name}</h3>
                     <div className="flex items-center justify-between">
                       <p className="text-bnb-silver/60 text-sm">Experience</p>
-                      <p className="text-bnb-cream font-bold">From ${exp.price_per_night}</p>
+                      <p className="text-bnb-cream font-bold">{formatPrice(exp.price_per_night)}</p>
                     </div>
                   </div>
                 </div>

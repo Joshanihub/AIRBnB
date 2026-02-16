@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import axios from 'axios';
@@ -36,7 +36,17 @@ type AssistantMessage = {
   escalateToHuman?: boolean;
 };
 
-export default function ChatPage() {
+function ChatPageWrapper() {
+  return (
+    <Suspense fallback={<div>Loading chat...</div>}>
+      <ChatPage />
+    </Suspense>
+  );
+}
+
+export default ChatPageWrapper;
+
+function ChatPage() {
   const { user, token } = useAuth();
   const searchParams = useSearchParams();
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';

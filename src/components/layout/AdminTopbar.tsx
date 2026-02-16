@@ -4,6 +4,8 @@ import { Bell, Search, User, Menu } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NotificationDropdown } from '../common/NotificationDropdown';
 import { useAuth } from '@/hooks/useAuth';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
 interface AdminTopbarProps {
   onMenuClick: () => void;
@@ -13,6 +15,8 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   const { user, token } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
+  const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const fetchUnreadCount = useCallback(async () => {
@@ -33,7 +37,10 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   }, [token]);
 
   useEffect(() => {
-    fetchUnreadCount();
+    const fetchData = async () => {
+      await fetchUnreadCount();
+    };
+    fetchData();
     const interval = setInterval(fetchUnreadCount, 30000);
     return () => clearInterval(interval);
   }, [fetchUnreadCount]);
@@ -71,6 +78,10 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-6">
+        <LanguageSelector variant="admin" isOpen={languageSelectorOpen} onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)} onClose={() => setLanguageSelectorOpen(false)} />
+
+        <CurrencySelector variant="admin" isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
+
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={() => setShowNotifications(!showNotifications)}

@@ -31,6 +31,8 @@ import securityRoutes from './routes/security.routes.js';
 import servicesRoutes from './routes/services.routes.js';
 import rankingRoutes from './routes/ranking.routes.js';
 import supportRoutes from './routes/support.routes.js';
+import translationRoutes from './routes/translation.routes.js';
+import currencyRoutes from './routes/currency.routes.js';
 
 const app: Application = express();
 
@@ -110,6 +112,8 @@ app.use("/api/v1/provider", providerRoutes);
 app.use("/api/v1/security", securityRoutes);
 app.use("/api/v1/ranking", rankingRoutes);
 app.use("/api/v1/support", supportRoutes);
+app.use("/api/v1/translation", translationRoutes);
+app.use("/api/v1/currency", currencyRoutes);
 
 app.get("/health", (req: Request, res: Response) => {
   res.json({

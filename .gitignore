@@ -1,4 +1,11 @@
-env
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Secrets and credentials
 PORT=5000
 DATABASE_URL=postgresql://postgres:joshgress@24@localhost:5432/bnb_db
 JWT_SECRET=super_secret_key
@@ -11,25 +18,6 @@ MPESA_SHORTCODE=placeholder
 MPESA_PASSKEY=placeholder
 APP_URL=http://localhost:5000
 FRONTEND_URL=http://localhost:3000
-node_modules
-node_modules
-next-env.d.ts
-.next   
-.idea
-.DS_Store
-.vscode
-.expo
-
-combined.log
-error.log
-npm-debug.log*
-node_modules
-.next/
-.gitignore
-gitignore
-
-
-
 
 # Logs
 *.log
@@ -37,6 +25,8 @@ logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+combined.log
+error.log
 
 # Runtime data
 pids
@@ -46,11 +36,10 @@ pids
 
 # Coverage directory used by tools like istanbul
 coverage/
-
-# nyc test coverage
 .nyc_output
 
 # Dependency directories
+node_modules/
 jspm_packages/
 
 # Optional npm cache directory
@@ -65,14 +54,16 @@ jspm_packages/
 # Yarn Integrity file
 .yarn-integrity
 
-
-
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
 
-# next.js build output
-.next
+# Next.js build output - ALL variants
+.next/
+.next-final/
+.next-*/
+.next-build*/
+.next-dev*/
 
 # nuxt.js build output
 .nuxt
@@ -107,6 +98,7 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+.turbo/
 
 # Build outputs
 dist/
@@ -131,3 +123,25 @@ keys/
 # Mobile specific
 .expo/
 .expo-shared/
+
+# Temporary test and debug files (project cleanup protocol)
+test-*.js
+debug-*.js
+comprehensive-*.js
+create-test-*.js
+simple-auth-test.js
+check-*.js
+seed-*.js
+
+# Build artifacts and cache directories
+_buildcheck/
+
+# TypeScript
+*.tsbuildinfo
+.tsc-scan.log
+
+# ESLint
+.eslint-report.json
+
+# Next.js specific
+next-env.d.ts

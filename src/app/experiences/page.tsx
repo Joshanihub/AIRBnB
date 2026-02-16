@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { Compass, Search, Map as MapIcon, List, Clock, Star, Filter, ArrowRight, Calendar, Users, DollarSign, Award, TrendingUp } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Button } from '@/components/ui/Button';
@@ -306,10 +307,12 @@ export default function ExperiencesPage() {
                   {viewMode === 'grid' ? (
                     // Grid View
                     <div className="relative h-[400px] rounded-[32px] overflow-hidden mb-6 shadow-2xl">
-                      <img
+                      <Image
+                        fill
                         src={experience.images?.[0]?.image_url || experience.images?.[0] || '/images/placeholder.jpg'}
                         alt={experience.name}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="transition-transform duration-700 group-hover:scale-110"
+                        style={{objectFit: 'cover'}}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
 
@@ -348,11 +351,12 @@ export default function ExperiencesPage() {
                   ) : (
                     // List View
                     <div className="bg-white/5 border border-white/5 rounded-2xl p-6 flex gap-6">
-                      <div className="w-48 h-32 rounded-xl overflow-hidden flex-shrink-0">
-                        <img
+                      <div className="w-48 h-32 rounded-xl overflow-hidden flex-shrink-0 relative">
+                        <Image
+                          fill
                           src={experience.images?.[0]?.image_url || experience.images?.[0] || '/images/placeholder.jpg'}
                           alt={experience.name}
-                          className="w-full h-full object-cover"
+                          style={{objectFit: 'cover'}}
                         />
                       </div>
                       <div className="flex-1">

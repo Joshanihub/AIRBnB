@@ -17,11 +17,15 @@ import {
 import { useTranslation } from '@/hooks/useTranslation';
 import { clsx } from 'clsx';
 import { useState } from 'react';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
 export const Footer = () => {
   const { t, lang, changeLanguage } = useTranslation();
   const [email, setEmail] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);
+  const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
+  const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,13 +240,9 @@ export const Footer = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button 
-              className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-silver/60"
-              aria-label={t('common.currency')}
-            >
-              <span className="text-bnb-accent">USD</span>
-              <span>$</span>
-            </button>
+            <CurrencySelector isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
+
+            <LanguageSelector isOpen={languageSelectorOpen} onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)} onClose={() => setLanguageSelectorOpen(false)} />
 
             <button
               onClick={scrollToTop}

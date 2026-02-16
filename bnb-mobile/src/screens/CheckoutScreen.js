@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 import { roomsAPI, bookingsAPI, paymentsAPI } from '../services/api'; // Use our main API services
 
 // A simple date validator
@@ -29,6 +30,7 @@ const isValidDate = (dateString) => {
 export default function CheckoutScreen({ route, navigation }) {
   const { roomId } = route.params; // Renamed for clarity
   const { token, user } = useAuth();
+  const { formatPrice, t } = useTranslation();
 
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -133,45 +135,45 @@ export default function CheckoutScreen({ route, navigation }) {
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}><ArrowLeft color={COLORS.cream} size={20} /></TouchableOpacity>
-        <Text style={styles.headerTitle}>Confirm and Pay</Text>
+        <Text style={styles.headerTitle}>{t('booking.confirm_pay') || 'Confirm and Pay'}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Stay at {room.name}</Text>
-          <TextInput style={styles.input} placeholder="Check-in Date (YYYY-MM-DD)" value={checkIn} onChangeText={setCheckIn} />
-          <TextInput style={styles.input} placeholder="Check-out Date (YYYY-MM-DD)" value={checkOut} onChangeText={setCheckOut} />
-          <TextInput style={styles.input} placeholder="Number of Guests" keyboardType="numeric" value={String(guests)} onChangeText={(t) => setGuests(parseInt(t) || 1)} />
+          <Text style={styles.sectionTitle}>{t('booking.your_stay_at', { propertyName: room.name }) || `Your Stay at ${room.name}`}</Text>
+          <TextInput style={styles.input} placeholder={t('booking.check_in') || 'Check-in Date (YYYY-MM-DD)'} value={checkIn} onChangeText={setCheckIn} />
+          <TextInput style={styles.input} placeholder={t('booking.check_out') || 'Check-out Date (YYYY-MM-DD)'} value={checkOut} onChangeText={setCheckOut} />
+          <TextInput style={styles.input} placeholder={t('booking.guests') || 'Number of Guests'} keyboardType="numeric" value={String(guests)} onChangeText={(t) => setGuests(parseInt(t) || 1)} />
         </View>
 
         {pricing && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Price Details</Text>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{`$${room.price_per_night} x ${pricing.nights} nights`}</Text><Text style={styles.pricingValue}>{`$${pricing.basePrice}`}</Text></View>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>Cleaning fee</Text><Text style={styles.pricingValue}>{`$${pricing.cleaningFee}`}</Text></View>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>Service fee</Text><Text style={styles.pricingValue}>{`$${pricing.serviceFee}`}</Text></View>
-            <View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.totalValue}>{`$${pricing.total}`}</Text></View>
+            <Text style={styles.sectionTitle}>{t('booking.price_details') || 'Price Details'}</Text>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{`${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'}`}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.basePrice, room.currency)}</Text></View>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{t('booking.cleaning_fee') || 'Cleaning fee'}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.cleaningFee, room.currency)}</Text></View>
+            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{t('booking.service_fee') || 'Service fee'}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.serviceFee, room.currency)}</Text></View>
+            <View style={styles.totalRow}><Text style={styles.totalLabel}>{t('booking.total') || 'Total'}</Text><Text style={styles.totalValue}>{formatPrice(pricing.total, room.currency)}</Text></View>
           </View>
         )}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Pay with M-Pesa</Text>
+          <Text style={styles.sectionTitle}>{t('booking.mpesa_payment') || 'Pay with M-Pesa'}</Text>
           <TextInput style={styles.input} placeholder="e.g., 254712345678" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" />
         </View>
 
         <View style={styles.termsRow}>
           <Switch value={acceptTerms} onValueChange={setAcceptTerms} trackColor={{ false: COLORS.glass, true: COLORS.accent }} thumbColor={COLORS.cream} />
-          <Text style={styles.termsLabel}>I agree to the Terms and Cancellation Policy.</Text>
+          <Text style={styles.termsLabel}>{t('booking.agree_terms') || 'I agree to the Terms and Cancellation Policy.'}</Text>
         </View>
       </ScrollView>
 
       <View style={styles.bottomBar}>
         <View>
-          <Text style={styles.totalPrice}>{pricing ? `$${pricing.total}` : '...'}</Text>
-          <Text style={styles.priceLabel}>Total Price</Text>
+          <Text style={styles.totalPrice}>{pricing ? formatPrice(pricing.total, room.currency) : '...'}</Text>
+          <Text style={styles.priceLabel}>{t('booking.total_price') || 'Total Price'}</Text>
         </View>
         <TouchableOpacity style={[styles.bookBtn, (!acceptTerms || processing || !pricing) && styles.bookBtnDisabled]} onPress={handleBooking} disabled={!acceptTerms || processing || !pricing}>
-          {processing ? <ActivityIndicator color={COLORS.cream} /> : <Text style={styles.bookBtnText}>Confirm and Pay</Text>}
+          {processing ? <ActivityIndicator color={COLORS.cream} /> : <Text style={styles.bookBtnText}>{t('booking.confirm_pay') || 'Confirm and Pay'}</Text>}
         </TouchableOpacity>
       </View>
     </View>

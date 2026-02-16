@@ -1,30 +1,38 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS } from '../../theme/colors';
+import { useTranslation } from '../hooks/useTranslation';
 
 const RoomCard = ({ room }) => {
+  const { formatPrice, t } = useTranslation();
+  
   if (!room) return null;
 
   return (
     <View style={styles.card}>
       <View style={styles.imageContainer}>
         {room.images && room.images.length > 0 ? (
-          <Image source={{ uri: room.images[0] }} style={styles.image} />
+          <Image 
+            source={{ uri: room.images[0] }} 
+            style={styles.image} 
+            accessibilityLabel={`${room.name} - Primary photo of the property`}
+            alt={`${room.name} - Primary photo of the property`}
+          />
         ) : (
           <View style={styles.noImage}>
             <Text style={styles.noImageText}>No Preview</Text>
           </View>
         )}
         <View style={styles.priceTag}>
-          <Text style={styles.priceText}>${room.price_per_night}</Text>
-          <Text style={styles.perNight}>/ night</Text>
+          <Text style={styles.priceText}>{formatPrice(room.price_per_night, room.currency)}</Text>
+          <Text style={styles.perNight}>/ {t('property.night') || 'night'}</Text>
         </View>
       </View>
       <View style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.name}>{room.name}</Text>
           <View style={[styles.status, room.is_active ? styles.available : styles.unavailable]}>
-            <Text style={styles.statusText}>{room.is_active ? 'Available' : 'Unavailable'}</Text>
+            <Text style={styles.statusText}>{room.is_active ? (t('common.available') || 'Available') : (t('common.unavailable') || 'Unavailable')}</Text>
           </View>
         </View>
         <Text style={styles.description} numberOfLines={2}>

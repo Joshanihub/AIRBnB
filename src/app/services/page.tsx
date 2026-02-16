@@ -16,12 +16,12 @@ interface Service {
   avg_rating?: number;
   review_count?: number;
   booking_count?: number;
-  provider: {
+  provider?: {
     id: number;
     name: string;
     profile_picture_url?: string;
     provider_rating?: number;
-  };
+  } | null;
   category: {
     id: number;
     name: string;
@@ -423,7 +423,7 @@ export default function ServicesPage() {
                         <div className="flex items-center gap-3 text-sm text-bnb-silver/60 mb-2">
                           <div className="flex items-center gap-1">
                             <Users className="w-3 h-3" />
-                            <span>{service.provider.name}</span>
+                            <span>{service.provider?.name || 'Unknown Provider'}</span>
                           </div>
                           {service.duration_minutes && (
                             <div className="flex items-center gap-1">

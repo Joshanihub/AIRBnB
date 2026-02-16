@@ -197,7 +197,8 @@ export const getMyBookings = async (req: Request, res: Response) => {
     });
     res.json(bookings);
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    console.error('Error fetching bookings:', error);
+    res.status(500).json({ message: 'Failed to fetch bookings', error: error.message });
   }
 };
 
@@ -260,6 +261,109 @@ export const cancelBooking = async (req: Request, res: Response) => {
 
         res.json({ message: "Booking cancelled successfully", booking: updatedBooking });
     } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const getItinerary = async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const user_id = (req as any).user.id;
+
+    try {
+        const booking = await prisma.booking.findFirst({
+            where: { id: parseInt(id), user_id },
+            include: {
+                Room: true,
+                Itinerary: true
+            }
+        });
+
+        if (!booking) return res.status(404).json({ message: "Booking not found" });
+
+        // If itinerary exists, return it
+        if (booking.Itinerary) {
+            return res.json(booking.Itinerary);
+        }
+
+        // Generate AI-powered itinerary based on room features
+        const room = booking.Room;
+        if (!room) {
+            return res.status(404).json({ message: "Room not found for this booking" });
+        }
+
+        const checkIn = new Date(booking.check_in);
+        const checkOut = new Date(booking.check_out);
+        const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
+
+        // Generate itinerary plan based on experience tags and room features
+        let plan: any[] = [];
+        for (let day = 1; day <= nights; day++) {
+            const activities = [];
+
+            // Morning activity based on room features
+            if (room.experience_tags?.includes('safari') || room.experience_tags?.includes('wildlife')) {
+                activities.push({
+                    time: '06:00',
+                    activity: 'Sunrise Safari Drive',
+                    location: room.address || 'Local Reserve',
+                    description: 'Experience the golden hour with wildlife viewing in the reserve.'
+                });
+            } else if (room.experience_tags?.includes('beach') || room.experience_tags?.includes('seaside')) {
+                activities.push({
+                    time: '07:00',
+                    activity: 'Beach Yoga Session',
+                    location: 'Private Beach',
+                    description: 'Start your day with mindful yoga overlooking the ocean.'
+                });
+            } else {
+                activities.push({
+                    time: '08:00',
+                    activity: 'Local Breakfast Experience',
+                    location: room.name,
+                    description: 'Enjoy a traditional breakfast prepared with local ingredients.'
+                });
+            }
+
+            // Afternoon activity
+            if (room.self_check_in) {
+                activities.push({
+                    time: '14:00',
+                    activity: 'Self-Guided Exploration',
+                    location: 'Surrounding Area',
+                    description: 'Use the smart lock to explore nearby attractions at your own pace.'
+                });
+            } else {
+                activities.push({
+                    time: '15:00',
+                    activity: 'Cultural Immersion',
+                    location: 'Local Village',
+                    description: 'Visit nearby communities and learn about local traditions.'
+                });
+            }
+
+            // Evening activity
+            activities.push({
+                time: '19:00',
+                activity: 'Sunset Relaxation',
+                location: room.name,
+                description: 'Unwind with a spectacular sunset view from your accommodation.'
+            });
+
+            plan.push({ day, activities });
+        }
+
+        // Create and save the itinerary
+        const itinerary = await prisma.itinerary.create({
+            data: {
+                booking_id: booking.id,
+                user_id: booking.user_id,
+                plan: plan
+            }
+        });
+
+        res.json(itinerary);
+    } catch (error: any) {
+        logger.error('Get itinerary error:', error);
         res.status(500).json({ message: error.message });
     }
 };

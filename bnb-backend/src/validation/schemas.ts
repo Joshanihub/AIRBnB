@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import { Role, AuthProvider, BookingStatus, PaymentStatus } from '@prisma/client';
+import { CurrencySchema } from './currency';
 
 // ============================================
 // COMMON SCHEMAS
@@ -104,7 +105,7 @@ export const UpdateUserProfileSchema = z.object({
   dateOfBirth: z.coerce.date().optional(),
   profileImageUrl: z.string().url().optional(),
   preferredLanguage: z.string().length(2).optional(),
-  preferredCurrency: z.string().length(3).optional(),
+  preferredCurrency: CurrencySchema.optional(),
   timezone: z.string().optional()
 });
 
@@ -150,7 +151,7 @@ export const CreatePropertySchema = z.object({
   cleaningFee: z.number().nonnegative().default(0),
   serviceFee: z.number().nonnegative().default(0),
   securityDeposit: z.number().nonnegative().default(0),
-  currency: z.string().length(3).default('USD'),
+  currency: CurrencySchema.default('USD'),
 
   // Rules
   minimumStay: z.number().int().positive().default(1),
@@ -392,7 +393,7 @@ export const AdminCreateSubscriptionPlanSchema = z.object({
   displayName: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   price: z.number().nonnegative(),
-  currency: z.string().length(3).default('USD'),
+  currency: CurrencySchema.default('USD'),
   billingPeriod: z.enum(['monthly', 'yearly']),
   maxProperties: z.number().int().positive(),
   maxBookingsPerMonth: z.number().int().positive(),

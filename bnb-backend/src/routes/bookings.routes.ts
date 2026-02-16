@@ -8,6 +8,7 @@ const router = Router();
 // Guest Routes
 router.get("/", authMiddleware, bookingsController.getMyBookings);
 router.get("/:id", authMiddleware, bookingsController.getBookingById);
+router.get("/:id/itinerary", authMiddleware, bookingsController.getItinerary);
 router.post("/", authMiddleware, bookingsController.createBooking);
 router.post("/:id/cancel", authMiddleware, bookingsController.cancelBooking);
 

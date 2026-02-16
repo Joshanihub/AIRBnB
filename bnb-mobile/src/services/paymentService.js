@@ -38,7 +38,7 @@ export const paymentService = {
         booking_id: bookingData.id,
         amount: bookingData.total,
         payment_method: paymentMethod,
-        currency: 'KES', // Default to Kenyan Shillings
+        currency: bookingData.currency || 'KES', // Use booking currency or default to Kenyan Shillings
         callback_url: 'https://your-app.com/payment/callback'
       };
 

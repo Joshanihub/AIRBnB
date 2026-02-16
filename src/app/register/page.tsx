@@ -49,6 +49,8 @@ export default function RegisterPage() {
         login(accessToken, refreshToken, user);
 
         if (user.role === 'SUPER_ADMIN') {
+          router.push('/super-admin');
+        } else if (user.role === 'HOST') {
           router.push('/admin');
         } else {
           router.push('/rooms');

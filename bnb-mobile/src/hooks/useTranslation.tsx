@@ -4,11 +4,15 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type LanguageCode = 'en' | 'es' | 'fr' | 'zh' | 'de' | 'ja';
+export type CurrencyCode = 'USD' | 'EUR' | 'KES' | 'JPY' | 'GBP' | 'CNY' | 'AUD' | 'BRL' | 'BGN' | 'CAD' | 'CLP' | 'COP' | 'CRC' | 'CZK' | 'DKK' | 'EGP' | 'AED' | 'GHS' | 'HKD' | 'HUF' | 'INR' | 'IDR' | 'ILS' | 'KZT' | 'MYR' | 'MXN' | 'MAD' | 'TWD' | 'NZD' | 'NOK' | 'PEN' | 'PHP' | 'PLN' | 'QAR' | 'RON' | 'SAR' | 'SGD' | 'ZAR' | 'KRW' | 'SEK' | 'CHF' | 'THB' | 'TRY' | 'UGX' | 'UAH' | 'UYU' | 'VND';
 
 export interface TranslationContextType {
   t: (path: string, tokens?: Record<string, string | number>) => string;
   lang: LanguageCode;
   changeLanguage: (newLang: LanguageCode) => void;
+  currency: CurrencyCode;
+  changeCurrency: (newCurrency: CurrencyCode) => void;
+  formatPrice: (amount: number, fromCurrency?: string) => string;
 }
 
 const en = {
@@ -686,10 +690,66 @@ const ja = {
 
 const translations: Record<LanguageCode, any> = { en, es, fr, zh, de, ja };
 
+const exchangeRates: Record<CurrencyCode, number> = {
+  'USD': 1.0,
+  'EUR': 0.92,
+  'KES': 130.0,
+  'JPY': 150.0,
+  'GBP': 0.79,
+  'CNY': 7.2,
+  'AUD': 1.5,
+  'BRL': 5.0,
+  'BGN': 1.8,
+  'CAD': 1.35,
+  'CLP': 950,
+  'COP': 4000,
+  'CRC': 520,
+  'CZK': 23,
+  'DKK': 6.8,
+  'EGP': 30,
+  'AED': 3.67,
+  'GHS': 12,
+  'HKD': 7.8,
+  'HUF': 350,
+  'INR': 83,
+  'IDR': 15000,
+  'ILS': 3.7,
+  'KZT': 450,
+  'MYR': 4.5,
+  'MXN': 18,
+  'MAD': 10,
+  'TWD': 32,
+  'NZD': 1.6,
+  'NOK': 10.5,
+  'PEN': 3.8,
+  'PHP': 56,
+  'PLN': 4.0,
+  'QAR': 3.64,
+  'RON': 4.5,
+  'SAR': 3.75,
+  'SGD': 1.35,
+  'ZAR': 18,
+  'KRW': 1300,
+  'SEK': 10.5,
+  'CHF': 0.9,
+  'THB': 36,
+  'TRY': 30,
+  'UGX': 3700,
+  'UAH': 38,
+  'UYU': 40,
+  'VND': 23000
+};
+
+const currencySymbols: Record<CurrencyCode, string> = {
+  'USD': '$', 'EUR': '€', 'KES': 'KSh', 'JPY': '¥', 'GBP': '£', 'CNY': '¥',
+  'AUD': '$', 'BRL': 'R$', 'BGN': 'лв.', 'CAD': '$', 'CLP': '$', 'COP': '$', 'CRC': '₡', 'CZK': 'Kč', 'DKK': 'kr', 'EGP': 'ج.م', 'AED': 'ﺩ.ﺇ', 'GHS': 'GH₵', 'HKD': '$', 'HUF': 'Ft', 'INR': '₹', 'IDR': 'Rp', 'ILS': '₪', 'KZT': '₸', 'MYR': 'RM', 'MXN': '$', 'MAD': 'DH', 'TWD': '$', 'NZD': '$', 'NOK': 'kr', 'PEN': 'S/', 'PHP': '₱', 'PLN': 'zł', 'QAR': 'ر.ق', 'RON': 'lei', 'SAR': 'SR', 'SGD': '$', 'ZAR': 'R', 'KRW': '₩', 'SEK': 'kr', 'CHF': 'CHF', 'THB': '฿', 'TRY': '₺', 'UGX': 'USh', 'UAH': '₴', 'UYU': '$U', 'VND': '₫'
+};
+
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
 export const TranslationProvider = ({ children }: { children: ReactNode }) => {
   const [lang, setLang] = useState<LanguageCode>('en');
+  const [currency, setCurrency] = useState<CurrencyCode>('USD');
 
   useEffect(() => {
     const loadLanguage = async () => {
@@ -705,6 +765,20 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
     loadLanguage();
   }, []);
 
+  useEffect(() => {
+    const loadCurrency = async () => {
+      try {
+        const savedCurrency = await AsyncStorage.getItem('bnb_mobile_currency') as CurrencyCode;
+        if (savedCurrency) {
+          setCurrency(savedCurrency);
+        }
+      } catch (error) {
+        console.error('Error loading currency from storage:', error);
+      }
+    };
+    loadCurrency();
+  }, []);
+
   const changeLanguage = useCallback(async (newLang: LanguageCode) => {
     setLang(newLang);
     try {
@@ -713,6 +787,22 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
       console.error('Error saving language to storage:', error);
     }
   }, []);
+
+  const changeCurrency = useCallback(async (newCurrency: CurrencyCode) => {
+    setCurrency(newCurrency);
+    try {
+      await AsyncStorage.setItem('bnb_mobile_currency', newCurrency);
+    } catch (error) {
+      console.error('Error saving currency to storage:', error);
+    }
+  }, []);
+
+  const formatPrice = useCallback((amount: number, fromCurrency: string = 'USD') => {
+    const fromRate = exchangeRates[fromCurrency as CurrencyCode] || 1.0;
+    const toRate = exchangeRates[currency] || 1.0;
+    const converted = (amount / fromRate) * toRate;
+    return `${currencySymbols[currency]}${converted.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  }, [currency]);
 
   const t = (path: string, tokens?: Record<string, string | number>) => {
     const keys = path.split('.');
@@ -745,7 +835,7 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <TranslationContext.Provider value={{ t, lang, changeLanguage }}>
+    <TranslationContext.Provider value={{ t, lang, changeLanguage, currency, changeCurrency, formatPrice }}>
       {children}
     </TranslationContext.Provider>
   );

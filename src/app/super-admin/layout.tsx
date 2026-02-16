@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  Users, 
-  Home, 
-  Calendar, 
-  CreditCard, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Users,
+  Home,
+  Calendar,
+  CreditCard,
+  Settings,
   FileText,
   Shield,
   TrendingUp,
@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSuperAdminAuth } from '@/hooks/useSuperAdminAuthSimple';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
 const navigation = [
   { name: 'Platform Overview', href: '/super-admin', icon: LayoutDashboard },
@@ -38,6 +40,8 @@ export default function SuperAdminLayout({
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
+  const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useSuperAdminAuth();
@@ -175,7 +179,9 @@ export default function SuperAdminLayout({
                 <Menu className="h-6 w-6 text-white" />
               </button>
             </div>
-            <div>
+            <div className="flex items-center gap-4">
+              <LanguageSelector variant="admin" isOpen={languageSelectorOpen} onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)} onClose={() => setLanguageSelectorOpen(false)} />
+              <CurrencySelector variant="admin" isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
               <h1 className="text-lg font-semibold text-white">Super Admin Panel</h1>
             </div>
           </div>

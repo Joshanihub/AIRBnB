@@ -1,10 +1,61 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { useState, useEffect, useCallback, createContext, useContext, useRef, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import exchangeRateService from '@/services/exchangeRates';
+import { detectBrowserLocale, shouldShowLanguagePrompt, LanguageCode, CurrencyCode } from '@/utils/localeDetection';
 import { useAuth } from './useAuth';
 
-export type LanguageCode = 'en' | 'es' | 'fr' | 'zh' | 'de' | 'ja';
-export type CurrencyCode = 'USD' | 'EUR' | 'KES' | 'JPY' | 'GBP' | 'CNY';
+// Default exchange rates (fallback)
+const defaultExchangeRates: Record<CurrencyCode, number> = {
+  'USD': 1.0,
+  'EUR': 0.92,
+  'KES': 130.0,
+  'JPY': 150.0,
+  'GBP': 0.79,
+  'CNY': 7.2,
+  'AUD': 1.5,
+  'BRL': 5.0,
+  'BGN': 1.8,
+  'CAD': 1.35,
+  'CLP': 950,
+  'COP': 4000,
+  'CRC': 520,
+  'CZK': 23,
+  'DKK': 6.8,
+  'EGP': 30,
+  'AED': 3.67,
+  'GHS': 12,
+  'HKD': 7.8,
+  'HUF': 350,
+  'INR': 83,
+  'IDR': 15000,
+  'ILS': 3.7,
+  'KZT': 450,
+  'MYR': 4.5,
+  'MXN': 18,
+  'MAD': 10,
+  'TWD': 32,
+  'NZD': 1.6,
+  'NOK': 10.5,
+  'PEN': 3.8,
+  'PHP': 56,
+  'PLN': 4.0,
+  'QAR': 3.64,
+  'RON': 4.5,
+  'SAR': 3.75,
+  'SGD': 1.35,
+  'ZAR': 18,
+  'KRW': 1300,
+  'SEK': 10.5,
+  'CHF': 0.9,
+  'THB': 36,
+  'TRY': 30,
+  'UGX': 3700,
+  'UAH': 38,
+  'UYU': 40,
+  'VND': 23000
+};
 
 export interface TranslationContextType {
   t: (path: string, tokens?: Record<string, string | number>) => string;
@@ -184,6 +235,8 @@ const en = {
     password: "Password",
     access_account: "Access Account",
     switch_to_guest_login: "Switch to Guest Login",
+    guest_login: "Guest Login",
+    property_manager_login: "Property Manager",
     are_you_property_manager: "Are you a Property Manager?",
     dont_have_account: "Don't have an account?",
     sign_up: "Sign up",
@@ -1284,6 +1337,49 @@ const fr = {
     trust_pricing_title: "Prix Justes",
     trust_pricing_desc_stays: "Prix transparents sans frais cachés. Meilleur prix garanti",
     trust_pricing_desc_services: "Tarifs compétitifs de fournisseurs de qualité"
+  },
+  booking: {
+    my_bookings: "Mes Réservations",
+    no_bookings: "Aucune réservation",
+    start_exploring: "Commencez à explorer pour faire votre première réservation",
+    upcoming: "À Venir",
+    past: "Passées",
+    cancelled: "Annulées",
+    booking_details: "Détails de la Réservation",
+    check_in: "Arrivée",
+    check_out: "Départ",
+    guests: "Invités",
+    nights: "{count} Nuit(s)",
+    confirmation_code: "Code de Confirmation",
+    booking_date: "Date de Réservation",
+    total_price: "Prix Total",
+    cancel_booking: "Annuler la Réservation",
+    modify_booking: "Modifier la Réservation",
+    contact_host: "Contacter l'Hôte",
+    write_review: "Écrire un Avis",
+    view_property: "Voir la Propriété",
+    booking_confirmed: "Réservation Confirmée",
+    booking_pending: "Réservation en Attente",
+    booking_cancelled: "Réservation Annulée",
+    cancellation_policy: "Politique d'Annulation",
+    free_cancellation_until: "Annulation gratuite jusqu'au {date}",
+    non_refundable: "Non remboursable",
+    partial_refund: "Remboursement partiel disponible",
+    get_directions: "Obtenir les Directions",
+    need_help: "Besoin d'Aide?",
+    booking_id: "ID de Réservation",
+    payment_method: "Méthode de Paiement",
+    payment_status: "Statut de Paiement",
+    paid: "Payé",
+    unpaid: "Impayé",
+    refunded: "Remboursé",
+    confirm_pay: "Confirmer et Payer",
+    your_stay_at: "Votre Séjour à {propertyName}",
+    price_details: "Détails du Prix",
+    cleaning_fee: "Frais de Ménage",
+    service_fee: "Frais de Service",
+    mpesa_payment: "Payer avec M-Pesa",
+    agree_terms: "J'accepte les Termes et Politique d'Annulation"
   }
 };
 
@@ -1514,6 +1610,49 @@ const zh = {
     trust_pricing_title: "公平定价",
     trust_pricing_desc_stays: "透明定价，无隐藏费用。保证最佳价格",
     trust_pricing_desc_services: "来自优质供应商的竞争性价格"
+  },
+  booking: {
+    my_bookings: "我的预订",
+    no_bookings: "暂无预订",
+    start_exploring: "开始探索以完成您的首次预订",
+    upcoming: "即将到来",
+    past: "过去",
+    cancelled: "已取消",
+    booking_details: "预订详情",
+    check_in: "入住",
+    check_out: "退房",
+    guests: "客人",
+    nights: "{count} 晚",
+    confirmation_code: "确认码",
+    booking_date: "预订日期",
+    total_price: "总价",
+    cancel_booking: "取消预订",
+    modify_booking: "修改预订",
+    contact_host: "联系房东",
+    write_review: "写评论",
+    view_property: "查看房产",
+    booking_confirmed: "预订已确认",
+    booking_pending: "预订待处理",
+    booking_cancelled: "预订已取消",
+    cancellation_policy: "取消政策",
+    free_cancellation_until: "在{date}前可免费取消",
+    non_refundable: "不可退款",
+    partial_refund: "提供部分退款",
+    get_directions: "获取路线",
+    need_help: "需要帮助？",
+    booking_id: "预订ID",
+    payment_method: "支付方式",
+    payment_status: "支付状态",
+    paid: "已支付",
+    unpaid: "未支付",
+    refunded: "已退款",
+    confirm_pay: "确认并支付",
+    your_stay_at: "您在{propertyName}的住宿",
+    price_details: "价格详情",
+    cleaning_fee: "清洁费",
+    service_fee: "服务费",
+    mpesa_payment: "使用M-Pesa支付",
+    agree_terms: "我同意条款和取消政策"
   }
 };
 
@@ -1744,6 +1883,49 @@ const de = {
     trust_pricing_title: "Faire Preise",
     trust_pricing_desc_stays: "Transparente Preise ohne versteckte Gebühren. Bester Preis garantiert",
     trust_pricing_desc_services: "Konkurrenzfähige Preise von Qualitätsanbietern"
+  },
+  booking: {
+    my_bookings: "Meine Buchungen",
+    no_bookings: "Keine Buchungen",
+    start_exploring: "Beginnen Sie mit der Erkundung für Ihre erste Buchung",
+    upcoming: "Bevorstehend",
+    past: "Vergangen",
+    cancelled: "Storniert",
+    booking_details: "Buchungsdetails",
+    check_in: "Check-in",
+    check_out: "Check-out",
+    guests: "Gäste",
+    nights: "{count} Nacht(en)",
+    confirmation_code: "Bestätigungscode",
+    booking_date: "Buchungsdatum",
+    total_price: "Gesamtpreis",
+    cancel_booking: "Buchung stornieren",
+    modify_booking: "Buchung ändern",
+    contact_host: "Gastgeber kontaktieren",
+    write_review: "Bewertung schreiben",
+    view_property: "Immobilie ansehen",
+    booking_confirmed: "Buchung bestätigt",
+    booking_pending: "Buchung ausstehend",
+    booking_cancelled: "Buchung storniert",
+    cancellation_policy: "Stornierungsrichtlinie",
+    free_cancellation_until: "Kostenlose Stornierung bis {date}",
+    non_refundable: "Nicht erstattungsfähig",
+    partial_refund: "Teilweise Rückerstattung verfügbar",
+    get_directions: "Wegbeschreibung erhalten",
+    need_help: "Hilfe benötigt?",
+    booking_id: "Buchungs-ID",
+    payment_method: "Zahlungsmethode",
+    payment_status: "Zahlungsstatus",
+    paid: "Bezahlt",
+    unpaid: "Unbezahlt",
+    refunded: "Erstattet",
+    confirm_pay: "Bestätigen & Bezahlen",
+    your_stay_at: "Ihr Aufenthalt in {propertyName}",
+    price_details: "Preisdetails",
+    cleaning_fee: "Reinigungsgebühr",
+    service_fee: "Servicegebühr",
+    mpesa_payment: "Mit M-Pesa bezahlen",
+    agree_terms: "Ich stimme den Bedingungen und Stornierungsrichtlinien zu"
   }
 };
 
@@ -1974,6 +2156,49 @@ const ja = {
     trust_pricing_title: "公正な価格設定",
     trust_pricing_desc_stays: "隠れた料金のない透明な価格。最高価格保証",
     trust_pricing_desc_services: "品質プロバイダーからの競争力のある料金"
+  },
+  booking: {
+    my_bookings: "私の予約",
+    no_bookings: "予約がありません",
+    start_exploring: "探索を開始して最初の予約を完了",
+    upcoming: "今後",
+    past: "過去",
+    cancelled: "キャンセル済み",
+    booking_details: "予約詳細",
+    check_in: "チェックイン",
+    check_out: "チェックアウト",
+    guests: "ゲスト",
+    nights: "{count} 泊",
+    confirmation_code: "確認コード",
+    booking_date: "予約日",
+    total_price: "合計価格",
+    cancel_booking: "予約をキャンセル",
+    modify_booking: "予約を変更",
+    contact_host: "ホストに連絡",
+    write_review: "レビューを書く",
+    view_property: "物件を表示",
+    booking_confirmed: "予約確認済み",
+    booking_pending: "予約保留中",
+    booking_cancelled: "予約キャンセル済み",
+    cancellation_policy: "キャンセルポリシー",
+    free_cancellation_until: "{date}まで無料キャンセル",
+    non_refundable: "返金不可",
+    partial_refund: "部分的返金利用可能",
+    get_directions: "経路を取得",
+    need_help: "ヘルプが必要ですか？",
+    booking_id: "予約ID",
+    payment_method: "支払い方法",
+    payment_status: "支払いステータス",
+    paid: "支払済み",
+    unpaid: "未払い",
+    refunded: "返金済み",
+    confirm_pay: "確認して支払う",
+    your_stay_at: "{propertyName}での滞在",
+    price_details: "価格詳細",
+    cleaning_fee: "清掃料",
+    service_fee: "サービス料",
+    mpesa_payment: "M-Pesaで支払う",
+    agree_terms: "利用規約とキャンセルポリシーに同意する"
   }
 };
 
@@ -1994,11 +2219,53 @@ const exchangeRates: Record<CurrencyCode, number> = {
   'KES': 130.0,
   'JPY': 150.0,
   'GBP': 0.79,
-  'CNY': 7.2
+  'CNY': 7.2,
+  'AUD': 1.5,
+  'BRL': 5.0,
+  'BGN': 1.8,
+  'CAD': 1.35,
+  'CLP': 950,
+  'COP': 4000,
+  'CRC': 520,
+  'CZK': 23,
+  'DKK': 6.8,
+  'EGP': 30,
+  'AED': 3.67,
+  'GHS': 12,
+  'HKD': 7.8,
+  'HUF': 350,
+  'INR': 83,
+  'IDR': 15000,
+  'ILS': 3.7,
+  'KZT': 450,
+  'MYR': 4.5,
+  'MXN': 18,
+  'MAD': 10,
+  'TWD': 32,
+  'NZD': 1.6,
+  'NOK': 10.5,
+  'PEN': 3.8,
+  'PHP': 56,
+  'PLN': 4.0,
+  'QAR': 3.64,
+  'RON': 4.5,
+  'SAR': 3.75,
+  'SGD': 1.35,
+  'ZAR': 18,
+  'KRW': 1300,
+  'SEK': 10.5,
+  'CHF': 0.9,
+  'THB': 36,
+  'TRY': 30,
+  'UGX': 3700,
+  'UAH': 38,
+  'UYU': 40,
+  'VND': 23000
 };
 
 const currencySymbols: Record<CurrencyCode, string> = {
-  'USD': '$', 'EUR': '€', 'KES': 'KSh', 'JPY': '¥', 'GBP': '£', 'CNY': '¥'
+  'USD': '$', 'EUR': '€', 'KES': 'KSh', 'JPY': '¥', 'GBP': '£', 'CNY': '¥',
+  'AUD': '$', 'BRL': 'R$', 'BGN': 'лв.', 'CAD': '$', 'CLP': '$', 'COP': '$', 'CRC': '₡', 'CZK': 'Kč', 'DKK': 'kr', 'EGP': 'ج.م', 'AED': 'ﺩ.ﺇ', 'GHS': 'GH₵', 'HKD': '$', 'HUF': 'Ft', 'INR': '₹', 'IDR': 'Rp', 'ILS': '₪', 'KZT': '₸', 'MYR': 'RM', 'MXN': '$', 'MAD': 'DH', 'TWD': '$', 'NZD': '$', 'NOK': 'kr', 'PEN': 'S/', 'PHP': '₱', 'PLN': 'zł', 'QAR': 'ر.ق', 'RON': 'lei', 'SAR': 'SR', 'SGD': '$', 'ZAR': 'R', 'KRW': '₩', 'SEK': 'kr', 'CHF': 'CHF', 'THB': '฿', 'TRY': '₺', 'UGX': 'USh', 'UAH': '₴', 'UYU': '$U', 'VND': '₫'
 };
 
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
@@ -2006,69 +2273,158 @@ const TranslationContext = createContext<TranslationContextType | undefined>(und
 export const TranslationProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const [lang, setLang] = useState<LanguageCode>('en');
+  const [mounted, setMounted] = useState(false);
+  const [exchangeRates, setExchangeRates] = useState<Record<CurrencyCode, number>>(defaultExchangeRates);
+  const [loadingRates, setLoadingRates] = useState(true);
+
+  // Load real-time exchange rates
+  useEffect(() => {
+    const loadExchangeRates = async () => {
+      try {
+        setLoadingRates(true);
+        const rates = await exchangeRateService.getExchangeRates();
+        setExchangeRates(rates);
+      } catch (error) {
+        console.warn('Failed to load real-time exchange rates, using defaults:', error);
+        setExchangeRates(defaultExchangeRates);
+      } finally {
+        setLoadingRates(false);
+      }
+    };
+
+    loadExchangeRates();
+
+    // Refresh rates every hour
+    const interval = setInterval(loadExchangeRates, 60 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    // Use setTimeout to defer state update and avoid synchronous setState in effect
+    setTimeout(() => setMounted(true), 0);
+    if (typeof window !== 'undefined') {
+      const savedLang = localStorage.getItem('bnb_lang') as LanguageCode;
+      if (savedLang) {
+        setTimeout(() => setLang(savedLang), 0);
+      } else {
+        // Use improved locale detection
+        const detectedLocale = detectBrowserLocale();
+        setDetectedLang(detectedLocale.language);
+        
+        // Set language based on detection
+        setTimeout(() => setLang(detectedLocale.language), 0);
+        
+        // Set currency based on detection
+        setTimeout(() => setCurrency(detectedLocale.currency), 0);
+        
+        // Show prompt if confidence is high and language differs from default
+        if (shouldShowLanguagePrompt(detectedLocale, 'en')) {
+          setTimeout(() => setShowPrompt(true), 0);
+        }
+      }
+    }
+  }, []);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [detectedLang, setDetectedLang] = useState<LanguageCode | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('bnb_lang') as LanguageCode;
-    const savedCurrency = localStorage.getItem('bnb_currency') as CurrencyCode;
-    const confirmed = localStorage.getItem('bnb_lang_confirmed') === 'true';
-
-    if (savedLang) setLang(savedLang);
-    else if (user?.preferred_language) setLang(user.preferred_language as LanguageCode);
-    else {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      let detected: LanguageCode = 'en';
-      if (timezone.includes('Paris') || timezone.includes('Brussels')) detected = 'fr';
-      else if (timezone.includes('Madrid') || timezone.includes('Mexico') || timezone.includes('Buenos_Aires')) detected = 'es';
-      else if (timezone.includes('Berlin') || timezone.includes('Vienna')) detected = 'de';
-      else if (timezone.includes('Tokyo')) detected = 'ja';
-      else if (timezone.includes('Shanghai') || timezone.includes('Beijing')) detected = 'zh';
-      else {
-          const browserLang = navigator.language.split('-')[0] as LanguageCode;
-          const supportedLangs: LanguageCode[] = ['en', 'es', 'fr', 'zh', 'de', 'ja'];
-          if (supportedLangs.includes(browserLang)) detected = browserLang;
-      }
-      if (detected !== 'en') {
-        setLang(detected);
-        setDetectedLang(detected);
-        if (!confirmed) setShowPrompt(true);
+    if (typeof window !== 'undefined') {
+      const savedCurrency = localStorage.getItem('bnb_currency') as CurrencyCode;
+      if (savedCurrency) {
+        setTimeout(() => setCurrency(savedCurrency), 0);
       }
     }
+  }, []);
 
-    if (savedCurrency) setCurrency(savedCurrency);
-    else if (user?.preferred_currency) setCurrency(user.preferred_currency as CurrencyCode);
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedLang = localStorage.getItem('bnb_lang') as LanguageCode;
+      const confirmed = localStorage.getItem('bnb_lang_confirmed') === 'true';
+      if (savedLang || confirmed) {
+        setTimeout(() => setShowPrompt(false), 0);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && user?.preferred_language && !localStorage.getItem('bnb_lang')) {
+      // Use setTimeout to defer state update and avoid synchronous setState in effect
+      setTimeout(() => setLang(user.preferred_language as LanguageCode), 0);
+    }
+    if (typeof window !== 'undefined' && user?.preferred_currency && !localStorage.getItem('bnb_currency')) {
+      // Use setTimeout to defer state update and avoid synchronous setState in effect
+      setTimeout(() => setCurrency(user.preferred_currency as CurrencyCode), 0);
+    }
   }, [user]);
 
   const changeLanguage = useCallback((newLang: LanguageCode) => {
     setLang(newLang);
-    localStorage.setItem('bnb_lang', newLang);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_lang', newLang);
+    }
     setShowPrompt(false);
   }, []);
 
   const changeCurrency = useCallback((newCurrency: CurrencyCode) => {
     setCurrency(newCurrency);
-    localStorage.setItem('bnb_currency', newCurrency);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_currency', newCurrency);
+    }
     setShowPrompt(false);
   }, []);
 
   const formatPrice = useCallback((amount: number, fromCurrency: string = 'USD') => {
-    const fromRate = exchangeRates[fromCurrency as CurrencyCode] || 1.0;
-    const toRate = exchangeRates[currency] || 1.0;
+    // Ensure exchangeRates is defined and has the required properties
+    const rates = exchangeRates || defaultExchangeRates;
+    const fromRate = rates[fromCurrency as CurrencyCode] || defaultExchangeRates[fromCurrency as CurrencyCode] || 1.0;
+    const toRate = rates[currency] || defaultExchangeRates[currency] || 1.0;
     const converted = (amount / fromRate) * toRate;
-    return `${currencySymbols[currency]}${converted.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-  }, [currency]);
+    
+    // Use locale-specific formatting
+    const localeMap: Record<LanguageCode, string> = {
+      'en': 'en-US',
+      'es': 'es-ES',
+      'fr': 'fr-FR',
+      'zh': 'zh-CN',
+      'de': 'de-DE',
+      'ja': 'ja-JP'
+    };
+    
+    const locale = localeMap[lang] || 'en-US';
+    
+    try {
+      // Use Intl.NumberFormat for proper locale formatting
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+        currencyDisplay: 'symbol'
+      }).format(converted);
+    } catch (error) {
+      // Fallback to simple formatting if Intl.NumberFormat fails
+      const formattedNumber = converted.toLocaleString(locale, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+      return `${currencySymbols[currency]}${formattedNumber}`;
+    }
+  }, [currency, exchangeRates, lang]);
 
   const confirmLanguage = useCallback(() => {
-    localStorage.setItem('bnb_lang_confirmed', 'true');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_lang_confirmed', 'true');
+    }
     setShowPrompt(false);
   }, []);
 
   const dismissPrompt = useCallback(() => {
     setLang('en');
-    localStorage.setItem('bnb_lang', 'en');
-    localStorage.setItem('bnb_lang_confirmed', 'true');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_lang', 'en');
+      localStorage.setItem('bnb_lang_confirmed', 'true');
+    }
     setShowPrompt(false);
   }, []);
 

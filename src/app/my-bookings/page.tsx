@@ -10,33 +10,75 @@ import { Button } from '@/components/ui/Button';
 import { clsx } from 'clsx';
 
 export default function MyBookingsPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loyaltyData, setLoyaltyData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      
       try {
+        console.log('Fetching bookings for user:', user.id, 'with token:', token ? 'present' : 'missing');
         const [bookingsRes, userRes] = await Promise.all([
           api.get('/bookings/my-bookings'),
           api.get('/auth/me')
         ]);
+        console.log('Bookings response:', bookingsRes.data);
+        console.log('User response:', userRes.data);
         setBookings(bookingsRes.data);
         setLoyaltyData({
             points: userRes.data.loyalty_points || 0,
             trustScore: userRes.data.trust_score || 0
         });
-      } catch (err) {
+        setError(null);
+      } catch (err: any) {
         console.error('Failed to fetch bookings', err);
+        setError(err.response?.data?.message || 'Failed to fetch bookings');
+        // If authentication error, redirect to login
+        if (err.response?.status === 401) {
+          window.location.href = '/login?redirect=/my-bookings';
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [user, token]);
 
   if (loading) return <div className="pt-40 text-center text-bnb-cream">Loading your journey...</div>;
+
+  if (error) {
+    return (
+      <div className="pt-40 text-center">
+        <h2 className="text-2xl font-bold text-bnb-cream mb-4">Error Loading Bookings</h2>
+        <p className="text-bnb-silver/60 mb-8">{error}</p>
+        <Button onClick={() => window.location.reload()} className="bg-bnb-accent text-white mr-4">
+          Try Again
+        </Button>
+        <Button onClick={() => window.location.href = '/login'} className="bg-bnb-silver text-bnb-dark">
+          Sign In
+        </Button>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="pt-40 text-center">
+        <h2 className="text-2xl font-bold text-bnb-cream mb-4">Authentication Required</h2>
+        <p className="text-bnb-silver/60 mb-8">Please log in to view your bookings.</p>
+        <Button onClick={() => window.location.href = '/login'} className="bg-bnb-accent text-white">
+          Sign In
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">

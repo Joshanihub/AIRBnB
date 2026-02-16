@@ -86,27 +86,113 @@ export class SearchService {
       if (filters.max_price !== undefined) where.price_per_night.lte = filters.max_price;
     }
 
+    if (filters.serviceCategories && filters.serviceCategories.length > 0) {
+      where.experience_tags = {
+        hasSome: filters.serviceCategories
+      };
+    }
+
+    if (filters.minRating !== undefined) {
+      where.avg_rating = { gte: filters.minRating };
+    }
+
     const page = filters.page || 1;
     const limit = filters.limit || 20;
     const skip = (page - 1) * limit;
+
+    // Build order by
+    let orderBy: any = { created_at: 'desc' };
+    switch (filters.sortBy) {
+      case 'price_low':
+        orderBy = { price_per_night: 'asc' };
+        break;
+      case 'price_high':
+        orderBy = { price_per_night: 'desc' };
+        break;
+      case 'rating':
+        orderBy = { avg_rating: 'desc' };
+        break;
+      case 'bookings':
+        orderBy = { booking_count: 'desc' };
+        break;
+      case 'created_at':
+      default:
+        orderBy = { created_at: 'desc' };
+        break;
+    }
 
     const [services, total] = await Promise.all([
       prisma.room.findMany({
         where,
         include: {
+          users: {
+            select: {
+              id: true,
+              name: true,
+              profile_picture_url: true,
+              trust_score: true,
+              is_verified: true,
+              is_superhost: true
+            }
+          },
           RoomImage: {
             where: { is_primary: true },
-            take: 1
+            take: 1,
+            select: { 
+              id: true,
+              image_url: true,
+              is_primary: true
+            }
+          },
+          _count: {
+            select: { 
+              Review: true,
+              Booking: true
+            }
           }
         },
-        orderBy: { created_at: 'desc' },
+        orderBy,
         skip,
         take: limit
       }),
       prisma.room.count({ where })
     ]);
 
-    return { services, total };
+    // Transform the data to match frontend expectations
+    const transformedServices = services.map(service => ({
+      id: service.id,
+      title: service.name,
+      description: service.description,
+      base_price: service.price_per_night,
+      currency: service.currency || 'USD',
+      avg_rating: service.avg_rating ? parseFloat(service.avg_rating.toString()) : undefined,
+      review_count: service.review_count,
+      booking_count: service._count.Booking,
+      provider: service.users ? {
+        id: service.users.id,
+        name: service.users.name || 'Unknown Provider',
+        profile_picture_url: service.users.profile_picture_url,
+        provider_rating: service.users.trust_score
+      } : null,
+      category: {
+        id: 1,
+        name: service.experience_tags?.[0] || 'Service',
+        icon: '⭐'
+      },
+      images: service.RoomImage.map(img => ({
+        id: img.id,
+        image_url: img.image_url,
+        is_primary: img.is_primary
+      })),
+      duration_minutes: 60, // Default duration since field doesn't exist
+      pricing_type: 'fixed', // Default pricing type since field doesn't exist
+      is_mobile_service: false, // Default since field doesn't exist
+      service_area: service.address,
+      auto_confirm: service.self_check_in || false, // Use self_check_in as proxy
+      status: service.is_active ? 'active' : 'inactive'
+    }));
+
+    return { services: transformedServices, total };
   }
 
   async getSuggestions(query: string, type: 'stays' | 'services' | 'all' = 'all') {

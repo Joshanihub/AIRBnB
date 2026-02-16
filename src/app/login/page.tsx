@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Phone, Mail, ChevronRight, Lock, ShieldCheck, User as UserIcon, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -252,12 +253,23 @@ function LoginPageContent() {
             <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">
               {isAdminLogin ? t('login.manager_login') : t('login.sign_in_to_continue')}
             </h1>
+            <p className="text-sm text-bnb-silver/60 mb-6">
+              {t('login.are_you_property_manager')}
+            </p>
+            <div className="flex p-1 bg-white/5 rounded-2xl mb-6 border border-white/5">
+              <button onClick={() => setIsAdminLogin(false)} className={clsx("flex-1 py-2 text-xs font-bold rounded-xl transition-all", !isAdminLogin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>
+                {t('login.guest_login')}
+              </button>
+              <button onClick={() => setIsAdminLogin(true)} className={clsx("flex-1 py-2 text-xs font-bold rounded-xl transition-all", isAdminLogin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}>
+                {t('login.property_manager_login')}
+              </button>
+            </div>
           </div>
 
           {recognizedUser && !isAdminLogin && (
             <div className="mb-8 p-6 rounded-3xl bg-white/5 border border-white/10 flex flex-col items-center text-center">
               <div className="w-20 h-20 rounded-full border-4 border-bnb-accent overflow-hidden mb-4 shadow-2xl">
-                <img src={recognizedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${recognizedUser.name}`} alt={recognizedUser.name} className="w-full h-full object-cover" />
+                <Image src={recognizedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${recognizedUser.name}`} alt={recognizedUser.name} width={80} height={80} className="w-full h-full object-cover" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-1">{recognizedUser.name}</h3>
               <p className="text-xs text-bnb-silver/40 font-bold uppercase tracking-widest mb-6">{recognizedUser.email}</p>
