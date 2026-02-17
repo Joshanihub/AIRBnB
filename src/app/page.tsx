@@ -2,21 +2,26 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star, Shield, Award, Users, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
-import { Button } from '@/components/ui/Button';
+import { Button, GlassButton, Card, CardContent, PropertyCard, ServiceCard, Badge, RatingBadge, PriceBadge } from '@/components/ui';
 import LocationSearchModal from '@/components/search/LocationSearchModal';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
+import ContentDistributionService, { ContentItem } from '@/services/contentDistribution';
+import { cn } from '@/lib/utils';
 
 // Services are now fetched dynamically from API
 
 export default function HomePage() {
+  const router = useRouter();
   const { t, formatPrice } = useTranslation();
   const [showLocationModal, setShowLocationModal] = useState(false);
   const { location, setAndSearchLocation, nearbyProperties } = useLocationSearch();
   const [featuredExperiences, setFeaturedExperiences] = useState<any[]>([]);
+  const [featuredServices, setFeaturedServices] = useState<any[]>([]);
 
   useEffect(() => {
     // Show location modal on first visit if no location is set
@@ -28,15 +33,73 @@ export default function HomePage() {
     // Fetch featured experiences from API
     const fetchFeaturedExperiences = async () => {
       try {
-        const response = await api.get('/rooms/featured?limit=6');
-        setFeaturedExperiences(response.data || []);
+        console.log('Fetching featured experiences from:', api.defaults.baseURL + '/rooms/featured?limit=50');
+        const response = await api.get('/rooms/featured?limit=50'); // Get more to apply distribution
+        console.log('Featured experiences response:', response);
+        const experiences = response.data || [];
+        
+        // Apply real-world distribution algorithm
+        const distributionService = ContentDistributionService.getInstance();
+        const distributedExperiences = await distributionService.distributeContent(
+          experiences as ContentItem[], 
+          10,
+          {
+            algorithm: 'diversified',
+            weights: {
+              rating: 0.25,
+              reviews: 0.2,
+              bookings: 0.25,
+              recency: 0.15,
+              diversity: 0.15
+            },
+            boostFactors: {
+              new_properties: 1.5,
+              superhost: 1.3,
+              spotlight: 1.4,
+              low_performers: 1.1
+            }
+          }
+        );
+        
+        setFeaturedExperiences(distributedExperiences);
       } catch (error) {
         console.error('Failed to fetch featured experiences:', error);
+        console.error('Error details:', {
+          message: error.message,
+          code: error.code,
+          config: error.config,
+          response: error.response
+        });
         setFeaturedExperiences([]);
       }
     };
 
+    // Fetch featured services from API
+    const fetchFeaturedServices = async () => {
+      try {
+        const response = await api.get('/search/services?limit=50&sort_by=rating');
+        const services = response.data?.data || [];
+        
+        // Apply fair rotation algorithm for services
+        const distributionService = ContentDistributionService.getInstance();
+        const distributedServices = await distributionService.distributeWithFairRotation(
+          services as ContentItem[], 
+          10,
+          {
+            location: location?.city,
+            preferences: ['high_rated', 'verified']
+          }
+        );
+        
+        setFeaturedServices(distributedServices);
+      } catch (error) {
+        console.error('Failed to fetch featured services:', error);
+        setFeaturedServices([]);
+      }
+    };
+
     fetchFeaturedExperiences();
+    fetchFeaturedServices();
   }, [location]);
 
   const handleLocationSet = (address: string) => {
@@ -54,24 +117,24 @@ export default function HomePage() {
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
           style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1493809842364-78817add7ffb")' }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-bnb-dark/70 via-bnb-dark/40 to-bnb-dark/90" />
+        <div className="absolute inset-0 bg-gradient-to-b from-bnb-dark/90 via-bnb-dark/60 to-bnb-dark/95" />
         
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-20 pb-12">
           {/* Location Display */}
           {location && (
-            <div className="mb-6 flex items-center justify-center gap-2 text-bnb-silver/60">
-              <MapPin className="w-4 h-4" />
-              <span className="text-sm">{location.address}</span>
+            <div className="mb-6 flex items-center justify-center gap-2 text-bnb-silver animate-fade-in">
+              <MapPin className="w-4 h-4" aria-hidden="true" />
+              <span className="text-sm font-medium">{location.address}</span>
             </div>
           )}
           
-          <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 text-bnb-cream tracking-tighter leading-[1.1] md:leading-[0.9]">
+          <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 text-bnb-cream tracking-tight leading-[1.1] md:leading-[0.9] animate-slide-in-down">
             {t('home.hero')}
           </h1>
-          <p className="text-base sm:text-lg md:text-xl mb-8 sm:mb-12 text-bnb-silver/80 font-medium max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg md:text-xl mb-8 sm:mb-12 text-bnb-silver font-medium max-w-2xl mx-auto leading-relaxed animate-slide-in-up">
             {t('home.heroSubtitle')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-scale-in">
             <Link href="/explore">
               <Button variant="primary" size="lg" className="w-full sm:w-auto group">
                 {t('common.explore')}
@@ -80,15 +143,16 @@ export default function HomePage() {
             </Link>
             <button
               onClick={() => setShowLocationModal(true)}
-              className="px-8 py-4 glass-panel rounded-2xl font-black text-bnb-cream uppercase tracking-[0.1em] text-sm hover:bg-white/5 border border-white/10 active:scale-[0.98] transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap"
+              className="btn-glass w-full sm:w-auto"
+              aria-label={location ? t('location.change_location') : t('location.set_location')}
             >
               <MapPin className="w-5 h-5" />
               {location ? t('location.change_location') : t('location.set_location')}
             </button>
             <Link href="#experiences">
-              <Button variant="glass" size="lg" className="w-full sm:w-auto">
+              <GlassButton size="lg" className="w-full sm:w-auto">
                 {t('common.learn_more')}
-              </Button>
+              </GlassButton>
             </Link>
           </div>
         </div>
@@ -96,108 +160,176 @@ export default function HomePage() {
 
       {/* Nearby Properties Section */}
       {location && nearbyProperties.length > 0 && (
-        <section className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto">
+        <section id="main-content" className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto bg-bnb-neutral-0">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
             <div>
               <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
-                 <MapPin className="w-4 h-4" />
+                 <MapPin className="w-4 h-4" aria-hidden="true" />
                  {t('location.near_you')}
               </div>
-              <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">
+              <h2 className="text-3xl md:text-5xl font-bold text-bnb-neutral-800 tracking-tight">
                 Properties in {location.city || location.address}
               </h2>
             </div>
-            <Link href="/rooms" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
+            <Link 
+              href="/rooms" 
+              className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+            >
                {t('location.view_all')} —
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {nearbyProperties.map((property) => (
-              <div key={property.id} className="group cursor-pointer">
-                <div className="relative h-[450px] rounded-[32px] overflow-hidden mb-6">
-                  <Image
-                    src={property.image}
-                    alt={property.title}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
-                  <div className="absolute top-6 left-6 flex gap-2">
-                    <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                      {t('location.km_away', { distance: property.distance ? property.distance.toFixed(1) : '0.0' })}
-                    </div>
-                  </div>
-                  <div className="absolute bottom-8 left-8 right-8">
-                    <div className="flex items-center gap-2 text-bnb-accent mb-2">
-                      <Star className="w-4 h-4 fill-bnb-accent" />
-                      <span className="text-xs font-bold text-bnb-cream">{property.rating}</span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-bnb-cream mb-2">{property.title}</h3>
-                    <div className="flex items-center justify-between">
-                      <p className="text-bnb-silver/60 text-sm">{property.location}</p>
-                      <p className="text-bnb-cream font-bold">{formatPrice(property.price)}/night</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {nearbyProperties.map((property) => (
+            <PropertyCard
+              key={property.id}
+              property={{
+                id: property.id,
+                title: property.title,
+                description: property.description || '',
+                price: property.price,
+                currency: property.currency || 'USD',
+                image: property.image,
+                rating: property.rating,
+                location: property.location,
+                amenities: [] // TODO: Add amenities when available
+              }}
+              onClick={() => router.push(`/rooms/${property.id}`)}
+              className="animate-fade-in"
+            />
+          ))}
           </div>
         </section>
       )}
 
       {/* Featured Experiences Section */}
-      <section id="experiences" className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto">
+      <section id="experiences" className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto bg-bnb-neutral-0">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
-               <Compass className="w-4 h-4" />
+               <Compass className="w-4 h-4" aria-hidden="true" />
                {t('home.experiencesTitle')}
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tighter">{t('home.experiencesSubtitle')}</h2>
+            <h2 className="text-3xl md:text-5xl font-bold text-bnb-neutral-800 tracking-tight">{t('home.experiencesSubtitle')}</h2>
           </div>
-          <Link href="/rooms" className="text-bnb-accent font-bold hover:text-bnb-cream transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1">
+          <Link 
+            href="/experiences" 
+            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+          >
              {t('common.explore')} —
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featuredExperiences.length > 0 ? (
-            featuredExperiences.map((exp) => (
-              <div key={exp.id} className="group cursor-pointer">
-                <div className="relative h-[450px] rounded-[32px] overflow-hidden mb-6">
-                  <Image
-                    src={exp.images?.[0]?.image_url || exp.images?.[0] || '/placeholder-property.jpg'}
-                    alt={exp.name}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
-                  <div className="absolute top-6 left-6 flex gap-2">
-                    <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                      {exp.experience_tags?.[0] || t('location.activity')}
+        {featuredExperiences.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {featuredExperiences.map((exp, index) => (
+              <Card
+                key={exp.id}
+                variant="default"
+                hover={true}
+                interactive={true}
+                onClick={() => router.push(`/experiences/${exp.id}`)}
+                className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
+              >
+                {exp.images?.[0]?.image_url && (
+                  <div className="aspect-video w-full overflow-hidden">
+                    <Image
+                      src={exp.images[0].image_url}
+                      alt={exp.name}
+                      width={400}
+                      height={225}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                )}
+                <CardContent className="pt-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-bnb-neutral-800 mb-2 line-clamp-2">{exp.name}</h3>
+                      <div className="flex items-center gap-2 mb-2">
+                        <RatingBadge rating={Number(exp.avg_rating) || 0} showDecimal={true} />
+                        {exp.experience_tags?.[0] && (
+                          <Badge variant="neutral" size="xs">
+                            {exp.experience_tags[0]}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="absolute bottom-8 left-8 right-8">
-                    <div className="flex items-center gap-2 text-bnb-accent mb-2">
-                      <Star className="w-4 h-4 fill-bnb-accent" />
-                      <span className="text-xs font-bold text-bnb-cream">{Number(exp.avg_rating)?.toFixed(1) || '0.0'}</span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-bnb-cream mb-2">{exp.name}</h3>
-                    <div className="flex items-center justify-between">
-                      <p className="text-bnb-silver/60 text-sm">Experience</p>
-                      <p className="text-bnb-cream font-bold">{formatPrice(exp.price_per_night)}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-bnb-neutral-600">Experience</span>
+                    <div className="text-right">
+                      <PriceBadge 
+                        price={exp.price_per_night || 0} 
+                        currency={exp.currency || 'USD'}
+                      />
+                      <span className="text-xs text-bnb-neutral-500 uppercase font-bold tracking-[0.1em] mt-1">{t('common.per_night')}</span>
                     </div>
                   </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full text-center py-20">
-              <p className="text-bnb-silver/40">No featured experiences available yet.</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-bnb-neutral-100 rounded-full mb-4">
+              <Compass className="w-8 h-8 text-bnb-neutral-400" />
             </div>
-          )}
+            <p className="text-bnb-neutral-500 text-lg font-medium">No featured experiences available yet.</p>
+            <p className="text-bnb-neutral-400 text-sm mt-2">Check back soon for amazing experiences!</p>
+          </div>
+        )}
+      </section>
+
+      {/* Featured Services Section */}
+      <section className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto bg-bnb-silver/10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
+          <div>
+            <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
+               <Award className="w-4 h-4" aria-hidden="true" />
+               {t('home.servicesTitle') || 'Premium Services'}
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold text-bnb-neutral-800 tracking-tight">{t('home.servicesSubtitle') || 'Professional Services for Your Stay'}</h2>
+          </div>
+          <Link 
+            href="/services" 
+            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+          >
+             {t('common.explore')} —
+          </Link>
         </div>
+
+        {featuredServices.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {featuredServices.map((service, index) => (
+              <ServiceCard
+                key={service.id}
+                service={{
+                  id: service.id,
+                  name: service.title,
+                  description: service.description || '',
+                  price: service.base_price || 0,
+                  currency: service.currency || 'USD',
+                  image: service.images?.[0]?.image_url || '/placeholder-service.jpg',
+                  rating: Number(service.avg_rating) || 0,
+                  provider: service.provider?.name || 'Provider',
+                  category: service.category?.name || 'Service',
+                  isMobile: service.is_mobile_service
+                }}
+                onClick={() => router.push(`/services/${service.id}`)}
+                className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-bnb-neutral-100 rounded-full mb-4">
+              <Award className="w-8 h-8 text-bnb-neutral-400" />
+            </div>
+            <p className="text-bnb-neutral-500 text-lg font-medium">No featured services available yet.</p>
+            <p className="text-bnb-neutral-400 text-sm mt-2">Check back soon for premium services!</p>
+          </div>
+        )}
       </section>
 
       {/* Location Search Modal */}

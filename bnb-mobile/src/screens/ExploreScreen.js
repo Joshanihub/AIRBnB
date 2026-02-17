@@ -10,15 +10,17 @@ import {
   Platform,
   Animated,
   Alert,
-  ScrollView
+  ScrollView,
+  Modal,
 } from 'react-native';
-import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+import { Search, Map as MapIcon, List, SlidersHorizontal, MapPin, X, Calendar, Users, DollarSign } from 'lucide-react-native';
+import { COLORS, colors, spacing, borderRadius, typography } from '../theme';
+import { Button, Input, Card } from '../components/ui';
 import { RoomCard } from '../components/rooms/RoomCard';
 import RoomMapView from '../components/rooms/RoomMapView';
 import * as Location from 'expo-location';
-import { roomsAPI } from '../services/api'; // Use the centralized API service
-import { amenityService } from '../services/amenityService'; // This can be removed if amenities are fetched via roomsApi
+import { roomsAPI } from '../services/api';
+import { amenityService } from '../services/amenityService';
 
 export default function ExploreScreen({ navigation }) {
   const [rooms, setRooms] = useState([]);
@@ -133,113 +135,443 @@ export default function ExploreScreen({ navigation }) {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.searchBar}>
-          <Search color={COLORS.silver} size={18} opacity={0.5} />
-          <TextInput 
-            style={styles.searchInput}
-            placeholder="Search destinations..."
-            placeholderTextColor={COLORS.silver + '40'}
-            value={filters.search}
-            onChangeText={(text) => handleFilterChange('search', text)}
-          />
-          <TouchableOpacity style={[styles.filterBtn, showFilters && styles.filterBtnActive]} onPress={() => setShowFilters(!showFilters)}>
-            <SlidersHorizontal color={showFilters ? COLORS.cream : COLORS.silver} size={18} />
+  const renderSearchHeader = () => (
+    <View style={styles.header}>
+      <View style={styles.searchContainer}>
+        <Input
+          value={filters.search}
+          onChangeText={(text) => handleFilterChange('search', text)}
+          placeholder="Search destinations..."
+          leftIcon={<Search color={COLORS.silver} size={18} />}
+          rightIcon={
+            <TouchableOpacity 
+              style={[styles.filterBtn, showFilters && styles.filterBtnActive]} 
+              onPress={() => setShowFilters(!showFilters)}
+              accessible={true}
+              accessibilityLabel="Toggle filters"
+              accessibilityRole="button"
+            >
+              <SlidersHorizontal color={showFilters ? COLORS.cream : COLORS.silver} size={18} />
+            </TouchableOpacity>
+          }
+          variant="filled"
+          style={styles.searchInput}
+        />
+      </View>
+      
+      <View style={styles.viewToggleContainer}>
+        <TouchableOpacity 
+          style={styles.viewToggleBtn}
+          onPress={toggleViewMode}
+          accessible={true}
+          accessibilityLabel={`Switch to ${viewMode === 'list' ? 'map' : 'list'} view`}
+          accessibilityRole="button"
+        >
+          {viewMode === 'list' ? (
+            <MapIcon color={COLORS.accent} size={20} />
+          ) : (
+            <List color={COLORS.accent} size={20} />
+          )}
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={styles.locationBtn}
+          onPress={requestLocation}
+          accessible={true}
+          accessibilityLabel="Use my location"
+          accessibilityRole="button"
+        >
+          <MapPin color={COLORS.accent} size={20} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const renderFilterModal = () => (
+    <Modal
+      visible={showFilters}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setShowFilters(false)}
+    >
+      <View style={styles.filterModal}>
+        <View style={styles.filterHeader}>
+          <Text style={styles.filterTitle}>Filters</Text>
+          <TouchableOpacity 
+            onPress={() => setShowFilters(false)}
+            accessible={true}
+            accessibilityLabel="Close filters"
+            accessibilityRole="button"
+          >
+            <X color={COLORS.cream} size={24} />
           </TouchableOpacity>
         </View>
-
-        {showFilters && (
-          <View style={styles.filterPanel}>
-            <Text style={styles.filterTitle}>Filter by</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {amenities.map(a => (
-                <TouchableOpacity
-                  key={a.id}
-                  onPress={() => toggleAmenity(a.id)}
-                  style={[styles.amenityTab, selectedAmenities.includes(a.id) && styles.amenityTabActive]}
-                >
-                  <Text style={[styles.amenityTabText, selectedAmenities.includes(a.id) && styles.activeText]}>{a.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            <View style={styles.grid}>
-                 <TextInput style={styles.filterInput} placeholder="Min Price" keyboardType="numeric" value={filters.minPrice} onChangeText={t => handleFilterChange('minPrice', t)} />
-                 <TextInput style={styles.filterInput} placeholder="Max Price" keyboardType="numeric" value={filters.maxPrice} onChangeText={t => handleFilterChange('maxPrice', t)} />
-                 <TextInput style={styles.filterInput} placeholder="Guests" keyboardType="numeric" value={filters.guests} onChangeText={t => handleFilterChange('guests', t)} />
+        
+        <ScrollView style={styles.filterContent} showsVerticalScrollIndicator={false}>
+          <Card variant="glass" style={styles.filterSection}>
+            <Text style={styles.filterSectionTitle}>Price Range</Text>
+            <View style={styles.priceRangeContainer}>
+              <Input
+                value={filters.minPrice}
+                onChangeText={(text) => handleFilterChange('minPrice', text)}
+                placeholder="Min price"
+                leftIcon={<DollarSign color={COLORS.silver} size={16} />}
+                keyboardType="numeric"
+                style={styles.priceInput}
+              />
+              <Text style={styles.priceSeparator}>-</Text>
+              <Input
+                value={filters.maxPrice}
+                onChangeText={(text) => handleFilterChange('maxPrice', text)}
+                placeholder="Max price"
+                leftIcon={<DollarSign color={COLORS.silver} size={16} />}
+                keyboardType="numeric"
+                style={styles.priceInput}
+              />
             </View>
+          </Card>
 
-            <View style={styles.row}>
-               <TouchableOpacity style={[styles.locationBtn, coords && styles.locationBtnActive]} onPress={requestLocation}>
-                 <MapPin color={coords ? COLORS.cream : COLORS.accent} size={16} />
-                 <Text style={[styles.locationBtnText, coords && {color: COLORS.cream}]}>{coords ? 'Using your location' : 'Search near me'}</Text>
-               </TouchableOpacity>
-               <TouchableOpacity style={styles.updateBtn} onPress={handleUpdateSearch}>
-                  <Text style={styles.updateBtnText}>Search</Text>
-               </TouchableOpacity>
-            </View>
-          </View>
-        )}
+          <Card variant="glass" style={styles.filterSection}>
+            <Text style={styles.filterSectionTitle}>Guests</Text>
+            <Input
+              value={filters.guests}
+              onChangeText={(text) => handleFilterChange('guests', text)}
+              placeholder="Number of guests"
+              leftIcon={<Users color={COLORS.silver} size={16} />}
+              keyboardType="numeric"
+              style={styles.guestInput}
+            />
+          </Card>
+
+          <Card variant="glass" style={styles.filterSection}>
+            <Text style={styles.filterSectionTitle}>Dates</Text>
+            <Input
+              value={filters.startDate}
+              onChangeText={(text) => handleFilterChange('startDate', text)}
+              placeholder="Check-in date"
+              leftIcon={<Calendar color={COLORS.silver} size={16} />}
+              style={styles.dateInput}
+            />
+            <Input
+              value={filters.endDate}
+              onChangeText={(text) => handleFilterChange('endDate', text)}
+              placeholder="Check-out date"
+              leftIcon={<Calendar color={COLORS.silver} size={16} />}
+              style={styles.dateInput}
+            />
+          </Card>
+
+          {amenities.length > 0 && (
+            <Card variant="glass" style={styles.filterSection}>
+              <Text style={styles.filterSectionTitle}>Amenities</Text>
+              <View style={styles.amenitiesGrid}>
+                {amenities.map((amenity) => (
+                  <TouchableOpacity
+                    key={amenity.id}
+                    style={[
+                      styles.amenityChip,
+                      selectedAmenities.includes(amenity.id) && styles.amenityChipSelected
+                    ]}
+                    onPress={() => toggleAmenity(amenity.id)}
+                    accessible={true}
+                    accessibilityLabel={`Toggle ${amenity.name}`}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[
+                      styles.amenityChipText,
+                      selectedAmenities.includes(amenity.id) && styles.amenityChipTextSelected
+                    ]}>
+                      {amenity.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </Card>
+          )}
+        </ScrollView>
+        
+        <View style={styles.filterActions}>
+          <Button
+            title="Clear All"
+            variant="ghost"
+            onPress={() => {
+              setFilters({
+                search: '',
+                startDate: '',
+                endDate: '',
+                minPrice: '',
+                maxPrice: '',
+                guests: '',
+              });
+              setSelectedAmenities([]);
+            }}
+            style={styles.clearBtn}
+          />
+          <Button
+            title="Apply Filters"
+            variant="primary"
+            onPress={handleUpdateSearch}
+            style={styles.applyBtn}
+          />
+        </View>
       </View>
+    </Modal>
+  );
 
-      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
-        {loading ? (
-          <View style={styles.center}><ActivityIndicator color={COLORS.accent} size="large" /></View>
-        ) : viewMode === 'list' ? (
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.accent} />
+          <Text style={styles.loadingText}>Finding perfect stays...</Text>
+        </View>
+      );
+    }
+
+    if (rooms.length === 0) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Card variant="glass" style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No stays found</Text>
+            <Text style={styles.emptyDescription}>
+              Try adjusting your filters or search terms
+            </Text>
+            <Button
+              title="Clear Filters"
+              variant="outline"
+              onPress={() => {
+                setFilters({
+                  search: '',
+                  startDate: '',
+                  endDate: '',
+                  minPrice: '',
+                  maxPrice: '',
+                  guests: '',
+                });
+                setSelectedAmenities([]);
+              }}
+              style={styles.clearFiltersBtn}
+            />
+          </Card>
+        </View>
+      );
+    }
+
+    return (
+      <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
+        {viewMode === 'list' ? (
           <FlatList
             data={rooms}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={styles.list}
             renderItem={({ item }) => (
-              <TouchableOpacity onPress={() => navigation.navigate('RoomDetails', { id: item.id })}>
-                <RoomCard room={item} />
-              </TouchableOpacity>
+              <RoomCard 
+                room={item} 
+                onPress={() => navigation.navigate('RoomDetails', { id: item.id })}
+              />
             )}
-            ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyText}>No results found.</Text></View>}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.roomsList}
+            showsVerticalScrollIndicator={false}
           />
         ) : (
-          <RoomMapView rooms={rooms} coords={coords} onMarkerPress={(id) => navigation.navigate('RoomDetails', { id })} />
+          <RoomMapView 
+            rooms={rooms} 
+            onRoomPress={(room) => navigation.navigate('RoomDetails', { id: room.id })}
+          />
         )}
       </Animated.View>
+    );
+  };
 
-      {!showFilters && (
-        <TouchableOpacity style={styles.viewToggle} onPress={toggleViewMode}>
-            {viewMode === 'list' ? <MapIcon color={COLORS.cream} size={20} /> : <List color={COLORS.cream} size={20} />}
-            <Text style={styles.toggleText}>{viewMode === 'list' ? 'Map' : 'List'}</Text>
-        </TouchableOpacity>
-      )}
+  return (
+    <View style={styles.container}>
+      {renderSearchHeader()}
+      {renderContent()}
+      {renderFilterModal()}
     </View>
   );
 }
 
-// Add new styles and update existing ones as needed
+// Modern styles with design system
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.dark },
-  header: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingHorizontal: 20, paddingBottom: 15, backgroundColor: COLORS.dark, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 15, paddingHorizontal: 15, height: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  searchInput: { flex: 1, color: COLORS.cream, fontSize: 16, marginLeft: 10 },
-  filterBtn: { padding: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.1)' },
-  filterBtnActive: { backgroundColor: COLORS.accent },
-  filterPanel: { marginTop: 15, gap: 15 },
-  filterTitle: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold', marginBottom: 5 },
-  amenityTab: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  amenityTabActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  amenityTabText: { color: COLORS.silver, fontSize: 12 },
-  activeText: { color: COLORS.cream },
-  grid: { flexDirection: 'row', gap: 10 },
-  filterInput: { flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: 12, color: COLORS.cream, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  row: { flexDirection: 'row', gap: 10 },
-  locationBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)' },
-  locationBtnActive: { backgroundColor: COLORS.accent },
-  locationBtnText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
-  updateBtn: { flex: 1, backgroundColor: COLORS.accent, borderRadius: 10, padding: 14, alignItems: 'center', justifyContent: 'center' },
-  updateBtnText: { color: COLORS.cream, fontWeight: 'bold' },
-  list: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { marginTop: 50, alignItems: 'center' },
-  emptyText: { color: COLORS.silver, opacity: 0.6 },
-  viewToggle: { position: 'absolute', bottom: 30, alignSelf: 'center', backgroundColor: COLORS.dark, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, elevation: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  toggleText: { color: COLORS.cream, fontWeight: 'bold' }
+  container: { 
+    flex: 1, 
+    backgroundColor: COLORS.dark 
+  },
+  header: { 
+    paddingTop: Platform.OS === 'ios' ? 60 : 40, 
+    paddingHorizontal: spacing[4], 
+    paddingBottom: spacing[4], 
+    backgroundColor: COLORS.dark, 
+    borderBottomWidth: 1, 
+    borderBottomColor: 'rgba(255,255,255,0.05)' 
+  },
+  searchContainer: {
+    marginBottom: spacing[3],
+  },
+  searchInput: {
+    marginBottom: 0,
+  },
+  filterBtn: { 
+    padding: spacing[2], 
+    borderRadius: borderRadius.md, 
+    backgroundColor: 'rgba(255,255,255,0.1)' 
+  },
+  filterBtnActive: { 
+    backgroundColor: COLORS.accent 
+  },
+  viewToggleContainer: {
+    flexDirection: 'row',
+    gap: spacing[3],
+  },
+  viewToggleBtn: {
+    backgroundColor: colors.glass.medium,
+    padding: spacing[3],
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.glass.border,
+  },
+  locationBtn: {
+    backgroundColor: colors.glass.medium,
+    padding: spacing[3],
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.glass.border,
+  },
+  content: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing[4],
+  },
+  loadingText: {
+    color: COLORS.silver,
+    fontSize: typography.fontSize.base,
+    textAlign: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing[6],
+  },
+  emptyCard: {
+    padding: spacing[6],
+    alignItems: 'center',
+    width: '100%',
+  },
+  emptyTitle: {
+    color: COLORS.cream,
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+    marginBottom: spacing[3],
+    textAlign: 'center',
+  },
+  emptyDescription: {
+    color: COLORS.silver,
+    fontSize: typography.fontSize.base,
+    textAlign: 'center',
+    marginBottom: spacing[6],
+    lineHeight: typography.lineHeight.relaxed,
+  },
+  clearFiltersBtn: {
+    minWidth: 120,
+  },
+  roomsList: {
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[4],
+    paddingBottom: spacing[25],
+  },
+  
+  // Filter Modal Styles
+  filterModal: {
+    flex: 1,
+    backgroundColor: COLORS.dark,
+  },
+  filterHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing[4],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.glass.border,
+  },
+  filterTitle: {
+    color: COLORS.cream,
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+  },
+  filterContent: {
+    flex: 1,
+    padding: spacing[4],
+  },
+  filterSection: {
+    marginBottom: spacing[4],
+    padding: spacing[4],
+  },
+  filterSectionTitle: {
+    color: COLORS.cream,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.semibold,
+    marginBottom: spacing[3],
+  },
+  priceRangeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  priceInput: {
+    flex: 1,
+  },
+  priceSeparator: {
+    color: COLORS.silver,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+  },
+  guestInput: {
+    marginBottom: 0,
+  },
+  dateInput: {
+    marginBottom: spacing[3],
+  },
+  amenitiesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
+  },
+  amenityChip: {
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.glass.background,
+    borderWidth: 1,
+    borderColor: colors.glass.border,
+  },
+  amenityChipSelected: {
+    backgroundColor: colors.primary[500],
+    borderColor: colors.primary[500],
+  },
+  amenityChipText: {
+    color: COLORS.silver,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
+  },
+  amenityChipTextSelected: {
+    color: COLORS.neutral[0],
+  },
+  filterActions: {
+    flexDirection: 'row',
+    padding: spacing[4],
+    gap: spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.glass.border,
+  },
+  clearBtn: {
+    flex: 1,
+  },
+  applyBtn: {
+    flex: 1,
+  },
 });

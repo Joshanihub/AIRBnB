@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { useTranslation, LanguageCode } from '@/hooks/useTranslation';
+import { useTranslation } from '@/hooks/useTranslation';
+import { LanguageCode } from '@/utils/localeDetection';
 import { Globe, X, Check, ArrowRight } from 'lucide-react';
 import { Button } from '../ui/Button';
 

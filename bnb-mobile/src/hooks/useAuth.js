@@ -31,8 +31,12 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     if (refreshTimer.current) clearInterval(refreshTimer.current);
 
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    try {
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    } catch (e) {
+      console.warn('SecureStore deletion failed:', e);
+    }
     await AsyncStorage.removeItem(USER_KEY);
   }, []);
 
@@ -66,8 +70,19 @@ export const AuthProvider = ({ children }) => {
           await AsyncStorage.setItem(HAS_LAUNCHED_KEY, 'true');
         }
 
-        const storedToken = await SecureStore.getItemAsync(TOKEN_KEY);
-        const storedRT = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+        let storedToken = null;
+        let storedRT = null;
+        
+        try {
+          storedToken = await SecureStore.getItemAsync(TOKEN_KEY);
+          storedRT = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+        } catch (e) {
+          console.warn('SecureStore access failed:', e);
+          // Fallback to AsyncStorage for tokens if SecureStore fails
+          storedToken = await AsyncStorage.getItem(TOKEN_KEY);
+          storedRT = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+        }
+        
         const storedUser = await AsyncStorage.getItem(USER_KEY);
 
         if (storedToken && storedUser) {
@@ -101,10 +116,20 @@ export const AuthProvider = ({ children }) => {
     setUser(_user);
     setIsFirstTime(false);
 
-    await SecureStore.setItemAsync(TOKEN_KEY, _token);
-    if (_refreshToken) {
-      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, _refreshToken);
+    try {
+      await SecureStore.setItemAsync(TOKEN_KEY, _token);
+      if (_refreshToken) {
+        await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, _refreshToken);
+      }
+    } catch (e) {
+      console.warn('SecureStore storage failed:', e);
+      // Fallback to AsyncStorage
+      await AsyncStorage.setItem(TOKEN_KEY, _token);
+      if (_refreshToken) {
+        await AsyncStorage.setItem(REFRESH_TOKEN_KEY, _refreshToken);
+      }
     }
+    
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(_user));
     await AsyncStorage.setItem(HAS_LAUNCHED_KEY, 'true');
   };

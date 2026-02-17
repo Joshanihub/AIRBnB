@@ -15,6 +15,13 @@ export const GlobalShareModal = () => {
       roomName={shareData.roomName}
       roomId={shareData.roomId}
       roomImage={shareData.roomImage}
+      location={shareData.location}
+      rating={shareData.rating}
+      reviews={shareData.reviews}
+      bedrooms={shareData.bedrooms}
+      beds={shareData.beds}
+      baths={shareData.baths}
+      type={shareData.type}
     />
   );
 };

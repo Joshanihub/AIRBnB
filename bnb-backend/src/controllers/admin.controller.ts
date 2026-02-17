@@ -560,3 +560,185 @@ export const verifyToken = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Token verification failed' });
   }
 };
+
+/**
+ * Get all clients (users with role=CLIENT) with pagination and filtering
+ */
+export const getAllClients = async (req: Request, res: Response) => {
+  try {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      status = 'all'
+    } = req.query;
+
+    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
+    const take = parseInt(limit as string);
+
+    const where: any = {
+      role: Role.CLIENT
+    };
+
+    // Status filter
+    if (status === 'active') {
+      where.is_active = true;
+    } else if (status === 'inactive') {
+      where.is_active = false;
+    }
+
+    // Search filter
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    const [clients, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          is_active: true,
+          is_verified: true,
+          createdAt: true,
+          lastLoginAt: true,
+          _count: {
+            select: {
+              Booking: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take
+      }),
+      
+      prisma.user.count({ where })
+    ]);
+
+    res.json(clients);
+
+  } catch (error) {
+    logger.error('Failed to fetch clients:', error);
+    res.status(500).json({ error: 'Failed to fetch clients' });
+  }
+};
+
+/**
+ * Get specific client details
+ */
+export const getClientDetail = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const client = await prisma.user.findUnique({
+      where: { 
+        id: parseInt(id),
+        role: Role.CLIENT
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        is_active: true,
+        is_verified: true,
+        createdAt: true,
+        lastLoginAt: true,
+        Booking: {
+          include: {
+            Room: {
+              select: {
+                id: true,
+                name: true,
+                address: true
+              }
+            }
+          },
+          orderBy: { created_at: 'desc' }
+        }
+      }
+    });
+
+    if (!client) {
+      return res.status(404).json({ error: 'Client not found' });
+    }
+
+    res.json(client);
+
+  } catch (error) {
+    logger.error('Failed to fetch client detail:', error);
+    res.status(500).json({ error: 'Failed to fetch client detail' });
+  }
+};
+
+/**
+ * Create a new client
+ */
+export const createClient = async (req: Request, res: Response) => {
+  try {
+    const { name, email, phone } = req.body;
+
+    // Validate required fields
+    if (!name || !email) {
+      return res.status(400).json({ error: 'Name and email are required' });
+    }
+
+    // Check if user already exists
+    const existingUser = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ error: 'User with this email already exists' });
+    }
+
+    const client = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone: phone || null,
+        role: Role.CLIENT,
+        is_active: true,
+        is_verified: false,
+        auth_provider: 'EMAIL'
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        is_active: true,
+        is_verified: true,
+        createdAt: true
+      }
+    });
+
+    // Log the action
+    await prisma.auditLog.create({
+      data: {
+        user_id: (req as any).user.id,
+        action: 'ADMIN_CREATE',
+        entity: 'USER',
+        entity_id: client.id,
+        new_values: { name, email, phone, role: Role.CLIENT },
+        ip_address: req.ip,
+        user_agent: req.get('User-Agent')
+      }
+    });
+
+    res.status(201).json(client);
+
+  } catch (error) {
+    logger.error('Failed to create client:', error);
+    res.status(500).json({ error: 'Failed to create client' });
+  }
+};

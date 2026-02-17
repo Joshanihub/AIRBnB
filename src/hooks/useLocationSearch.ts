@@ -18,6 +18,8 @@ interface Property {
   rating: number;
   image: string;
   distance?: number;
+  description?: string;
+  currency?: string;
 }
 
 export const useLocationSearch = () => {

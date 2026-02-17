@@ -70,7 +70,14 @@ const tokenResponse = async (res: Response, user: any, deviceInfo?: string) => {
       name: user.name,
       role: user.role,
       auth_provider: user.auth_provider,
-      profile_picture_url: user.profile_picture_url
+      profile_picture_url: user.profile_picture_url,
+      is_verified: user.is_verified,
+      preferred_language: user.preferred_language,
+      preferred_currency: user.preferred_currency,
+      business_name: user.business_name,
+      business_phone: user.business_phone,
+      host_approved: user.host_approved,
+      trust_score: user.trust_score
     }
   });
 };
@@ -318,7 +325,14 @@ export const refreshToken = async (req: Request, res: Response) => {
         name: user.name,
         role: user.role,
         auth_provider: user.auth_provider,
-        profile_picture_url: user.profile_picture_url
+        profile_picture_url: user.profile_picture_url,
+        is_verified: user.is_verified,
+        preferred_language: user.preferred_language,
+        preferred_currency: user.preferred_currency,
+        business_name: user.business_name,
+        business_phone: user.business_phone,
+        host_approved: user.host_approved,
+        trust_score: user.trust_score
       }
     });
   } catch (error: any) {
@@ -350,7 +364,14 @@ export const updateProfile = async (req: Request, res: Response) => {
         name: user.name,
         role: user.role,
         auth_provider: user.auth_provider,
-        profile_picture_url: user.profile_picture_url
+        profile_picture_url: user.profile_picture_url,
+        is_verified: user.is_verified,
+        preferred_language: user.preferred_language,
+        preferred_currency: user.preferred_currency,
+        business_name: user.business_name,
+        business_phone: user.business_phone,
+        host_approved: user.host_approved,
+        trust_score: user.trust_score
       }
     });
   } catch (error: any) {

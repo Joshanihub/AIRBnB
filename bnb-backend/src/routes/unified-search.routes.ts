@@ -253,7 +253,7 @@ router.get('/suggestions',
       const query = req.query.q;
       const type = req.query.type || 'all';
 
-      const suggestions = await searchService.getSuggestions(query, type);
+      const suggestions = await searchService.getSearchSuggestions(query, type);
       
       res.json({
         success: true,
@@ -279,7 +279,7 @@ router.get('/facets',
   searchRateLimit,
   async (req: any, res: any) => {
     try {
-      const facets = await searchService.getSearchFacets({});
+      const facets = await searchService.getSearchFacets();
       
       res.json({
         success: true,

@@ -10,11 +10,13 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-  Image
+  Image,
+  Animated,
+  Dimensions
 } from 'react-native';
-import { Phone, Mail, ChevronRight, Lock } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
-import { AppInput } from '../components/common/AppInput';
+import { Phone, Mail, ChevronRight, Lock, Eye, EyeOff, User, ShieldCheck, Sparkles } from 'lucide-react-native';
+import { COLORS, colors, spacing, borderRadius, typography, shadows, layout, accessibility } from '../theme';
+import { Button, Input, Card } from '../components/ui';
 import { apiClient } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../hooks/useTranslation';
@@ -22,18 +24,22 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
 import Constants from 'expo-constants';
 
+const { width, height } = Dimensions.get('window');
+
 export default function LoginScreen({ navigation }) {
   const { login, token: currentToken, loading: authLoading } = useAuth();
   const { t } = useTranslation();
   const [method, setMethod] = useState('phone');
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [otp, setOtp] = useState(['', '', '', '', '']);
   const otpInputs = useRef([]);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const accentColor = COLORS.accent;
   const googleClientId =
@@ -233,7 +239,11 @@ export default function LoginScreen({ navigation }) {
 
           {/* Google Button */}
           <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
-            <Image source={{ uri: 'https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png' }} style={styles.googleIcon} />
+            <Image 
+              source={{ uri: 'https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png' }} 
+              style={styles.googleIcon} 
+              alt="Google Sign-In"
+            />
             <Text style={styles.googleBtnText}>{t('auth.continue_with_google')}</Text>
           </TouchableOpacity>
 
@@ -252,13 +262,46 @@ export default function LoginScreen({ navigation }) {
 
           {method === 'email' ? (
             <View>
-              <AppInput label="Email" placeholder="user@example.com" icon={Mail} value={email} onChangeText={setEmail} autoCapitalize="none" />
-              <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={password} onChangeText={setPassword} />
-              <TouchableOpacity style={styles.submitBtn} onPress={handleEmailLogin} disabled={loading}>
-                <View style={[styles.btnInner, { backgroundColor: accentColor }]}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>{t('auth.login')}</Text>}
-                </View>
-              </TouchableOpacity>
+              <Input
+                label="Email Address"
+                placeholder="Enter your email"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                leftIcon={<Mail size={20} color={COLORS.silver} />}
+                style={styles.input}
+              />
+              <Input
+                label="Password"
+                placeholder="Enter your password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                leftIcon={<Lock size={20} color={COLORS.silver} />}
+                rightIcon={
+                  <TouchableOpacity 
+                    onPress={() => setShowPassword(!showPassword)}
+                    style={styles.passwordToggle}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={20} color={COLORS.silver} />
+                    ) : (
+                      <Eye size={20} color={COLORS.silver} />
+                    )}
+                  </TouchableOpacity>
+                }
+                style={styles.input}
+              />
+              <Button
+                variant="primary"
+                size="lg"
+                onPress={handleEmailLogin}
+                isLoading={loading}
+                style={styles.loginButton}
+              >
+                Sign In
+              </Button>
             </View>
           ) : (
             <View>
@@ -266,7 +309,16 @@ export default function LoginScreen({ navigation }) {
                 <>
                   <View style={styles.phoneInputRow}>
                     <View style={styles.countryCode}><Text style={styles.codeText}>+254</Text></View>
-                    <View style={{ flex: 1 }}><AppInput placeholder="712345678" icon={Phone} value={phone} onChangeText={setPhone} keyboardType="phone-pad" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Input 
+                        placeholder="712345678" 
+                        icon={Phone} 
+                        value={phone} 
+                        onChangeText={setPhone} 
+                        keyboardType="phone-pad" 
+                        style={styles.input}
+                      />
+                    </View>
                   </View>
                   <TouchableOpacity style={styles.submitBtn} onPress={handleRequestOtp} disabled={loading}>
                     <View style={[styles.btnInner, { backgroundColor: accentColor }]}>
@@ -301,30 +353,235 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.dark },
-  loadingContainer: { flex: 1, backgroundColor: COLORS.dark, justifyContent: 'center', alignItems: 'center' },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  card: { backgroundColor: COLORS.glass, borderRadius: 30, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  header: { alignItems: 'center', marginBottom: 25 },
-  title: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold' },
-  googleBtn: { height: 55, backgroundColor: '#fff', borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  googleIcon: { width: 20, height: 20, marginRight: 12 },
-  googleBtnText: { color: '#000', fontWeight: 'bold', fontSize: 15 },
-  divider: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  line: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  dividerText: { color: 'rgba(255,255,255,0.3)', fontSize: 10, fontWeight: 'bold', marginHorizontal: 15 },
-  tabContainer: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 15, padding: 4, marginBottom: 20 },
-  tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 12 },
-  tabText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
-  activeTabText: { color: COLORS.cream },
-  submitBtn: { height: 55, marginTop: 10 },
-  btnInner: { flex: 1, borderRadius: 15, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  submitBtnText: { color: '#fff', fontSize: 16, fontWeight: 'bold', marginRight: 5 },
-  phoneInputRow: { flexDirection: 'row', gap: 10 },
-  countryCode: { height: 58, width: 60, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 15, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  codeText: { color: COLORS.cream, fontWeight: 'bold' },
-  otpContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
-  otpInputBox: { width: '14%', aspectSquare: 1, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, color: COLORS.cream, fontSize: 20, fontWeight: 'bold', textAlign: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  switchBtn: { marginTop: 25, alignItems: 'center' },
-  switchBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold' }
+  container: { 
+    flex: 1, 
+    backgroundColor: COLORS.dark 
+  },
+  backgroundOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'linear-gradient(135deg, rgba(235, 94, 40, 0.1) 0%, rgba(37, 36, 34, 0.8) 100%)',
+  },
+  loadingContainer: { 
+    flex: 1, 
+    backgroundColor: COLORS.dark, 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
+  loadingText: {
+    color: COLORS.cream,
+    fontSize: 16,
+    fontWeight: '600',
+    marginTop: 16,
+  },
+  scrollContent: { 
+    flexGrow: 1, 
+    justifyContent: 'center', 
+    padding: 24 
+  },
+  headerSection: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  logo: {
+    width: 80,
+    height: 80,
+    backgroundColor: COLORS.accent,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  logoText: {
+    color: COLORS.cream,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: 2,
+  },
+  trustBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(235, 94, 40, 0.1)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(235, 94, 40, 0.3)',
+  },
+  trustText: {
+    color: COLORS.accent,
+    fontSize: 12,
+    fontWeight: '700',
+    marginLeft: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  loginCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 32,
+    padding: 32,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.15,
+    shadowRadius: 40,
+    elevation: 10,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  cardTitle: {
+    color: COLORS.cream,
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -1,
+  },
+  badgeContainer: {
+    alignItems: 'flex-end',
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  aiBadge: {
+    backgroundColor: 'rgba(235, 94, 40, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 94, 40, 0.4)',
+  },
+  badgeText: {
+    color: COLORS.accent,
+    fontSize: 10,
+    fontWeight: '700',
+    marginLeft: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  methodToggle: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 20,
+    padding: 6,
+    marginBottom: 32,
+  },
+  methodButton: {
+    flex: 1,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderRadius: 16,
+    marginHorizontal: 4,
+  },
+  activeMethod: {
+    backgroundColor: COLORS.accent,
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  methodText: {
+    color: COLORS.silver,
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  activeMethodText: {
+    color: COLORS.cream,
+  },
+  googleButton: {
+    height: 56,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  googleIcon: { 
+    width: 24, 
+    height: 24, 
+    marginRight: 16 
+  },
+  googleButtonText: {
+    color: '#000', 
+    fontWeight: '700', 
+    fontSize: 16 
+  },
+  divider: {
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginBottom: 32 
+  },
+  dividerLine: {
+    flex: 1, 
+    height: 1, 
+    backgroundColor: 'rgba(255,255,255,0.1)' 
+  },
+  dividerText: {
+    color: 'rgba(255,255,255,0.4)', 
+    fontSize: 12, 
+    fontWeight: '600', 
+    marginHorizontal: 20,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  formContent: {
+    gap: 24,
+  },
+  input: {
+    marginBottom: 8,
+  },
+  passwordToggle: {
+    padding: 4,
+  },
+  loginButton: {
+    marginTop: 8,
+  },
+  otpLabel: {
+    color: COLORS.cream,
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  otpContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 32,
+    gap: 12,
+  },
+  otpInput: {
+    flex: 1,
+    height: 60,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 16,
+    color: COLORS.cream,
+    fontSize: 24,
+    fontWeight: '700',
+    textAlign: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
 });

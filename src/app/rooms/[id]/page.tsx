@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
+import { useShareModal } from '@/hooks/useShareModal';
+import { FavoriteButton } from '@/components/FavoriteButton';
 import {
   Wifi,
   MapPin,
@@ -25,6 +28,7 @@ import {
 } from 'lucide-react';
 import { DatePicker } from '@/components/ui/DatePicker';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
@@ -34,6 +38,8 @@ import { Toast, ToastType } from '@/components/ui/Toast';
 import { SmartStayIntelligence } from '@/components/intelligence/SmartStayIntelligence';
 
 export default function RoomDetailsPage() {
+  const { t } = useTranslation();
+  const { openShareModal } = useShareModal();
   const params = useParams();
   const router = useRouter();
   const { user, token } = useAuth();
@@ -43,40 +49,42 @@ export default function RoomDetailsPage() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
-  const [isFavorite, setIsFavorite] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [bookedDates, setBookedDates] = useState<string[]>([]);
 
-  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
-    message: '', type: 'info', visible: false
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
+    message: '', type: 'info', visible: false, id: 'room-details-toast'
   });
 
-  useEffect(() => {
-    fetchRoom();
-    fetchBookedDates();
-  }, [params?.id]);
-
-  const fetchBookedDates = async () => {
+  const fetchBookedDates = useCallback(async () => {
     try {
       const response = await api.get(`/rooms/${params?.id}/booked-dates`);
       setBookedDates(response.data.blocked_dates || []);
     } catch (error) {
       console.error('Failed to fetch booked dates:', error);
     }
-  };
+  }, [params?.id]);
 
-  const fetchRoom = async () => {
+  const fetchRoom = useCallback(async () => {
     try {
       const res = await api.get(`/rooms/${params?.id}`);
       setRoom(res.data);
-      setIsFavorite(res.data.is_saved || false);
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch room:', err);
       setRoom(null);
       setLoading(false);
     }
-  };
+  }, [params?.id]);
+
+  useEffect(() => {
+    // Defer initial fetches to avoid synchronous setState
+    const timer = setTimeout(() => {
+      fetchRoom();
+      fetchBookedDates();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchRoom, fetchBookedDates]);
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
@@ -154,15 +162,19 @@ export default function RoomDetailsPage() {
     }
   };
 
-  const handleToggleSave = async () => {
-    if (!user) return router.push('/login');
-    try {
-      const res = await api.post(`/rooms/${room.id}/save`, {});
-      setIsFavorite(res.data.saved);
-      showToast(res.data.saved ? "Added to your favorites" : "Removed from favorites", "success");
-    } catch (err) {
-      showToast("Could not save property", "error");
-    }
+  const handleShare = () => {
+    openShareModal({
+      roomName: room.name,
+      roomId: room.id,
+      roomImage: room.images?.[0]?.image_url,
+      location: room.address,
+      rating: room.avgRating,
+      reviews: room.reviews?.length,
+      bedrooms: room.bedrooms,
+      beds: room.bedrooms,
+      baths: room.baths,
+      type: 'room'
+    });
   };
 
   const handleBookingStart = () => {
@@ -194,7 +206,7 @@ export default function RoomDetailsPage() {
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
-      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+      <Toast id={toast.id || 'room-details-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
@@ -202,10 +214,20 @@ export default function RoomDetailsPage() {
           <ChevronLeft size={14} /> Back to explore
         </Link>
         <div className="flex gap-4">
-          <button onClick={handleToggleSave} className={clsx("flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel transition-all text-[10px] font-bold uppercase tracking-widest", isFavorite ? "text-bnb-accent bg-bnb-accent/5 border-bnb-accent/20" : "text-bnb-silver hover:text-bnb-accent border-white/5")}>
-            <Heart size={14} fill={isFavorite ? "currentColor" : "none"} /> {isFavorite ? 'Saved' : 'Save'}
-          </button>
-          <button className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
+          <FavoriteButton
+            itemId={room.id}
+            itemType="room"
+            itemName={room.name}
+            itemImage={room.images?.[0]?.image_url}
+            location={room.address}
+            rating={room.avgRating}
+            reviews={room.reviews?.length}
+            price={room.price_per_night}
+            showText={true}
+            size="sm"
+            className="px-6 py-3 rounded-2xl glass-panel border-white/5 text-[10px] font-bold uppercase tracking-widest"
+          />
+          <button onClick={handleShare} className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
             <Share2 size={14} /> Share
           </button>
         </div>
@@ -214,9 +236,39 @@ export default function RoomDetailsPage() {
       <div className="grid lg:grid-cols-3 gap-12">
         <div className="lg:col-span-2 space-y-12">
           {/* Gallery */}
-          <div className="space-y-4">
+          <div className="space-y-4" id="photos">
             <div className="aspect-[16/9] rounded-[48px] overflow-hidden glass-panel border-white/5 relative group">
-              <img src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt={room.name} />
+              <Image 
+                src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} 
+                alt={room.name}
+                fill
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+              />
+              
+              {/* Show all photos button - Airbnb style */}
+              {room.images && room.images.length > 1 && (
+                <div className="absolute bottom-6 right-6">
+                  <button 
+                    onClick={() => {
+                      // Scroll to the photo gallery section
+                      const galleryElement = document.getElementById('photos');
+                      if (galleryElement) {
+                        galleryElement.scrollIntoView({ behavior: 'smooth' });
+                      }
+                    }}
+                    className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
+                  >
+                    <div className="w-4 h-4 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
+                        <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                      </svg>
+                    </div>
+                    <span className="text-white text-sm font-medium">Show all photos</span>
+                  </button>
+                </div>
+              )}
+              
               {room.isGuestFavorite && (
                 <div className="absolute top-8 left-8 flex items-center gap-2 px-5 py-2.5 bg-bnb-accent rounded-full text-[10px] font-bold text-bnb-cream uppercase tracking-widest shadow-2xl animate-in slide-in-from-left-4 duration-500">
                   <Award size={14} /> Guest Favorite
@@ -225,8 +277,14 @@ export default function RoomDetailsPage() {
             </div>
             <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
               {room.images?.map((img: any, i: number) => (
-                <button key={i} onClick={() => setActiveImage(i)} className={clsx("w-28 h-20 rounded-2xl overflow-hidden shrink-0 border-2 transition-all", activeImage === i ? "border-bnb-accent scale-105" : "border-transparent opacity-50 hover:opacity-100")}>
-                  <img src={img.image_url} className="w-full h-full object-cover" alt="Preview" />
+                <button key={i} onClick={() => setActiveImage(i)} className={clsx("w-28 h-20 rounded-2xl overflow-hidden shrink-0 border-2 transition-all relative", activeImage === i ? "border-bnb-accent scale-105" : "border-transparent opacity-50 hover:opacity-100")}>
+                  <Image 
+                    src={img.image_url} 
+                    alt={`Preview ${i + 1}`}
+                    fill
+                    className="w-full h-full object-cover"
+                    sizes="112px"
+                  />
                 </button>
               ))}
             </div>
@@ -349,8 +407,14 @@ export default function RoomDetailsPage() {
                 <div key={i} className="p-10 rounded-[40px] glass-panel border-white/5 space-y-6 group hover:bg-white/[0.02] transition-colors">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full border-2 border-bnb-accent/20 overflow-hidden">
-                        <img src={r.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${r.user?.name}`} alt={r.user?.name} />
+                      <div className="w-12 h-12 rounded-full border-2 border-bnb-accent/20 overflow-hidden relative">
+                        <Image 
+                          src={r.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${r.user?.name}`} 
+                          alt={r.user?.name || 'User'}
+                          fill
+                          className="w-full h-full rounded-full object-cover"
+                          sizes="48px"
+                        />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
@@ -361,7 +425,7 @@ export default function RoomDetailsPage() {
                       </div>
                     </div>
                   </div>
-                  <p className="text-lg text-bnb-silver/60 leading-relaxed italic">"{r.comment}"</p>
+                  <p className="text-lg text-bnb-silver/60 leading-relaxed italic">&ldquo;{r.comment}&rdquo;</p>
 
                   {r.host_replies?.map((reply: any) => (
                     <div key={reply.id} className="mt-4 p-4 rounded-2xl bg-bnb-accent/5 border-l-2 border-bnb-accent">
@@ -379,8 +443,14 @@ export default function RoomDetailsPage() {
 
           {/* Host Info */}
           <div className="p-12 rounded-[56px] glass-panel border-bnb-accent/10 bg-bnb-accent/[0.02] flex flex-col md:flex-row gap-12 items-center">
-             <div className="w-32 h-32 rounded-full border-4 border-bnb-accent/30 p-1 bg-bnb-dark">
-                <img src={room.owner?.profile_picture_url || `https://ui-avatars.com/api/?name=${room.owner?.name || 'Unknown'}&background=EB5E28&color=fff`} className="w-full h-full rounded-full object-cover" />
+             <div className="w-32 h-32 rounded-full border-4 border-bnb-accent/30 p-1 bg-bnb-dark relative">
+                <Image 
+                  src={room.owner?.profile_picture_url || `https://ui-avatars.com/api/?name=${room.owner?.name || 'Unknown'}&background=EB5E28&color=fff`} 
+                  alt={room.owner?.name || 'Host'}
+                  fill
+                  className="w-full h-full rounded-full object-cover"
+                  sizes="128px"
+                />
              </div>
              <div className="flex-1 text-center md:text-left space-y-6">
                 <div>
@@ -408,7 +478,7 @@ export default function RoomDetailsPage() {
             <div className="flex items-end justify-between mb-10">
               <div>
                 <p className="text-5xl font-black text-bnb-cream tracking-tighter">${room.price_per_night}</p>
-                <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] mt-1">per night</p>
+                <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] mt-1">{t('common.per_night')}</p>
               </div>
               <div className="text-right">
                 <div className="flex items-center gap-1 text-bnb-accent">

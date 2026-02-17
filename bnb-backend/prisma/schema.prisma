@@ -75,6 +75,7 @@ model User {
   Payout                                    Payout[]
   Conversation_Conversation_user1_idTousers Conversation[]    @relation("Conversation_user1_idTousers")
   Conversation_Conversation_user2_idTousers Conversation[]    @relation("Conversation_user2_idTousers")
+  Service                                   Service[]
 
   @@map("users")
 }
@@ -129,6 +130,7 @@ model Booking {
   id                    Int           @id @default(autoincrement())
   user_id               Int
   room_id               Int?
+  service_id            Int?
   check_in              DateTime
   check_out             DateTime
   status                BookingStatus @default(pending)
@@ -139,6 +141,7 @@ model Booking {
   is_insured            Boolean       @default(false)
   created_at            DateTime      @default(now())
   Room                  Room?         @relation(fields: [room_id], references: [id])
+  Service               Service?      @relation(fields: [service_id], references: [id])
   users                 User          @relation(fields: [user_id], references: [id])
   Invoice               Invoice?
   Itinerary             Itinerary?
@@ -147,6 +150,7 @@ model Booking {
   PromotionAssignment   PromotionAssignment[]
 
   @@index([room_id, check_in, check_out])
+  @@index([service_id, check_in, check_out])
 }
 
 model BusinessService {
@@ -157,6 +161,7 @@ model BusinessService {
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
+  Service     Service[]
 }
 
 model Expense {
@@ -403,6 +408,7 @@ model Review {
   id              Int           @id @default(autoincrement())
   booking_id      Int           @unique
   room_id         Int?
+  service_id      Int?
   user_id         Int
   rating          Int
   comment         String?
@@ -414,6 +420,7 @@ model Review {
   HostReply       HostReply[]
   Booking         Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
   Room            Room?         @relation(fields: [room_id], references: [id])
+  Service         Service?      @relation(fields: [service_id], references: [id])
   users           User          @relation(fields: [user_id], references: [id])
 }
 
@@ -775,4 +782,65 @@ enum PayoutStatus {
   paid
   failed
   cancelled
+}
+
+model Service {
+  id                Int      @id @default(autoincrement())
+  title             String
+  description       String
+  base_price        Int
+  currency          String   @default("USD")
+  avg_rating        Float?   @default(0)
+  review_count      Int      @default(0)
+  booking_count     Int      @default(0)
+  provider_id       Int
+  category_id       Int
+  duration_minutes  Int?
+  pricing_type      String   @default("fixed")
+  max_capacity      Int?
+  min_advance_notice Int     @default(24)
+  cancellation_policy String  @default("moderate")
+  auto_confirm      Boolean  @default(false)
+  is_mobile_service Boolean  @default(false)
+  service_area      String?
+  requirements      String?
+  is_published      Boolean  @default(false)
+  is_active         Boolean  @default(true)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  provider    User           @relation(fields: [provider_id], references: [id])
+  category    BusinessService @relation(fields: [category_id], references: [id])
+  images      ServiceImage[]
+  add_ons     ServiceAddOn[]
+  reviews     Review[]
+  bookings    Booking[]
+
+  @@index([category_id, is_published, is_active])
+  @@index([provider_id])
+  @@index([base_price])
+}
+
+model ServiceImage {
+  id           Int     @id @default(autoincrement())
+  service_id   Int
+  image_url    String
+  is_primary   Boolean @default(false)
+  created_at   DateTime @default(now())
+
+  service Service @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([service_id, image_url])
+}
+
+model ServiceAddOn {
+  id          Int     @id @default(autoincrement())
+  service_id  Int
+  name        String
+  description String?
+  price       Int
+  is_required Boolean @default(false)
+  created_at  DateTime @default(now())
+
+  service Service @relation(fields: [service_id], references: [id], onDelete: Cascade)
 }

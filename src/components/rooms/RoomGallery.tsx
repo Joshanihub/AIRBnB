@@ -20,90 +20,113 @@ export const RoomGallery: React.FC<RoomGalleryProps> = ({ photos }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const categories = ['All', ...Array.from(new Set(photos.map(p => p.category)))];
+
   const filteredPhotos = selectedCategory === 'All' ? photos : photos.filter(p => p.category === selectedCategory);
+
+  const openViewer = (index: number) => {
+    setCurrentIndex(index);
+    setIsViewerOpen(true);
+  };
+
+  const closeViewer = () => {
+    setIsViewerOpen(false);
+  };
+
+  const nextPhoto = () => {
+    if (currentIndex < filteredPhotos.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+    }
+  };
+
+  const prevPhoto = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+    }
+  };
 
   return (
     <section className="relative">
-      {/* Hero Grid (Desktop) */}
-      <div className="hidden md:grid grid-cols-4 grid-rows-2 gap-2 h-[500px] rounded-bnb overflow-hidden relative group">
-        <div className="col-span-2 row-span-2 relative cursor-pointer" onClick={() => setIsViewerOpen(true)}>
-          <Image
-            src={photos[0].url}
-            alt="Main room view"
-            fill
-            className="object-cover hover:brightness-90 transition-all"
-            priority
-          />
+      {/* Category Filter */}
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-bnb-cream">Photo Gallery</h2>
+        <div className="flex gap-2">
+          {categories.map(category => (
+            <button
+              key={category}
+              onClick={() => setSelectedCategory(category)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                selectedCategory === category 
+                  ? 'bg-bnb-accent text-white' 
+                  : 'bg-white/10 text-bnb-silver hover:bg-bnb-accent/10'
+              }`}
+            >
+              {category}
+            </button>
+          ))}
         </div>
-        {photos.slice(1, 5).map((photo, i) => (
-          <div key={i} className="relative cursor-pointer" onClick={() => setIsViewerOpen(true)}>
-            <Image
-              src={photo.url}
-              alt={`Room view ${i+2}`}
-              fill
-              className="object-cover hover:brightness-90 transition-all"
-            />
-          </div>
-        ))}
-        <button
-          onClick={() => setIsViewerOpen(true)}
-          className="absolute bottom-6 right-6 bg-white border border-brand-dark px-4 py-2 rounded-lg font-semibold shadow-md hover:bg-surface-hover transition-colors"
-        >
-          Show all photos
-        </button>
       </div>
 
-      {/* Full Screen Viewer */}
-      <AnimatePresence>
-        {isViewerOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[2000] bg-white flex flex-col"
+      {/* Photos Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {filteredPhotos.map((photo, index) => (
+          <div 
+            key={photo.url} 
+            className="relative aspect-square rounded-xl overflow-hidden border border-white/10 cursor-pointer hover:border-bnb-accent/30 transition-all"
+            onClick={() => openViewer(index)}
           >
-            <header className="p-6 flex justify-between items-center bg-white sticky top-0">
-              <button onClick={() => setIsViewerOpen(false)} className="text-3xl p-2 hover:bg-surface-hover rounded-full">✕</button>
-              <div className="flex gap-2">
-                {categories.map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                      selectedCategory === cat ? 'bg-brand-dark text-white' : 'border border-surface-border hover:border-brand-dark'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
+            <img
+              src={photo.url}
+              alt={`Photo ${index + 1}`}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-black/40 bg-gradient-to-t from-transparent via-transparent to-transparent opacity-0 group-hover:opacity-75 transition-opacity">
+              <div className="absolute bottom-2 left-2 text-white text-xs">
+                Photo {index + 1}
               </div>
-              <div className="w-10" /> {/* Spacer */}
-            </header>
+            </div>
+          </div>
+        ))}
+      </div>
 
-            <main className="flex-1 overflow-y-auto p-6 md:p-12">
-              <div className="max-w-4xl mx-auto columns-1 md:columns-2 gap-4 space-y-4">
-                {filteredPhotos.map((photo, i) => (
-                  <motion.div
-                    layout
-                    key={photo.url}
-                    className="relative break-inside-avoid rounded-lg overflow-hidden"
-                  >
-                    <img
-                      src={photo.url}
-                      alt={photo.caption || 'Room image'}
-                      className="w-full h-auto"
-                      loading="lazy"
-                    />
-                    {photo.caption && (
-                      <div className="p-3 bg-white text-sm text-brand-gray">{photo.caption}</div>
-                    )}
-                  </motion.div>
-                ))}
+      {/* Photo Viewer Modal */}
+      {isViewerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="relative max-w-4xl max-h-[90vh] bg-white rounded-lg">
+            <button
+              onClick={closeViewer}
+              className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/60 rounded-full p-2 z-10"
+            >
+              ✕
+            </button>
+            <div className="p-4">
+              <img
+                src={filteredPhotos[currentIndex]?.url}
+                alt={`Photo ${currentIndex + 1}`}
+                className="w-full max-h-[70vh] object-contain rounded-lg"
+              />
+              <div className="flex justify-between items-center mt-4">
+                <button
+                  onClick={prevPhoto}
+                  disabled={currentIndex === 0}
+                  className="text-white/80 hover:bg-white/20 rounded-full p-2 disabled:opacity-50"
+                >
+                  ←
+                </button>
+                <span className="text-white/80 text-sm">
+                  {currentIndex + 1} / {filteredPhotos.length}
+                </span>
+                <button
+                  onClick={nextPhoto}
+                  disabled={currentIndex === filteredPhotos.length - 1}
+                  className="text-white/80 hover:bg-white/20 rounded-full p-2 disabled:opacity-50"
+                >
+                  →
+                </button>
               </div>
-            </main>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

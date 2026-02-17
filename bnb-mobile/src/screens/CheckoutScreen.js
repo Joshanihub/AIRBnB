@@ -65,11 +65,98 @@ export default function CheckoutScreen({ route, navigation }) {
       const end = new Date(checkOut);
       if (start < end) {
         const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-        const basePrice = room.price_per_night * nights;
-        const cleaningFee = room.cleaning_fee || 0;
-        const serviceFee = 25; // Should come from a config
-        const total = basePrice + cleaningFee + serviceFee;
-        setPricing({ nights, basePrice, cleaningFee, serviceFee, total });
+        
+        // Dynamic pricing calculation based on real-world factors
+        const calculateDynamicPrice = (basePrice, checkIn, nights) => {
+          let totalPrice = 0;
+          const checkInDate = new Date(checkIn);
+          
+          for (let i = 0; i < nights; i++) {
+            const currentDate = new Date(checkInDate);
+            currentDate.setDate(checkInDate.getDate() + i);
+            
+            let dailyRate = basePrice;
+            
+            // Weekend pricing (Friday-Sunday)
+            const dayOfWeek = currentDate.getDay();
+            if (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0) {
+              dailyRate *= 1.25; // 25% weekend premium
+            }
+            
+            // Seasonal pricing
+            const month = currentDate.getMonth() + 1;
+            if (month >= 6 && month <= 8) {
+              // Summer months (June-August)
+              dailyRate *= 1.4; // 40% summer premium
+            } else if (month === 12 || month === 1 || month === 2) {
+              // Winter months (December-February)
+              dailyRate *= 1.3; // 30% winter premium
+            } else if (month >= 3 && month <= 5) {
+              // Spring months (March-May)
+              dailyRate *= 1.15; // 15% spring premium
+            }
+            
+            // Holiday pricing (simplified - major holidays)
+            const isHoliday = checkIfHoliday(currentDate);
+            if (isHoliday) {
+              dailyRate *= 1.5; // 50% holiday premium
+            }
+            
+            // Last-minute booking (within 3 days)
+            const daysUntilCheckIn = Math.ceil((currentDate - new Date()) / (1000 * 60 * 60 * 24));
+            if (daysUntilCheckIn <= 3 && daysUntilCheckIn >= 0) {
+              dailyRate *= 0.9; // 10% last-minute discount
+            }
+            
+            // Early booking discount (30+ days in advance)
+            if (daysUntilCheckIn >= 30) {
+              dailyRate *= 0.95; // 5% early booking discount
+            }
+            
+            // Length of stay discount (7+ nights)
+            if (nights >= 7) {
+              dailyRate *= 0.9; // 10% weekly discount
+            } else if (nights >= 30) {
+              dailyRate *= 0.8; // 20% monthly discount
+            }
+            
+            totalPrice += dailyRate;
+          }
+          
+          return Math.round(totalPrice);
+        };
+        
+        // Helper function to check if date is a major holiday
+        const checkIfHoliday = (date) => {
+          const month = date.getMonth() + 1;
+          const day = date.getDate();
+          
+          // Major holidays (simplified)
+          const holidays = [
+            { month: 12, day: 25 }, // Christmas
+            { month: 1, day: 1 },  // New Year
+            { month: 7, day: 4 },  // Independence Day
+            { month: 11, day: 11 }, // Veterans Day
+          ];
+          
+          return holidays.some(holiday => holiday.month === month && holiday.day === day);
+        };
+        
+        const dynamicBasePrice = calculateDynamicPrice(room.price_per_night, checkIn, nights);
+        const cleaningFee = room.cleaning_fee || Math.round(room.price_per_night * 0.15); // 15% of base price
+        const serviceFee = Math.round(dynamicBasePrice * 0.12); // 12% service fee
+        const taxes = Math.round(dynamicBasePrice * 0.08); // 8% taxes
+        const total = dynamicBasePrice + cleaningFee + serviceFee + taxes;
+        
+        setPricing({ 
+          nights, 
+          basePrice: dynamicBasePrice, 
+          originalBasePrice: room.price_per_night * nights,
+          cleaningFee, 
+          serviceFee, 
+          taxes,
+          total 
+        });
       } else {
         setPricing(null);
       }
@@ -149,10 +236,52 @@ export default function CheckoutScreen({ route, navigation }) {
         {pricing && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('booking.price_details') || 'Price Details'}</Text>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{`${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'}`}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.basePrice, room.currency)}</Text></View>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{t('booking.cleaning_fee') || 'Cleaning fee'}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.cleaningFee, room.currency)}</Text></View>
-            <View style={styles.pricingRow}><Text style={styles.pricingLabel}>{t('booking.service_fee') || 'Service fee'}</Text><Text style={styles.pricingValue}>{formatPrice(pricing.serviceFee, room.currency)}</Text></View>
-            <View style={styles.totalRow}><Text style={styles.totalLabel}>{t('booking.total') || 'Total'}</Text><Text style={styles.totalValue}>{formatPrice(pricing.total, room.currency)}</Text></View>
+            
+            {/* Show original vs dynamic pricing if different */}
+            {pricing.originalBasePrice !== pricing.basePrice && (
+              <View style={styles.pricingRow}>
+                <Text style={styles.pricingLabel}>{`${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'} (Base)`}</Text>
+                <Text style={[styles.pricingValue, { textDecorationLine: 'line-through', color: COLORS.silver }]}>{formatPrice(pricing.originalBasePrice, room.currency)}</Text>
+              </View>
+            )}
+            
+            <View style={styles.pricingRow}>
+              <Text style={styles.pricingLabel}>
+                {pricing.originalBasePrice !== pricing.basePrice ? 
+                  `${formatPrice(Math.round(pricing.basePrice / pricing.nights), room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'} (Dynamic)` :
+                  `${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'}`
+                }
+              </Text>
+              <Text style={styles.pricingValue}>{formatPrice(pricing.basePrice, room.currency)}</Text>
+            </View>
+            
+            <View style={styles.pricingRow}>
+              <Text style={styles.pricingLabel}>{t('booking.cleaning_fee') || 'Cleaning fee'}</Text>
+              <Text style={styles.pricingValue}>{formatPrice(pricing.cleaningFee, room.currency)}</Text>
+            </View>
+            
+            <View style={styles.pricingRow}>
+              <Text style={styles.pricingLabel}>{t('booking.service_fee') || 'Service fee (12%)'}</Text>
+              <Text style={styles.pricingValue}>{formatPrice(pricing.serviceFee, room.currency)}</Text>
+            </View>
+            
+            <View style={styles.pricingRow}>
+              <Text style={styles.pricingLabel}>{t('booking.taxes') || 'Taxes (8%)'}</Text>
+              <Text style={styles.pricingValue}>{formatPrice(pricing.taxes, room.currency)}</Text>
+            </View>
+            
+            {/* Show savings if applicable */}
+            {pricing.originalBasePrice > pricing.basePrice && (
+              <View style={styles.savingsRow}>
+                <Text style={styles.savingsLabel}>{t('booking.dynamic_savings') || 'Dynamic Pricing Savings'}</Text>
+                <Text style={styles.savingsValue}>-{formatPrice(pricing.originalBasePrice - pricing.basePrice, room.currency)}</Text>
+              </View>
+            )}
+            
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>{t('booking.total') || 'Total'}</Text>
+              <Text style={styles.totalValue}>{formatPrice(pricing.total, room.currency)}</Text>
+            </View>
           </View>
         )}
 
@@ -194,6 +323,9 @@ const styles = StyleSheet.create({
     pricingRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
     pricingLabel: { color: COLORS.silver, fontSize: 16 },
     pricingValue: { color: COLORS.cream, fontSize: 16 },
+    savingsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10, padding: 8, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderRadius: 8 },
+    savingsLabel: { color: '#22c55e', fontSize: 16, fontWeight: '500' },
+    savingsValue: { color: '#22c55e', fontSize: 16, fontWeight: 'bold' },
     totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 5 },
     totalLabel: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
     totalValue: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },

@@ -84,7 +84,7 @@ export default function ServicesPage() {
 
   const fetchCategories = async () => {
     try {
-      const response = await api.get('/search/categories');
+      const response = await api.get(`/search/categories`);
       setCategories(response.data.data || []);
     } catch (error) {
       console.error('Failed to fetch categories:', error);
@@ -371,7 +371,7 @@ export default function ServicesPage() {
             ))}
           </div>
         ) : services.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {services.map((service) => (
               <Link key={service.id} href={`/services/${service.id}`} className="group block">
                 <div className="glass-panel rounded-2xl overflow-hidden hover:scale-[1.02] transition-all duration-300">
@@ -383,6 +383,27 @@ export default function ServicesPage() {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/80 via-transparent to-transparent" />
+                    
+                    {/* Show all photos button - Airbnb style */}
+                    {service.images && service.images.length > 1 && (
+                      <div className="absolute bottom-3 right-3">
+                        <button 
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            window.location.href = `/services/${service.id}#photos`;
+                          }}
+                          className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
+                        >
+                          <div className="w-4 h-4 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
+                              <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                            </svg>
+                          </div>
+                          <span className="text-white text-sm font-medium">Show all photos</span>
+                        </button>
+                      </div>
+                    )}
                     
                     {/* Badges */}
                     <div className="absolute top-3 left-3 flex gap-2">
@@ -404,7 +425,7 @@ export default function ServicesPage() {
                     </div>
 
                     {/* Price */}
-                    <div className="absolute bottom-3 right-3">
+                    <div className="absolute bottom-3 left-3">
                       <div className="px-3 py-1.5 bg-black/60 backdrop-blur-sm rounded-lg">
                         <p className="text-bnb-cream font-bold text-sm">
                           From {formatPrice(service.base_price, service.currency)}
@@ -486,10 +507,24 @@ export default function ServicesPage() {
                     </p>
 
                     {/* Bookings count */}
-                    <div className="flex items-center gap-2 text-xs text-bnb-silver/60">
+                    <div className="flex items-center gap-2 text-xs text-bnb-silver/60 mb-4">
                       <Users className="w-3 h-3" />
                       <span>{service.booking_count || 0} bookings</span>
                     </div>
+
+                    {/* Book Now Button */}
+                    <button 
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.location.href = `/services/${service.id}#booking`;
+                      }} 
+                      className="block w-full"
+                    >
+                      <Button variant="primary" className="w-full">
+                        Book Now
+                      </Button>
+                    </button>
                   </div>
                 </div>
               </Link>

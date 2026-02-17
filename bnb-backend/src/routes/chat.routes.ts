@@ -7,6 +7,8 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get("/conversations", chatController.getConversations);
+router.get("/search-users", chatController.searchUsers);
+router.get("/recommendations/properties", chatController.getPropertyRecommendations);
 router.get("/:otherUserId", chatController.getMessages);
 router.post("/send", chatController.sendMessage);
 

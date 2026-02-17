@@ -11,7 +11,10 @@ import {
   getAllProperties,
   updateUser,
   updateProperty,
-  verifyToken
+  verifyToken,
+  getAllClients,
+  getClientDetail,
+  createClient
 } from '../controllers/admin.controller.js';
 import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
 
@@ -65,5 +68,123 @@ router.put('/properties/:id', requireSuperAdmin, updateProperty);
  * @access  Super Admin
  */
 router.get('/verify-token', requireSuperAdmin, verifyToken);
+
+/**
+ * @route   GET /api/v1/admin/clients
+ * @desc    Get all clients (users with role=CLIENT) with pagination and filtering
+ * @access  Super Admin
+ */
+router.get('/clients', requireSuperAdmin, getAllClients);
+
+/**
+ * @route   GET /api/v1/admin/clients/:id
+ * @desc    Get specific client details
+ * @access  Super Admin
+ */
+router.get('/clients/:id', requireSuperAdmin, getClientDetail);
+
+/**
+ * @route   POST /api/v1/admin/clients
+ * @desc    Create a new client
+ * @access  Super Admin
+ */
+router.post('/clients', requireSuperAdmin, createClient);
+
+/**
+ * @route   GET /api/v1/admin/services
+ * @desc    Get all services
+ * @access  Public
+ */
+router.get('/services', (req, res) => {
+  res.json([
+    { id: 1, name: 'WiFi', icon: 'wifi', description: 'High-speed internet access' },
+    { id: 2, name: 'Parking', icon: 'car', description: 'Free parking available' },
+    { id: 3, name: 'Pool', icon: 'waves', description: 'Swimming pool access' },
+    { id: 4, name: 'Gym', icon: 'dumbbell', description: 'Fitness center' },
+    { id: 5, name: 'Kitchen', icon: 'utensils', description: 'Full kitchen access' },
+    { id: 6, name: 'AC', icon: 'wind', description: 'Air conditioning' }
+  ]);
+});
+
+/**
+ * @route   GET /api/v1/admin/featured-content
+ * @desc    Get featured content for homepage
+ * @access  Public
+ */
+router.get('/featured-content', (req, res) => {
+  res.json({
+    featured: [
+      {
+        id: 1,
+        title: 'Luxury Beach Villa',
+        description: 'Stunning ocean views with private beach access',
+        image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800',
+        price: 250,
+        rating: 4.8,
+        location: 'Malibu, California'
+      },
+      {
+        id: 2,
+        title: 'Mountain Retreat',
+        description: 'Cozy cabin with breathtaking mountain views',
+        image: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800',
+        price: 180,
+        rating: 4.9,
+        location: 'Aspen, Colorado'
+      }
+    ],
+    categories: [
+      { id: 1, name: 'Beach', icon: 'umbrella' },
+      { id: 2, name: 'Mountain', icon: 'mountain' },
+      { id: 3, name: 'City', icon: 'building' },
+      { id: 4, name: 'Countryside', icon: 'trees' }
+    ]
+  });
+});
+
+/**
+ * @route   GET /api/v1/admin/outcome-categories
+ * @desc    Get outcome-based categories for search
+ * @access  Public
+ */
+router.get('/outcome-categories', (req, res) => {
+  res.json([
+    {
+      id: 1,
+      name: 'Romantic Getaway',
+      description: 'Perfect for couples',
+      icon: 'heart',
+      filters: { romantic: true }
+    },
+    {
+      id: 2,
+      name: 'Family Fun',
+      description: 'Great for kids and families',
+      icon: 'users',
+      filters: { family_friendly: true }
+    },
+    {
+      id: 3,
+      name: 'Work from Paradise',
+      description: 'High-speed WiFi and workspace',
+      icon: 'laptop',
+      filters: { workspace: true, high_speed_wifi: true }
+    },
+    {
+      id: 4,
+      name: 'Adventure Seeker',
+      description: 'Outdoor activities nearby',
+      icon: 'compass',
+      filters: { outdoor_activities: true }
+    },
+    {
+      id: 5,
+      name: 'Wellness Retreat',
+      description: 'Spa and relaxation focused',
+      icon: 'spa',
+      filters: { spa: true, wellness: true }
+    }
+  ]);
+});
 
 export default router;

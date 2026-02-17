@@ -51,8 +51,10 @@
       "expo-web-browser"
     ],
     "extra": {
-      "apiBaseUrl": "http://localhost:5000/api/v1",
-      "googleClientId": "REQUIRED_AT_BUILD_TIME"
+      "apiBaseUrl": "https://your-backend.railway.app/api/v1",
+      "googleClientId": "178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com",
+      "cloudinaryCloudName": "your_cloudinary_cloud_name",
+      "cloudinaryApiKey": "your_cloudinary_api_key"
     }
   }
 }

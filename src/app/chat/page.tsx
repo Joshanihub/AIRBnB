@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef, useState, Suspense } from 'react';
+import React, { useEffect, useRef, useState, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import axios from 'axios';
-import { Search, Send, MessageSquare, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Search, MessageSquare, Send, Sparkles, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { format } from 'date-fns';
@@ -15,6 +15,23 @@ type Conversation = {
   business_name?: string;
   profile_picture_url?: string;
   unread_count?: number;
+};
+
+type SearchableUser = {
+  id: number;
+  name: string;
+  business_name?: string;
+  profile_picture_url?: string;
+  role: string;
+  is_superhost?: boolean;
+  trust_score: number;
+  property_count: number;
+  sample_property?: {
+    id: number;
+    name: string;
+    price_per_night: number;
+    currency: string;
+  };
 };
 
 type ChatMessage = {
@@ -60,7 +77,15 @@ function ChatPage() {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showUserSearch, setShowUserSearch] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchableUser[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [conversationSearchQuery, setConversationSearchQuery] = useState('');
+  const [filteredConversations, setFilteredConversations] = useState<Conversation[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const assistantMessagesContainerRef = useRef<HTMLDivElement>(null);
+  const userMessagesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (token) fetchConversations();
@@ -74,9 +99,29 @@ function ChatPage() {
     }
   }, [selectedUser, token]);
 
+  const scrollToBottom = useCallback(() => {
+    const container = assistantMode ? assistantMessagesContainerRef.current : userMessagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [assistantMode]);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, assistantMessages]);
+    scrollToBottom();
+  }, [messages, assistantMessages, scrollToBottom]);
+
+  useEffect(() => {
+    // Scroll to bottom when new message is added
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [messages.length, assistantMessages.length, scrollToBottom]);
+
+  useEffect(() => {
+    // Update filtered conversations when conversations change
+    setFilteredConversations(conversations);
+  }, [conversations]);
 
   const fetchConversations = async () => {
     try {
@@ -89,16 +134,19 @@ function ChatPage() {
       setConversations(data);
       setError('');
 
-      const requestedUserId = Number(searchParams?.get('user'));
+      const requestedUserId = Number(searchParams?.get('user')) || Number(searchParams?.get('otherUserId'));
       if (requestedUserId) {
         const matched = data.find((c: Conversation) => c.id === requestedUserId);
-        setSelectedUser(
-          matched || {
+        if (matched) {
+          setSelectedUser(matched);
+        } else {
+          // Create a temporary conversation object for the host
+          setSelectedUser({
             id: requestedUserId,
-            name: `User #${requestedUserId}`,
+            name: `Host #${requestedUserId}`,
             business_name: 'Direct conversation'
-          }
-        );
+          });
+        }
       }
     } catch (err: any) {
       setConversations([]);
@@ -118,6 +166,68 @@ function ChatPage() {
     } catch (err: any) {
       setMessages([]);
       setError(err?.response?.data?.message || 'Failed to load messages');
+    }
+  };
+
+  const handleUserSearch = async (query: string) => {
+    setUserSearchQuery(query);
+    if (!query || query.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      setSearchLoading(true);
+      const res = await axios.get(`${apiBaseUrl}/chat/search-users?query=${encodeURIComponent(query)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setSearchResults(res.data || []);
+    } catch (err: any) {
+      setSearchResults([]);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleSelectUser = (user: SearchableUser) => {
+    setSelectedUser({
+      id: user.id,
+      name: user.name,
+      business_name: user.business_name,
+      profile_picture_url: user.profile_picture_url
+    });
+    setShowUserSearch(false);
+    setUserSearchQuery('');
+    setSearchResults([]);
+    setAssistantMode(false);
+  };
+
+  const handleConversationSearch = (query: string) => {
+    setConversationSearchQuery(query);
+    if (!query || query.length < 2) {
+      setFilteredConversations(conversations);
+      return;
+    }
+    const filtered = conversations.filter(conv => 
+      conv.name.toLowerCase().includes(query.toLowerCase()) ||
+      (conv.business_name && conv.business_name.toLowerCase().includes(query.toLowerCase()))
+    );
+    setFilteredConversations(filtered);
+  };
+
+  const handleClearChat = () => {
+    if (selectedUser) {
+      setMessages([]);
+      // Optionally, you could also clear messages on the backend
+      if (confirm('Are you sure you want to clear this conversation?')) {
+        // Add API call to clear messages if needed
+        setMessages([]);
+      }
+    } else if (assistantMode) {
+      setAssistantMessages([]);
+      if (confirm('Are you sure you want to clear your conversation with Mira?')) {
+        setAssistantMessages([]);
+      }
     }
   };
 
@@ -168,6 +278,35 @@ function ChatPage() {
         localStorage.setItem(sessionKey, sessionId);
       }
 
+      // Check if user is asking for property recommendations
+      const isPropertyQuery = /\b(stays?|properties?|rooms?|places?|accommodations?)\b/i.test(outbound) ||
+                             /\b(under|below|less than)\s+\d+\b/i.test(outbound) ||
+                             /\b\d+\s*(dollars?|usd|kes|shillings?)\b/i.test(outbound);
+
+      let recommendations = [];
+      if (isPropertyQuery) {
+        try {
+          // Extract price range if mentioned
+          const priceMatch = outbound.match(/(?:under|below|less than)\s+(\d+)/i);
+          const priceRange = priceMatch ? `0-${priceMatch[1]}` : undefined;
+          
+          const recRes = await axios.get(`${apiBaseUrl}/chat/recommendations/properties`, {
+            params: { limit: 3, price_range: priceRange },
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          
+          recommendations = recRes.data.map((prop: any) => ({
+            id: prop.id,
+            name: prop.name,
+            address: prop.address,
+            price_per_night: prop.price_per_night,
+            currency: prop.currency
+          }));
+        } catch (recError) {
+          console.error('Failed to fetch recommendations:', recError);
+        }
+      }
+
       const res = await axios.post(
         `${apiBaseUrl}/intelligence/assistant/chat`,
         { message: outbound, sessionId },
@@ -181,7 +320,7 @@ function ChatPage() {
           content: res.data?.reply || 'I could not generate a response right now.',
           suggestions: res.data?.suggestions || [],
           actions: res.data?.actions || [],
-          recommendations: res.data?.recommendations || [],
+          recommendations: recommendations.length > 0 ? recommendations : res.data?.recommendations || [],
           escalateToHuman: !!res.data?.escalateToHuman
         }
       ]);
@@ -205,16 +344,74 @@ function ChatPage() {
         <div className={clsx('w-full md:w-80 border-r border-white/5 flex flex-col transition-all', selectedUser ? 'hidden md:flex' : 'flex')}>
           <div className="p-8 border-b border-white/5">
             <h1 className="text-2xl font-bold text-bnb-cream tracking-tight mb-6">Messages</h1>
-            <div className="relative">
+            <div className="relative mb-4">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
               <input
                 type="text"
                 placeholder="Search conversations..."
-                className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-4 py-3 text-sm text-bnb-cream"
-                disabled
+                className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-10 py-3 text-sm text-bnb-cream"
+                value={conversationSearchQuery}
+                onChange={(e) => handleConversationSearch(e.target.value)}
               />
+              {conversationSearchQuery && (
+                <button
+                  onClick={() => handleConversationSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-bnb-silver/40 hover:text-bnb-cream transition-colors"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
+            <button
+              onClick={() => setShowUserSearch(!showUserSearch)}
+              className="w-full bg-bnb-accent/10 border border-bnb-accent/30 rounded-2xl px-4 py-3 text-sm text-bnb-accent font-medium hover:bg-bnb-accent/20 transition-colors"
+            >
+              + Start new conversation
+            </button>
           </div>
+
+          {showUserSearch && (
+            <div className="border-b border-white/5 p-4 bg-white/[0.02]">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
+                <input
+                  type="text"
+                  value={userSearchQuery}
+                  onChange={(e) => handleUserSearch(e.target.value)}
+                  placeholder="Search users by name, business, or email..."
+                  className="w-full bg-white/5 border border-white/5 rounded-xl pl-10 pr-4 py-2.5 text-sm text-bnb-cream placeholder-bnb-silver/40"
+                  autoFocus
+                />
+              </div>
+              {searchLoading && (
+                <div className="mt-2 text-xs text-bnb-silver/40 text-center">Searching...</div>
+              )}
+              {searchResults.length > 0 && (
+                <div className="mt-3 max-h-48 overflow-y-auto custom-scrollbar">
+                  {searchResults.map((user) => (
+                    <button
+                      key={user.id}
+                      onClick={() => handleSelectUser(user)}
+                      className="w-full p-3 flex items-center gap-3 hover:bg-white/5 rounded-lg transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 shrink-0">
+                        <img src={user.profile_picture_url || `https://ui-avatars.com/api/?name=${user.name}`} alt={user.name} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-bnb-cream truncate">{user.name}</p>
+                        <p className="text-xs text-bnb-silver/60 truncate">
+                          {user.business_name || `${user.property_count} properties`}
+                        </p>
+                      </div>
+                      {user.is_superhost && (
+                        <span className="text-xs bg-bnb-accent/20 text-bnb-accent px-2 py-1 rounded-full">Superhost</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             <button
@@ -238,14 +435,18 @@ function ChatPage() {
 
             {loading ? (
               <div className="p-6 text-xs text-bnb-silver/40 uppercase tracking-widest">Loading conversations...</div>
-            ) : conversations.length === 0 ? (
+            ) : filteredConversations.length === 0 ? (
               <div className="p-10 text-center space-y-4">
                 <MessageSquare className="w-10 h-10 text-bnb-silver/10 mx-auto" />
-                <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest">No conversations yet</p>
-                <Link href="/rooms" className="inline-block text-xs text-bnb-accent underline">Browse stays and start a chat</Link>
+                <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest">
+                  {conversationSearchQuery ? 'No conversations found' : 'No conversations yet'}
+                </p>
+                <Link href="/rooms" className="inline-block text-xs text-bnb-accent underline">
+                  {conversationSearchQuery ? 'Clear search' : 'Browse stays and start a chat'}
+                </Link>
               </div>
             ) : (
-              conversations.map((conv) => (
+              filteredConversations.map((conv) => (
                 <button
                   key={conv.id}
                   onClick={() => {
@@ -281,12 +482,19 @@ function ChatPage() {
               <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
                 <button onClick={() => setAssistantMode(false)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
                 <h3 className="font-bold text-bnb-cream">Mira AI Assistant</h3>
+                <button 
+                  onClick={handleClearChat}
+                  className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
+                  title="Clear conversation"
+                >
+                  <Trash2 size={16} />
+                </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
+              <div ref={assistantMessagesContainerRef} className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
                 {assistantMessages.length === 0 && (
                   <div className="text-sm text-bnb-silver/50">
-                    Ask: `Find me stays under 120`, `Show my booking status`, or `Help me upgrade plan`.
+                    Ask: `Find me stays under 120`, `Show my booking status`, or `Help me discover new places`.
                   </div>
                 )}
 
@@ -347,7 +555,7 @@ function ChatPage() {
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder="Ask Mira anything about stays, pricing, or booking choices..."
+                    placeholder="Ask about properties, bookings, or travel recommendations..."
                     className="flex-1 bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm text-bnb-cream"
                   />
                   <button type="submit" className="h-14 w-14 rounded-2xl bg-bnb-accent flex items-center justify-center text-white">
@@ -364,9 +572,16 @@ function ChatPage() {
                   <img src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} alt={selectedUser.name} />
                 </div>
                 <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
+                <button 
+                  onClick={handleClearChat}
+                  className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
+                  title="Clear conversation"
+                >
+                  <Trash2 size={16} />
+                </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
+              <div ref={userMessagesContainerRef} className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
                 {messages.length === 0 ? (
                   <div className="text-sm text-bnb-silver/50">No messages yet. Start the conversation.</div>
                 ) : (

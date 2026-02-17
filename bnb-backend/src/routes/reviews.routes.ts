@@ -8,6 +8,7 @@ const router = Router();
 // Public review endpoints
 router.get("/room/:roomId", reviewsController.getRoomReviews);
 router.get("/room/:roomId/stats", reviewsController.getRoomReviewStats);
+router.get("/service/:serviceId", reviewsController.getServiceReviews);
 
 // Admin moderation
 router.get("/admin", authMiddleware, roleMiddleware('super_admin'), reviewsController.getAllReviewsAdmin);

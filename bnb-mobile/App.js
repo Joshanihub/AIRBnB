@@ -215,6 +215,10 @@ const NavigationRoot = () => {
           </>
         ) : (
           <>
+            {/* Guest access - show main app by default */}
+            <Stack.Screen name="GuestRoot" component={ClientTabs} />
+            
+            {/* Auth screens for when authentication is needed */}
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

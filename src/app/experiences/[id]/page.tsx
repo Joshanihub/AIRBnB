@@ -73,9 +73,33 @@ export default function ExperienceDetailsPage() {
   return (
     <div className="min-h-screen bg-bnb-dark pb-20">
       {/* Hero Header */}
-      <div className="relative h-[60vh] md:h-[75vh] w-full">
+      <div className="relative h-[60vh] md:h-[75vh] w-full" id="photos">
         <img src={experience.images?.[0] || 'https://images.unsplash.com/photo-1516422317184-268504999c4d'} className="w-full h-full object-cover" alt={experience.name} />
         <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-bnb-dark/40" />
+        
+        {/* Show all photos button - Airbnb style */}
+        {experience.images && experience.images.length > 1 && (
+          <div className="absolute bottom-12 right-6">
+            <button 
+              onClick={() => {
+                // Scroll to the photo gallery section
+                const galleryElement = document.getElementById('photos');
+                if (galleryElement) {
+                  galleryElement.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
+            >
+              <div className="w-4 h-4 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
+                  <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                </svg>
+              </div>
+              <span className="text-white text-sm font-medium">Show all photos</span>
+            </button>
+          </div>
+        )}
+        
         <div className="absolute top-28 left-6 right-6 max-w-[1400px] mx-auto w-full px-6 flex justify-between items-center">
           <button onClick={() => router.back()} className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-2xl flex items-center justify-center text-bnb-cream border border-white/10 hover:bg-bnb-accent transition-all">
             <ArrowLeft className="w-5 h-5" />

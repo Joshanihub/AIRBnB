@@ -1,13 +1,17 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { Search, MapPin, Calendar, Users, Filter, Home, Briefcase, Compass, Star, Clock, DollarSign, ChevronRight, Heart, Shield, Award, Wifi, Car, Dumbbell, Utensils, Waves, Mountain, Trees, Building, Camera, Sparkles, Zap, X, SlidersHorizontal, Grid3x3, Loader2, TrendingUp, Navigation } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Search, MapPin, Calendar, Users, Filter, Home, Briefcase, Compass, Star, Clock, DollarSign, ChevronRight, Heart, Shield, Award, Wifi, Car, Dumbbell, Utensils, Waves, Mountain, Trees, Building, Camera, Sparkles, Zap, X, SlidersHorizontal, Grid3x3, Loader2, TrendingUp, Navigation, Loader } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
-import { Button } from '@/components/ui/Button';
+import { Button, Card, CardContent, Input, Select, Modal, Avatar } from '@/components/ui';
 import api from '@/services/api';
 import Link from 'next/link';
-import { clsx } from 'clsx';
+import Image from 'next/image';
+import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { debounce } from '@/lib/utils';
+import clsx from 'clsx';
 
 interface ServiceCategory {
   id: number;
@@ -40,6 +44,7 @@ interface FeaturedItem {
 
 export default function ExplorePage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'stays' | 'services' | 'experiences'>('stays');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
@@ -137,42 +142,13 @@ export default function ExplorePage() {
 
   // Debounced search effect
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
+    const debouncedSearch = debounce((query: string) => {
+      setDebouncedSearchQuery(query);
     }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    // Load recent searches from localStorage
-    const saved = localStorage.getItem('bnb-recent-searches');
-    if (saved) {
-      setRecentSearches(JSON.parse(saved));
-    }
     
-    fetchCategories();
-    fetchFeaturedItems();
-    if (activeTab === 'stays') {
-      fetchPopularStays();
-      fetchFeaturedStays();
-    } else if (activeTab === 'experiences') {
-      fetchPopularExperiences();
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (!target.closest('.location-search-container')) {
-        setShowLocationSuggestions(false);
-      }
-    };
-
-    if (showLocationSuggestions) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [showLocationSuggestions]);
+    const cleanup = debouncedSearch(searchQuery);
+    return cleanup;
+  }, [searchQuery]);
 
   const saveRecentSearch = (location: string) => {
     const dates = checkIn && checkOut ? `${checkIn} – ${checkOut}` : 'Flexible dates';
@@ -183,7 +159,7 @@ export default function ExplorePage() {
     localStorage.setItem('bnb-recent-searches', JSON.stringify(updated));
   };
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const endpoint = activeTab === 'services' ? '/search/categories' : '/rooms/amenities';
       const response = await api.get(endpoint);
@@ -191,9 +167,9 @@ export default function ExplorePage() {
     } catch (error) {
       console.error('Failed to fetch categories:', error);
     }
-  };
+  }, [activeTab]);
 
-  const fetchFeaturedItems = async () => {
+  const fetchFeaturedItems = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -227,9 +203,9 @@ export default function ExplorePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab, userLocation]);
 
-  const fetchPopularStays = async () => {
+  const fetchPopularStays = useCallback(async () => {
     try {
       const params = new URLSearchParams();
       params.append('type', 'stay');
@@ -262,9 +238,9 @@ export default function ExplorePage() {
       console.error('Failed to fetch popular stays:', error);
       setPopularStays([]);
     }
-  };
+  }, [userLocation, sortBy, priceRange, selectedAmenities]);
 
-  const fetchPopularExperiences = async () => {
+  const fetchPopularExperiences = useCallback(async () => {
     try {
       const params = new URLSearchParams();
       params.append('type', 'experience');
@@ -289,9 +265,9 @@ export default function ExplorePage() {
     } catch (error) {
       console.error('Failed to fetch popular experiences:', error);
     }
-  };
+  }, [userLocation]);
 
-  const fetchFeaturedStays = async () => {
+  const fetchFeaturedStays = useCallback(async () => {
     try {
       const params = new URLSearchParams();
       params.append('type', 'stay');
@@ -317,7 +293,39 @@ export default function ExplorePage() {
     } catch (error) {
       console.error('Failed to fetch featured stays:', error);
     }
-  };
+  }, [userLocation]);
+
+  useEffect(() => {
+    // Load recent searches from localStorage
+    const saved = localStorage.getItem('bnb-recent-searches');
+    if (saved) {
+      setRecentSearches(JSON.parse(saved));
+    }
+    
+    fetchCategories();
+    fetchFeaturedItems();
+    if (activeTab === 'stays') {
+      fetchPopularStays();
+      fetchFeaturedStays();
+    } else if (activeTab === 'experiences') {
+      fetchPopularExperiences();
+    }
+  }, [activeTab, fetchCategories, fetchFeaturedItems, fetchFeaturedStays, fetchPopularStays, fetchPopularExperiences]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('.location-search-container')) {
+        setShowLocationSuggestions(false);
+      }
+    };
+
+    if (showLocationSuggestions) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showLocationSuggestions]);
+
 
   const requestLocationPermission = async () => {
     setLocationLoading(true);
@@ -397,7 +405,7 @@ export default function ExplorePage() {
     }
     
     const route = activeTab === 'services' ? '/services' : activeTab === 'experiences' ? '/experiences' : '/rooms';
-    window.location.href = `${route}?${params.toString()}`;
+    router.push(`${route}?${params.toString()}`);
   };
 
   const handleLocationSelect = (location: string) => {
@@ -504,38 +512,55 @@ export default function ExplorePage() {
               : t('explore.hero_subtitle_services')
             }
           </motion.p>
-          {/* Enhanced Search Bar - Modern Glassmorphism */}
+          {/* Enhanced Search Bar - Premium 2026 Design */}
           <motion.div 
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8, duration: 0.8 }}
-            className="max-w-5xl mx-auto"
+            className="max-w-6xl mx-auto"
           >
-            <div className="glass-card-premium p-6 border border-white/10 shadow-2xl">
-              {/* Quick Actions Bar */}
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
+            <div className="glass-card-premium p-8 border border-white/10 shadow-2xl">
+              {/* Smart Search Suggestions */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-bnb-accent/20 to-bnb-accent/10 rounded-full border border-bnb-accent/30">
+                    <Sparkles className="w-4 h-4 text-bnb-accent" />
+                    <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">AI-Powered Search</span>
+                  </div>
+                  {debouncedSearchQuery && (
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-bnb-glass/20 rounded-full border border-white/10">
+                      <Loader2 className="w-3 h-3 text-bnb-silver/60 animate-spin" />
+                      <span className="text-xs text-bnb-silver/60">Searching...</span>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="flex items-center gap-3">
+                  {/* Quick Filters */}
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                    className="text-bnb-silver/60 hover:text-bnb-cream border border-white/10"
+                    className="text-bnb-silver/60 hover:text-bnb-cream border border-white/10 hover:border-bnb-accent/30 transition-all duration-300"
                   >
-                    <Filter className="w-4 h-4 mr-2" />
+                    <SlidersHorizontal className="w-4 h-4 mr-2" />
                     Filters
                     {selectedAmenities.length > 0 && (
-                      <span className="ml-2 px-2 py-0.5 bg-bnb-accent text-white text-xs rounded-full">
+                      <span className="ml-2 px-2 py-0.5 bg-bnb-accent text-white text-xs rounded-full animate-pulse">
                         {selectedAmenities.length}
                       </span>
                     )}
                   </Button>
                   
-                  <div className="flex items-center gap-1 bg-white/5 rounded-lg p-1">
+                  {/* View Mode Toggle */}
+                  <div className="flex items-center gap-1 bg-bnb-glass/20 rounded-xl p-1 border border-white/10">
                     <button
                       onClick={() => setViewMode('grid')}
                       className={clsx(
-                        'p-2 rounded transition-colors',
-                        viewMode === 'grid' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/60 hover:text-bnb-cream'
+                        'p-2.5 rounded-lg transition-all duration-300',
+                        viewMode === 'grid' 
+                          ? 'bg-bnb-accent text-white shadow-lg' 
+                          : 'text-bnb-silver/60 hover:text-bnb-cream hover:bg-white/5'
                       )}
                     >
                       <Grid3x3 className="w-4 h-4" />
@@ -543,51 +568,54 @@ export default function ExplorePage() {
                     <button
                       onClick={() => setViewMode('list')}
                       className={clsx(
-                        'p-2 rounded transition-colors',
-                        viewMode === 'list' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/60 hover:text-bnb-cream'
+                        'p-2.5 rounded-lg transition-all duration-300',
+                        viewMode === 'list' 
+                          ? 'bg-bnb-accent text-white shadow-lg' 
+                          : 'text-bnb-silver/60 hover:text-bnb-cream hover:bg-white/5'
                       )}
                     >
                       <SlidersHorizontal className="w-4 h-4" />
                     </button>
                   </div>
+                  
+                  {/* Sort Options */}
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as any)}
+                    className="bg-bnb-glass/20 border border-bnb-silver/20 rounded-xl px-4 py-2.5 text-bnb-cream text-sm outline-none focus:border-bnb-accent/50 focus:ring-2 focus:ring-bnb-accent/20 transition-all duration-300"
+                  >
+                    <option value="popularity">Trending Now</option>
+                    <option value="price_low">Price: Low to High</option>
+                    <option value="price_high">Price: High to Low</option>
+                    <option value="rating">Highest Rated</option>
+                  </select>
                 </div>
-                
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
-                  className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-bnb-cream text-sm outline-none focus:border-bnb-accent/50"
-                >
-                  <option value="popularity">Most Popular</option>
-                  <option value="price_low">Price: Low to High</option>
-                  <option value="price_high">Price: High to Low</option>
-                  <option value="rating">Highest Rated</option>
-                </select>
               </div>
               
-              {/* Main Search Inputs */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                {/* Location Input */}
-                <div className="relative location-search-container">
-                  <div className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3 border border-white/10 hover:border-bnb-accent/30 transition-colors">
+              {/* Main Search Inputs - Enhanced 2026 Design */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                {/* Location Input with Smart Suggestions */}
+                <div className="relative location-search-container group">
+                  <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300">
                     <button
                       onClick={handleLocationClick}
                       className={clsx(
-                        'p-2 rounded-lg transition-colors',
+                        'p-2.5 rounded-xl transition-all duration-300',
                         locationPermission === 'granted' 
-                          ? 'text-green-500 bg-green-500/10' 
+                          ? 'text-green-500 bg-green-500/10 shadow-lg shadow-green-500/20' 
                           : 'text-bnb-silver/60 hover:text-bnb-accent hover:bg-bnb-accent/10'
                       )}
                       disabled={locationLoading}
                     >
                       {locationLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
-                        <Navigation className="w-4 h-4" />
+                        <Navigation className="w-5 h-5" />
                       )}
                     </button>
                     <input
                       type="text"
-                      placeholder={activeTab === 'stays' ? t('explore.search_placeholder_stays') : activeTab === 'experiences' ? 'Search experiences...' : t('explore.search_placeholder_services')}
+                      placeholder={activeTab === 'stays' ? 'Where are you going?' : activeTab === 'experiences' ? 'Find experiences...' : 'Find services...'}
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
@@ -595,115 +623,132 @@ export default function ExplorePage() {
                       }}
                       onFocus={() => setShowLocationSuggestions(true)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                      className="flex-1 bg-transparent text-bnb-cream placeholder:text-bnb-silver/60 outline-none text-sm font-medium"
+                      className="flex-1 bg-transparent text-bnb-cream placeholder:text-bnb-silver/50 outline-none text-base font-medium placeholder:font-normal truncate"
                     />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="p-2 rounded-xl text-bnb-silver/40 hover:text-bnb-cream hover:bg-white/10 transition-all duration-300"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {/* Check-in Date */}
-                <div className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3 border border-white/10">
-                  <Calendar className="w-4 h-4 text-bnb-silver/60" />
+                {/* Enhanced Date Pickers */}
+                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group">
+                  <Calendar className="w-5 h-5 text-bnb-silver/60 group-hover:text-bnb-accent transition-colors" />
                   <input
                     type="date"
                     value={checkIn}
                     onChange={(e) => setCheckIn(e.target.value)}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-sm font-medium"
+                    className="flex-1 bg-transparent text-bnb-cream outline-none text-base font-medium placeholder:text-bnb-silver/50"
+                    placeholder="Check-in"
                     min={new Date().toISOString().split('T')[0]}
                   />
                 </div>
 
-                {/* Check-out Date */}
-                <div className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3 border border-white/10">
-                  <Calendar className="w-4 h-4 text-bnb-silver/60" />
+                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group">
+                  <Calendar className="w-5 h-5 text-bnb-silver/60 group-hover:text-bnb-accent transition-colors" />
                   <input
                     type="date"
                     value={checkOut}
                     onChange={(e) => setCheckOut(e.target.value)}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-sm font-medium"
+                    className="flex-1 bg-transparent text-bnb-cream outline-none text-base font-medium placeholder:text-bnb-silver/50"
+                    placeholder="Check-out"
                     min={checkIn || new Date().toISOString().split('T')[0]}
                   />
                 </div>
 
-                {/* Guests */}
-                <div className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3 border border-white/10">
-                  <Users className="w-4 h-4 text-bnb-silver/60" />
+                {/* Enhanced Guest Selector */}
+                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group">
+                  <Users className="w-5 h-5 text-bnb-silver/60 group-hover:text-bnb-accent transition-colors" />
                   <select
                     value={guests}
                     onChange={(e) => setGuests(parseInt(e.target.value))}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-sm font-medium"
+                    className="flex-1 bg-transparent text-bnb-cream outline-none text-base font-medium appearance-none cursor-pointer"
                   >
                     {[1,2,3,4,5,6,7,8].map(num => (
-                      <option key={num} value={num} className="bg-bnb-dark">
+                      <option key={num} value={num} className="bg-bnb-dark text-bnb-cream">
                         {num} {num === 1 ? 'Guest' : 'Guests'}
                       </option>
                     ))}
                   </select>
+                  <ChevronRight className="w-4 h-4 text-bnb-silver/40 pointer-events-none" />
                 </div>
               </div>
 
-              {/* Search Button */}
+              {/* Enhanced Search Button */}
               <Button
                 onClick={handleSearch}
                 variant="primary"
                 size="lg"
-                className="w-full h-14 text-base font-bold tracking-wide"
+                className="w-full h-16 text-base font-bold tracking-wide bg-gradient-to-r from-bnb-accent to-bnb-primary-600 hover:from-bnb-primary-600 hover:to-bnb-accent shadow-xl hover:shadow-2xl transform hover:-translate-y-0.5 transition-all duration-300"
                 isLoading={searchLoading}
               >
-                <Search className="w-5 h-5 mr-3" />
-                {searchLoading ? 'Searching...' : t('explore.search_button')}
+                <Search className="w-6 h-6 mr-3" />
+                {searchLoading ? 'Searching...' : (
+                  <span className="flex items-center gap-2">
+                    {activeTab === 'stays' ? 'Find Stays' : activeTab === 'experiences' ? 'Discover Experiences' : 'Find Services'}
+                  </span>
+                )}
               </Button>
             </div>
           </motion.div>
         </motion.div>
       </section>
 
-      {/* Enhanced Location Suggestions Dropdown */}
-      <AnimatePresence>
+      {/* Enhanced Location Suggestions Dropdown - 2026 Design */}
+      <AnimatePresence key="location-suggestions">
         {showLocationSuggestions && (
           <motion.div 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="max-w-5xl mx-auto mt-1 px-4 relative z-30"
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            className="max-w-6xl mx-auto mt-2 px-4 relative z-30"
           >
-            <div className="glass-card-premium border border-white/10 shadow-2xl p-8">
+            <div className="glass-card-premium border border-white/10 shadow-2xl p-10 backdrop-blur-xl">
               {/* Recent Searches */}
               {recentSearches.length > 0 && (
-                <div className="mb-8 pb-8 border-b border-white/10">
-                  <div className="flex items-center justify-between mb-6">
-                    <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-bnb-accent" />
-                      Recent searches
-                    </h4>
+                <div className="mb-10 pb-8 border-b border-white/10">
+                  <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-br from-bnb-accent/20 to-bnb-primary-500/10 rounded-xl flex items-center justify-center">
+                        <Clock className="w-4 h-4 text-bnb-accent" />
+                      </div>
+                      <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Recent Searches</h4>
+                    </div>
                     <button
                       onClick={() => {
                         setRecentSearches([]);
                         localStorage.removeItem('bnb-recent-searches');
                       }}
-                      className="text-xs text-bnb-silver/60 hover:text-bnb-cream transition-colors"
+                      className="text-xs text-bnb-silver/40 hover:text-bnb-accent transition-colors duration-300 font-medium"
                     >
                       Clear all
                     </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {recentSearches.slice(0, 6).map((search, index) => (
+                    {recentSearches.slice(0, 6).map((search) => (
                       <motion.button
-                        key={index}
+                        key={`${search.location}-${search.timestamp}`}
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: index * 0.1 }}
+                        transition={{ delay: recentSearches.indexOf(search) * 0.1 }}
                         onClick={() => handleLocationSelect(search.location)}
-                        className="text-left p-4 rounded-xl hover:bg-white/5 transition-all duration-300 border border-white/5 hover:border-bnb-accent/30 group"
+                        className="text-left p-5 rounded-2xl hover:bg-bnb-glass/20 transition-all duration-300 border border-bnb-silver/20 hover:border-bnb-accent/30 group hover:shadow-lg"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-bnb-accent/10 rounded-lg flex items-center justify-center group-hover:bg-bnb-accent/20 transition-colors">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-gradient-to-br from-bnb-accent/10 to-bnb-primary-500/5 rounded-xl flex items-center justify-center group-hover:from-bnb-accent/20 group-hover:to-bnb-primary-500/10 transition-all duration-300">
                             <Clock className="w-5 h-5 text-bnb-accent" />
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm font-medium text-bnb-cream group-hover:text-bnb-accent transition-colors">{search.location}</p>
-                            <p className="text-xs text-bnb-silver/60">{search.dates}</p>
+                            <p className="text-bnb-cream font-medium mb-1">{search.location}</p>
+                            <p className="text-bnb-silver/40 text-xs">{search.dates}</p>
                           </div>
+                          <ChevronRight className="w-4 h-4 text-bnb-silver/20 group-hover:text-bnb-accent transition-colors" />
                         </div>
                       </motion.button>
                     ))}
@@ -711,12 +756,80 @@ export default function ExplorePage() {
                 </div>
               )}
 
+              {/* Trending Destinations */}
+              <div className="mb-10">
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/10 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4 text-green-400" />
+                  </div>
+                  <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Trending Destinations</h4>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {worldwideLocations.filter(loc => loc.type === 'seaside' || loc.type === 'urban').slice(0, 8).map((location, index) => (
+                    <motion.button
+                      key={location.name}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.05 }}
+                      onClick={() => handleLocationSelect(location.name)}
+                      className="text-left p-4 rounded-2xl hover:bg-bnb-glass/20 transition-all duration-300 border border-bnb-silver/20 hover:border-bnb-accent/30 group hover:shadow-lg"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500/10 to-purple-500/5 rounded-xl flex items-center justify-center group-hover:from-blue-500/20 group-hover:to-purple-500/10 transition-all duration-300">
+                          {location.type === 'seaside' && '🏖️'}
+                          {location.type === 'urban' && '🏙️'}
+                          {location.type === 'nature' && '🏔️'}
+                          {location.type === 'hidden' && '✨'}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-bnb-cream font-medium text-sm mb-1 truncate">{location.name}</p>
+                          <p className="text-bnb-silver/40 text-xs line-clamp-2">{location.reason}</p>
+                        </div>
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Popular Categories */}
+              <div>
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/10 rounded-xl flex items-center justify-center">
+                    <Compass className="w-4 h-4 text-purple-400" />
+                  </div>
+                  <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Popular Categories</h4>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  {popularCategories.map((category, index) => (
+                    <motion.button
+                      key={category.name}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.05 }}
+                      onClick={() => {
+                        setSearchQuery(category.name);
+                        setShowLocationSuggestions(false);
+                      }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-bnb-glass/20 hover:bg-bnb-accent/10 border border-bnb-silver/20 hover:border-bnb-accent/30 rounded-xl transition-all duration-300 group"
+                    >
+                      <span className="text-lg">{category.icon}</span>
+                      <span className="text-bnb-cream text-sm font-medium group-hover:text-bnb-accent transition-colors">{category.name}</span>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
               {/* Suggested Destinations */}
               <div>
-                <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider mb-6 flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-bnb-accent" />
-                  Suggested destinations
-                </h4>
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/10 rounded-xl flex items-center justify-center">
+                    <Compass className="w-4 h-4 text-purple-400" />
+                  </div>
+                  <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Suggested Destinations</h4>
+                </div>
                 
                 {/* Near me option */}
                 {locationPermission !== 'denied' && (
@@ -728,14 +841,14 @@ export default function ExplorePage() {
                       setSearchQuery('Near me');
                       setShowLocationSuggestions(false);
                     }}
-                    className="w-full text-left p-4 rounded-xl hover:bg-white/5 transition-all duration-300 mb-6 border border-bnb-accent/30 bg-bnb-accent/5 group"
+                    className="w-full text-left p-4 rounded-xl hover:bg-bnb-glass/20 transition-all duration-300 mb-6 border border-bnb-accent/30 bg-bnb-accent/5 group"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-bnb-accent/20 rounded-xl flex items-center justify-center group-hover:bg-bnb-accent/30 transition-colors">
                         <Navigation className="w-6 h-6 text-bnb-accent" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">Find what's around you</p>
+                        <p className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">Find what&apos;s around you</p>
                         <p className="text-xs text-bnb-silver/60">Nearby locations based on your GPS</p>
                       </div>
                       <ChevronRight className="w-5 h-5 text-bnb-silver/40 group-hover:text-bnb-accent transition-colors" />
@@ -747,12 +860,12 @@ export default function ExplorePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {worldwideLocations.slice(0, 15).map((location, index) => (
                     <motion.button
-                      key={index}
+                      key={location.name}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.1 + index * 0.05 }}
                       onClick={() => handleLocationSelect(location.name)}
-                      className="text-left p-4 rounded-xl hover:bg-white/5 transition-all duration-300 border border-white/5 hover:border-bnb-silver/30 group"
+                      className="text-left p-4 rounded-xl hover:bg-bnb-glass/20 transition-all duration-300 border border-bnb-silver/20 hover:border-bnb-silver/30 group"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex-1">
@@ -806,13 +919,10 @@ export default function ExplorePage() {
                   ))}
                 </div>
               </div>
-            </div>
-          </motion.div>
-        )}
       </AnimatePresence>
 
       {/* Advanced Filter Panel */}
-      <AnimatePresence>
+      <AnimatePresence key="advanced-filters">
         {showAdvancedFilters && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
@@ -1051,10 +1161,12 @@ export default function ExplorePage() {
                     'relative overflow-hidden',
                     viewMode === 'grid' ? 'h-64' : 'h-full'
                   )}>
-                    <img
+                    <Image
                       src={item.image_url || '/placeholder.jpg'}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-700"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/90 via-transparent to-transparent" />
                     
@@ -1064,7 +1176,7 @@ export default function ExplorePage() {
                         <Heart className="w-4 h-4 text-bnb-cream" />
                       </button>
                       {item.is_spotlight && (
-                        <div className="flex items-center gap-1.5 bg-bnb-accent px-3 py-1.5 rounded-full shadow-lg border border-white/10">
+                        <div className="flex items-center gap-1.5 bg-bnb-accent px-3 py-1.5 rounded-full shadow-lg border border-bnb-silver/20">
                           <Zap className="w-3 h-3 fill-white text-white" />
                           <span className="text-[9px] font-black text-white uppercase tracking-widest">Spotlight</span>
                         </div>
@@ -1106,7 +1218,7 @@ export default function ExplorePage() {
                       {item.experience_tags && item.experience_tags.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-4">
                           {item.experience_tags.slice(0, 2).map(tag => (
-                            <span key={tag} className="text-[10px] bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
+                            <span key={tag} className="text-[10px] bg-bnb-glass/20 border border-bnb-silver/20 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
                               {tag.replace('-', ' ')}
                             </span>
                           ))}
@@ -1154,7 +1266,7 @@ export default function ExplorePage() {
                       {item.experience_tags && item.experience_tags.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-4">
                           {item.experience_tags.slice(0, 3).map(tag => (
-                            <span key={tag} className="text-[10px] bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
+                            <span key={tag} className="text-[10px] bg-bnb-glass/20 border border-bnb-silver/20 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
                               {tag.replace('-', ' ')}
                             </span>
                           ))}
@@ -1181,24 +1293,26 @@ export default function ExplorePage() {
               </motion.div>
             )) : (
               // Loading Skeletons
-              [...Array(viewMode === 'grid' ? 8 : 4)].map((_, index) => (
-                <div key={index} className={clsx(
-                  'animate-pulse',
-                  viewMode === 'grid' ? 'block' : 'flex gap-6'
-                )}>
-                  <div className={clsx(
-                    'bg-bnb-silver/10 rounded-2xl',
-                    viewMode === 'grid' ? 'h-64 mb-4' : 'h-48 w-64'
-                  )} />
-                  {viewMode === 'grid' && (
-                    <div className="space-y-3">
-                      <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                      <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
-                      <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
-                    </div>
-                  )}
-                </div>
-              ))
+              <>
+                {Array.from({ length: viewMode === 'grid' ? 8 : 4 }).map((_, index) => (
+                  <div key={`skeleton-${viewMode}-${index}`} className={clsx(
+                    'animate-pulse',
+                    viewMode === 'grid' ? 'block' : 'flex gap-6'
+                  )}>
+                    <div className={clsx(
+                      'bg-bnb-silver/10 rounded-2xl',
+                      viewMode === 'grid' ? 'h-64 mb-4' : 'h-48 w-64'
+                    )} />
+                    {viewMode === 'grid' && (
+                      <div className="space-y-3">
+                        <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
+                        <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
+                        <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </>
             )}
           </div>
         </section>
@@ -1227,15 +1341,17 @@ export default function ExplorePage() {
               >
                 <div className="glass-panel rounded-2xl overflow-hidden hover:scale-[1.02] transition-all duration-300">
                   <div className="relative h-[200px] overflow-hidden">
-                    <img
+                    <Image
                       src={item.image_url || '/placeholder.jpg'}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/80 via-transparent to-transparent" />
                     
                     <div className="absolute top-3 left-3">
-                      <div className="px-2 py-1 bg-bnb-accent text-white text-xs font-bold rounded-full">
+                      <div className="px-2 py-1 bg-bnb-accent text-bnb-cream text-xs font-bold rounded-full">
                         Experience
                       </div>
                     </div>
@@ -1259,15 +1375,17 @@ export default function ExplorePage() {
                 </div>
               </Link>
             )) : (
-              [...Array(8)].map((_, index) => (
-                <div key={index} className="animate-pulse">
-                  <div className="bg-bnb-silver/10 rounded-2xl h-[200px] mb-4" />
-                  <div className="space-y-2">
-                    <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                    <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
+              <>
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div key={`experience-skeleton-${index}`} className="animate-pulse">
+                    <div className="bg-bnb-silver/10 rounded-2xl h-[200px] mb-4" />
+                    <div className="space-y-2">
+                      <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
+                      <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
+                    </div>
                   </div>
-                </div>
-              ))
+                ))}
+              </>
             )}
           </div>
         </section>
@@ -1388,17 +1506,19 @@ export default function ExplorePage() {
                 >
                   <div className="glass-panel rounded-2xl overflow-hidden hover:scale-[1.02] transition-all duration-300">
                     <div className="relative h-[250px] overflow-hidden">
-                      <img
+                      <Image
                         src={item.image_url || '/placeholder.jpg'}
                         alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        fill
+                        className="object-cover group-hover:scale-110 transition-transform duration-500"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/80 via-transparent to-transparent" />
                       
                       {/* Trust Badges */}
                       <div className="absolute top-3 left-3 flex gap-2">
                         {item.rating && item.rating >= 4.8 && (
-                          <div className="px-2 py-1 bg-bnb-accent text-white text-xs font-bold rounded-full flex items-center gap-1">
+                          <div className="px-2 py-1 bg-bnb-accent text-bnb-cream text-xs font-bold rounded-full flex items-center gap-1">
                             <Award className="w-3 h-3" />
                             Top Rated
                           </div>
@@ -1441,7 +1561,7 @@ export default function ExplorePage() {
                       {item.rating && (
                         <div className="flex items-center gap-2">
                           <div className="flex items-center">
-                            {[...Array(5)].map((_, i) => (
+                            {Array.from({ length: 5 }).map((_, i) => (
                               <Star
                                 key={i}
                                 className={`w-4 h-4 ${
@@ -1461,16 +1581,18 @@ export default function ExplorePage() {
                   </div>
                 </Link>
               )) : (
-                [...Array(6)].map((_, index) => (
-                  <div key={index} className="animate-pulse">
-                    <div className="bg-bnb-silver/10 rounded-2xl h-[250px] mb-4" />
-                    <div className="space-y-3">
-                      <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                      <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
-                      <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
+                <>
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <div key={`featured-stay-skeleton-${index}`} className="animate-pulse">
+                      <div className="bg-bnb-silver/10 rounded-2xl h-[250px] mb-4" />
+                      <div className="space-y-3">
+                        <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
+                        <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
+                        <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                </>
               )}
             </div>
           </div>

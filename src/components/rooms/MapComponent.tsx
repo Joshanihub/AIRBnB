@@ -6,6 +6,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import Link from 'next/link';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // Fix for default marker icon issue with webpack
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -28,8 +29,10 @@ interface MapComponentProps {
   rooms: Room[];
 }
 
-export default function MapComponent({ rooms }: MapComponentProps) {
-  // Get coordinates for rooms - only use real coordinates
+export const MapComponent = ({ rooms }: { rooms: Room[] }) => {
+  const { t } = useTranslation();
+
+  // Function to get coordinates for a rooms - only use real coordinates
   const getCoords = (room: Room): [number, number] | null => {
     // Only use actual coordinates from the room
     if (room.latitude && room.longitude) {
@@ -112,7 +115,7 @@ export default function MapComponent({ rooms }: MapComponentProps) {
                   />
                 )}
                 <h4 className="font-bold text-bnb-cream text-sm mb-1">{room.name}</h4>
-                <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} / night</p>
+                <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} {t('common.per_night')}</p>
                 <Link
                   href={`/rooms/${room.id}`}
                   className="block w-full py-2 bg-bnb-accent text-bnb-cream text-center rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-bnb-accent/90 transition-colors"

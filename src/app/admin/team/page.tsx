@@ -16,15 +16,15 @@ export default function TeamManagementPage() {
   const [email, setEmail] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
-    message: '', type: 'info', visible: false
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
+    message: '', type: 'info', visible: false, id: 'team-toast'
   });
 
   const fetchTeam = useCallback(() => api.get('/admin/clients').then(res => res.data), []); // Reusing clients endpoint for now or create specific one
   const { data: team, isLoading, setData } = useAdminData(fetchTeam);
 
   const showToast = (message: string, type: ToastType = 'info') => {
-    setToast({ message, type, visible: true });
+    setToast({ message, type, visible: true, id: 'team-toast' });
   };
 
   const handleAddMember = async (e: React.FormEvent) => {
@@ -86,7 +86,7 @@ export default function TeamManagementPage() {
 
   return (
     <div className="space-y-10 animate-in fade-in duration-700">
-      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+      <Toast id={toast.id || 'team-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div>

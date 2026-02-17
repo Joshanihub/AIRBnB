@@ -21,6 +21,9 @@ router.get('/outcomes', searchController.getOutcomes);
 // Get experience categories
 router.get('/categories', searchController.getCategories);
 
+// Search experiences
+router.get('/experiences', searchController.searchExperiences);
+
 // Search services
 router.get('/services', searchController.searchServices);
 

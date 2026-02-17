@@ -40,8 +40,8 @@ export default function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const [includeInsurance, setIncludeInsurance] = useState(false);
 
-  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
-    message: '', type: 'info', visible: false
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
+    message: '', type: 'info', visible: false, id: 'checkout-toast'
   });
 
   const checkIn = searchParams?.get('checkIn');
@@ -149,7 +149,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16">
-      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+      <Toast id={toast.id || 'checkout-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
       <div className="max-w-6xl mx-auto">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-bnb-silver/40 hover:text-bnb-accent mb-10 transition-colors text-[10px] font-bold uppercase tracking-widest">

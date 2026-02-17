@@ -7,23 +7,38 @@ import { clsx } from 'clsx';
 import { Button } from '@/components/ui/Button';
 import { roomsAPI } from '@/services/real-api';
 import api from '@/services/api';
+import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
 
 interface Experience {
-  id: number;
-  name: string;
-  description?: string;
-  price_per_night: number;
-  avg_rating?: number;
-  review_count?: number;
-  images?: any[];
-  experience_tags?: string[];
-  capacity?: number;
-  is_spotlight?: boolean;
-  users?: {
+  id: string;
+  title: string;
+  description: string;
+  category: 'experience' | 'activity' | 'adventure' | 'cultural' | 'wildlife' | 'luxury' | 'family' | 'romantic' | 'business';
+  location: string;
+  price: number;
+  currency: string;
+  rating: number;
+  reviewCount: number;
+  duration: string;
+  maxGroupSize: number;
+  images: string[];
+  host: {
     name: string;
-    is_superhost: boolean;
-    trust_score?: number;
+    isSuperhost: boolean;
+    trustScore?: number;
   };
+  ecoScore?: number;
+  ecoVerified?: boolean;
+  sustainabilityTags?: Array<{
+    id: string;
+    name: string;
+    displayName: string;
+    description: string;
+    icon: string;
+    category: 'energy' | 'water' | 'waste' | 'materials' | 'community';
+    verified?: boolean;
+  }>;
+  isFixedPrice?: boolean;
 }
 
 interface Category {
@@ -65,7 +80,7 @@ export default function ExperiencesPage() {
         // Load experiences/rooms
         const params = new URLSearchParams();
         if (activeCategory !== 'All') {
-          params.append('experience_tags', activeCategory);
+          params.append('category', activeCategory);
         }
         if (searchQuery) {
           params.append('q', searchQuery);
@@ -81,9 +96,30 @@ export default function ExperiencesPage() {
         }
         params.append('sort_by', sortBy);
 
-        const res = await api.get(`/search/stays?${params.toString()}`);
-        const experiencesData = res.data?.stays || res.data?.data || [];
-        setExperiences(Array.isArray(experiencesData) ? experiencesData : []);
+        const res = await api.get(`/search/experiences?${params.toString()}`);
+        const experiencesData = res.data?.experiences || res.data?.data || [];
+        
+        // Transform API data to match our interface
+        const transformedData = experiencesData.map((exp: any) => ({
+          id: exp.id?.toString() || '',
+          title: exp.name || exp.title || '',
+          description: exp.description || '',
+          category: exp.category || 'experience',
+          location: exp.location || 'Global',
+          price: exp.price_per_night || exp.price || 0,
+          currency: exp.currency || 'USD',
+          rating: exp.avg_rating || exp.rating || 0,
+          reviewCount: exp.review_count || exp.reviewCount || 0,
+          duration: exp.duration || 'Flexible',
+          maxGroupSize: exp.capacity || exp.maxGroupSize || 2,
+          images: exp.images || ['/api/placeholder/300/200'],
+          host: {
+            name: exp.users?.name || exp.host?.name || 'Host',
+            isSuperhost: exp.users?.is_superhost || exp.host?.isSuperhost || false,
+            trustScore: exp.users?.trust_score || exp.host?.trustScore || 0
+          }
+        }));
+        setExperiences(Array.isArray(transformedData) ? transformedData : []);
         
       } catch (err) {
         console.error('Failed to load experiences:', err);
@@ -98,11 +134,11 @@ export default function ExperiencesPage() {
   const filtered = useMemo(() => {
     if (!Array.isArray(experiences)) return [];
     return experiences.filter(exp => {
-      const category = exp.experience_tags?.[0] || 'Activity';
+      const category = exp.category || 'experience';
       const matchesCategory = activeCategory === 'All' || category.toLowerCase() === activeCategory.toLowerCase();
-      const matchesSearch = exp.name?.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesPrice = exp.price_per_night >= priceRange.min && exp.price_per_night <= priceRange.max;
-      const matchesRating = !selectedRating || (exp.avg_rating || 0) >= selectedRating;
+      const matchesSearch = exp.title?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesPrice = exp.price >= priceRange.min && exp.price <= priceRange.max;
+      const matchesRating = !selectedRating || (exp.rating || 0) >= selectedRating;
       return matchesCategory && matchesSearch && matchesPrice && matchesRating;
     });
   }, [experiences, activeCategory, searchQuery, priceRange, selectedRating]);
@@ -111,15 +147,15 @@ export default function ExperiencesPage() {
     const sorted = [...filtered];
     switch (sortBy) {
       case 'price_low':
-        return sorted.sort((a, b) => a.price_per_night - b.price_per_night);
+        return sorted.sort((a, b) => a.price - b.price);
       case 'price_high':
-        return sorted.sort((a, b) => b.price_per_night - a.price_per_night);
+        return sorted.sort((a, b) => b.price - a.price);
       case 'rating':
-        return sorted.sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
+        return sorted.sort((a, b) => (b.rating || 0) - (a.rating || 0));
       case 'popular':
-        return sorted.sort((a, b) => (b.review_count || 0) - (a.review_count || 0));
+        return sorted.sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0));
       default:
-        return sorted.sort((a, b) => (b.is_spotlight ? 1 : 0) - (a.is_spotlight ? 1 : 0));
+        return sorted.sort((a, b) => 0); // Default sorting
     }
   }, [filtered, sortBy]);
 
@@ -297,107 +333,27 @@ export default function ExperiencesPage() {
             <div className="col-span-full py-40 text-center text-bnb-silver/60">Loading experiences...</div>
           ) : sortedExperiences.length > 0 ? (
             <div className={clsx(
-              "gap-8",
+              "gap-6",
               viewMode === 'grid' 
-                ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" 
+                ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5" 
                 : "flex flex-col space-y-6"
             )}>
               {sortedExperiences.map((experience) => (
-                <div key={experience.id} className="group cursor-pointer">
-                  {viewMode === 'grid' ? (
-                    // Grid View
-                    <div className="relative h-[400px] rounded-[32px] overflow-hidden mb-6 shadow-2xl">
-                      <Image
-                        fill
-                        src={experience.images?.[0]?.image_url || experience.images?.[0] || '/images/placeholder.jpg'}
-                        alt={experience.name}
-                        className="transition-transform duration-700 group-hover:scale-110"
-                        style={{objectFit: 'cover'}}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-transparent opacity-60" />
-
-                      <div className="absolute top-6 left-6 flex gap-2">
-                        <div className="px-4 py-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                          {experience.experience_tags?.[0] || 'Activity'}
-                        </div>
-                        {experience.is_spotlight && (
-                          <div className="px-4 py-1.5 bg-bnb-accent/90 backdrop-blur-md rounded-full border border-bnb-accent/20 text-[10px] font-bold text-bnb-cream uppercase tracking-widest">
-                            Featured
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="absolute bottom-8 left-8 right-8">
-                        <div className="flex items-center gap-1 text-bnb-accent mb-2">
-                          <Star className="w-3.5 h-3.5 fill-bnb-accent" />
-                          <span className="text-xs font-bold text-bnb-cream">
-                            {(experience.avg_rating ? parseFloat(experience.avg_rating.toString()).toFixed(1) : '0.0')} 
-                            <span className="text-bnb-silver/40 font-medium"> ({experience.review_count || 0})</span>
-                          </span>
-                        </div>
-                        <h3 className="text-2xl font-bold text-bnb-cream mb-4 line-clamp-2 leading-tight">{experience.name}</h3>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-bnb-silver/60">
-                            <Users className="w-4 h-4" />
-                            <span className="text-xs font-bold uppercase tracking-widest">Up to {experience.capacity || 2} guests</span>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[10px] text-bnb-silver/40 uppercase font-bold tracking-widest leading-none mb-1">From</p>
-                            <p className="text-xl font-bold text-bnb-cream leading-none">${experience.price_per_night}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    // List View
-                    <div className="bg-white/5 border border-white/5 rounded-2xl p-6 flex gap-6">
-                      <div className="w-48 h-32 rounded-xl overflow-hidden flex-shrink-0 relative">
-                        <Image
-                          fill
-                          src={experience.images?.[0]?.image_url || experience.images?.[0] || '/images/placeholder.jpg'}
-                          alt={experience.name}
-                          style={{objectFit: 'cover'}}
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <h3 className="text-xl font-bold text-bnb-cream mb-2">{experience.name}</h3>
-                            <div className="flex items-center gap-4 text-bnb-silver/60 text-sm">
-                              <div className="flex items-center gap-1">
-                                <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
-                                <span>{(experience.avg_rating ? parseFloat(experience.avg_rating.toString()).toFixed(1) : '0.0')} ({experience.review_count || 0})</span>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Users className="w-4 h-4" />
-                                <span>Up to {experience.capacity || 2} guests</span>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-lg font-bold text-bnb-cream">${experience.price_per_night}</p>
-                            <p className="text-xs text-bnb-silver/40">per night</p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="px-3 py-1 bg-white/5 rounded-full text-xs text-bnb-silver/60">
-                            {experience.experience_tags?.[0] || 'Activity'}
-                          </span>
-                          {experience.is_spotlight && (
-                            <span className="px-3 py-1 bg-bnb-accent/20 rounded-full text-xs text-bnb-accent">
-                              Featured
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <Button variant="secondary" className="w-full py-4 rounded-2xl bg-white/5 border-white/5 text-xs group-hover:bg-bnb-accent group-hover:text-bnb-cream transition-all">
-                    Book Experience
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
+                <EnhancedExperienceCard
+                  key={experience.id}
+                  experience={{
+                    ...experience,
+                    images: experience.images || ['/api/placeholder/300/200', '/api/placeholder/300/201', '/api/placeholder/300/202']
+                  }}
+                  currentLanguage="en"
+                  currentCurrency="USD"
+                  userId={0}
+                  onLanguageChange={() => {}}
+                  onCurrencyChange={() => {}}
+                  compact={false}
+                  showSustainability={true}
+                  className="hover:scale-105 transition-transform duration-300"
+                />
               ))}
             </div>
           ) : (

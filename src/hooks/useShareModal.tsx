@@ -6,6 +6,13 @@ interface ShareModalData {
   roomName: string;
   roomId: number;
   roomImage?: string;
+  location?: string;
+  rating?: number;
+  reviews?: number;
+  bedrooms?: number;
+  beds?: number;
+  baths?: number;
+  type?: 'room' | 'experience' | 'service';
 }
 
 interface ShareModalContextType {

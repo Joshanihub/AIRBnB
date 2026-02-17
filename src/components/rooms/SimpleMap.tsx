@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Room } from '@/types';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // Import leaflet libraries dynamically
 let MapContainer: any = null;
@@ -18,6 +19,7 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [MapComponent, setMapComponent] = useState<React.ComponentType<any> | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     const loadMapLibraries = async () => {
@@ -108,7 +110,7 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
                         />
                       )}
                       <h4 className="font-bold text-bnb-cream text-sm mb-1">{room.name}</h4>
-                      <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} / night</p>
+                      <p className="text-bnb-accent font-bold text-xs mb-3">${room.price_per_night} {t('common.per_night')}</p>
                       <a
                         href={`/rooms/${room.id}`}
                         className="block w-full py-2 bg-bnb-accent text-bnb-cream text-center rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-bnb-accent/90 transition-colors"

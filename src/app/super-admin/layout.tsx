@@ -14,24 +14,51 @@ import {
   TrendingUp,
   LogOut,
   Menu,
-  X
+  X,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSuperAdminAuth } from '@/hooks/useSuperAdminAuthSimple';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
-const navigation = [
-  { name: 'Platform Overview', href: '/super-admin', icon: LayoutDashboard },
-  { name: 'Hosts', href: '/super-admin/hosts', icon: Home },
-  { name: 'Users', href: '/super-admin/users', icon: Users },
-  { name: 'Properties', href: '/super-admin/properties', icon: Home },
-  { name: 'Bookings', href: '/super-admin/bookings', icon: Calendar },
-  { name: 'Payments', href: '/super-admin/payments', icon: CreditCard },
-  { name: 'Subscriptions', href: '/super-admin/subscriptions', icon: FileText },
-  { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: Shield },
-  { name: 'Analytics', href: '/super-admin/analytics', icon: TrendingUp },
-  { name: 'Settings', href: '/super-admin/settings', icon: Settings },
+const menuCategories = [
+  {
+    name: 'Overview',
+    items: [
+      { name: 'Platform Overview', href: '/super-admin', icon: LayoutDashboard },
+    ]
+  },
+  {
+    name: 'User Management',
+    items: [
+      { name: 'Hosts', href: '/super-admin/hosts', icon: Home },
+      { name: 'Users', href: '/super-admin/users', icon: Users },
+    ]
+  },
+  {
+    name: 'Content Management',
+    items: [
+      { name: 'Properties', href: '/super-admin/properties', icon: Home },
+      { name: 'Bookings', href: '/super-admin/bookings', icon: Calendar },
+    ]
+  },
+  {
+    name: 'Financial',
+    items: [
+      { name: 'Payments', href: '/super-admin/payments', icon: CreditCard },
+      { name: 'Subscriptions', href: '/super-admin/subscriptions', icon: FileText },
+    ]
+  },
+  {
+    name: 'System & Analytics',
+    items: [
+      { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: Shield },
+      { name: 'Analytics', href: '/super-admin/analytics', icon: TrendingUp },
+      { name: 'Settings', href: '/super-admin/settings', icon: Settings },
+    ]
+  }
 ];
 
 export default function SuperAdminLayout({
@@ -42,10 +69,19 @@ export default function SuperAdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
   const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>(['Overview', 'User Management']);
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useSuperAdminAuth();
   const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'SUPER_ADMIN';
+
+  const toggleCategory = (categoryName: string) => {
+    setExpandedCategories(prev => 
+      prev.includes(categoryName) 
+        ? prev.filter(name => name !== categoryName)
+        : [...prev, categoryName]
+    );
+  };
 
   useEffect(() => {
     if (user && !isSuperAdmin) {
@@ -86,25 +122,56 @@ export default function SuperAdminLayout({
               <h1 className="text-2xl font-bold text-red-500">Super Admin</h1>
             </div>
             <nav className="mt-5 px-2 space-y-1">
-              {navigation.map((item) => {
-                const isActive = pathname === item.href;
+              {menuCategories.map((category) => {
+                const isExpanded = expandedCategories.includes(category.name);
+                const hasActiveItem = category.items.some(item => pathname === item.href);
+                
                 return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
-                      isActive
-                        ? 'bg-gray-900 text-white'
-                        : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                    }`}
-                  >
-                    <item.icon
-                      className={`mr-3 h-5 w-5 ${
-                        isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
+                  <div key={category.name} className="mb-4">
+                    <button
+                      onClick={() => toggleCategory(category.name)}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md ${
+                        hasActiveItem
+                          ? 'bg-gray-900 text-white'
+                          : 'text-gray-300 hover:bg-gray-700 hover:text-white'
                       }`}
-                    />
-                    {item.name}
-                  </Link>
+                    >
+                      <span className="font-bold text-xs uppercase tracking-wider opacity-60">
+                        {category.name}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4 transition-transform" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 transition-transform" />
+                      )}
+                    </button>
+                    
+                    {isExpanded && (
+                      <div className="mt-2 space-y-1">
+                        {category.items.map((item) => {
+                          const isActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              className={`group flex items-center px-6 py-2 text-sm font-medium rounded-md ${
+                                isActive
+                                  ? 'bg-gray-900 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                              }`}
+                            >
+                              <item.icon
+                                className={`mr-3 h-4 w-4 ${
+                                  isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
+                                }`}
+                              />
+                              {item.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </nav>
@@ -127,25 +194,56 @@ export default function SuperAdminLayout({
             <h1 className="text-2xl font-bold text-red-500">Super Admin</h1>
           </div>
           <nav className="mt-5 flex-1 px-2 space-y-1">
-            {navigation.map((item) => {
-              const isActive = pathname === item.href;
+            {menuCategories.map((category) => {
+              const isExpanded = expandedCategories.includes(category.name);
+              const hasActiveItem = category.items.some(item => pathname === item.href);
+              
               return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
-                    isActive
-                      ? 'bg-gray-900 text-white'
-                      : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                  }`}
-                >
-                  <item.icon
-                    className={`mr-3 h-5 w-5 ${
-                      isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
+                <div key={category.name} className="mb-4">
+                  <button
+                    onClick={() => toggleCategory(category.name)}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md ${
+                      hasActiveItem
+                        ? 'bg-gray-900 text-white'
+                        : 'text-gray-300 hover:bg-gray-700 hover:text-white'
                     }`}
-                  />
-                  {item.name}
-                </Link>
+                  >
+                    <span className="font-bold text-xs uppercase tracking-wider opacity-60">
+                      {category.name}
+                    </span>
+                    {isExpanded ? (
+                      <ChevronDown className="w-4 h-4 transition-transform" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 transition-transform" />
+                    )}
+                  </button>
+                  
+                  {isExpanded && (
+                    <div className="mt-2 space-y-1">
+                      {category.items.map((item) => {
+                        const isActive = pathname === item.href;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`group flex items-center px-6 py-2 text-sm font-medium rounded-md ${
+                              isActive
+                                ? 'bg-gray-900 text-white'
+                                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                            }`}
+                          >
+                            <item.icon
+                              className={`mr-3 h-4 w-4 ${
+                                isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
+                              }`}
+                            />
+                            {item.name}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>

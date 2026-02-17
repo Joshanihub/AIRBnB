@@ -26,7 +26,7 @@ export default function ClientsManagementPage() {
     phone: '',
   });
 
-  const fetchClients = useCallback(() => adminApiService.getHostClients(), []);
+  const fetchClients = useCallback(() => adminApiService.getUsers(), []);
   const { data: clients, isLoading, setData } = useAdminData(fetchClients);
 
   const filteredClients = useMemo(() => {

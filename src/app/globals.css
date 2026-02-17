@@ -3,11 +3,42 @@
 @tailwind utilities;
 
 :root {
+  /* Mira Brand Colors - maintaining strict theme consistency */
   --bnb-cream: #FFFCF2;
   --bnb-silver: #CCC5B9;
   --bnb-accent: #EB5E28;
   --bnb-dark: #252422;
   --bnb-glass: #403D39;
+  
+  /* Extended color palette for design system */
+  --bnb-primary-50: #FFF7ED;
+  --bnb-primary-100: #FFEDD5;
+  --bnb-primary-200: #FED7AA;
+  --bnb-primary-300: #FDBA74;
+  --bnb-primary-400: #FB923C;
+  --bnb-primary-500: #EB5E28;
+  --bnb-primary-600: #EA580C;
+  --bnb-primary-700: #C2410C;
+  --bnb-primary-800: #9A3412;
+  --bnb-primary-900: #7C2D12;
+  
+  --bnb-neutral-0: #FFFCF2;
+  --bnb-neutral-50: #FAFAFA;
+  --bnb-neutral-100: #F5F5F5;
+  --bnb-neutral-200: #E5E5E5;
+  --bnb-neutral-300: #D4D4D4;
+  --bnb-neutral-400: #CCC5B9;
+  --bnb-neutral-500: #737373;
+  --bnb-neutral-600: #525252;
+  --bnb-neutral-700: #403D39;
+  --bnb-neutral-800: #252422;
+  --bnb-neutral-900: #171717;
+  
+  /* Semantic colors */
+  --bnb-success-500: #22C55E;
+  --bnb-error-500: #EF4444;
+  --bnb-warning-500: #F59E0B;
+  --bnb-info-500: #3B82F6;
 }
 
 @layer base {
@@ -36,7 +67,7 @@
 }
 
 @layer components {
-  /* High-Performance Glassmorphism */
+  /* High-Performance Glassmorphism with Mira theme */
   .glass-panel {
     background: rgba(64, 61, 57, 0.65);
     backdrop-filter: blur(12px);
@@ -60,9 +91,9 @@
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
   }
 
-  /* Accessibility Focused Inputs */
+  /* Accessibility Focused Inputs with Mira theme */
   .bnb-input {
-    @apply bg-white/5 border border-white/10 rounded-2xl px-5 py-3.5 
+    @apply bg-white/5 border border-bnb-silver/20 rounded-2xl px-5 py-3.5 
            text-bnb-cream placeholder:text-bnb-silver/30 outline-none
            focus:ring-2 focus:ring-bnb-accent/40 focus:border-bnb-accent
            transition-all duration-300;
@@ -71,13 +102,37 @@
   /* Premium Buttons - Height-based for World Class Alignment */
   .btn-primary {
     @apply h-14 px-12 bg-bnb-accent text-bnb-cream rounded-2xl font-black uppercase tracking-[0.1em] text-sm
-           hover:bg-bnb-accent/90 hover:shadow-[0_15px_30px_-5px_rgba(235,94,40,0.4)]
+           hover:bg-primary-600 hover:shadow-[0_15px_30px_-5px_rgba(235,94,40,0.4)]
            active:scale-[0.98] transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
   }
 
   .btn-glass {
     @apply h-14 px-12 glass-panel rounded-2xl font-black text-bnb-cream uppercase tracking-[0.1em] text-sm
-           hover:bg-white/5 border border-white/10 active:scale-[0.98]
+           hover:bg-white/5 border border-bnb-silver/20 active:scale-[0.98]
+           transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
+  }
+
+  .btn-secondary {
+    @apply h-14 px-12 bg-bnb-neutral-100 text-bnb-neutral-800 rounded-2xl font-black uppercase tracking-[0.1em] text-sm
+           hover:bg-bnb-neutral-200 hover:shadow-md active:scale-[0.98]
+           transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
+  }
+
+  .btn-outline {
+    @apply h-14 px-12 border-2 border-bnb-accent text-bnb-accent rounded-2xl font-black uppercase tracking-[0.1em] text-sm
+           hover:bg-bnb-accent/10 hover:shadow-md active:scale-[0.98]
+           transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
+  }
+
+  .btn-ghost {
+    @apply h-14 px-12 text-bnb-neutral-300 rounded-2xl font-black uppercase tracking-[0.1em] text-sm
+           hover:bg-bnb-neutral-800 hover:text-bnb-cream active:scale-[0.98]
+           transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
+  }
+
+  .btn-danger {
+    @apply h-14 px-12 bg-bnb-error-500 text-white rounded-2xl font-black uppercase tracking-[0.1em] text-sm
+           hover:bg-bnb-error-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]
            transition-all duration-500 inline-flex items-center justify-center gap-3 whitespace-nowrap;
   }
 
@@ -85,26 +140,71 @@
   .status-badge {
     @apply px-3 h-6 flex items-center justify-center rounded-full text-[9px] font-black uppercase tracking-widest inline-flex;
   }
-  .badge-success { @apply bg-green-500/10 text-green-400 border border-green-500/20; }
+  .badge-success { @apply bg-bnb-success-500/10 text-bnb-success-400 border border-bnb-success-500/20; }
   .badge-warning { @apply bg-bnb-accent/10 text-bnb-accent border border-bnb-accent/20; }
-  .badge-error { @apply bg-red-500/10 text-red-400 border border-red-500/20; }
+  .badge-error { @apply bg-bnb-error-500/10 text-bnb-error-400 border border-bnb-error-500/20; }
+  .badge-info { @apply bg-bnb-info-500/10 text-bnb-info-400 border border-bnb-info-500/20; }
+
+  /* Touch target accessibility */
+  .touch-target-min {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  /* Focus visible for accessibility */
+  .focus-visible-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 focus:ring-offset-bnb-dark;
+  }
 }
 
-/* Custom Scrollbar */
+/* Custom Scrollbar with Mira theme */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #252422;
+  background: var(--bnb-dark);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #403D39;
+  background: var(--bnb-glass);
   border-radius: 100px;
-  border: 2px solid #252422;
+  border: 2px solid var(--bnb-dark);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #EB5E28;
+  background: var(--bnb-accent);
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .glass-panel {
+    background: rgba(64, 61, 57, 0.9);
+    border: 2px solid rgba(204, 197, 185, 0.3);
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .glass-card-premium,
+  .btn-primary,
+  .btn-glass,
+  .btn-secondary,
+  .btn-outline,
+  .btn-ghost,
+  .btn-danger {
+    transition: none;
+  }
+  
+  .glass-card-premium:hover {
+    transform: none;
+  }
+  
+  .btn-primary:hover,
+  .btn-glass:hover,
+  .btn-secondary:hover,
+  .btn-outline:hover,
+  .btn-ghost:hover,
+  .btn-danger:hover {
+    transform: none;
+  }
 }

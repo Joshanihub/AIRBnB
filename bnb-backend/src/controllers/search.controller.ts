@@ -74,7 +74,8 @@ export const getSearchSuggestions = async (req: Request, res: Response) => {
 
     const suggestions = await searchService.getSearchSuggestions(
       query as string,
-      parseInt(limit as string)
+      'all',
+      parseInt(limit as string) || 10
     );
 
     res.json({
@@ -163,8 +164,8 @@ export const searchServices = async (req: Request, res: Response) => {
       minPrice: min_price ? parseInt(min_price as string) : undefined,
       maxPrice: max_price ? parseInt(max_price as string) : undefined,
       minRating: rating_min ? parseFloat(rating_min as string) : undefined,
-      instantBook: instant_book === 'true',
-      mobileService: mobile_service === 'true',
+      instantBook: instant_book ? instant_book === 'true' : undefined,
+      mobileService: mobile_service ? mobile_service === 'true' : undefined,
       page: parseInt(page as string),
       limit: parseInt(limit as string)
     };
@@ -187,6 +188,56 @@ export const searchServices = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: 'Failed to search services'
+    });
+  }
+};
+
+export const searchExperiences = async (req: Request, res: Response) => {
+  try {
+    const {
+      query,
+      category,
+      min_price,
+      max_price,
+      rating_min,
+      duration,
+      page = 1,
+      limit = 12
+    } = req.query;
+
+    const filters = {
+      query: query as string,
+      category: category as string,
+      minPrice: min_price ? parseInt(min_price as string) : undefined,
+      maxPrice: max_price ? parseInt(max_price as string) : undefined,
+      minRating: rating_min ? parseFloat(rating_min as string) : undefined,
+      duration: duration as string,
+      page: parseInt(page as string),
+      limit: parseInt(limit as string)
+    };
+
+    // For now, return experiences from rooms controller with EXPERIENCE category
+    const results = await searchService.searchRooms({
+      ...filters,
+      category: 'EXPERIENCE'
+    });
+
+    res.json({
+      success: true,
+      experiences: results.data,
+      pagination: {
+        page: filters.page,
+        limit: filters.limit,
+        total: results.pagination?.total || 0,
+        totalPages: Math.ceil((results.pagination?.total || 0) / filters.limit)
+      }
+    });
+
+  } catch (error: any) {
+    logger.error('Search experiences error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to search experiences'
     });
   }
 };

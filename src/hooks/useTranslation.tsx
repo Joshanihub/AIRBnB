@@ -1,10 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, createContext, useContext, useRef, ReactNode } from 'react';
+import * as React from 'react';
+import { useState, useEffect, useCallback, createContext, useContext, useRef, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import exchangeRateService from '@/services/exchangeRates';
-import { detectBrowserLocale, shouldShowLanguagePrompt, LanguageCode, CurrencyCode } from '@/utils/localeDetection';
+import { detectBrowserLocale, shouldShowLanguagePrompt } from '@/utils/localeDetection';
 import { useAuth } from './useAuth';
+
+// Types
+type LanguageCode = 'en' | 'es' | 'fr' | 'zh' | 'de' | 'ja';
+type CurrencyCode = 'USD' | 'EUR' | 'KES' | 'JPY' | 'GBP' | 'CNY' | 'AUD' | 'BRL' | 'BGN' | 'CAD' | 'CLP' | 'COP' | 'CRC' | 'CZK' | 'DKK' | 'EGP' | 'AED' | 'GHS' | 'HKD' | 'HUF' | 'INR' | 'IDR' | 'ILS' | 'KZT' | 'MYR' | 'MXN' | 'MAD' | 'TWD' | 'NZD' | 'NOK' | 'PEN' | 'PHP' | 'PLN' | 'QAR' | 'RON' | 'SAR' | 'SGD' | 'ZAR' | 'KRW' | 'SEK' | 'CHF' | 'THB' | 'TRY' | 'UGX' | 'UAH' | 'UYU' | 'VND';
 
 // Default exchange rates (fallback)
 const defaultExchangeRates: Record<CurrencyCode, number> = {
@@ -175,7 +180,9 @@ const en = {
     placeholder: "Where are you going? (city, neighborhood, or whole country)",
     empty: "No results found. Try different dates, fewer filters, or a nearby area.",
     experiencesTitle: "Experiences",
-    experiencesSubtitle: "Activities curated by local experts."
+    experiencesSubtitle: "Activities curated by local experts.",
+    servicesTitle: "Services",
+    servicesSubtitle: "Professional services for your travel needs."
   },
   footer: {
     platform: "Platform",

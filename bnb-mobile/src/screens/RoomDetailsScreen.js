@@ -18,6 +18,7 @@ import {
 import { COLORS } from '../theme/colors';
 import { roomsAPI } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import { AuthGuard } from '../components/AuthGuard';
 
 const { width } = Dimensions.get('window');
 
@@ -75,11 +76,30 @@ export default function RoomDetailsScreen({ route, navigation }) {
   }, [id, token]);
 
   const handleToggleSave = async () => {
-    if (!token) return navigation.navigate('Login');
+    if (!token) {
+      // Will trigger auth modal through AuthGuard
+      return false;
+    }
     try {
       const res = await roomsAPI.saveRoom(id, token);
       setIsFavorite(res.data.saved);
     } catch (err) { console.error(err); }
+  };
+
+  const handleShare = async () => {
+    try {
+      const result = await Share.share({
+        message: `Check out this amazing place: ${room.name} in ${room.address}\n\n${room.images?.[0]?.image_url || ''}`,
+        url: `https://bnb.app/rooms/${id}`,
+        title: room.name
+      });
+      
+      if (result.action === Share.sharedAction) {
+        console.log('Shared successfully');
+      }
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
   };
 
   if (loading || !room) return (
@@ -94,6 +114,16 @@ export default function RoomDetailsScreen({ route, navigation }) {
                 {room.images?.map((img, i) => <Image key={i} source={{ uri: img.image_url }} style={styles.mainImage} />)}
             </ScrollView>
             <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}><ArrowLeft color={COLORS.cream} size={20} /></TouchableOpacity>
+            
+            {/* Action Buttons */}
+            <View style={styles.actionButtons}>
+              <TouchableOpacity style={styles.actionBtn} onPress={handleToggleSave}>
+                <Heart color={isFavorite ? COLORS.accent : COLORS.silver} size={20} fill={isFavorite ? COLORS.accent : 'none'} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.actionBtn} onPress={handleShare}>
+                <Share2 color={COLORS.silver} size={20} />
+              </TouchableOpacity>
+            </View>
         </View>
 
         <View style={styles.content}>
@@ -139,9 +169,11 @@ export default function RoomDetailsScreen({ route, navigation }) {
 
       <View style={styles.bottomBar}>
         <Text style={styles.price}>${room.price_per_night} <Text style={styles.priceLabel}>/ night</Text></Text>
-        <TouchableOpacity style={styles.reserveBtn} onPress={() => navigation.navigate('Checkout', { roomId: room.id })}>
-          <Text style={styles.reserveText}>Reserve</Text>
-        </TouchableOpacity>
+        <AuthGuard navigation={navigation} feature="book this property">
+          <TouchableOpacity style={styles.reserveBtn} onPress={() => navigation.navigate('Checkout', { roomId: room.id })}>
+            <Text style={styles.reserveText}>Reserve</Text>
+          </TouchableOpacity>
+        </AuthGuard>
       </View>
     </View>
   );
@@ -150,9 +182,11 @@ export default function RoomDetailsScreen({ route, navigation }) {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.dark },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
-    gallery: { height: 300, width: width },
+    gallery: { height: 300, width: width, position: 'relative' },
     mainImage: { width: width, height: '100%' },
     backBtn: { position: 'absolute', top: Platform.OS === 'ios' ? 60 : 40, left: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
+    actionButtons: { position: 'absolute', top: Platform.OS === 'ios' ? 60 : 40, right: 20, flexDirection: 'row', gap: 10 },
+    actionBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
     content: { padding: 20, paddingBottom: 120 },
     ecoBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(34, 197, 94, 0.1)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100, alignSelf: 'flex-start', marginBottom: 16 },
     ecoBadgeText: { color: '#22c55e', fontSize: 12, fontWeight: 'bold', marginLeft: 6 },

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, Sparkles } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, Sparkles, MessageSquare } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
@@ -50,7 +50,13 @@ export const Navbar = () => {
   }, [token]);
 
   useEffect(() => {
-    fetchUnreadCount();
+    // Initial fetch - defer to avoid synchronous setState
+    const timer = setTimeout(fetchUnreadCount, 0);
+    return () => clearTimeout(timer);
+  }, [fetchUnreadCount]);
+
+  useEffect(() => {
+    // Set up interval for periodic updates
     const interval = setInterval(fetchUnreadCount, 30000);
     return () => clearInterval(interval);
   }, [fetchUnreadCount]);
@@ -81,7 +87,7 @@ export const Navbar = () => {
   ];
 
   return (
-    <nav className={clsx(
+    <nav id="navigation" className={clsx(
       'fixed top-0 left-0 right-0 z-[100] transition-all duration-500 px-4 sm:px-8 lg:px-12',
       scrolled ? 'py-4' : 'py-8'
     )}>
@@ -101,18 +107,20 @@ export const Navbar = () => {
               {user ? (
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1">
-                    {user.is_verified ? (
-                      <>
-                        <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
-                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Verified Access</span>
-                      </>
+                    {user.role === 'host' ? (
+                      user.is_verified ? (
+                        <>
+                          <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
+                          <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Verified Host</span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-2.5 h-2.5 text-bnb-accent" />
+                          <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">Host Not Verified</span>
+                        </>
+                      )
                     ) : (
-                      <>
-                        <XCircle className="w-2.5 h-2.5 text-bnb-accent" />
-                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">
-                          {user.role === 'super_admin' ? 'Admin Not Verified' : 'Access Not Verified'}
-                        </span>
-                      </>
+                      <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-silver/60">Guest Account</span>
                     )}
                   </div>
                   <PlanBadge planName={subscription?.Plan?.name} />
@@ -194,6 +202,13 @@ export const Navbar = () => {
                     onClick={() => setShowUserDropdown(false)}
                   >
                     <User className="w-4 h-4" /> My Profile
+                  </Link>
+                  <Link
+                    href="/chat"
+                    className="flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
+                    onClick={() => setShowUserDropdown(false)}
+                  >
+                    <MessageSquare className="w-4 h-4" /> Messages
                   </Link>
                   <Link
                     href="/my-bookings"

@@ -229,7 +229,7 @@ exports.getUserBookings = async (req, res) => {
       ...booking,
       room: booking.room ? {
         ...booking.room,
-        images: booking.room.images.length > 0 ? booking.room.images : [{ image_url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }]
+        images: booking.room.images && booking.room.images.length > 0 ? booking.room.images : [{ image_url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' }]
       } : null
     }));
 

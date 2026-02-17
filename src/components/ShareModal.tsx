@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Share2, Copy, MessageCircle, Mail, Link2, X, Check, Send } from 'lucide-react';
+import { Share2, Copy, MessageCircle, Mail, Link2, X, Check, Send, Facebook, Twitter, MoreHorizontal, Heart, Star } from 'lucide-react';
 import { Button } from './ui/Button';
+import Image from 'next/image';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -10,6 +11,13 @@ interface ShareModalProps {
   roomName: string;
   roomId: number;
   roomImage?: string;
+  location?: string;
+  rating?: number;
+  reviews?: number;
+  bedrooms?: number;
+  beds?: number;
+  baths?: number;
+  type?: 'room' | 'experience' | 'service';
 }
 
 export const ShareModal: React.FC<ShareModalProps> = ({
@@ -17,14 +25,22 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   roomName,
   roomId,
-  roomImage
+  roomImage,
+  location = '',
+  rating = 0,
+  reviews = 0,
+  bedrooms = 0,
+  beds = 0,
+  baths = 0,
+  type = 'room'
 }) => {
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
 
   React.useEffect(() => {
     if (isOpen) {
-      const url = `${window.location.origin}/rooms/${roomId}?ref=share`;
+      const baseUrl = type === 'experience' ? 'experiences' : type === 'service' ? 'services' : 'rooms';
+      const url = `${window.location.origin}/${baseUrl}/${roomId}?ref=share`;
       setShareUrl(url);
       
       const handleEscape = (e: KeyboardEvent) => {
@@ -36,7 +52,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       document.addEventListener('keydown', handleEscape);
       return () => document.removeEventListener('keydown', handleEscape);
     }
-  }, [isOpen, roomId, onClose]);
+  }, [isOpen, roomId, onClose, type]);
 
   const handleNativeShare = async () => {
     try {
@@ -77,6 +93,22 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(roomName)}`, '_blank');
   };
 
+  const handleFacebookShare = () => {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+  };
+
+  const handleTwitterShare = () => {
+    const text = `Check out this amazing place: ${roomName}`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, '_blank');
+  };
+
+  const handleEmbed = () => {
+    const embedCode = `<iframe src="${shareUrl}" width="500" height="300" frameborder="0"></iframe>`;
+    navigator.clipboard.writeText(embedCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -99,15 +131,35 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         {/* Preview */}
         <div className="flex gap-4 mb-6 p-4 bg-white/5 rounded-xl">
           {roomImage && (
-            <img
+            <Image
               src={roomImage}
               alt={roomName}
+              width={64}
+              height={64}
               className="w-16 h-16 rounded-lg object-cover"
             />
           )}
           <div className="flex-1">
             <h4 className="font-bold text-bnb-cream mb-1">{roomName}</h4>
-            <p className="text-sm text-bnb-silver/60">Share with friends and family</p>
+            <div className="flex items-center gap-2 text-sm text-bnb-silver/60">
+              {location && <span>{location}</span>}
+              {rating > 0 && (
+                <div className="flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-bnb-accent text-bnb-accent" />
+                  <span>{rating.toFixed(1)}</span>
+                  {reviews > 0 && <span>· {reviews} reviews</span>}
+                </div>
+              )}
+            </div>
+            {(bedrooms > 0 || beds > 0 || baths > 0) && (
+              <p className="text-xs text-bnb-silver/40 mt-1">
+                {bedrooms > 0 && `${bedrooms} bedroom${bedrooms > 1 ? 's' : ''}`}
+                {bedrooms > 0 && beds > 0 && ' · '}
+                {beds > 0 && `${beds} bed${beds > 1 ? 's' : ''}`}
+                {(bedrooms > 0 || beds > 0) && baths > 0 && ' · '}
+                {baths > 0 && `${baths} bath${baths > 1 ? 's' : ''}`}
+              </p>
+            )}
           </div>
         </div>
 
@@ -144,6 +196,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <Button
             variant="ghost"
             className="w-full btn-glass justify-start gap-3"
+            onClick={handleFacebookShare}
+          >
+            <Facebook className="w-4 h-4" />
+            Facebook
+          </Button>
+
+          <Button
+            variant="ghost"
+            className="w-full btn-glass justify-start gap-3"
+            onClick={handleTwitterShare}
+          >
+            <Twitter className="w-4 h-4" />
+            Twitter
+          </Button>
+
+          <Button
+            variant="ghost"
+            className="w-full btn-glass justify-start gap-3"
             onClick={handleTelegramShare}
           >
             <Send className="w-4 h-4" />
@@ -157,6 +227,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           >
             <Mail className="w-4 h-4" />
             Email
+          </Button>
+
+          <Button
+            variant="ghost"
+            className="w-full btn-glass justify-start gap-3"
+            onClick={handleEmbed}
+          >
+            <Link2 className="w-4 h-4" />
+            Embed
           </Button>
         </div>
 

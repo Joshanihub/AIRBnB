@@ -6,16 +6,28 @@
     "dev": "next dev -p 3000",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint src --ext .ts,.tsx"
+    "lint": "eslint src --ext .ts,.tsx",
+    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "type-check": "tsc --noEmit",
+    "build:analyze": "ANALYZE=true next build",
+    "perf:audit": "npm run build && npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report",
+    "test:perf": "npm run build && npm run start",
+    "size-check": "npm run build && npx bundlesize"
   },
   "dependencies": {
+    "@react-google-maps/api": "^2.20.8",
     "axios": "^1.13.2",
     "boxicons": "^2.1.4",
+    "cloudinary": "^2.9.0",
     "clsx": "latest",
     "date-fns": "^4.1.0",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
     "framer-motion": "^12.25.0",
+    "helmet": "^8.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "latest",
+    "mapbox-gl": "^3.18.1",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
@@ -23,10 +35,12 @@
     "react-leaflet": "^5.0.0",
     "recharts": "^2.12.0",
     "socket.io-client": "^4.8.3",
-    "tailwind-merge": "latest"
+    "tailwind-merge": "latest",
+    "web-vitals": "^3.5.0"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.21",
+    "@types/mapbox-gl": "^3.4.1",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
@@ -35,6 +49,9 @@
     "eslint-config-next": "latest",
     "postcss": "latest",
     "tailwindcss": "^3.4.0",
-    "typescript": "latest"
+    "typescript": "latest",
+    "@next/bundle-analyzer": "^14.2.5",
+    "lighthouse": "^11.4.0",
+    "bundlesize": "^0.18.1"
   }
 }

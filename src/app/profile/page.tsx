@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { 
+import {
   User as UserIcon,
-  Mail, 
-  Phone, 
-  ShieldCheck, 
-  Calendar, 
-  CreditCard, 
-  MapPin, 
+  Mail,
+  Phone,
+  ShieldCheck,
+  Calendar,
+  CreditCard,
+  MapPin,
   ChevronRight,
   Camera,
   Save,
@@ -18,14 +18,17 @@ import {
   ArrowRight,
   Verified,
   Award,
-  Globe
+  Globe,
+  MessageSquare
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui';
+import { Input } from '@/components/ui';
 import Link from 'next/link';
+import Image from 'next/image';
 import api from '@/services/api';
-import { useTranslation, LanguageCode, CurrencyCode } from '@/hooks/useTranslation';
+import { useTranslation } from '@/hooks/useTranslation';
+import { LanguageCode, CurrencyCode } from '@/utils/localeDetection';
 
 export default function ProfilePage() {
   const { user, token, login, logout } = useAuth();
@@ -96,7 +99,7 @@ export default function ProfilePage() {
             <div className="relative z-10">
               <div className="w-32 h-32 rounded-[40px] bg-white/5 border-4 border-bnb-dark mx-auto overflow-hidden relative">
                 {fullUser?.profile_picture_url ? (
-                  <img src={fullUser.profile_picture_url} className="w-full h-full object-cover" />
+                  <Image src={fullUser.profile_picture_url} alt="Profile picture" fill className="object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-bnb-silver/20">
                     <UserIcon className="w-12 h-12" />
@@ -209,6 +212,112 @@ export default function ProfilePage() {
                 </div>
               )}
             </form>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="glass-panel p-8 rounded-[32px] border-white/5">
+            <h3 className="text-lg font-bold text-bnb-cream mb-6">Quick Actions</h3>
+            <div className="space-y-4">
+              <Link href="/chat" className="flex items-center justify-between p-4 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
+                    <MessageSquare size={20} />
+                  </div>
+                  <div>
+                    <p className="font-medium text-bnb-cream">Messages</p>
+                    <p className="text-xs text-bnb-silver/40">Chat with hosts or Mira AI</p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Profile Sections */}
+          <div className="space-y-8">
+            {/* About Me Section */}
+            <div className="glass-panel p-8 rounded-[32px] border-white/5">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-bold text-bnb-cream">About me</h3>
+                <Button variant="ghost" className="text-bnb-accent text-xs font-bold uppercase tracking-widest">
+                  Edit
+                </Button>
+              </div>
+              <div className="space-y-4">
+                <p className="text-bnb-silver/60">
+                  Tell your hosts and guests about yourself. Share your interests, travel style, and what makes you a great guest or host.
+                </p>
+                <div className="p-4 bg-white/5 rounded-2xl border border-dashed border-white/10">
+                  <p className="text-bnb-silver/40 text-sm text-center">
+                    No bio added yet. Click Edit to add your about me section.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Past Trips Section */}
+            <div className="glass-panel p-8 rounded-[32px] border-white/5">
+              <h3 className="text-lg font-bold text-bnb-cream mb-6">Past trips</h3>
+              <div className="space-y-4">
+                <p className="text-bnb-silver/60">
+                  Your travel history and upcoming trips will appear here.
+                </p>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="p-4 bg-white/5 rounded-2xl">
+                    <p className="text-bnb-accent font-bold text-2xl">0</p>
+                    <p className="text-bnb-silver/40 text-sm">Trips completed</p>
+                  </div>
+                  <div className="p-4 bg-white/5 rounded-2xl">
+                    <p className="text-bnb-accent font-bold text-2xl">0</p>
+                    <p className="text-bnb-silver/40 text-sm">Upcoming trips</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Connections Section */}
+            <div className="glass-panel p-8 rounded-[32px] border-white/5">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-bold text-bnb-cream">Connections</h3>
+                <span className="text-bnb-silver/40 text-sm">Guest</span>
+              </div>
+              <div className="space-y-4">
+                <p className="text-bnb-silver/60">
+                  Complete your profile to help other hosts and guests get to know you.
+                </p>
+                <div className="p-6 bg-white/5 rounded-2xl border border-white/10">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-full bg-bnb-accent/20 flex items-center justify-center">
+                      <UserIcon className="w-6 h-6 text-bnb-accent" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-bnb-cream">Complete your profile</p>
+                      <p className="text-xs text-bnb-silver/40">
+                        Your Airbnb profile is an important part of every reservation.
+                      </p>
+                    </div>
+                  </div>
+                  <Button className="w-full bg-bnb-accent text-white">
+                    Get started
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Reviews I've Written */}
+            <div className="glass-panel p-8 rounded-[32px] border-white/5">
+              <h3 className="text-lg font-bold text-bnb-cream mb-6">Reviews I&apos;ve written</h3>
+              <div className="space-y-4">
+                <p className="text-bnb-silver/60">
+                  Your reviews for places you&apos;ve stayed will appear here.
+                </p>
+                <div className="p-4 bg-white/5 rounded-2xl">
+                  <p className="text-bnb-silver/40 text-sm text-center">
+                    No reviews yet. After your first trip, you can share your experience.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* GDPR / Legal */}

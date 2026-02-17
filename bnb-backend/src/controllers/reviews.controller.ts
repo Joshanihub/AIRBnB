@@ -603,3 +603,17 @@ export const deleteReviewAdmin = async (req: Request, res: Response) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+export const getServiceReviews = async (req: Request, res: Response) => {
+  const { serviceId } = req.params;
+  const { page = 1, limit = 10, sort = 'recent' } = req.query;
+
+  try {
+    // For now, return empty array since services don't have reviews yet
+    // This can be extended later when service reviews are implemented
+    res.json([]);
+  } catch (error: any) {
+    logger.error('Get service reviews error: ' + error.message);
+    res.status(500).json({ message: error.message });
+  }
+};

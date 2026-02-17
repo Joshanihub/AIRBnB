@@ -17,8 +17,8 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubscribing, setIsSubscribing] = useState<number | null>(null);
-  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean}>({
-    message: '', type: 'info', visible: false
+  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
+    message: '', type: 'info', visible: false, id: 'pricing-toast'
   });
 
   const showToast = (message: string, type: ToastType = 'info') => {
@@ -80,7 +80,7 @@ export default function PricingPage() {
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
-      <Toast isVisible={toast.visible} message={toast.message} type={toast.type} onClose={() => setToast({...toast, visible: false})} />
+      <Toast id={toast.id || 'pricing-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
       <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bnb-accent/10 border border-bnb-accent/20 text-bnb-accent text-xs font-bold uppercase tracking-widest">

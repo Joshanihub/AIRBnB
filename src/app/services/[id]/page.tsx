@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { 
   Calendar, 
   Clock, 
@@ -116,6 +117,26 @@ export default function ServiceDetailPage() {
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [showBookingModal, setShowBookingModal] = useState(false);
 
+  const fetchService = useCallback(async () => {
+    try {
+      const response = await api.get(`/v1/search/services?id=${serviceId}`);
+      setService(response.data?.services?.[0] || null);
+    } catch (error) {
+      console.error('Failed to fetch service:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [serviceId]);
+
+  const fetchReviews = useCallback(async () => {
+    try {
+      const response = await api.get(`/v1/reviews/service/${serviceId}`);
+      setReviews(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch reviews:', error);
+    }
+  }, [serviceId]);
+
   useEffect(() => {
     if (!serviceId) {
       setLoading(false);
@@ -123,27 +144,7 @@ export default function ServiceDetailPage() {
     }
     fetchService();
     fetchReviews();
-  }, [serviceId]);
-
-  const fetchService = async () => {
-    try {
-      const response = await api.get(`/search/services?id=${serviceId}`);
-      setService(response.data?.services?.[0] || null);
-    } catch (error) {
-      console.error('Failed to fetch service:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchReviews = async () => {
-    try {
-      const response = await api.get(`/reviews/service/${serviceId}`);
-      setReviews(response.data || []);
-    } catch (error) {
-      console.error('Failed to fetch reviews:', error);
-    }
-  };
+  }, [serviceId, fetchService, fetchReviews]);
 
   const formatPrice = (price: number, currency: string) => {
     return new Intl.NumberFormat('en-US', {
@@ -257,7 +258,7 @@ export default function ServiceDetailPage() {
       <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-bnb-cream mb-4">Service Not Found</h1>
-          <p className="text-bnb-silver/70 mb-6">The service you're looking for doesn't exist or has been removed.</p>
+          <p className="text-bnb-silver/70 mb-6">The service you&apos;re looking for doesn&apos;t exist or has been removed.</p>
           <Link href="/services">
             <Button variant="primary">Browse Other Services</Button>
           </Link>
@@ -269,36 +270,67 @@ export default function ServiceDetailPage() {
   return (
     <div className="min-h-screen bg-bnb-dark">
       {/* Header */}
-      <section className="relative h-[60vh] min-h-[400px] overflow-hidden">
+      <section className="relative h-[60vh] min-h-[400px] overflow-hidden" id="photos">
         <div className="relative h-full">
           {/* Main Image */}
-          <img
+          <Image
             src={service.images?.[selectedImage]?.image_url || '/placeholder-service.jpg'}
             alt={service.title}
-            className="w-full h-full object-cover"
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+            priority
           />
           <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/60 via-transparent to-transparent" />
           
+          {/* Show all photos button - Airbnb style */}
+          {service.images && service.images.length > 1 && (
+            <div className="absolute bottom-6 right-6">
+              <button 
+                onClick={() => {
+                  // Scroll to the photo gallery section or open a modal
+                  const galleryElement = document.getElementById('photos');
+                  if (galleryElement) {
+                    galleryElement.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
+                className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
+              >
+                <div className="w-4 h-4 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
+                    <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                  </svg>
+                </div>
+                <span className="text-white text-sm font-medium">Show all photos</span>
+              </button>
+            </div>
+          )}
+          
           {/* Image Thumbnails */}
           {service.images && service.images.length > 1 && (
-            <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-2">
-              {service.images.map((image, index) => (
+            <div className="absolute bottom-6 left-6 flex gap-2">
+              {service.images.slice(0, 4).map((image, index) => (
                 <button
                   key={image.id}
                   onClick={() => setSelectedImage(index)}
                   className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
                     selectedImage === index 
                       ? 'border-bnb-accent scale-110' 
-                      : 'border-bnb-silver/40 hover:border-bnb-silver/60'
+                      : 'border-bnb-silver/40 hover:border-bnb-accent/60'
                   }`}
                 >
-                  <img
+                  <Image
                     src={image.image_url}
                     alt={`${service.title} ${index + 1}`}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
+                    sizes="64px"
                   />
                 </button>
               ))}
+              <div className="absolute bottom-2 left-1/2 bg-black/70 text-white px-2 py-1 rounded-full text-xs font-medium">
+                {selectedImage + 1} / {service.images.length}
+              </div>
             </div>
           )}
 
@@ -322,7 +354,7 @@ export default function ServiceDetailPage() {
           </div>
 
           {/* Price */}
-          <div className="absolute bottom-6 right-6">
+          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2">
             <div className="px-4 py-2 bg-black/60 backdrop-blur-sm rounded-xl">
               <p className="text-bnb-cream font-bold text-lg">
                 From {formatPrice(service.base_price, service.currency)}
@@ -384,7 +416,7 @@ export default function ServiceDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {service.what_to_include && service.what_to_include.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-bold text-bnb-cream mb-3">What's Included</h3>
+                  <h3 className="text-lg font-bold text-bnb-cream mb-3">What&apos;s Included</h3>
                   <ul className="space-y-2">
                     {service.what_to_include.map((item, index) => (
                       <li key={index} className="flex items-start gap-3">
@@ -398,7 +430,7 @@ export default function ServiceDetailPage() {
               
               {service.what_to_exclude && service.what_to_exclude.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-bold text-bnb-cream mb-3">What's Not Included</h3>
+                  <h3 className="text-lg font-bold text-bnb-cream mb-3">What&apos;s Not Included</h3>
                   <ul className="space-y-2">
                     {service.what_to_exclude.map((item, index) => (
                       <li key={index} className="flex items-start gap-3">
@@ -583,10 +615,12 @@ export default function ServiceDetailPage() {
               <h3 className="text-lg font-bold text-bnb-cream mb-4">About the Provider</h3>
               
               <div className="flex items-center gap-4 mb-4">
-                <img
+                <Image
                   src={service.provider.profile_picture_url || '/placeholder-avatar.jpg'}
                   alt={service.provider.name}
-                  className="w-16 h-16 rounded-full object-cover"
+                  width={64}
+                  height={64}
+                  className="rounded-full object-cover"
                 />
                 <div>
                   <h4 className="font-bold text-bnb-cream">{service.provider.name}</h4>
@@ -645,10 +679,12 @@ export default function ServiceDetailPage() {
             {reviews.map((review) => (
               <div key={review.id} className="glass-panel rounded-2xl p-6">
                 <div className="flex items-start gap-4 mb-4">
-                  <img
+                  <Image
                     src={review.user.profile_picture_url || '/placeholder-avatar.jpg'}
                     alt={review.user.name}
-                    className="w-12 h-12 rounded-full object-cover"
+                    width={48}
+                    height={48}
+                    className="rounded-full object-cover"
                   />
                   <div className="flex-1">
                     <h4 className="font-bold text-bnb-cream">{review.user.name}</h4>
