@@ -65,6 +65,12 @@ jspm_packages/
 .next-build*/
 .next-dev*/
 
+# Next.js specific cache files
+.next-final/dev/cache/
+.next-final/cache/
+*.sst
+.turbo/
+
 # nuxt.js build output
 .nuxt
 
