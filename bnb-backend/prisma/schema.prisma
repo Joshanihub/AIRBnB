@@ -73,9 +73,12 @@ model User {
   other_users_users_team_owner_idTousers    User[]            @relation("users_team_owner_idTousers")
   PromotionAssignment                       PromotionAssignment[]
   Payout                                    Payout[]
-  Conversation_Conversation_user1_idTousers Conversation[]    @relation("Conversation_user1_idTousers")
-  Conversation_Conversation_user2_idTousers Conversation[]    @relation("Conversation_user2_idTousers")
+  Conversation_Conversation_user1_idTousers Conversation[]         @relation("Conversation_user1_idTousers")
+  Conversation_Conversation_user2_idTousers Conversation[]         @relation("Conversation_user2_idTousers")
   Service                                   Service[]
+  RoomServiceOrdersAsGuest                  RoomServiceOrder[]     @relation("RoomServiceOrdersAsGuest")
+  RoomServiceOrdersAsStaff                  RoomServiceOrder[]     @relation("RoomServiceOrdersAsStaff")
+  HousekeepingSchedulesAsStaff              HousekeepingSchedule[] @relation("HousekeepingSchedulesAsStaff")
 
   @@map("users")
 }
@@ -148,6 +151,7 @@ model Booking {
   Payment               Payment?
   Review                Review?
   PromotionAssignment   PromotionAssignment[]
+  RoomServiceOrders     RoomServiceOrder[]
 
   @@index([room_id, check_in, check_out])
   @@index([service_id, check_in, check_out])
@@ -472,6 +476,10 @@ model Room {
   RoomService           RoomService[]
   RoomTranslation       RoomTranslation[]
   SavedRoom             SavedRoom[]
+  RoomTypes             RoomType[]
+  RoomMenuItems         RoomMenuItem[]
+  MinibarItems          MinibarItem[]
+  HousekeepingSchedules HousekeepingSchedule[]
 }
 
 model RoomAmenity {
@@ -614,6 +622,9 @@ model UserAddOn {
 enum Role {
   CLIENT
   HOST
+  ADMIN
+  GATEKEEPER
+  STAFF
   SUPER_ADMIN
 }
 
@@ -843,4 +854,140 @@ model ServiceAddOn {
   created_at  DateTime @default(now())
 
   service Service @relation(fields: [service_id], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────
+// HOTEL / ROOM-SERVICE MODELS
+// ─────────────────────────────────────────────
+
+/// Represents a room type within a hotel property (Standard, Deluxe, Suite, etc.)
+model RoomType {
+  id              Int      @id @default(autoincrement())
+  room_id         Int      // parent property/hotel
+  name            String
+  description     String?
+  price_per_night Int
+  capacity        Int      @default(2)
+  quantity        Int      @default(1) // number of units of this type
+  amenities       String[]
+  images          String[]
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  Room            Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  RoomServiceOrder RoomServiceOrder[]
+
+  @@map("room_types")
+}
+
+/// An order placed by a guest for in-room services (food, housekeeping, etc.)
+model RoomServiceOrder {
+  id              Int                    @id @default(autoincrement())
+  booking_id      Int
+  room_type_id    Int?
+  guest_user_id   Int
+  status          RoomServiceOrderStatus @default(pending)
+  notes           String?
+  total_amount    Int                    @default(0)
+  currency        String                 @default("USD")
+  assigned_staff_id Int?
+  completed_at    DateTime?
+  created_at      DateTime               @default(now())
+  updated_at      DateTime               @updatedAt
+
+  Booking         Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  RoomType        RoomType?     @relation(fields: [room_type_id], references: [id])
+  GuestUser       User          @relation("RoomServiceOrdersAsGuest", fields: [guest_user_id], references: [id])
+  AssignedStaff   User?         @relation("RoomServiceOrdersAsStaff", fields: [assigned_staff_id], references: [id])
+  Items           RoomServiceOrderItem[]
+
+  @@map("room_service_orders")
+}
+
+/// Line items within a room service order
+model RoomServiceOrderItem {
+  id           Int              @id @default(autoincrement())
+  order_id     Int
+  menu_item_id Int
+  quantity     Int              @default(1)
+  unit_price   Int
+  notes        String?
+  created_at   DateTime         @default(now())
+
+  Order        RoomServiceOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  MenuItem     RoomMenuItem     @relation(fields: [menu_item_id], references: [id])
+
+  @@map("room_service_order_items")
+}
+
+/// Menu items available for in-room ordering
+model RoomMenuItem {
+  id          Int      @id @default(autoincrement())
+  room_id     Int      // belongs to a property
+  name        String
+  description String?
+  category    String   @default("food") // food, beverage, spa, laundry
+  price       Int
+  currency    String   @default("USD")
+  image_url   String?
+  is_available Boolean @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  Room        Room                    @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  OrderItems  RoomServiceOrderItem[]
+
+  @@map("room_menu_items")
+}
+
+/// Minibar inventory item for a room
+model MinibarItem {
+  id         Int      @id @default(autoincrement())
+  room_id    Int
+  name       String
+  price      Int
+  currency   String   @default("USD")
+  quantity   Int      @default(0)
+  category   String   @default("beverage")
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  Room       Room     @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+  @@map("minibar_items")
+}
+
+/// Housekeeping schedule for a room
+model HousekeepingSchedule {
+  id              Int                       @id @default(autoincrement())
+  room_id         Int
+  scheduled_date  DateTime
+  shift           String                    @default("morning") // morning, afternoon, evening
+  status          HousekeepingStatus        @default(scheduled)
+  assigned_staff_id Int?
+  notes           String?
+  completed_at    DateTime?
+  created_at      DateTime                  @default(now())
+  updated_at      DateTime                  @updatedAt
+
+  Room            Room                      @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  AssignedStaff   User?                     @relation("HousekeepingSchedulesAsStaff", fields: [assigned_staff_id], references: [id])
+
+  @@map("housekeeping_schedules")
+}
+
+enum RoomServiceOrderStatus {
+  pending
+  confirmed
+  preparing
+  delivered
+  cancelled
+}
+
+enum HousekeepingStatus {
+  scheduled
+  in_progress
+  completed
+  skipped
 }

@@ -807,6 +807,128 @@ export const approveMedia = [
   }
 ];
 
+export const getUserById = [
+  requireSuperAdmin,
+  logAdminAction('VIEW_USER', 'USER'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: Number(req.params.id) },
+        select: {
+          id: true, name: true, email: true, phone: true, role: true,
+          is_active: true, is_verified: true, two_factor_enabled: true,
+          trust_score: true, createdAt: true, lastLoginAt: true,
+          business_name: true, host_approved: true, host_approved_at: true,
+          preferred_language: true, preferred_currency: true,
+          _count: { select: { Booking: true, Review: true, Room: true, RefreshToken: true } }
+        }
+      });
+      if (!user) return fail(res, 'User not found', 404);
+      ok(res, user);
+    } catch (error) {
+      logger.error('Failed to get user:', error);
+      fail(res, 'Failed to retrieve user');
+    }
+  }
+];
+
+export const resetUserPassword = [
+  requireSuperAdmin,
+  logAdminAction('RESET_USER_PASSWORD', 'USER'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const userId = Number(req.params.id);
+      const { newPassword } = req.body;
+
+      if (!newPassword || newPassword.length < 8) {
+        return fail(res, 'Password must be at least 8 characters', 400);
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+      await prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash, updatedAt: new Date() }
+      });
+
+      // Revoke all sessions
+      const deleted = await prisma.refreshToken.deleteMany({ where: { user_id: userId } });
+
+      ok(res, { sessionsRevoked: deleted.count }, 'Password reset successfully. All sessions invalidated.');
+    } catch (error) {
+      logger.error('Failed to reset user password:', error);
+      fail(res, 'Failed to reset password');
+    }
+  }
+];
+
+export const deleteUser = [
+  requireSuperAdmin,
+  logAdminAction('DELETE_USER', 'USER'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const userId = Number(req.params.id);
+
+      if (req.user?.id === userId) {
+        return fail(res, 'Cannot delete your own account', 400);
+      }
+
+      const user = await prisma.user.findUnique({ where: { id: userId } });
+      if (!user) return fail(res, 'User not found', 404);
+
+      // Soft delete: deactivate rather than hard delete in production
+      await prisma.user.update({
+        where: { id: userId },
+        data: { is_active: false, updatedAt: new Date() }
+      });
+
+      // Revoke all sessions
+      await prisma.refreshToken.deleteMany({ where: { user_id: userId } });
+
+      ok(res, { id: userId }, 'User archived (soft-deleted). Sessions revoked.');
+    } catch (error) {
+      logger.error('Failed to delete user:', error);
+      fail(res, 'Failed to delete user');
+    }
+  }
+];
+
+export const getUserSessions = [
+  requireSuperAdmin,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const userId = Number(req.params.id);
+      const sessions = await prisma.refreshToken.findMany({
+        where: { user_id: userId, expires_at: { gt: new Date() } },
+        select: { id: true, device_info: true, expires_at: true, created_at: true },
+        orderBy: { created_at: 'desc' }
+      });
+      ok(res, sessions);
+    } catch (error) {
+      logger.error('Failed to get user sessions:', error);
+      fail(res, 'Failed to retrieve sessions');
+    }
+  }
+];
+
+export const revokeUserSession = [
+  requireSuperAdmin,
+  logAdminAction('REVOKE_SESSION', 'USER'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { sessionId } = req.params;
+      if (sessionId === 'all') {
+        const deleted = await prisma.refreshToken.deleteMany({ where: { user_id: Number(req.params.id) } });
+        return ok(res, { revoked: deleted.count }, 'All sessions revoked');
+      }
+      await prisma.refreshToken.delete({ where: { id: Number(sessionId) } });
+      ok(res, {}, 'Session revoked');
+    } catch (error) {
+      logger.error('Failed to revoke session:', error);
+      fail(res, 'Failed to revoke session');
+    }
+  }
+];
+
 export const rejectMedia = [
   requireSuperAdmin,
   logAdminAction('REJECT_MEDIA', 'MEDIA'),

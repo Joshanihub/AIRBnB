@@ -77,7 +77,13 @@ router.post('/hosts/:id/suspend', superAdminController.suspendHost);
 
 // --- USER MANAGEMENT ---
 router.get('/users', superAdminController.getUsers);
+router.post('/users', superAdminController.createUser);
+router.get('/users/:id', superAdminController.getUserById);
+router.put('/users/:id/password', superAdminController.resetUserPassword);
+router.delete('/users/:id', superAdminController.deleteUser);
 router.post('/users/:id/suspend', superAdminController.suspendUser);
+router.get('/users/:id/sessions', superAdminController.getUserSessions);
+router.delete('/users/:id/sessions/:sessionId', superAdminController.revokeUserSession);
 
 // --- PROPERTY MANAGEMENT ---
 router.get('/properties', superAdminController.getProperties);
