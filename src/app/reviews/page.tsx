@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { Star, Filter, Search, ThumbsUp, MessageSquare, User, Calendar, Award } from 'lucide-react';
 import axios from 'axios';
+import Image from 'next/image';
+import { Star, Filter, Search, ThumbsUp, MessageSquare, User, Calendar, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
@@ -61,12 +62,7 @@ function ReviewsPageContent() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
-  useEffect(() => {
-    fetchReviews();
-    fetchStats();
-  }, [roomId, searchQuery, sortBy, filterRating, page]);
-
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     try {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -85,16 +81,21 @@ function ReviewsPageContent() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [roomId, searchQuery, sortBy, filterRating, page, API_URL]);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const response = await axios.get(`${API_URL}/reviews/room/${roomId}/stats`);
       setStats(response.data);
     } catch (error) {
       console.error('Error fetching review stats:', error);
     }
-  };
+  }, [roomId, API_URL]);
+
+  useEffect(() => {
+    fetchReviews();
+    fetchStats();
+  }, [roomId, searchQuery, sortBy, filterRating, page, fetchReviews, fetchStats]);
 
   const handleHelpfulVote = async (reviewId: number) => {
     if (!token) {
@@ -222,7 +223,13 @@ function ReviewsPageContent() {
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full border-2 border-bnb-accent/20 overflow-hidden">
-                      <img src={review.user.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user.name}`} alt={review.user.name} />
+                      <Image 
+                        src={review.user.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user.name}`} 
+                        alt={review.user.name}
+                        width={56}
+                        height={56}
+                        className="w-full h-full rounded-full object-cover"
+                      />
                     </div>
                     <div>
                       <h3 className="font-bold text-bnb-cream text-lg">{review.user.name}</h3>
@@ -238,18 +245,24 @@ function ReviewsPageContent() {
                   </div>
                 </div>
 
-                <p className="text-bnb-silver/80 leading-relaxed text-lg italic">"{review.comment}"</p>
+                <p className="text-bnb-silver/80 leading-relaxed text-lg italic">&ldquo;{review.comment}&rdquo;</p>
 
                 {/* Host Replies */}
                 {review.host_replies?.map((reply) => (
                   <div key={reply.id} className="ml-8 p-6 bg-white/5 rounded-[32px] border-l-4 border-bnb-accent space-y-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full overflow-hidden">
-                        <img src={reply.host.profile_picture_url || `https://ui-avatars.com/api/?name=Host`} alt="Host" />
+                        <Image 
+                          src={reply.host.profile_picture_url || `https://ui-avatars.com/api/?name=Host`} 
+                          alt="Host"
+                          width={32}
+                          height={32}
+                          className="w-full h-full rounded-full object-cover"
+                        />
                       </div>
                       <span className="text-xs font-bold text-bnb-accent uppercase tracking-widest">Host Response</span>
                     </div>
-                    <p className="text-bnb-silver/60 text-sm italic">"{reply.content}"</p>
+                    <p className="text-bnb-silver/60 text-sm italic">&ldquo;{reply.content}&rdquo;</p>
                   </div>
                 ))}
 

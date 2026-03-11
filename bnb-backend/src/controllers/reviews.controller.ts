@@ -604,6 +604,30 @@ export const deleteReviewAdmin = async (req: Request, res: Response) => {
   }
 };
 
+export const getMyReviews = async (req: Request, res: Response) => {
+  const user_id = (req as any).user.id;
+
+  try {
+    const reviews = await prisma.review.findMany({
+      where: { user_id },
+      include: {
+        Room: {
+          select: { id: true, name: true, address: true }
+        },
+        _count: {
+          select: { HelpfulVote: true }
+        }
+      },
+      orderBy: { created_at: 'desc' }
+    });
+
+    res.json(reviews);
+  } catch (error: any) {
+    logger.error('Get my reviews error: ' + error.message);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 export const getServiceReviews = async (req: Request, res: Response) => {
   const { serviceId } = req.params;
   const { page = 1, limit = 10, sort = 'recent' } = req.query;

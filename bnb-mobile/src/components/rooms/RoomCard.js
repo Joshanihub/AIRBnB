@@ -1,7 +1,15 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS } from '../../theme/colors';
 import { useTranslation } from '../../hooks/useTranslation';
+
+// Hardcoded colors to prevent import errors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+};
 
 const RoomCard = ({ room }) => {
   const { formatPrice, t } = useTranslation();

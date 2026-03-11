@@ -734,6 +734,131 @@ export const createClient = async (req: AuthenticatedRequest, res: Response) => 
     }
 };
 
+// --- CO-HOST MANAGEMENT ---
+// Using AuditLog as lightweight storage for co-host relationships
+// Format: action='COHOST_INVITE', entity='COHOST', entity_id=propertyId, new_values={email, permissions, cohostUserId, status}
+
+export const getCohosts = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    // Find co-host records stored as audit logs
+    const records = await prisma.auditLog.findMany({
+      where: { user_id: hostId, action: 'COHOST_INVITE', entity: 'COHOST' },
+      orderBy: { created_at: 'desc' },
+      take: 50
+    });
+
+    const cohosts = await Promise.all(records.map(async (r) => {
+      const vals = r.new_values as any || {};
+      let user = null;
+      if (vals.cohostUserId) {
+        try {
+          user = await prisma.user.findUnique({
+            where: { id: vals.cohostUserId },
+            select: { id: true, name: true, email: true, phone: true, profile_picture_url: true, trust_score: true }
+          });
+        } catch {}
+      }
+      let property = null;
+      if (r.entity_id) {
+        try {
+          property = await prisma.room.findUnique({
+            where: { id: r.entity_id },
+            select: { id: true, name: true }
+          });
+        } catch {}
+      }
+      return {
+        id: r.id,
+        user_id: vals.cohostUserId,
+        property_id: r.entity_id,
+        permissions: vals.permissions || [],
+        status: vals.status || 'pending',
+        created_at: r.created_at,
+        user,
+        property
+      };
+    }));
+
+    res.json({ cohosts });
+  } catch (error) {
+    console.error('Get cohosts error:', error);
+    res.status(500).json({ cohosts: [], message: 'Failed to fetch co-hosts' });
+  }
+};
+
+export const inviteCohost = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    const { email, property_id, permissions } = req.body;
+
+    if (!email || !property_id || !permissions?.length) {
+      return res.status(400).json({ message: 'Email, property_id, and permissions are required.' });
+    }
+
+    // Verify property belongs to host
+    const property = await prisma.room.findFirst({
+      where: { id: parseInt(property_id), owner_id: hostId }
+    });
+    if (!property) return res.status(404).json({ message: 'Property not found.' });
+
+    // Find the user by email
+    const coHostUser = await prisma.user.findUnique({ where: { email: String(email) } });
+    if (!coHostUser) return res.status(404).json({ message: 'User not found. They must have an account first.' });
+    if (coHostUser.id === hostId) return res.status(400).json({ message: 'You cannot add yourself as a co-host.' });
+
+    // Record in audit log
+    const record = await prisma.auditLog.create({
+      data: {
+        user_id: hostId,
+        action: 'COHOST_INVITE',
+        entity: 'COHOST',
+        entity_id: parseInt(property_id),
+        new_values: {
+          email: coHostUser.email,
+          cohostUserId: coHostUser.id,
+          permissions,
+          status: 'active'
+        }
+      }
+    });
+
+    res.status(201).json({
+      message: 'Co-host added successfully',
+      cohost: {
+        id: record.id,
+        user: { id: coHostUser.id, name: coHostUser.name, email: coHostUser.email },
+        property: { id: property.id, name: property.name },
+        permissions,
+        status: 'active'
+      }
+    });
+  } catch (error) {
+    console.error('Invite cohost error:', error);
+    res.status(500).json({ message: 'Failed to add co-host' });
+  }
+};
+
+export const removeCohost = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    const { id } = req.params;
+
+    const record = await prisma.auditLog.findFirst({
+      where: { id: parseInt(id), user_id: hostId, action: 'COHOST_INVITE' }
+    });
+
+    if (!record) return res.status(404).json({ message: 'Co-host record not found.' });
+
+    await prisma.auditLog.delete({ where: { id: parseInt(id) } });
+
+    res.json({ message: 'Co-host removed successfully' });
+  } catch (error) {
+    console.error('Remove cohost error:', error);
+    res.status(500).json({ message: 'Failed to remove co-host' });
+  }
+};
+
 // --- REPORTS DATA ---
 export const getReportsData = async (req: AuthenticatedRequest, res: Response) => {
     try {

@@ -22,8 +22,8 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   const fetchUnreadCount = useCallback(async () => {
     if (!token) return;
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-      const res = await fetch(`${API_URL}/api/v1/notifications`, {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+      const res = await fetch(`${API_URL}/notifications`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -33,6 +33,24 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
       }
     } catch (err) {
       console.error(err);
+      // #region agent log
+      fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Debug-Session-Id': '6b68a9',
+        },
+        body: JSON.stringify({
+          sessionId: '6b68a9',
+          runId: 'initial',
+          hypothesisId: 'H4',
+          location: 'src/components/layout/AdminTopbar.tsx:22',
+          message: 'AdminTopbar fetchUnreadCount error',
+          data: { errorMessage: err instanceof Error ? err.message : String(err) },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion agent log
     }
   }, [token]);
 
@@ -58,11 +76,11 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   }, [showNotifications]);
 
   return (
-    <header className="h-20 glass-sidebar sticky top-0 z-40 flex items-center justify-between px-4 sm:px-6 lg:px-10 border-b border-white/5 bg-bnb-dark/50 backdrop-blur-md">
+    <header className="h-20 glass-panel sticky top-0 z-40 flex items-center justify-between px-4 sm:px-6 lg:px-10 border-b border-bnb-silver/10 bg-bnb-dark/50 backdrop-blur-md">
       <div className="flex items-center gap-4 flex-1">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 text-bnb-silver hover:text-bnb-cream transition-colors"
+          className="lg:hidden p-2 text-bnb-silver/60 hover:text-bnb-cream transition-colors rounded-xl hover:bg-white/5"
         >
           <Menu className="w-6 h-6" />
         </button>
@@ -72,7 +90,7 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
           <input
             type="text"
             placeholder="Search bookings..."
-            className="w-full pl-12 pr-4 py-2 bg-white/5 border border-white/5 rounded-xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
+            className="w-full pl-12 pr-4 py-2 bg-bnb-glass/20 border border-bnb-silver/20 rounded-xl text-sm focus:ring-2 focus:ring-bnb-accent/20 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
           />
         </div>
       </div>
@@ -85,7 +103,7 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={() => setShowNotifications(!showNotifications)}
-            className="relative text-bnb-silver hover:text-bnb-accent transition-colors p-2"
+            className="relative text-bnb-silver/60 hover:text-bnb-accent transition-colors p-2 rounded-xl hover:bg-white/5"
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
@@ -105,12 +123,12 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
           )}
         </div>
         
-        <div className="flex items-center gap-3 sm:pl-6 sm:border-l border-white/5">
+        <div className="flex items-center gap-3 sm:pl-6 sm:border-l border-bnb-silver/10">
           <div className="text-right hidden md:block">
             <p className="text-sm font-bold text-bnb-cream truncate max-w-[150px]">{user?.name || 'Josh Admin'}</p>
             <p className="text-[10px] text-bnb-accent uppercase font-bold tracking-widest">{user?.role === 'super_admin' ? 'Super Admin' : 'Property Manager'}</p>
           </div>
-          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-bnb-glass rounded-xl flex items-center justify-center text-bnb-silver border border-white/10 hover:border-bnb-accent/30 transition-all cursor-pointer overflow-hidden shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-bnb-glass/20 rounded-xl flex items-center justify-center text-bnb-silver/60 border border-bnb-silver/20 hover:border-bnb-accent/30 transition-all cursor-pointer overflow-hidden shrink-0">
             <User className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>

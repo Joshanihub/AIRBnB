@@ -1,10 +1,9 @@
-'use client';
+ 'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from './useAuth';
-
-type Role = 'super_admin' | 'host' | 'client';
+import type { Role } from '@/types';
 
 export function useRoleAccess(requiredRoles: Role[], redirectTo = '/login') {
   const { user, isLoading } = useAuth();
@@ -17,7 +16,10 @@ export function useRoleAccess(requiredRoles: Role[], redirectTo = '/login') {
         return;
       }
 
-      if (!requiredRoles.includes(user.role as Role)) {
+      // Check if user has access based on role hierarchy
+      const hasAccess = checkRoleAccess(user.role, requiredRoles);
+
+      if (!hasAccess) {
         router.push(`${redirectTo}?redirect=${encodeURIComponent(window.location.pathname)}&error=insufficient_permissions`);
         return;
       }
@@ -27,6 +29,26 @@ export function useRoleAccess(requiredRoles: Role[], redirectTo = '/login') {
   return {
     user,
     isLoading,
-    hasAccess: user ? requiredRoles.includes(user.role as Role) : false
+    hasAccess: user ? checkRoleAccess(user.role, requiredRoles) : false
   };
+}
+
+// Role hierarchy: super_admin > host > client
+function checkRoleAccess(userRole: Role, requiredRoles: Role[]): boolean {
+  // Super admin can access everything
+  if (userRole === 'super_admin') {
+    return true;
+  }
+  
+  // Host can access host-level and client-level features
+  if (userRole === 'host') {
+    return requiredRoles.includes('host') || requiredRoles.includes('client');
+  }
+  
+  // Client can only access client-level features
+  if (userRole === 'client') {
+    return requiredRoles.includes('client');
+  }
+  
+  return false;
 }

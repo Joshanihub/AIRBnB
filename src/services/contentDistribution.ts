@@ -221,7 +221,8 @@ class ContentDistributionService {
     score += Math.max(0, 1 - daysSinceCreation / 365) * weights.recency;
 
     // Diversity component (randomness for exploration)
-    score += Math.random() * weights.diversity;
+    const randomValue = crypto.getRandomValues(new Uint8Array(1))[0] / 255;
+    score += randomValue * weights.diversity;
 
     return score;
   }
@@ -402,7 +403,7 @@ class ContentDistributionService {
     const bucketKeys = Object.keys(buckets);
 
     // Shuffle bucket keys for randomness
-    const shuffledKeys = bucketKeys.sort(() => Math.random() - 0.5);
+    const shuffledKeys = bucketKeys.sort(() => (crypto.getRandomValues(new Uint8Array(1))[0] / 255) - 0.5);
 
     for (const bucketKey of shuffledKeys) {
       if (selected.length >= count) break;
@@ -432,7 +433,7 @@ class ContentDistributionService {
     // Preference relevance
     if (userContext.preferences) {
       // This would depend on your preference structure
-      relevance += Math.random() * 0.3;
+      relevance += (crypto.getRandomValues(new Uint8Array(1))[0] / 255) * 0.3;
     }
 
     return relevance;
@@ -448,7 +449,7 @@ class ContentDistributionService {
   private getDaysSinceFeatured(itemId: number): number {
     // This would integrate with your tracking system
     // For now, return a random number to simulate
-    return Math.floor(Math.random() * 30);
+    return Math.floor((crypto.getRandomValues(new Uint8Array(1))[0] / 255) * 30);
   }
 }
 

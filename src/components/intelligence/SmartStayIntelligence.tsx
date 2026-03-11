@@ -89,7 +89,7 @@ export const SmartStayIntelligence: React.FC<SmartStayIntelligenceProps> = ({ ro
                 <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-3">
                     <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Potential Revenue Leak</p>
                     <p className="text-2xl font-black text-bnb-cream">${data?.revenueAnalysis?.potentialLeak}</p>
-                    <p className="text-xs text-bnb-silver/60 italic leading-relaxed">"{data?.revenueAnalysis?.insight}"</p>
+                    <p className="text-xs text-bnb-silver/60 italic leading-relaxed">&quot;{data?.revenueAnalysis?.insight}&quot;</p>
                 </div>
                 <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-3">
                     <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Occupancy Forecast</p>

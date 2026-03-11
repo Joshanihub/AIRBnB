@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ArrowUp, 
   ArrowDown, 
@@ -53,11 +53,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchAvailablePlans();
-  }, [subscription]);
-
-  const fetchAvailablePlans = async () => {
+  const fetchAvailablePlans = useCallback(async () => {
     if (!subscription) return;
 
     try {
@@ -74,7 +70,11 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [subscription]);
+
+  useEffect(() => {
+    fetchAvailablePlans();
+  }, [fetchAvailablePlans]);
 
   const handleUpgrade = async (planId: number) => {
     try {
@@ -221,7 +221,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
           <div className="text-right">
             <div className="text-sm text-bnb-silver/60 mb-1">Next billing date</div>
             <div className="text-bnb-cream font-medium">
-              {new Date(subscription.ends_at).toLocaleDateString()}
+              {new Date(subscription.current_period_end).toLocaleDateString()}
             </div>
             {subscription.cancel_at_period_end && (
               <div className="text-xs text-red-400 mt-1">Cancels on this date</div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { 
@@ -48,11 +48,7 @@ export default function AuditPage() {
   const [logsPerPage] = useState(50);
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
-  useEffect(() => {
-    loadAuditLogs();
-  }, [currentPage, dateRange]);
-
-  const loadAuditLogs = async () => {
+  const loadAuditLogs = useCallback(async () => {
     try {
       setLoading(true);
       const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -77,7 +73,11 @@ export default function AuditPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, logsPerPage, dateRange, selectedAction, selectedSeverity, searchTerm, token]);
+
+  useEffect(() => {
+    loadAuditLogs();
+  }, [loadAuditLogs]);
 
   const getActionIcon = (action: string) => {
     if (action.includes('CREATE') || action.includes('ADD')) return <Database className="w-4 h-4 text-green-400" />;
@@ -193,7 +193,7 @@ export default function AuditPage() {
             placeholder="Search logs..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            icon={Search}
+            leftIcon={Search}
             className="w-64"
           />
           

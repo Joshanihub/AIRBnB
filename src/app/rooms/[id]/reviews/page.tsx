@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import axios from 'axios';
+import Image from 'next/image';
 import {
   Star,
   ArrowLeft,
@@ -37,31 +38,30 @@ export default function RoomReviewsPage() {
       setLoading(false);
       return;
     }
-    fetchRoomAndReviews();
+    
+    const fetchData = async () => {
+      try {
+        const res = await axios.get(`http://localhost:5000/api/v1/rooms/${roomId}`);
+        setRoom(res.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const fetchRecommendations = async () => {
+      try {
+        const res = await axios.get('http://localhost:5000/api/v1/rooms');
+        setRecommendations(res.data.filter((r: any) => r.id !== parseInt(roomId, 10)).slice(0, 3));
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchData();
     fetchRecommendations();
   }, [roomId]);
-
-  const fetchRoomAndReviews = async () => {
-    if (!roomId) return;
-    try {
-      const res = await axios.get(`http://localhost:5000/api/v1/rooms/${roomId}`);
-      setRoom(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRecommendations = async () => {
-    if (!roomId) return;
-    try {
-      const res = await axios.get('http://localhost:5000/api/v1/rooms');
-      setRecommendations(res.data.filter((r: any) => r.id !== parseInt(roomId, 10)).slice(0, 3));
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
   const stats = useMemo(() => {
     if (!room?.reviews) return { accuracy: 4.9, communication: 4.8, cleanliness: 5.0, location: 4.7 };
@@ -141,7 +141,13 @@ export default function RoomReviewsPage() {
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-4">
                       <div className="w-14 h-14 rounded-full border-2 border-bnb-accent/20 overflow-hidden">
-                        <img src={review.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user?.name}`} alt={review.user?.name} />
+                        <Image 
+                          src={review.user?.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user?.name}`} 
+                          alt={review.user?.name}
+                          width={56}
+                          height={56}
+                          className="w-full h-full rounded-full object-cover"
+                        />
                       </div>
                       <div>
                         <p className="font-bold text-bnb-cream text-lg">{review.user?.name}</p>
@@ -153,7 +159,7 @@ export default function RoomReviewsPage() {
                        <span className="text-xs font-bold text-bnb-accent">{review.rating.toFixed(1)}</span>
                     </div>
                   </div>
-                  <p className="text-bnb-silver/80 leading-relaxed text-lg italic">"{review.comment}"</p>
+                  <p className="text-bnb-silver/80 leading-relaxed text-lg italic">&quot;{review.comment}&quot;</p>
                   <div className="flex items-center gap-2 text-[10px] font-bold text-green-400/60 uppercase tracking-widest">
                     <CheckCircle2 size={12} /> Verified Residency
                   </div>

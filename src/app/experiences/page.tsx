@@ -68,8 +68,8 @@ export default function ExperiencesPage() {
       setIsLoading(true);
       try {
         // Load categories first
-        const categoriesRes = await api.get('/search/categories');
-        const categoriesData = categoriesRes.data?.data || [];
+        const categoriesRes = await api.get('/experiences/categories');
+        const categoriesData = categoriesRes.data || [];
         
         const dynamicCategories = [
           { id: 0, name: 'All', label: 'All', icon: '🌟', count: 0 },
@@ -77,7 +77,7 @@ export default function ExperiencesPage() {
         ];
         setCategories(dynamicCategories);
 
-        // Load experiences/rooms
+        // Load experiences
         const params = new URLSearchParams();
         if (activeCategory !== 'All') {
           params.append('category', activeCategory);
@@ -96,7 +96,7 @@ export default function ExperiencesPage() {
         }
         params.append('sort_by', sortBy);
 
-        const res = await api.get(`/search/experiences?${params.toString()}`);
+        const res = await api.get(`/experiences?${params.toString()}`);
         const experiencesData = res.data?.experiences || res.data?.data || [];
         
         // Transform API data to match our interface

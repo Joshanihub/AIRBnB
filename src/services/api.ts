@@ -1,10 +1,31 @@
 import axios from 'axios';
+import { getEnvironmentConfig, logger } from '@/lib/environment';
+
+// Get dynamic API URL from environment config
+const getApiUrl = () => {
+  const config = getEnvironmentConfig();
+  return config.apiUrl;
+};
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: getApiUrl(),
   withCredentials: true,
   timeout: 10000,
 });
+
+// Update baseURL when environment changes
+if (typeof window !== 'undefined') {
+  // Listen for environment changes and update axios baseURL
+  let lastEnv = getEnvironmentConfig().mode;
+  setInterval(() => {
+    const currentEnv = getEnvironmentConfig().mode;
+    if (currentEnv !== lastEnv) {
+      logger.info(`Environment changed from ${lastEnv} to ${currentEnv}, updating API URL`);
+      api.defaults.baseURL = getApiUrl();
+      lastEnv = currentEnv;
+    }
+  }, 2000);
+}
 
 // Request interceptor to add access token
 api.interceptors.request.use((config) => {
@@ -28,12 +49,12 @@ api.interceptors.response.use(
 
     // Handle Network Errors (AxiosError: Network Error)
     if (!error.response && error.code === 'ERR_NETWORK') {
-        console.warn('🌐 Global Network Warning: The API server at ' + api.defaults.baseURL + ' is currently unreachable. Check server status.');
+        logger.warn('🌐 Global Network Warning: The API server at ' + api.defaults.baseURL + ' is currently unreachable. Check server status.');
     }
 
     // Handle 403 Forbidden errors
     if (error.response?.status === 403) {
-      console.warn('🔒 Access Forbidden: Insufficient permissions for this resource.');
+      logger.warn('🔒 Access Forbidden: Insufficient permissions for this resource.');
       // Optional: Redirect to login or show permission denied message
       if (typeof window !== 'undefined') {
         const currentPath = window.location.pathname;
@@ -53,7 +74,7 @@ api.interceptors.response.use(
       try {
         const refreshToken = localStorage.getItem('bnb_refresh_token');
         const res = await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'}/auth/refresh-token`,
+          `${getApiUrl()}/auth/refresh-token`,
           { refreshToken },
           { withCredentials: true }
         );

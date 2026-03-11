@@ -8,9 +8,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Eye, EyeOff, AlertCircle, AlertTriangle, Smartphone, Lock } from 'lucide-react';
+import { Shield, Eye, EyeOff, AlertCircle, AlertTriangle, Smartphone, Lock, Mail } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import GatekeeperModal from './GatekeeperModal';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 interface HiddenAdminLoginProps {
   isOpen: boolean;
@@ -193,20 +195,30 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-[9999]">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[9999] p-4">
       <div 
-        className="bg-gray-900 border border-gray-700 rounded-lg p-8 max-w-md w-full mx-4"
+        className="glass-panel rounded-3xl p-8 max-w-md w-full mx-4 border border-bnb-silver/10 relative overflow-hidden"
         onKeyDown={handleKeyDown}
       >
+        {/* Background decorative elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+          <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+        </div>
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <Shield className="w-6 h-6 text-red-500" />
-            <h2 className="text-xl font-bold text-white">Admin Access</h2>
+        <div className="flex items-center justify-between mb-6 relative z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-bnb-accent to-bnb-primary-600 rounded-xl flex items-center justify-center">
+              <Shield className="w-5 h-5 text-bnb-cream" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-bnb-cream">Admin Access</h2>
+              <p className="text-xs text-bnb-silver/60">Secure management portal</p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors"
+            className="text-bnb-silver/50 hover:text-bnb-cream transition-colors text-xl font-light"
           >
             ×
           </button>
@@ -214,20 +226,20 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
 
         {/* IP Allowlist Check */}
         {isIpAllowed === false && (
-          <div className="mb-4 p-3 bg-red-900/20 border border-red-700 rounded-lg">
-            <div className="flex items-center gap-2 text-red-400">
-              <AlertTriangle className="w-4 h-4" />
-              <span className="text-sm">Access denied from this IP address</span>
+          <div className="mb-4 p-4 bg-bnb-error-500/10 border border-bnb-error-500/30 rounded-xl relative z-10">
+            <div className="flex items-center gap-3 text-bnb-error-400">
+              <AlertTriangle className="w-5 h-5" />
+              <span className="text-sm font-medium">Access denied from this IP address</span>
             </div>
           </div>
         )}
 
         {/* Login Attempts Warning */}
         {loginAttempts >= 3 && loginAttempts < 5 && (
-          <div className="mb-4 p-3 bg-yellow-900/20 border border-yellow-700 rounded-lg">
-            <div className="flex items-center gap-2 text-yellow-400">
-              <AlertTriangle className="w-4 h-4" />
-              <span className="text-sm">
+          <div className="mb-4 p-4 bg-bnb-warning-500/10 border border-bnb-warning-500/30 rounded-xl relative z-10">
+            <div className="flex items-center gap-3 text-bnb-warning-400">
+              <AlertTriangle className="w-5 h-5" />
+              <span className="text-sm font-medium">
                 {5 - loginAttempts} attempts remaining before temporary block
               </span>
             </div>
@@ -236,10 +248,10 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
 
         {/* Blocked State */}
         {isBlocked && (
-          <div className="mb-4 p-3 bg-red-900/20 border border-red-700 rounded-lg">
-            <div className="flex items-center gap-2 text-red-400">
-              <Lock className="w-4 h-4" />
-              <span className="text-sm">
+          <div className="mb-4 p-4 bg-bnb-error-500/10 border border-bnb-error-500/30 rounded-xl relative z-10">
+            <div className="flex items-center gap-3 text-bnb-error-400">
+              <Lock className="w-5 h-5" />
+              <span className="text-sm font-medium">
                 Too many failed attempts. Try again in {formatBlockTime(blockTimeLeft)}
               </span>
             </div>
@@ -247,10 +259,10 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
         )}
 
         {/* Security Notice */}
-        <div className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700 rounded-lg">
-          <div className="flex items-center gap-2 text-yellow-400">
-            <AlertCircle className="w-4 h-4" />
-            <span className="text-sm">
+        <div className="mb-6 p-4 bg-bnb-warning-500/10 border border-bnb-warning-500/30 rounded-xl relative z-10">
+          <div className="flex items-center gap-3 text-bnb-warning-400">
+            <AlertCircle className="w-5 h-5" />
+            <span className="text-sm font-medium">
               Protected admin area. Unauthorized access will be logged and reported.
             </span>
           </div>
@@ -260,129 +272,115 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
         {isIpAllowed !== false && !isBlocked && (
           <>
             {step === 'credentials' ? (
-              <form onSubmit={handleCredentialSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-1">
-                    Admin Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="admin@yourdomain.com"
-                    required
-                  />
-                </div>
+              <form onSubmit={handleCredentialSubmit} className="space-y-5 relative z-10">
+                <Input
+                  label="Admin Email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@yourdomain.com"
+                  leftIcon={Mail}
+                  textColor="text-bnb-dark"
+                  required
+                />
 
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-1">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-                      placeholder="Enter your password"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+                <Input
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  leftIcon={Lock}
+                  textColor="text-bnb-dark"
+                  showPasswordToggle
+                  required
+                />
 
                 {error && (
-                  <div className="p-3 bg-red-900/20 border border-red-700 rounded-lg">
-                    <p className="text-sm text-red-400">{error}</p>
+                  <div className="p-4 bg-bnb-error-500/10 border border-bnb-error-500/30 rounded-xl">
+                    <p className="text-sm text-bnb-error-400 font-medium">{error}</p>
                   </div>
                 )}
 
-                <button
+                <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-800 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  isLoading={isLoading}
+                  className="w-full"
+                  variant="primary"
                 >
-                  {isLoading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Authenticating...</span>
-                    </>
-                  ) : (
-                    <span>Continue</span>
-                  )}
-                </button>
+                  Continue to Admin Portal
+                </Button>
               </form>
             ) : (
-              <form onSubmit={handleTotpSubmit} className="space-y-4">
-                <div className="text-center mb-4">
-                  <Smartphone className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-                  <p className="text-gray-300 text-sm">Enter your 2FA code</p>
+              <form onSubmit={handleTotpSubmit} className="space-y-5 relative z-10">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 bg-bnb-info-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Smartphone className="w-8 h-8 text-bnb-info-400" />
+                  </div>
+                  <p className="text-bnb-cream font-medium mb-1">Two-Factor Authentication</p>
+                  <p className="text-sm text-bnb-silver/60">Enter your 2FA code to continue</p>
                 </div>
 
-                <div>
-                  <label htmlFor="totp" className="block text-sm font-medium text-gray-300 mb-1">
-                    Authentication Code
-                  </label>
-                  <input
-                    id="totp"
+                <div className="relative">
+                  <Input
+                    label="Authentication Code"
                     type="text"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-center text-2xl tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="000000"
                     maxLength={6}
                     required
+                    textColor="text-bnb-dark"
+                    className="text-center text-2xl tracking-widest font-mono font-bold placeholder:text-bnb-silver/60"
                   />
+                  <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                    <div className="flex gap-1">
+                      {[0, 1, 2, 3, 4, 5].map((index) => (
+                        <div
+                          key={index}
+                          className="w-10 h-12 border-b border-bnb-silver/30"
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 {error && (
-                  <div className="p-3 bg-red-900/20 border border-red-700 rounded-lg">
-                    <p className="text-sm text-red-400">{error}</p>
+                  <div className="p-4 bg-bnb-error-500/10 border border-bnb-error-500/30 rounded-xl">
+                    <p className="text-sm text-bnb-error-400 font-medium">{error}</p>
                   </div>
                 )}
 
-                <button
+                <Button
                   type="submit"
                   disabled={isLoading || totpCode.length !== 6}
-                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  isLoading={isLoading}
+                  className="w-full"
+                  variant="primary"
                 >
-                  {isLoading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Verifying...</span>
-                    </>
-                  ) : (
-                    <span>Verify</span>
-                  )}
-                </button>
+                  Verify 2FA Code
+                </Button>
 
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setStep('credentials');
                     setError('');
                   }}
-                  className="w-full text-gray-400 hover:text-white text-sm py-2 transition-colors"
+                  className="w-full"
+                  variant="ghost"
                 >
-                  Back to login
-                </button>
+                  Back to Login
+                </Button>
               </form>
             )}
           </>
         )}
 
         {/* Security Notice */}
-        <div className="mt-6 pt-4 border-t border-gray-700">
-          <p className="text-xs text-gray-500 text-center">
+        <div className="mt-6 pt-6 border-t border-bnb-silver/20 relative z-10">
+          <p className="text-xs text-bnb-silver/50 text-center">
             This is a secure admin portal. All access attempts are monitored and logged.
           </p>
         </div>

@@ -41,7 +41,7 @@ export default function SubscriptionPage() {
 
   useEffect(() => {
     if (!hasAccess) return; // Don't fetch data if user doesn't have access
-    fetchUsageStats();
+    setTimeout(() => fetchUsageStats(), 0);
   }, [subscription, hasAccess]);
 
   if (isLoading || subLoading) {

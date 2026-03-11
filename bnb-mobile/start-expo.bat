@@ -1,29 +1,13 @@
 @echo off
-echo Starting Expo Development Server...
-echo.
-echo Choose startup option:
-echo 1. Normal start (online mode)
-echo 2. Offline mode (bypass network checks)
-echo 3. Clear cache and start
-echo 4. Web only
-echo.
-set /p choice="Enter your choice (1-4): "
+REM Set the current directory explicitly
+cd /d "%~dp0"
 
-if "%choice%"=="1" (
-    echo Starting Expo in normal mode...
-    npx expo start
-) else if "%choice%"=="2" (
-    echo Starting Expo in offline mode...
-    npx expo start --offline
-) else if "%choice%"=="3" (
-    echo Clearing cache and starting Expo...
-    npx expo start --clear
-) else if "%choice%"=="4" (
-    echo Starting Expo for web development...
-    npx expo start --web
-) else (
-    echo Invalid choice. Starting in normal mode...
-    npx expo start
-)
+REM Clear the npm local prefix to prevent parent resolution
+set npm_config_localstatedir=
+set npm_config_prefix=
 
-pause
+REM Set NODE_PATH to only use local node_modules
+set NODE_PATH=%~dp0node_modules
+
+REM Run expo from the local node_modules bin directory (without .js extension)
+node "%~dp0node_modules\expo\bin\cli" start --clear

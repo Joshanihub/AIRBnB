@@ -19,7 +19,7 @@ export default function NotFound() {
 
         <h2 className="text-3xl font-bold text-bnb-cream mb-4 tracking-tight">Stay Not Found</h2>
         <p className="text-bnb-silver/60 mb-10 leading-relaxed">
-          The page you're looking for has drifted out to sea. Let's get you back to safe shores.
+          The page you&apos;re looking for has drifted out to sea. Let&apos;s get you back to safe shores.
         </p>
 
         <div className="flex flex-col gap-4">

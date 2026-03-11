@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter } from 'next/navigation';
 import { AdminSidebar } from '@/components/layout/AdminSidebar';
@@ -20,8 +20,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Side effect for navigation must happen inside useEffect to avoid render-cycle errors
-    // IMPORTANT: Super Admins should NOT access /admin - they have their own /super-admin route
-    if (!authLoading && (!user || user.role !== 'host')) {
+    // Allow ALL admin-level users: host, admin, super_admin
+    // Only regular 'client' users should be blocked
+    if (!authLoading && (!user || user.role === 'client')) {
       router.push('/login?redirect=/admin');
     }
   }, [user, authLoading, router]);
@@ -35,21 +36,29 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   // Prevent flash of content if user is unauthorized
-  if (!user || user.role !== 'host') {
+  if (!user || user.role === 'client') {
     return null;
   }
 
   return (
-    <div className="min-h-screen bg-[#1C1917] flex overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-bnb-dark via-bnb-dark/95 to-bnb-dark flex overflow-hidden">
       <AdminSidebar isOpen={sidebarOpen} onClose={handleSidebarClose} />
       
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         <AdminTopbar onMenuClick={handleMenuClick} />
 
         <main className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
+          {/* Background decorative elements */}
+          <div className="fixed inset-0 pointer-events-none overflow-hidden">
+            <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-bnb-accent/2 rounded-full blur-3xl"></div>
+            <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-bnb-accent/2 rounded-full blur-3xl"></div>
+            <div className="absolute top-1/2 left-1/2 w-[600px] h-[600px] bg-bnb-primary-600/1 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
+          </div>
+          
+          <div className="relative z-10">
           {/* Subscription Status Banner for Admins */}
           {!subLoading && subscription?.Plan?.name === 'Starter' && (
-            <div className="mb-8 p-6 rounded-[32px] bg-bnb-accent/10 border border-bnb-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4">
+            <div className="mb-8 p-6 rounded-[32px] glass-panel border border-bnb-accent/20 bg-bnb-accent/[0.02] flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-bnb-accent/20 flex items-center justify-center text-bnb-accent">
                   <Lock size={24} />
@@ -65,8 +74,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           )}
 
-          <div className="max-w-[1600px] mx-auto">
-            {children}
+            <div className="max-w-[1600px] mx-auto">
+              {children}
+            </div>
           </div>
         </main>
       </div>

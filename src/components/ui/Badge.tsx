@@ -33,14 +33,14 @@ export const Badge = ({
   };
 
   const variantClasses = {
-    default: 'bg-neutral-100 text-neutral-800 border border-neutral-200',
-    primary: 'bg-primary-100 text-primary-800 border border-primary-200',
-    secondary: 'bg-secondary-100 text-secondary-800 border border-secondary-200',
-    success: 'bg-green-100 text-green-800 border border-green-200',
-    warning: 'bg-amber-100 text-amber-800 border border-amber-200',
-    error: 'bg-red-100 text-red-800 border border-red-200',
-    info: 'bg-blue-100 text-blue-800 border border-blue-200',
-    neutral: 'bg-gray-100 text-gray-800 border border-gray-200',
+    default: 'bg-bnb-glass text-bnb-cream border border-bnb-silver/20',
+    primary: 'bg-bnb-accent/20 text-bnb-accent border border-bnb-accent/30',
+    secondary: 'bg-bnb-neutral-100 text-bnb-neutral-800 border border-bnb-neutral-200',
+    success: 'bg-bnb-success-100 text-bnb-success-800 border border-bnb-success-200',
+    warning: 'bg-bnb-warning-100 text-bnb-warning-800 border border-bnb-warning-200',
+    error: 'bg-bnb-error-100 text-bnb-error-800 border border-bnb-error-200',
+    info: 'bg-bnb-info-100 text-bnb-info-800 border border-bnb-info-200',
+    neutral: 'bg-bnb-glass text-bnb-silver/70 border border-bnb-silver/20',
   };
 
   return (

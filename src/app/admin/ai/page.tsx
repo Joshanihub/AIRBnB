@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import axios from 'axios';
 import { 
   Brain,
   Zap,
@@ -303,9 +304,9 @@ const mockPricingInsights: PricingInsight[] = [
 ];
 
 export default function AIAdminPage() {
-  const [features, setFeatures] = useState<AIFeature[]>(mockAIFeatures);
-  const [fraudAlerts, setFraudAlerts] = useState<FraudAlert[]>(mockFraudAlerts);
-  const [pricingInsights, setPricingInsights] = useState<PricingInsight[]>(mockPricingInsights);
+  const [features, setFeatures] = useState<AIFeature[]>([]);
+  const [fraudAlerts, setFraudAlerts] = useState<FraudAlert[]>([]);
+  const [pricingInsights, setPricingInsights] = useState<PricingInsight[]>([]);
   const [selectedFeature, setSelectedFeature] = useState<AIFeature | null>(null);
   const [showFeatureModal, setShowFeatureModal] = useState(false);
   const [selectedAlert, setSelectedAlert] = useState<FraudAlert | null>(null);
@@ -313,31 +314,88 @@ export default function AIAdminPage() {
   const [selectedInsight, setSelectedInsight] = useState<PricingInsight | null>(null);
   const [showInsightModal, setShowInsightModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'features' | 'fraud' | 'pricing'>('features');
+  const [loading, setLoading] = useState(true);
 
-  const toggleFeature = (featureId: string) => {
-    setFeatures(prev => prev.map(feature => 
-      feature.id === featureId 
-        ? { ...feature, status: feature.status === 'active' ? 'inactive' : 'active' }
-        : feature
-    ));
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [featuresRes, alertsRes, insightsRes] = await Promise.allSettled([
+        axios.get(`${apiBaseUrl}/admin/ai/features`),
+        axios.get(`${apiBaseUrl}/admin/ai/fraud-alerts`),
+        axios.get(`${apiBaseUrl}/admin/ai/pricing-insights`)
+      ]);
+
+      if (featuresRes.status === 'fulfilled') {
+        setFeatures(featuresRes.value.data || []);
+      }
+      if (alertsRes.status === 'fulfilled') {
+        setFraudAlerts(alertsRes.value.data.alerts || []);
+      }
+      if (insightsRes.status === 'fulfilled') {
+        setPricingInsights(insightsRes.value.data.insights || []);
+      }
+    } catch (error) {
+      console.error('Failed to load AI data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [apiBaseUrl]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const toggleFeature = async (featureId: string) => {
+    try {
+      const currentFeature = features.find(f => f.id === featureId);
+      if (!currentFeature) return;
+
+      const newStatus = currentFeature.status === 'active' ? 'inactive' : 'active';
+      await axios.put(`${apiBaseUrl}/admin/ai/features/${featureId}/status`, { status: newStatus });
+      
+      setFeatures(prev => prev.map(feature => 
+        feature.id === featureId 
+          ? { ...feature, status: newStatus }
+          : feature
+      ));
+    } catch (error) {
+      console.error('Failed to toggle feature:', error);
+    }
   };
 
-  const resolveAlert = (alertId: string, resolution: 'resolved' | 'false_positive') => {
-    setFraudAlerts(prev => prev.map(alert => 
-      alert.id === alertId ? { ...alert, status: resolution } : alert
-    ));
+  const resolveAlert = async (alertId: string, resolution: 'resolved' | 'false_positive') => {
+    try {
+      await axios.put(`${apiBaseUrl}/admin/ai/fraud-alerts/${alertId}/status`, { status: resolution });
+      setFraudAlerts(prev => prev.map(alert => 
+        alert.id === alertId ? { ...alert, status: resolution } : alert
+      ));
+    } catch (error) {
+      console.error('Failed to resolve alert:', error);
+    }
   };
 
-  const applyPricingInsight = (insightId: string) => {
-    setPricingInsights(prev => prev.map(insight => 
-      insight.id === insightId ? { ...insight, status: 'applied' } : insight
-    ));
+  const applyPricingInsight = async (insightId: string) => {
+    try {
+      await axios.put(`${apiBaseUrl}/admin/ai/pricing-insights/${insightId}/apply`);
+      setPricingInsights(prev => prev.map(insight => 
+        insight.id === insightId ? { ...insight, status: 'applied' } : insight
+      ));
+    } catch (error) {
+      console.error('Failed to apply insight:', error);
+    }
   };
 
-  const rejectPricingInsight = (insightId: string) => {
-    setPricingInsights(prev => prev.map(insight => 
-      insight.id === insightId ? { ...insight, status: 'rejected' } : insight
-    ));
+  const rejectPricingInsight = async (insightId: string) => {
+    try {
+      await axios.put(`${apiBaseUrl}/admin/ai/pricing-insights/${insightId}/reject`);
+      setPricingInsights(prev => prev.map(insight => 
+        insight.id === insightId ? { ...insight, status: 'rejected' } : insight
+      ));
+    } catch (error) {
+      console.error('Failed to reject insight:', error);
+    }
   };
 
   const featureIcons = {
@@ -369,6 +427,17 @@ export default function AIAdminPage() {
     training: 'warning',
     error: 'error'
   } as const;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-bnb-dark text-bnb-cream p-6 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Brain className="w-12 h-12 text-bnb-accent animate-pulse mx-auto" />
+          <p className="text-bnb-silver">Loading AI features...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bnb-dark text-bnb-cream p-6">

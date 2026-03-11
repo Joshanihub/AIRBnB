@@ -21,24 +21,20 @@ export const useSocket = (): UseSocketReturn => {
   useEffect(() => {
     if (!token) return;
 
+    // Capture current timeouts ref at effect start
+    const currentTimeoutsRef = typingTimeouts.current;
+
     const newSocket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000', {
       auth: { token },
       transports: ['websocket', 'polling']
     });
 
-    newSocket.on('connect', () => {
-      setIsConnected(true);
-    });
-
-    newSocket.on('disconnect', () => {
-      setIsConnected(false);
-    });
-
-    newSocket.on('online_users', (users: string[]) => {
-      setOnlineUsers(users);
-    });
-
-    newSocket.on('user_typing', ({ userId, isTyping, username }: { userId: string; isTyping: boolean; username: string }) => {
+    // Set up event listeners first
+    const handleConnect = () => setIsConnected(true);
+    const handleDisconnect = () => setIsConnected(false);
+    const handleOnlineUsers = (users: string[]) => setOnlineUsers(users);
+    
+    const handleUserTyping = ({ userId, isTyping, username }: { userId: string; isTyping: boolean; username: string }) => {
       setTypingUsers(prev => {
         const newTyping = { ...prev };
         if (isTyping) {
@@ -67,18 +63,36 @@ export const useSocket = (): UseSocketReturn => {
         }
         return newTyping;
       });
-    });
+    };
 
+    // Attach event listeners
+    newSocket.on('connect', handleConnect);
+    newSocket.on('disconnect', handleDisconnect);
+    newSocket.on('online_users', handleOnlineUsers);
+    newSocket.on('user_typing', handleUserTyping);
     newSocket.on('new_message', () => {
       // This event is consumed by active chat listeners in UI screens.
     });
 
-    setSocket(newSocket);
+    // Defer socket state update to avoid synchronous setState
+    const timeoutId = setTimeout(() => setSocket(newSocket), 0);
 
     return () => {
+      // Clear the deferred setState timeout
+      clearTimeout(timeoutId);
+      
+      // Remove event listeners first
+      newSocket.off('connect', handleConnect);
+      newSocket.off('disconnect', handleDisconnect);
+      newSocket.off('online_users', handleOnlineUsers);
+      newSocket.off('user_typing', handleUserTyping);
+      newSocket.off('new_message');
+      
+      // Close socket
       newSocket.close();
-      // Clear all typing timeouts
-      Object.values(typingTimeouts.current).forEach(timeout => clearTimeout(timeout));
+      
+      // Clear all typing timeouts using captured ref value
+      Object.values(currentTimeoutsRef).forEach(timeout => clearTimeout(timeout));
     };
   }, [token]);
 

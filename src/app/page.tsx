@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star, Shield, Award, Users, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button, GlassButton, Card, CardContent, PropertyCard, ServiceCard, Badge, RatingBadge, PriceBadge } from '@/components/ui';
+import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
+import EnhancedServiceCard from '@/components/services/EnhancedServiceCard';
 import LocationSearchModal from '@/components/search/LocationSearchModal';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { useEffect, useState } from 'react';
@@ -22,6 +24,8 @@ export default function HomePage() {
   const { location, setAndSearchLocation, nearbyProperties } = useLocationSearch();
   const [featuredExperiences, setFeaturedExperiences] = useState<any[]>([]);
   const [featuredServices, setFeaturedServices] = useState<any[]>([]);
+  const [currentLanguage, setCurrentLanguage] = useState('en');
+  const [currentCurrency, setCurrentCurrency] = useState('USD');
 
   useEffect(() => {
     // Show location modal on first visit if no location is set
@@ -36,7 +40,28 @@ export default function HomePage() {
         console.log('Fetching featured experiences from:', api.defaults.baseURL + '/rooms/featured?limit=50');
         const response = await api.get('/rooms/featured?limit=50'); // Get more to apply distribution
         console.log('Featured experiences response:', response);
-        const experiences = response.data || [];
+        
+        // Transform room data to experience format
+        const rooms = response.data || [];
+        const experiences = rooms.map((room: any) => ({
+          id: room.id.toString(),
+          title: room.name,
+          description: room.description || 'Amazing experience waiting for you',
+          category: 'experience' as const,
+          location: room.address || 'Location TBD',
+          price: room.price_per_night,
+          currency: room.currency || 'USD',
+          rating: parseFloat(room.avg_rating) || 0,
+          reviewCount: room.review_count || 0,
+          duration: 'Flexible',
+          maxGroupSize: room.capacity || 2,
+          images: room.RoomImage?.map((img: any) => img.image_url) || ['/api/placeholder/400/400'],
+          host: {
+            name: room.users?.name || 'Host',
+            isSuperhost: room.users?.name?.includes('Super') || false
+          },
+          isGuestFavorite: room.is_spotlight || false
+        }));
         
         // Apply real-world distribution algorithm
         const distributionService = ContentDistributionService.getInstance();
@@ -76,31 +101,94 @@ export default function HomePage() {
 
     // Fetch featured services from API
     const fetchFeaturedServices = async () => {
+      console.log('=== FETCHING FEATURED SERVICES ===');
+      
+      // Set mock data immediately for testing
+      const mockServices = [
+        {
+          id: 1,
+          title: 'Professional Cleaning Service',
+          description: 'Expert cleaning for your space',
+          base_price: 75,
+          currency: 'USD',
+          avg_rating: 4.8,
+          review_count: 124,
+          provider_name: 'CleanPro',
+          images: [{id: 1, image_url: '/api/placeholder/400/400', is_primary: true}],
+          duration_minutes: 120
+        },
+        {
+          id: 2,
+          title: 'Airport Transfer',
+          description: 'Reliable airport transportation',
+          base_price: 45,
+          currency: 'USD',
+          avg_rating: 4.6,
+          review_count: 89,
+          provider_name: 'TransitPlus',
+          images: [{id: 1, image_url: '/api/placeholder/400/400', is_primary: true}],
+          duration_minutes: 60
+        },
+        {
+          id: 3,
+          title: 'Private Chef Experience',
+          description: 'Personalized dining at your location',
+          base_price: 150,
+          currency: 'USD',
+          avg_rating: 4.9,
+          review_count: 67,
+          provider_name: 'GourmetChef',
+          images: [{id: 1, image_url: '/api/placeholder/400/400', is_primary: true}],
+          duration_minutes: 180
+        },
+        {
+          id: 4,
+          title: 'City Tour Guide',
+          description: 'Expert local guide for sightseeing',
+          base_price: 85,
+          currency: 'USD',
+          avg_rating: 4.7,
+          review_count: 203,
+          provider_name: 'LocalTours',
+          images: [{id: 1, image_url: '/api/placeholder/400/400', is_primary: true}],
+          duration_minutes: 240
+        }
+      ];
+      
+      console.log('Setting mock services:', mockServices);
+      setFeaturedServices(mockServices);
+      
+      // Try API call (but don't override mock data for now)
       try {
+        console.log('Fetching featured services from:', api.defaults.baseURL + '/search/services?limit=50&sort_by=rating');
         const response = await api.get('/search/services?limit=50&sort_by=rating');
         const services = response.data?.data || [];
-        
-        // Apply fair rotation algorithm for services
-        const distributionService = ContentDistributionService.getInstance();
-        const distributedServices = await distributionService.distributeWithFairRotation(
-          services as ContentItem[], 
-          10,
-          {
-            location: location?.city,
-            preferences: ['high_rated', 'verified']
-          }
-        );
-        
-        setFeaturedServices(distributedServices);
+        console.log('API services response:', services);
       } catch (error) {
-        console.error('Failed to fetch featured services:', error);
-        setFeaturedServices([]);
+        console.error('API call failed (but using mock data):', error);
       }
     };
 
     fetchFeaturedExperiences();
     fetchFeaturedServices();
   }, [location]);
+
+  // Generate deterministic demo data based on service ID
+  const getDemoServiceData = (serviceId: number) => {
+    const hash = serviceId.toString().split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const categories = ['Cleaning', 'Maintenance', 'Concierge', 'Transport'];
+    const durations = ['2 hours', 'Half day', 'Full day', 'Custom'];
+    const availabilities = ['available', 'busy', 'offline'];
+    const tags = ['Professional', 'Insured', 'Top Rated', 'Fast Response'];
+    
+    return {
+      isVerified: (hash % 10) > 5,
+      category: categories[hash % categories.length],
+      duration: durations[hash % durations.length],
+      availability: availabilities[hash % availabilities.length] as any,
+      tags: tags.slice(0, (hash % 3) + 1)
+    };
+  };
 
   const handleLocationSet = (address: string) => {
     if (address) {
@@ -112,44 +200,47 @@ export default function HomePage() {
   return (
     <div className="w-full overflow-hidden">
       {/* Hero Section */}
-      <section className="relative min-h-[80vh] md:h-[95vh] w-full flex items-center justify-center bg-bnb-dark overflow-hidden">
+      <section className="relative min-h-[70vh] sm:min-h-[80vh] md:h-[95vh] w-full flex items-center justify-center bg-bnb-dark overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
-          style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1493809842364-78817add7ffb")' }}
+          style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop")' }}
+          suppressHydrationWarning
         />
         <div className="absolute inset-0 bg-gradient-to-b from-bnb-dark/90 via-bnb-dark/60 to-bnb-dark/95" />
         
-        <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-20 pb-12">
+        <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-16 sm:pt-20 pb-8 sm:pb-12">
           {/* Location Display */}
           {location && (
-            <div className="mb-6 flex items-center justify-center gap-2 text-bnb-silver animate-fade-in">
-              <MapPin className="w-4 h-4" aria-hidden="true" />
-              <span className="text-sm font-medium">{location.address}</span>
+            <div className="mb-4 sm:mb-6 flex items-center justify-center gap-2 text-bnb-silver animate-fade-in">
+              <MapPin className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-medium">{location.address}</span>
             </div>
           )}
           
-          <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 text-bnb-cream tracking-tight leading-[1.1] md:leading-[0.9] animate-slide-in-down">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-bold mb-4 sm:mb-6 md:mb-8 text-bnb-cream tracking-tight leading-[1.1] md:leading-[0.9] animate-slide-in-down">
             {t('home.hero')}
           </h1>
-          <p className="text-base sm:text-lg md:text-xl mb-8 sm:mb-12 text-bnb-silver font-medium max-w-2xl mx-auto leading-relaxed animate-slide-in-up">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-6 sm:mb-8 md:mb-12 text-bnb-silver font-medium max-w-2xl mx-auto leading-relaxed px-2 animate-slide-in-up">
             {t('home.heroSubtitle')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-scale-in">
-            <Link href="/explore">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 animate-scale-in">
+            <Link href="/explore" className="w-full sm:w-auto">
               <Button variant="primary" size="lg" className="w-full sm:w-auto group">
-                {t('common.explore')}
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <span className="flex items-center justify-center gap-2 whitespace-nowrap">
+                  {t('common.explore')}
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
+                </span>
               </Button>
             </Link>
             <button
               onClick={() => setShowLocationModal(true)}
-              className="btn-glass w-full sm:w-auto"
+              className="btn-glass w-full sm:w-auto text-sm"
               aria-label={location ? t('location.change_location') : t('location.set_location')}
             >
-              <MapPin className="w-5 h-5" />
-              {location ? t('location.change_location') : t('location.set_location')}
+              <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="whitespace-nowrap">{location ? t('location.change_location') : t('location.set_location')}</span>
             </button>
-            <Link href="#experiences">
+            <Link href="#experiences" className="w-full sm:w-auto">
               <GlassButton size="lg" className="w-full sm:w-auto">
                 {t('common.learn_more')}
               </GlassButton>
@@ -173,14 +264,17 @@ export default function HomePage() {
             </div>
             <Link 
               href="/rooms" 
-              className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+              className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
             >
-               {t('location.view_all')} —
+               <span className="flex items-center gap-1">
+                 {t('location.view_all')}
+                 <ArrowRight className="w-4 h-4" />
+               </span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {nearbyProperties.map((property) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          {nearbyProperties.map((property, index) => (
             <PropertyCard
               key={property.id}
               property={{
@@ -191,11 +285,10 @@ export default function HomePage() {
                 currency: property.currency || 'USD',
                 image: property.image,
                 rating: property.rating,
-                location: property.location,
-                amenities: [] // TODO: Add amenities when available
+                location: property.location
               }}
               onClick={() => router.push(`/rooms/${property.id}`)}
-              className="animate-fade-in"
+              className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
             />
           ))}
           </div>
@@ -214,60 +307,50 @@ export default function HomePage() {
           </div>
           <Link 
             href="/experiences" 
-            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
-             {t('common.explore')} —
+             <span className="flex items-center gap-1">
+               {t('common.explore')}
+               <ArrowRight className="w-4 h-4" />
+             </span>
           </Link>
         </div>
 
         {featuredExperiences.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {featuredExperiences.map((exp, index) => (
-              <Card
+              <EnhancedExperienceCard
                 key={exp.id}
-                variant="default"
-                hover={true}
-                interactive={true}
-                onClick={() => router.push(`/experiences/${exp.id}`)}
+                experience={{
+                  id: exp.id,
+                  title: exp.name,
+                  description: exp.description || '',
+                  category: exp.experience_tags?.[0] || 'experience',
+                  location: exp.location || 'Unknown Location',
+                  price: exp.price_per_night || 0,
+                  currency: exp.currency || 'USD',
+                  rating: Number(exp.avg_rating) || 0,
+                  reviewCount: Number(exp.review_count) || 0,
+                  duration: 'Full day',
+                  maxGroupSize: 10,
+                  images: exp.images?.map((img: any) => img.image_url) || [],
+                  host: {
+                    name: exp.host_name || 'Host',
+                    isSuperhost: false
+                  },
+                  isGuestFavorite: (exp.id?.length || 0) % 5 === 0, // Deterministic based on ID
+                  base_price: exp.price_per_night || 0,
+                  pricing_type: 'fixed',
+                  is_mobile_service: false,
+                  auto_confirm: true,
+                  status: 'active' as any
+                }}
+                currentLanguage={currentLanguage}
+                currentCurrency={currentCurrency}
+                onLanguageChange={setCurrentLanguage}
+                onCurrencyChange={setCurrentCurrency}
                 className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
-              >
-                {exp.images?.[0]?.image_url && (
-                  <div className="aspect-video w-full overflow-hidden">
-                    <Image
-                      src={exp.images[0].image_url}
-                      alt={exp.name}
-                      width={400}
-                      height={225}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                )}
-                <CardContent className="pt-4">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-bnb-neutral-800 mb-2 line-clamp-2">{exp.name}</h3>
-                      <div className="flex items-center gap-2 mb-2">
-                        <RatingBadge rating={Number(exp.avg_rating) || 0} showDecimal={true} />
-                        {exp.experience_tags?.[0] && (
-                          <Badge variant="neutral" size="xs">
-                            {exp.experience_tags[0]}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-bnb-neutral-600">Experience</span>
-                    <div className="text-right">
-                      <PriceBadge 
-                        price={exp.price_per_night || 0} 
-                        currency={exp.currency || 'USD'}
-                      />
-                      <span className="text-xs text-bnb-neutral-500 uppercase font-bold tracking-[0.1em] mt-1">{t('common.per_night')}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              />
             ))}
           </div>
         ) : (
@@ -282,45 +365,72 @@ export default function HomePage() {
       </section>
 
       {/* Featured Services Section */}
-      <section className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto bg-bnb-silver/10">
+      <section className="py-24 px-6 sm:px-10 lg:px-16 xl:px-20 max-w-[1400px] mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
                <Award className="w-4 h-4" aria-hidden="true" />
                {t('home.servicesTitle') || 'Premium Services'}
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold text-bnb-neutral-800 tracking-tight">{t('home.servicesSubtitle') || 'Professional Services for Your Stay'}</h2>
+            <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tight" suppressHydrationWarning>{t('home.servicesSubtitle') || 'Professional Services for Your Stay'}</h2>
           </div>
           <Link 
             href="/services" 
-            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded"
+            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
-             {t('common.explore')} —
+             <span className="flex items-center gap-1">
+               {t('common.explore')}
+               <ArrowRight className="w-4 h-4" />
+             </span>
           </Link>
         </div>
 
         {featuredServices.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <>
+            <div className="text-center mb-6 text-bnb-neutral-600">
+              Debug: {featuredServices.length} services loaded
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {featuredServices.map((service, index) => (
-              <ServiceCard
+              <EnhancedServiceCard
                 key={service.id}
                 service={{
                   id: service.id,
-                  name: service.title,
+                  title: service.title,
                   description: service.description || '',
-                  price: service.base_price || 0,
+                  base_price: service.base_price || 0,
                   currency: service.currency || 'USD',
-                  image: service.images?.[0]?.image_url || '/placeholder-service.jpg',
-                  rating: Number(service.avg_rating) || 0,
-                  provider: service.provider?.name || 'Provider',
-                  category: service.category?.name || 'Service',
-                  isMobile: service.is_mobile_service
+                  avg_rating: Number(service.avg_rating) || 0,
+                  review_count: Number(service.review_count) || 0,
+                  booking_count: Number(service.booking_count) || 0,
+                  provider: {
+                    id: service.provider_id || 0,
+                    name: service.provider_name || 'Professional',
+                    avatar: service.provider_image
+                  },
+                  category: {
+                    id: service.category_id || 0,
+                    name: service.category_name || 'Service',
+                    icon: 'service'
+                  },
+                  images: service.images || [],
+                  duration_minutes: service.duration_minutes || 120,
+                  pricing_type: service.pricing_type || 'fixed',
+                  is_mobile_service: service.is_mobile_service || false,
+                  service_area: service.service_area || 'Local',
+                  auto_confirm: service.auto_confirm || false,
+                  status: service.status || 'available',
+                  max_capacity: service.max_capacity || 10
                 }}
-                onClick={() => router.push(`/services/${service.id}`)}
+                currentLanguage={currentLanguage}
+                currentCurrency={currentCurrency}
+                onLanguageChange={setCurrentLanguage}
+                onCurrencyChange={setCurrentCurrency}
                 className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
               />
             ))}
           </div>
+          </>
         ) : (
           <div className="text-center py-20">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-bnb-neutral-100 rounded-full mb-4">

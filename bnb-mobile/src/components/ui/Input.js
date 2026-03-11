@@ -1,7 +1,6 @@
 /**
  * Mira Mobile Input Component
- * Modern, accessible, and consistent input implementation
- * with multiple variants, sizes, and states
+ * Fixed for dark theme compatibility
  */
 
 import React from 'react';
@@ -11,17 +10,18 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ViewStyle,
-  TextStyle,
 } from 'react-native';
 
-// Hardcoded theme values to prevent import errors
-const colors = {
-  primary: { 500: '#F97316', 600: '#EA580C' },
-  secondary: { 500: '#14B8A6' },
-  neutral: { 0: '#FFFFFF', 100: '#F5F5F5', 300: '#D4D4D4', 500: '#737373', 700: '#404040', 800: '#262626', 900: '#171717' },
-  semantic: { success: { 500: '#22C55E' }, error: { 500: '#EF4444' }, warning: { 500: '#F59E0B' } },
-  glass: { medium: 'rgba(255, 255, 255, 0.6)', border: 'rgba(204, 197, 185, 0.1)' }
+// Dark theme colors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  primary: '#F97316',
+  success: '#22C55E',
+  error: '#EF4444',
 };
 
 const spacing = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24 };
@@ -31,7 +31,6 @@ const typography = {
   fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20 },
   fontWeight: { normal: '400', medium: '500', semibold: '600', bold: '700' }
 };
-const accessibility = { touchTarget: { min: 44 } };
 
 const Input = ({
   // Input props
@@ -61,8 +60,7 @@ const Input = ({
   placeholderTextColor,
   accessibilityLabel,
   accessibilityHint,
-  accessibilityRole = 'textbox',
-  accessibilityState,
+  accessibilityRole = 'none',
   
   // Style props
   leftIcon,
@@ -95,27 +93,6 @@ const Input = ({
     return 'Text input field';
   };
 
-  // Variant styles
-  const variantStyles = {
-    default: {
-      backgroundColor: colors.glass.medium,
-      borderColor: colors.glass.border,
-    },
-    filled: {
-      backgroundColor: colors.neutral[100],
-      borderColor: colors.neutral[300],
-    },
-    outlined: {
-      backgroundColor: 'transparent',
-      borderColor: colors.neutral[300],
-    },
-    ghost: {
-      backgroundColor: 'transparent',
-      borderColor: 'transparent',
-    },
-  };
-
-  // Style computations
   const containerInputStyle = [
     styles.container,
     containerStyle,
@@ -124,7 +101,7 @@ const Input = ({
   const labelTextStyle = [
     styles.label,
     {
-      color: colors.neutral[700],
+      color: COLORS.silver,
       fontSize: typography.fontSize.sm,
       fontFamily: typography.fontFamily.sans,
     },
@@ -133,18 +110,17 @@ const Input = ({
 
   const inputContainerStyle = [
     styles.inputContainer,
-    variantStyles[variant] || variantStyles.default,
-    error && { borderColor: colors.semantic.error[500] },
-    success && { borderColor: colors.semantic.success[500] },
-    isFocused && { borderColor: colors.primary[600] },
-    disabled && { backgroundColor: colors.neutral[100] },
+    error && { borderColor: COLORS.error, borderWidth: 1 },
+    success && { borderColor: COLORS.success, borderWidth: 1 },
+    isFocused && { borderColor: COLORS.accent, borderWidth: 1 },
+    disabled && { opacity: 0.5 },
   ];
 
   const textInputStyle = [
     styles.input,
     {
       fontSize: typography.fontSize[size] || typography.fontSize.base,
-      color: colors.neutral[800],
+      color: COLORS.cream,
       fontFamily: typography.fontFamily.sans,
     },
     inputStyle,
@@ -153,7 +129,7 @@ const Input = ({
   const helperTextStyleCombined = [
     styles.helperText,
     {
-      color: colors.neutral[500],
+      color: COLORS.silver,
       fontSize: typography.fontSize.xs,
       fontFamily: typography.fontFamily.sans,
     },
@@ -163,7 +139,7 @@ const Input = ({
   const errorTextStyleCombined = [
     styles.errorText,
     {
-      color: colors.semantic.error[500],
+      color: COLORS.error,
       fontSize: typography.fontSize.xs,
       fontFamily: typography.fontFamily.sans,
     },
@@ -198,9 +174,7 @@ const Input = ({
           accessibilityLabel="Input action"
           accessibilityRole={onRightIconPress ? 'button' : 'none'}
         >
-          <Text style={[styles.icon, { color: colors.neutral[500] }]}>
-            {rightIcon}
-          </Text>
+          {rightIcon}
         </IconComponent>
       );
     }
@@ -219,9 +193,7 @@ const Input = ({
       <View style={inputContainerStyle}>
         {leftIcon && (
           <View style={styles.leftIconContainer}>
-            <Text style={[styles.icon, { color: colors.neutral[500] }]}>
-              {leftIcon}
-            </Text>
+            {leftIcon}
           </View>
         )}
 
@@ -229,7 +201,7 @@ const Input = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={placeholderTextColor || colors.neutral[400]}
+          placeholderTextColor={placeholderTextColor || COLORS.silver}
           secureTextEntry={secureTextEntry && !showPassword}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
@@ -275,25 +247,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: borderRadius.lg,
-    position: 'relative',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    minHeight: 52,
   },
   input: {
     flex: 1,
     textAlignVertical: 'center',
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[4],
+    color: COLORS.cream,
   },
   label: {
     marginBottom: spacing[2],
     fontWeight: typography.fontWeight.medium,
   },
   leftIconContainer: {
-    marginRight: spacing[3],
+    paddingLeft: spacing[4],
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   iconButton: {
-    padding: spacing[2],
-    marginLeft: spacing[2],
-  },
-  icon: {
-    fontSize: typography.fontSize.lg,
+    padding: spacing[3],
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   passwordToggle: {
     fontSize: typography.fontSize.lg,

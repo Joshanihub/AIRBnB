@@ -1,10 +1,12 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { MapPin } from 'lucide-react';
+import { Button } from './Button';
+import { Badge, StatusBadge } from './Badge';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  variant?: 'default' | 'glass' | 'elevated' | 'outlined' | 'filled';
+  variant?: 'default' | 'glass' | 'elevated' | 'outlined' | 'filled' | 'modern' | 'premium';
   hover?: boolean;
   interactive?: boolean;
   padding?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
@@ -12,6 +14,8 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   'aria-describedby'?: string;
   'aria-expanded'?: boolean;
   role?: React.AriaRole;
+  shimmer?: boolean;
+  glow?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -25,6 +29,8 @@ export const Card: React.FC<CardProps> = ({
   'aria-describedby': ariaDescribedBy,
   'aria-expanded': ariaExpanded,
   role,
+  shimmer = false,
+  glow = false,
   ...props
 }) => {
   const baseClasses =
@@ -36,6 +42,8 @@ export const Card: React.FC<CardProps> = ({
     elevated: 'bg-bnb-glass/20 border border-bnb-silver/30 shadow-lg',
     outlined: 'bg-transparent border-2 border-bnb-silver/40',
     filled: 'bg-bnb-neutral-100 border border-bnb-silver/20',
+    modern: 'bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg border border-white/20 shadow-2xl hover:shadow-3xl',
+    premium: 'bg-gradient-to-br from-bnb-accent/5 via-bnb-glass/20 to-bnb-neutral-50/50 backdrop-blur-xl border border-bnb-accent/20 shadow-xl hover:shadow-2xl hover:border-bnb-accent/40',
   };
 
   const hoverClasses = hover ? 'hover:shadow-md hover:-translate-y-1' : '';
@@ -51,6 +59,9 @@ export const Card: React.FC<CardProps> = ({
     xl: 'p-10',
   };
 
+  const glowClasses = glow ? 'shadow-2xl shadow-bnb-accent/20' : '';
+  const shimmerClasses = shimmer ? 'relative overflow-hidden' : '';
+
   return (
     <div
       className={cn(
@@ -59,6 +70,8 @@ export const Card: React.FC<CardProps> = ({
         hoverClasses,
         interactiveClasses,
         paddingClasses[padding],
+        glowClasses,
+        shimmerClasses,
         className
       )}
       role={role || 'article'}
@@ -67,6 +80,9 @@ export const Card: React.FC<CardProps> = ({
       aria-expanded={ariaExpanded}
       {...props}
     >
+      {shimmer && (
+        <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+      )}
       {children}
     </div>
   );
@@ -175,7 +191,7 @@ export const PropertyCard: React.FC<{
           <img
             src={property.image}
             alt={property.title}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
           />
         </div>
       )}
@@ -256,7 +272,7 @@ export const ServiceCard: React.FC<{
           <img
             src={service.image}
             alt={service.name}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
           />
         </div>
       )}

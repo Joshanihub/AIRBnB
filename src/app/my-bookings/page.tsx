@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { useFavorites } from '@/hooks/useFavorites';
 import api from '@/services/api';
 import { Booking, User } from '@/types';
-import { Calendar, MapPin, Star, Clock, ChevronRight, Award, ShieldCheck, Zap, Heart } from 'lucide-react';
+import { Calendar, MapPin, Star, Clock, ChevronRight, Award, ShieldCheck, Zap, Heart, MessageSquare, Flag } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { FavoriteButton } from '@/components/FavoriteButton';
@@ -30,15 +31,17 @@ export default function MyBookingsPage() {
       try {
         console.log('Fetching bookings for user:', user.id, 'with token:', token ? 'present' : 'missing');
         const [bookingsRes, userRes] = await Promise.all([
-          api.get('/bookings/my-bookings'),
+          api.get('/bookings'),
           api.get('/auth/me')
         ]);
         console.log('Bookings response:', bookingsRes.data);
         console.log('User response:', userRes.data);
         setBookings(bookingsRes.data);
+        // API returns { user: {...} } or flat object
+        const u = userRes.data?.user || userRes.data;
         setLoyaltyData({
-            points: userRes.data.loyalty_points || 0,
-            trustScore: userRes.data.trust_score || 0
+            points: u.loyalty_points || 0,
+            trustScore: u.trust_score || 0
         });
         setError(null);
       } catch (err: any) {
@@ -148,11 +151,13 @@ export default function MyBookingsPage() {
             bookings.map((booking: any) => (
               <div key={booking.id} className="glass-panel p-8 rounded-[40px] border-white/5 group hover:bg-white/[0.02] transition-all">
                 <div className="grid lg:grid-cols-4 gap-8">
-                  <div className="lg:col-span-1 aspect-video lg:aspect-square rounded-3xl overflow-hidden">
-                    <img 
-                      src={booking.room?.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} 
+                  <div className="lg:col-span-1 aspect-video lg:aspect-square rounded-3xl overflow-hidden relative">
+                    <Image 
+                      src={booking.room?.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&h=600&fit=crop'} 
                       alt={booking.room?.name || 'Property image'}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-700"
+                      sizes="(max-width: 1024px) 100vw, 25vw"
                     />
                   </div>
 
@@ -190,14 +195,43 @@ export default function MyBookingsPage() {
                     )}
                   </div>
 
-                  <div className="lg:col-span-1 flex flex-col justify-center items-end space-y-4 border-l border-white/5 pl-8">
-                    <div className="text-right">
+                  <div className="lg:col-span-1 flex flex-col justify-center items-end space-y-3 border-l border-white/5 pl-8">
+                    <div className="text-right mb-2">
                       <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-1">Total Paid</p>
-                      <p className="text-3xl font-black text-bnb-cream">${booking.total_amount}</p>
+                      <p className="text-3xl font-black text-bnb-cream">
+                        ${typeof booking.total_amount === 'number' && booking.total_amount > 1000
+                          ? (booking.total_amount / 100).toFixed(0)
+                          : booking.total_amount}
+                      </p>
                     </div>
                     <Link href={`/rooms/${booking.room_id}`} className="w-full">
                       <Button variant="ghost" className="w-full border-white/10 text-xs font-bold uppercase tracking-widest">View Property</Button>
                     </Link>
+                    {/* Message Host */}
+                    <Link href={`/messaging?booking=${booking.id}`} className="w-full">
+                      <Button variant="ghost" className="w-full border-white/10 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                        <MessageSquare size={12} />
+                        Message Host
+                      </Button>
+                    </Link>
+                    {/* Write Review — only for completed stays */}
+                    {(booking.status === 'checked_out' || booking.status === 'completed') && (
+                      <Link href={`/reviews/submit?booking=${booking.id}`} className="w-full">
+                        <Button className="w-full bg-bnb-accent text-white text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5 hover:bg-bnb-accent/90">
+                          <Star size={12} />
+                          Write Review
+                        </Button>
+                      </Link>
+                    )}
+                    {/* Dispute — for cancelled or problematic bookings */}
+                    {(booking.status === 'cancelled' || booking.status === 'checked_out') && (
+                      <Link href={`/disputes/new?booking=${booking.id}`} className="w-full">
+                        <Button variant="ghost" className="w-full border-red-500/20 text-red-400/60 hover:text-red-400 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                          <Flag size={12} />
+                          Dispute
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
@@ -218,11 +252,13 @@ export default function MyBookingsPage() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               {favorites.map((favorite) => (
                 <div key={`${favorite.type}-${favorite.id}`} className="glass-panel rounded-[32px] border-white/5 overflow-hidden group hover:bg-white/[0.02] transition-all">
-                  <div className="aspect-video overflow-hidden">
-                    <img 
-                      src={favorite.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} 
+                  <div className="aspect-video overflow-hidden relative">
+                    <Image 
+                      src={favorite.image || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&h=600&fit=crop'} 
                       alt={favorite.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-700"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
                   </div>
                   <div className="p-6 space-y-4">

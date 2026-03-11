@@ -21,7 +21,7 @@ export default function PressPage() {
             Press & Media <br /> <span className="text-bnb-silver/40 text-4xl md:text-7xl">Resources.</span>
           </h1>
           <p className="text-bnb-silver/60 text-xl font-medium leading-relaxed max-w-2xl">
-            Everything you need to tell the story of the world's most intelligent hospitality OS.
+            Everything you need to tell the story of the world&apos;s most intelligent hospitality OS.
           </p>
         </section>
 

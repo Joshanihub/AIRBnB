@@ -58,7 +58,7 @@ export function debounce<T extends (...args: any[]) => any>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null
+  let timeout: ReturnType<typeof setTimeout> | null = null
   
   return (...args: Parameters<T>) => {
     if (timeout) clearTimeout(timeout)
@@ -84,7 +84,7 @@ export function throttle<T extends (...args: any[]) => any>(
 
 // Generate unique ID for components
 export function generateId(prefix = 'id'): string {
-  return `${prefix}-${Math.random().toString(36).substr(2, 9)}`
+  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`
 }
 
 // Validate email format

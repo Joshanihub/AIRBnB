@@ -10,6 +10,7 @@ import { Search, Filter, Eye, XCircle, MoreHorizontal, Download, Trash2, CheckCi
 import { Button } from '@/components/ui/Button';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import clsx from 'clsx';
+import { handleAuthError } from '@/lib/admin-auth';
 
 export default function BookingsManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -26,7 +27,14 @@ export default function BookingsManagementPage() {
   const actionMenuRef = useRef<HTMLDivElement>(null);
 
   const fetchBookings = useCallback(() => adminApiService.getBookings(), []);
-  const { data: bookings, isLoading, setData } = useAdminData(fetchBookings);
+  const { data: bookings, isLoading, error, setData } = useAdminData(fetchBookings);
+
+  // Handle authentication errors by redirecting to login
+  useEffect(() => {
+    if (error) {
+      handleAuthError(error, '/admin/bookings');
+    }
+  }, [error]);
 
   // Auto-confirmation logic simulation
   useEffect(() => {

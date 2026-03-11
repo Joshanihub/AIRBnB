@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useAdminData } from '@/hooks/useAdminData';
 import { adminApiService } from '@/services/admin/api';
 import { DataTable } from '@/components/admin/DataTable';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
 import { clsx } from 'clsx';
+import { handleAuthError } from '@/lib/admin-auth';
 
 export default function ClientsManagementPage() {
   const [displaySearch, setDisplaySearch] = useState('');
@@ -27,7 +28,14 @@ export default function ClientsManagementPage() {
   });
 
   const fetchClients = useCallback(() => adminApiService.getUsers(), []);
-  const { data: clients, isLoading, setData } = useAdminData(fetchClients);
+  const { data: clients, isLoading, error, setData } = useAdminData(fetchClients);
+
+  // Handle authentication errors by redirecting to login
+  useEffect(() => {
+    if (error) {
+      handleAuthError(error, '/admin/clients');
+    }
+  }, [error]);
 
   const filteredClients = useMemo(() => {
     if (!clients) return [];
@@ -66,6 +74,9 @@ export default function ClientsManagementPage() {
       setFormData({ name: '', email: '', phone: '' });
     } catch (err) {
       console.error(err);
+      if (!handleAuthError(err, '/admin/clients')) {
+        alert('Failed to create client. Please try again.');
+      }
     } finally {
       setIsSaving(false);
     }

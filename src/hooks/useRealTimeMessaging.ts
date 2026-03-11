@@ -82,9 +82,9 @@ export const useRealTimeMessaging = (config: RealtimeMessagingConfig) => {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const heartbeatIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const typingTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const typingTimeoutRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const connectRef = useRef<(() => void) | null>(null);
 
   // WebSocket connection
@@ -344,7 +344,7 @@ export const useRealTimeMessaging = (config: RealtimeMessagingConfig) => {
     }
 
     const message: Message = {
-      id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `msg_${crypto.randomUUID().slice(0, 8)}_${Date.now()}`,
       conversationId,
       senderId: config.userId,
       senderName: 'Current User', // Would come from user context

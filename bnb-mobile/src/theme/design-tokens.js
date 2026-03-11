@@ -221,77 +221,6 @@ export const typography = {
     wider: 0.5,
     widest: 1,
   },
-
-  // Text styles (mobile optimized)
-  textStyle: {
-    'display-1': {
-      fontSize: typography.fontSize['6xl'],
-      fontWeight: typography.fontWeight.black,
-      lineHeight: typography.lineHeight.tight,
-      letterSpacing: typography.letterSpacing.tighter,
-    },
-    'display-2': {
-      fontSize: typography.fontSize['5xl'],
-      fontWeight: typography.fontWeight.black,
-      lineHeight: typography.lineHeight.tight,
-      letterSpacing: typography.letterSpacing.tighter,
-    },
-    'heading-1': {
-      fontSize: typography.fontSize['4xl'],
-      fontWeight: typography.fontWeight.bold,
-      lineHeight: typography.lineHeight.tight,
-      letterSpacing: typography.letterSpacing.tight,
-    },
-    'heading-2': {
-      fontSize: typography.fontSize['3xl'],
-      fontWeight: typography.fontWeight.bold,
-      lineHeight: typography.lineHeight.snug,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'heading-3': {
-      fontSize: typography.fontSize['2xl'],
-      fontWeight: typography.fontWeight.semibold,
-      lineHeight: typography.lineHeight.snug,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'heading-4': {
-      fontSize: typography.fontSize.xl,
-      fontWeight: typography.fontWeight.semibold,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'body-lg': {
-      fontSize: typography.fontSize.lg,
-      fontWeight: typography.fontWeight.normal,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'body': {
-      fontSize: typography.fontSize.base,
-      fontWeight: typography.fontWeight.normal,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'body-sm': {
-      fontSize: typography.fontSize.sm,
-      fontWeight: typography.fontWeight.normal,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.normal,
-    },
-    'caption': {
-      fontSize: typography.fontSize.xs,
-      fontWeight: typography.fontWeight.medium,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.wide,
-    },
-    'label': {
-      fontSize: typography.fontSize.xs,
-      fontWeight: typography.fontWeight.semibold,
-      lineHeight: typography.lineHeight.normal,
-      letterSpacing: typography.letterSpacing.widest,
-      textTransform: 'uppercase',
-    },
-  },
 };
 
 export const spacing = {
@@ -330,6 +259,77 @@ export const spacing = {
   72: 288,   // 18rem
   80: 320,   // 20rem
   96: 384,   // 24rem
+};
+
+// Text styles (mobile optimized) - defined separately to avoid circular reference
+export const textStyle = {
+  'display-1': {
+    fontSize: typography.fontSize['6xl'],
+    fontWeight: typography.fontWeight.black,
+    lineHeight: typography.lineHeight.tight,
+    letterSpacing: typography.letterSpacing.tighter,
+  },
+  'display-2': {
+    fontSize: typography.fontSize['5xl'],
+    fontWeight: typography.fontWeight.black,
+    lineHeight: typography.lineHeight.tight,
+    letterSpacing: typography.letterSpacing.tighter,
+  },
+  'heading-1': {
+    fontSize: typography.fontSize['4xl'],
+    fontWeight: typography.fontWeight.bold,
+    lineHeight: typography.lineHeight.tight,
+    letterSpacing: typography.letterSpacing.tight,
+  },
+  'heading-2': {
+    fontSize: typography.fontSize['3xl'],
+    fontWeight: typography.fontWeight.bold,
+    lineHeight: typography.lineHeight.snug,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'heading-3': {
+    fontSize: typography.fontSize['2xl'],
+    fontWeight: typography.fontWeight.semibold,
+    lineHeight: typography.lineHeight.snug,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'heading-4': {
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.semibold,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'body-lg': {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.normal,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'body': {
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.normal,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'body-sm': {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.normal,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.normal,
+  },
+  'caption': {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.wide,
+  },
+  'label': {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    lineHeight: typography.lineHeight.normal,
+    letterSpacing: typography.letterSpacing.widest,
+    textTransform: 'uppercase',
+  },
 };
 
 export const borderRadius = {
@@ -429,25 +429,25 @@ export const animation = {
     easeInOut: 'ease-in-out',
     bounce: 'spring', // React Native spring animation
   },
+};
 
-  // Common animation configurations
-  presets: {
-    fadeIn: {
-      duration: animation.duration.normal,
-      easing: animation.easing.easeInOut,
-    },
-    slideIn: {
-      duration: animation.duration.slow,
-      easing: animation.easing.easeOut,
-    },
-    scaleIn: {
-      duration: animation.duration.normal,
-      easing: animation.easing.bounce,
-    },
-    pulse: {
-      duration: animation.duration.slow,
-      easing: animation.easing.easeInOut,
-    },
+// Animation presets defined separately to avoid circular reference
+export const animationPresets = {
+  fadeIn: {
+    duration: animation.duration.normal,
+    easing: animation.easing.easeInOut,
+  },
+  slideIn: {
+    duration: animation.duration.slow,
+    easing: animation.easing.easeOut,
+  },
+  scaleIn: {
+    duration: animation.duration.normal,
+    easing: animation.easing.bounce,
+  },
+  pulse: {
+    duration: animation.duration.slow,
+    easing: animation.easing.easeInOut,
   },
 };
 

@@ -27,4 +27,13 @@ router.post('/email/verify', authEmailOtpController.verifyEmailOtp);
 router.post('/forgot-password', authController.forgotPassword);
 router.post('/reset-password', authController.resetPassword);
 
+// OTP aliases (used by verification page)
+router.post('/send-otp', authenticate, authEmailOtpController.requestEmailOtp);
+router.post('/verify-otp', authenticate, authEmailOtpController.verifyEmailOtp);
+router.post('/send-phone-otp', authenticate, authOtpController.requestOtp);
+router.post('/verify-phone-otp', authenticate, authOtpController.verifyOtp);
+
+// Identity Verification
+router.post('/verify-identity', authenticate, authController.submitIdentityVerification);
+
 export default router;

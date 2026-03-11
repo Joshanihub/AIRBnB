@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { Room } from '@/types';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -103,9 +104,11 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
                   <Popup>
                     <div className="p-2 min-w-[200px] bg-bnb-dark text-bnb-cream">
                       {room.images && room.images.length > 0 && (
-                        <img
+                        <Image
                           src={(room.images[0] as any).image_url || room.images[0] || '/placeholder-property.jpg'}
                           alt={room.name}
+                          width={96}
+                          height={96}
                           className="w-full h-24 object-cover rounded-xl mb-3"
                         />
                       )}
@@ -134,7 +137,7 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
     };
 
     loadMapLibraries();
-  }, [rooms]);
+  }, [rooms, t]);
 
   if (hasError) {
     return (

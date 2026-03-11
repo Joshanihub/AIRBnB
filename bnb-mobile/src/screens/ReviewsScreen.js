@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -47,11 +47,7 @@ export default function ReviewsScreen({ route, navigation }) {
     value: 5
   });
 
-  useEffect(() => {
-    loadReviews();
-  }, [roomId]);
-
-  const loadReviews = async () => {
+  const loadReviews = useCallback(async () => {
     try {
       const response = await reviewsAPI.getByRoom(roomId);
       setReviews(response.data || []);
@@ -61,7 +57,11 @@ export default function ReviewsScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [roomId, t]);
+
+  useEffect(() => {
+    loadReviews();
+  }, [loadReviews]);
 
   const handleSubmitReview = async () => {
     if (!token) {
@@ -197,6 +197,7 @@ export default function ReviewsScreen({ route, navigation }) {
           <Image
             source={{ uri: review.user?.avatar_url || `https://ui-avatars.com/api/?name=${review.user?.name}&background=EB5E28&color=fff` }}
             style={styles.reviewerAvatar}
+            alt={review.user?.name || 'Reviewer avatar'}
           />
           <View style={styles.reviewerDetails}>
             <Text style={styles.reviewerName}>{review.user?.name || 'Anonymous'}</Text>
@@ -270,7 +271,12 @@ export default function ReviewsScreen({ route, navigation }) {
             <View style={styles.summaryStats}>
               <View style={styles.averageRating}>
                 <Text style={styles.averageScore}>
-                  {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)}
+                  {(() => {
+                    const validRatings = reviews.filter(r => r.rating != null && !isNaN(Number(r.rating)));
+                    if (validRatings.length === 0) return '0.0';
+                    const avg = validRatings.reduce((sum, r) => sum + Number(r.rating), 0) / validRatings.length;
+                    return avg.toFixed(1);
+                  })()}
                 </Text>
                 {renderRatingStars(Math.round(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length))}
               </View>

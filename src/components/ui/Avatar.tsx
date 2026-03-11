@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { LucideIcon } from 'lucide-react';
 
@@ -140,9 +141,11 @@ export const Avatar: React.FC<AvatarProps> = ({
       )}>
         {src && !imageError ? (
           <>
-            <img
+            <Image
               src={src}
               alt={alt}
+              width={size === 'xs' ? 24 : size === 'sm' ? 32 : size === 'md' ? 40 : size === 'lg' ? 48 : size === 'xl' ? 64 : 80}
+              height={size === 'xs' ? 24 : size === 'sm' ? 32 : size === 'md' ? 40 : size === 'lg' ? 48 : size === 'xl' ? 64 : 80}
               className={cn(
                 'w-full h-full object-cover transition-opacity duration-200',
                 imageLoaded ? 'opacity-100' : 'opacity-0'

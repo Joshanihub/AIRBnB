@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { CloudinaryImage } from '@/components/ui/CloudinaryImage';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Photo {
   url: string;
+  publicId?: string;
   category: string;
   caption?: string;
 }
@@ -44,6 +45,19 @@ export const RoomGallery: React.FC<RoomGalleryProps> = ({ photos }) => {
     }
   };
 
+  // Extract publicId from URL if not provided
+  const getPublicId = (url: string, index: number): string => {
+    if (url.includes('cloudinary.com')) {
+      // Extract publicId from Cloudinary URL
+      const parts = url.split('/');
+      const filename = parts[parts.length - 1];
+      const publicId = filename.split('.')[0];
+      return publicId;
+    }
+    // For non-Cloudinary URLs, return a placeholder using index
+    return `legacy-${index}`;
+  };
+
   return (
     <section className="relative">
       {/* Category Filter */}
@@ -74,10 +88,14 @@ export const RoomGallery: React.FC<RoomGalleryProps> = ({ photos }) => {
             className="relative aspect-square rounded-xl overflow-hidden border border-white/10 cursor-pointer hover:border-bnb-accent/30 transition-all"
             onClick={() => openViewer(index)}
           >
-            <img
-              src={photo.url}
+            <CloudinaryImage
+              publicId={photo.publicId || getPublicId(photo.url, index)}
               alt={`Photo ${index + 1}`}
+              width={400}
+              height={300}
+              crop="fill"
               className="w-full h-full object-cover"
+              zoomable={false}
             />
             <div className="absolute inset-0 bg-black/40 bg-gradient-to-t from-transparent via-transparent to-transparent opacity-0 group-hover:opacity-75 transition-opacity">
               <div className="absolute bottom-2 left-2 text-white text-xs">
@@ -99,10 +117,13 @@ export const RoomGallery: React.FC<RoomGalleryProps> = ({ photos }) => {
               ✕
             </button>
             <div className="p-4">
-              <img
-                src={filteredPhotos[currentIndex]?.url}
+              <CloudinaryImage
+                publicId={filteredPhotos[currentIndex]?.publicId || getPublicId(filteredPhotos[currentIndex]?.url || '', currentIndex)}
                 alt={`Photo ${currentIndex + 1}`}
+                width={800}
+                height={600}
                 className="w-full max-h-[70vh] object-contain rounded-lg"
+                zoomable={true}
               />
               <div className="flex justify-between items-center mt-4">
                 <button

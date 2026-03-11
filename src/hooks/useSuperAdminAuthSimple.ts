@@ -1,25 +1,22 @@
-'use client';
+ 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import type { User, Role } from '@/types';
 
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: 'super_admin' | 'SUPER_ADMIN' | 'host' | 'client';
-}
+const normalizeRole = (role: string | Role): Role => {
+  const r = String(role).toLowerCase();
+  if (r === 'super_admin' || r === 'superadmin' || r === 'admin') return 'super_admin';
+  if (r === 'host') return 'host';
+  return 'client';
+};
 
 export function useSuperAdminAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     try {
       const adminToken = localStorage.getItem('admin_token');
       const adminUserStr = localStorage.getItem('admin_user');
@@ -34,9 +31,10 @@ export function useSuperAdminAuth() {
 
       if (userStr) {
         try {
-          const userData = JSON.parse(userStr);
-          if (userData.role === 'super_admin' || userData.role === 'SUPER_ADMIN') {
-            setUser(userData);
+          const parsed = JSON.parse(userStr) as User;
+          const normalized = { ...parsed, role: normalizeRole(parsed.role as any) };
+          if (normalized.role === 'super_admin') {
+            setUser(normalized);
             setLoading(false);
             return;
           } else {
@@ -64,7 +62,11 @@ export function useSuperAdminAuth() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   const logout = async () => {
     localStorage.removeItem('admin_token');

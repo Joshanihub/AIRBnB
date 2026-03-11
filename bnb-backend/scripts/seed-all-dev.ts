@@ -618,7 +618,149 @@ async function seedBookings(
   }
 }
 
-// ── Phase 7: Write credentials file ─────────────────────────────────────────
+// ── Phase 7: Notifications ───────────────────────────────────────────────────
+async function seedNotifications(clientDevId: number, clientPremiumId: number, hostDevId: number) {
+  const existing = await prisma.notification.count({ where: { user_id: clientDevId } });
+  if (existing > 0) {
+    log('  ⏭  Notifications already seeded, skipping.');
+    return;
+  }
+
+  const notifications = [
+    { user_id: clientDevId, type: 'booking', title: 'Booking Confirmed', message: 'Your booking at Cozy Nairobi Studio has been confirmed for next week.', redirect_url: '/my-bookings' },
+    { user_id: clientDevId, type: 'payment', title: 'Payment Received', message: 'Payment of KES 15,000 has been processed successfully.', redirect_url: '/my-bookings' },
+    { user_id: clientDevId, type: 'message', title: 'New Message from Host Dev', message: 'Welcome! Let me know if you have any questions about your stay.', redirect_url: '/messaging' },
+    { user_id: clientDevId, type: 'system', title: 'Welcome to Mira', message: 'Your account has been verified. Start exploring amazing stays!', redirect_url: '/explore' },
+    { user_id: clientDevId, type: 'promotion', title: 'Weekend Special', message: 'Get 15% off your next booking this weekend. Use code WEEKEND15.', redirect_url: '/explore' },
+    { user_id: clientPremiumId, type: 'booking', title: 'Booking Confirmed', message: 'Your booking at Mira Grand Hotel & Suites has been confirmed.', redirect_url: '/my-bookings' },
+    { user_id: clientPremiumId, type: 'review', title: 'Leave a Review', message: 'How was your stay? Share your experience with the community.', redirect_url: '/reviews' },
+    { user_id: hostDevId, type: 'booking', title: 'New Booking Request', message: 'Client Dev has booked your Cozy Nairobi Studio.', redirect_url: '/admin/bookings' },
+    { user_id: hostDevId, type: 'payment', title: 'Payout Processed', message: 'KES 13,500 has been transferred to your account.', redirect_url: '/admin/payments' },
+    { user_id: hostDevId, type: 'review', title: 'New Review', message: 'Client Dev left a 5-star review for Cozy Nairobi Studio.', redirect_url: '/admin/reviews' },
+  ];
+
+  for (const n of notifications) {
+    await prisma.notification.create({ data: n });
+  }
+  log(`  ✅  ${notifications.length} notifications seeded`);
+}
+
+// ── Phase 8: Reviews ─────────────────────────────────────────────────────────
+async function seedReviews(clientDevId: number, clientPremiumId: number, standardRoomId: number, hotelId: number) {
+  const existing = await prisma.review.count({ where: { user_id: clientDevId } });
+  if (existing > 0) {
+    log('  ⏭  Reviews already seeded, skipping.');
+    return;
+  }
+
+  // Need a completed booking for the review
+  const booking1 = await prisma.booking.findFirst({ where: { user_id: clientDevId, room_id: standardRoomId } });
+  if (booking1) {
+    await prisma.review.create({
+      data: {
+        user_id: clientDevId,
+        room_id: standardRoomId,
+        booking_id: booking1.id,
+        rating: 5,
+        comment: 'Amazing studio! Very clean, great location in Westlands. The host was super responsive and helpful. Would definitely stay again.',
+        is_visible: true,
+        is_detailed: true,
+      } as any,
+    });
+
+    // Update room stats
+    await prisma.room.update({
+      where: { id: standardRoomId },
+      data: { avg_rating: 5.0, review_count: 1 },
+    });
+    log('  ✅  Review seeded for standard room');
+  }
+
+  const booking2 = await prisma.booking.findFirst({ where: { user_id: clientPremiumId, room_id: hotelId } });
+  if (booking2) {
+    const review = await prisma.review.create({
+      data: {
+        user_id: clientPremiumId,
+        room_id: hotelId,
+        booking_id: booking2.id,
+        rating: 4,
+        comment: 'Excellent hotel experience. The room service was top-notch and the staff were very professional. Only minor issue was the WiFi speed.',
+        is_visible: true,
+        is_detailed: true,
+      } as any,
+    });
+
+    // Host reply
+    const hotelRoom = await prisma.room.findUnique({ where: { id: hotelId }, select: { owner_id: true } });
+    if (hotelRoom) {
+      await prisma.hostReply.create({
+        data: {
+          review_id: review.id,
+          host_id: hotelRoom.owner_id,
+          content: 'Thank you for your kind words! We apologize about the WiFi — we have since upgraded our infrastructure. Hope to welcome you back soon!',
+          updated_at: new Date(),
+        },
+      });
+    }
+
+    await prisma.room.update({
+      where: { id: hotelId },
+      data: { avg_rating: 4.0, review_count: 1 },
+    });
+    log('  ✅  Review + host reply seeded for hotel');
+  }
+}
+
+// ── Phase 9: Conversations & Messages ────────────────────────────────────────
+async function seedConversations(clientDevId: number, hostDevId: number) {
+  const user1_id = Math.min(clientDevId, hostDevId);
+  const user2_id = Math.max(clientDevId, hostDevId);
+
+  const existing = await prisma.conversation.findFirst({
+    where: { user1_id, user2_id },
+  });
+  if (existing) {
+    log('  ⏭  Conversations already seeded, skipping.');
+    return;
+  }
+
+  const conversation = await prisma.conversation.create({
+    data: { user1_id, user2_id, last_message_at: new Date() },
+  });
+
+  const messages = [
+    { conversation_id: conversation.id, sender_id: hostDevId, receiver_id: clientDevId, content: 'Hi! Welcome to Cozy Nairobi Studio. Let me know if you have any questions about your upcoming stay.', is_read: true },
+    { conversation_id: conversation.id, sender_id: clientDevId, receiver_id: hostDevId, content: 'Thanks! We\'re really excited. Is there parking available nearby?', is_read: true },
+    { conversation_id: conversation.id, sender_id: hostDevId, receiver_id: clientDevId, content: 'Yes! There\'s secure underground parking in the building. I\'ll send you the access code before check-in.', is_read: true },
+    { conversation_id: conversation.id, sender_id: clientDevId, receiver_id: hostDevId, content: 'Perfect, that\'s great to know. Also, are there any good restaurants within walking distance?', is_read: true },
+    { conversation_id: conversation.id, sender_id: hostDevId, receiver_id: clientDevId, content: 'Absolutely! There\'s a fantastic Ethiopian restaurant called "Habesha" just 2 minutes walk, and "Java House" for coffee. I\'ll share my local guide when you arrive.', is_read: false },
+  ];
+
+  for (const msg of messages) {
+    await prisma.message.create({ data: msg });
+  }
+  log(`  ✅  Conversation with ${messages.length} messages seeded`);
+}
+
+// ── Phase 10: Saved Rooms ────────────────────────────────────────────────────
+async function seedSavedRooms(clientDevId: number, standardRoomId: number, hotelId: number) {
+  const existing = await prisma.savedRoom.count({ where: { user_id: clientDevId } });
+  if (existing > 0) {
+    log('  ⏭  Saved rooms already seeded, skipping.');
+    return;
+  }
+
+  await prisma.savedRoom.createMany({
+    data: [
+      { user_id: clientDevId, room_id: standardRoomId },
+      { user_id: clientDevId, room_id: hotelId },
+    ],
+    skipDuplicates: true,
+  });
+  log('  ✅  Saved rooms seeded');
+}
+
+// ── Phase 11: Write credentials file ─────────────────────────────────────────
 async function writeCredentialsFile(twoFAInfo: Record<string, { secret: string; otpAuthUrl: string; backupCodes: string[] }>) {
   const rootDir = path.resolve(__dirname, '../../../');
   const credFile = path.join(rootDir, 'SECURE_DEV_CREDENTIALS.md');
@@ -741,7 +883,23 @@ async function main() {
   section('SEEDING BOOKINGS');
   await seedBookings(users['CLIENT_DEV'], users['CLIENT_PREMIUM'], standardRoomId, hotelId);
 
-  // Phase 7: Write credentials file
+  // Phase 7: Notifications
+  section('SEEDING NOTIFICATIONS');
+  await seedNotifications(users['CLIENT_DEV'], users['CLIENT_PREMIUM'], users['HOST_DEV']);
+
+  // Phase 8: Reviews
+  section('SEEDING REVIEWS');
+  await seedReviews(users['CLIENT_DEV'], users['CLIENT_PREMIUM'], standardRoomId, hotelId);
+
+  // Phase 9: Conversations
+  section('SEEDING CONVERSATIONS');
+  await seedConversations(users['CLIENT_DEV'], users['HOST_DEV']);
+
+  // Phase 10: Saved Rooms
+  section('SEEDING SAVED ROOMS');
+  await seedSavedRooms(users['CLIENT_DEV'], standardRoomId, hotelId);
+
+  // Phase 11: Write credentials file
   section('WRITING CREDENTIALS FILE');
   await writeCredentialsFile(twoFAInfo);
 

@@ -1,18 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { User as UserIcon, Mail, Phone, Lock, ChevronRight, Building2, ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { motion } from 'framer-motion';
+import { Button } from '@/components/ui';
+import { Input } from '@/components/ui';
+import { Card } from '@/components/ui';
+import { Badge } from '@/components/ui';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
+import { useTranslation } from '@/hooks/useTranslation';
 import axios from 'axios';
+
+declare global {
+  interface Window {
+    google: any;
+  }
+}
 
 export default function RegisterPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -25,36 +36,94 @@ export default function RegisterPage() {
     business_name: ''
   });
 
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+  const handleLoginSuccess = useCallback((token: string, refreshToken: string, user: any) => {
+    const normalizedUser = {
+      ...user,
+      role: user.role.toLowerCase() as 'client' | 'super_admin' | 'host'
+    };
+
+    login(token, refreshToken, normalizedUser);
+
+    // Set cookies for middleware compatibility
+    document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+
+    if (normalizedUser.role === 'super_admin') {
+      router.push('/super-admin');
+    } else if (normalizedUser.role === 'host') {
+      router.push('/admin');
+    } else {
+      router.push('/');
+    }
+  }, [login, router]);
+
+  // Google Sign In Initialization
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.google && googleClientId) {
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response: any) => {
+          setLoading(true);
+          try {
+            const res = await axios.post(`${apiBaseUrl}/auth/google/login`, {
+              id_token: response.credential
+            }, { withCredentials: true });
+
+            handleLoginSuccess(res.data.accessToken || res.data.token, res.data.refreshToken, res.data.user);
+          } catch (error) {
+            alert("Google authentication failed.");
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+
+      if (googleButtonRef.current) {
+        // Clear any existing content
+        googleButtonRef.current.innerHTML = '';
+        
+        window.google.accounts.id.renderButton(googleButtonRef.current, {
+          theme: "outline",
+          size: "large",
+          width: googleButtonRef.current.offsetWidth,
+          text: "continue_with",
+          shape: "pill"
+        });
+      }
+    }
+  }, [googleClientId, apiBaseUrl, handleLoginSuccess]);
+
   const handleRegister = async () => {
     if (!formData.email || !formData.phone || !formData.password) {
       alert("Please fill in all required fields.");
       return;
     }
+    if (!formData.firstName.trim()) {
+      alert("Please enter your first name.");
+      return;
+    }
 
     setLoading(true);
     try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
       const payload = {
-        name: `${formData.firstName} ${formData.lastName}`,
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
         email: formData.email,
         phone: formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`,
         password: formData.password,
-        role: isAdmin ? 'SUPER_ADMIN' : 'CLIENT',
+        role: isAdmin ? 'HOST' : 'CLIENT',
         business_name: isAdmin ? formData.business_name : null,
       };
 
-      const res = await axios.post('http://localhost:5000/api/v1/auth/signup', payload);
+      const res = await axios.post(`${apiBase}/auth/signup`, payload);
 
       if (res.status === 201) {
         const { accessToken, refreshToken, user } = res.data;
-        login(accessToken, refreshToken, user);
-
-        if (user.role === 'SUPER_ADMIN') {
-          router.push('/super-admin');
-        } else if (user.role === 'HOST') {
-          router.push('/admin');
-        } else {
-          router.push('/rooms');
-        }
+        handleLoginSuccess(accessToken, refreshToken, user);
       }
     } catch (err: any) {
       alert(err.response?.data?.message || "Registration failed.");
@@ -65,9 +134,17 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-6 pt-28 pb-10 bg-bnb-dark">
-      <div className="w-full max-w-2xl glass-panel rounded-[40px] p-10 md:p-14 relative overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-2xl"
+      >
+        <Card variant="glass" className="p-10 md:p-14 border border-bnb-silver/10 relative overflow-hidden">
+          
+          {/* Content */}
+          <div className="relative z-10">
 
-        <div className="relative z-10">
           <div className="text-center mb-10">
             <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">Join AIRBnb</h1>
             <p className="text-bnb-silver/60 text-sm">Start your journey into premium comfort.</p>
@@ -75,38 +152,92 @@ export default function RegisterPage() {
 
           {/* Master Registration Credentials Alert */}
           <div className="mb-8 p-4 bg-bnb-accent/10 border border-bnb-accent/20 rounded-2xl">
-            <p className="text-[10px] font-bold text-bnb-accent uppercase tracking-widest text-center">Master Registration Access Enabled</p>
+            <Badge variant="primary" className="w-full justify-center">
+              <ShieldCheck className="w-4 h-4 mr-2" />
+              Master Registration Access Enabled
+            </Badge>
           </div>
 
-          <div className="flex p-1 bg-white/5 rounded-2xl mb-10 border border-white/5">
+          <div className="flex p-1 bg-bnb-glass rounded-2xl mb-10 border border-bnb-silver/10">
             <button
               onClick={() => setIsAdmin(false)}
-              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", !isAdmin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/50")}
+              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", !isAdmin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/60 hover:text-bnb-cream")}
             >
               Guest
             </button>
             <button
               onClick={() => setIsAdmin(true)}
-              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", isAdmin ? "bg-blue-500 text-bnb-cream shadow-lg" : "text-bnb-silver/50")}
+              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", isAdmin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/60 hover:text-bnb-cream")}
             >
               Manager
             </button>
+          </div>
+
+          {/* Google Sign In Button */}
+          <div className="mb-6 relative">
+            {/* Google's rendered button container - hidden until Google script loads */}
+            <div 
+              ref={googleButtonRef} 
+              className="w-full flex justify-center absolute inset-0 z-10" 
+              style={{ opacity: 0 }}
+            />
+            
+            {/* Always-visible Google button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (!googleClientId || googleClientId === 'your-google-client-id') {
+                  alert('Google Sign-In requires configuration. Please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in your environment variables.');
+                } else if (typeof window !== 'undefined' && !window.google) {
+                  alert('Google Sign-In is loading. Please wait a moment and try again.');
+                }
+              }}
+              className="w-full flex items-center justify-center gap-3 bg-white text-gray-700 font-semibold py-3.5 px-4 rounded-full border border-gray-300 hover:bg-gray-50 transition-all duration-200 shadow-sm"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              Continue with Google
+            </button>
+            
+            {loading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-full z-50">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary border-t-transparent"></div>
+              </div>
+            )}
+          </div>
+
+          {/* Divider */}
+          <div className="relative mb-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-bnb-silver/20"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="bg-bnb-dark px-3 text-bnb-silver/60">or register with email</span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <Input
               label="First Name"
               placeholder="John"
-              icon={UserIcon}
+              leftIcon={UserIcon}
               value={formData.firstName}
               onChange={(e) => setFormData({...formData, firstName: e.target.value})}
+              className="relative z-20"
+              type="text"
             />
             <Input
               label="Last Name"
               placeholder="Doe"
-              icon={UserIcon}
+              leftIcon={UserIcon}
               value={formData.lastName}
               onChange={(e) => setFormData({...formData, lastName: e.target.value})}
+              className="relative z-20"
+              type="text"
             />
           </div>
 
@@ -115,9 +246,11 @@ export default function RegisterPage() {
               <Input
                 label="Business Name"
                 placeholder="e.g. Serengeti Villas"
-                icon={Building2}
+                leftIcon={Building2}
                 value={formData.business_name}
                 onChange={(e) => setFormData({...formData, business_name: e.target.value})}
+                className="relative z-20"
+                type="text"
               />
             </div>
           )}
@@ -126,23 +259,26 @@ export default function RegisterPage() {
             <Input
               label="Email Address"
               placeholder="john@example.com"
-              icon={Mail}
+              leftIcon={Mail}
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({...formData, email: e.target.value})}
+              className="relative z-20"
             />
             
             <div className="space-y-2">
-              <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] ml-1">Phone number</label>
+              <label className="block text-xs font-bold text-bnb-silver/60 uppercase tracking-[0.2em] ml-1">Phone number</label>
               <div className="flex gap-3">
-                <div className="bg-white/5 px-4 h-14 flex items-center justify-center rounded-2xl border border-white/10 font-bold text-bnb-cream">+254</div>
+                <div className="bg-bnb-glass px-4 h-14 flex items-center justify-center rounded-2xl border border-bnb-silver/20 font-bold text-bnb-cream">+254</div>
                 <div className="flex-1">
                   <Input
                     placeholder="712345678"
-                    icon={Phone}
+                    leftIcon={Phone}
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                    variant="filled"
+                    className="relative z-20"
                   />
                 </div>
               </div>
@@ -151,29 +287,32 @@ export default function RegisterPage() {
             <Input
               label="Password"
               placeholder="••••••••"
-              icon={Lock}
+              leftIcon={Lock}
               type="password"
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
+              className="relative z-20"
             />
 
             <Button
               onClick={handleRegister}
               isLoading={loading}
-              className={clsx("w-full py-4 h-16 rounded-2xl flex items-center justify-center gap-3", isAdmin ? "bg-blue-600 hover:bg-blue-700" : "btn-primary")}
+              variant="primary"
+              className="w-full py-4 h-16 rounded-2xl flex items-center justify-center gap-3 relative z-20"
             >
               <span className="font-bold">Create Account</span>
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
 
-          <div className="mt-10 pt-8 border-t border-white/5 text-center">
+          <div className="mt-10 pt-8 border-t border-bnb-silver/20 text-center">
             <p className="text-sm text-bnb-silver/60">
-              Already a member? <Link href="/login" className="text-bnb-accent font-bold">Sign in</Link>
+              Already a member? <Link href="/login" className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors">Sign in</Link>
             </p>
           </div>
-        </div>
-      </div>
+          </div>
+        </Card>
+      </motion.div>
     </div>
   );
 }

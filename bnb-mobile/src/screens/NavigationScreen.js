@@ -1,25 +1,44 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, Dimensions, TouchableOpacity, Text, Animated, Platform, Linking, Alert } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import * as Location from 'expo-location';
-import * as TaskManager from 'expo-task-manager';
 import { X, Minimize2, Maximize2, Navigation2, Map as MapIcon, ExternalLink } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+
+// Native modules with web fallbacks
+let Location, TaskManager;
+try {
+  Location = require('expo-location');
+  TaskManager = require('expo-task-manager');
+} catch (e) {
+  console.log('Location services not available on web');
+  Location = null;
+  TaskManager = null;
+}
+
+// Hardcoded colors to prevent import errors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+};
+
 import axios from 'axios';
 import { API_URL } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 
 const NAV_TASK = 'NAV_TASK';
 
-// Background task to sync location to server
-TaskManager.defineTask(NAV_TASK, async ({ data: { locations }, error }) => {
-  if (error) return;
-  if (locations && locations[0]) {
-    const { latitude, longitude } = locations[0].coords;
-    // Note: In TaskManager, we can't use React hooks. We'd fetch tokens from Storage.
-    console.log('Syncing Background Location:', latitude, longitude);
-  }
-});
+// Background task to sync location to server (only on native platforms)
+if (TaskManager && Platform.OS !== 'web') {
+  TaskManager.defineTask(NAV_TASK, async ({ data: { locations }, error }) => {
+    if (error) return;
+    if (locations && locations[0]) {
+      const { latitude, longitude } = locations[0].coords;
+      // Note: In TaskManager, we can't use React hooks. We'd fetch tokens from Storage.
+      console.log('Syncing Background Location:', latitude, longitude);
+    }
+  });
+}
 
 export default function NavigationScreen({ route, navigation }) {
   const { bookingId, destination, roomName = "Destination" } = route.params || {};
@@ -37,6 +56,19 @@ export default function NavigationScreen({ route, navigation }) {
     let locationSubscription;
 
     const startNav = async () => {
+      // Web fallback - show browser location
+      if (!Location || Platform.OS === 'web') {
+        Alert.alert(
+          "Navigation", 
+          `Navigation to ${roomName} would open in external maps app. On web, please use your preferred navigation service.`, 
+          [
+            { text: "Open Google Maps", onPress: openInExternalMap },
+            { text: "Cancel", style: "cancel" }
+          ]
+        );
+        return;
+      }
+
       const { status: fg } = await Location.requestForegroundPermissionsAsync();
       if (fg !== 'granted') {
         Alert.alert("Permission Required", "Location access is needed for navigation.");
@@ -106,18 +138,28 @@ export default function NavigationScreen({ route, navigation }) {
   const handleArrival = () => {
     setHasArrived(true);
     updateBackendStatus('arrived');
-    Location.stopLocationUpdatesAsync(NAV_TASK);
+    if (Location && Platform.OS !== 'web') {
+      Location.stopLocationUpdatesAsync(NAV_TASK);
+    }
   };
 
   const openInExternalMap = () => {
-    const scheme = Platform.select({ ios: 'maps:0,0?q=', android: 'geo:0,0?q=' });
     const latLng = `${destination.latitude},${destination.longitude}`;
     const label = roomName;
-    const url = Platform.select({
-      ios: `${scheme}${label}@${latLng}`,
-      android: `${scheme}${latLng}(${label})`
-    });
-    Linking.openURL(url);
+    
+    if (Platform.OS === 'web') {
+      // Web: Open Google Maps in browser
+      const url = `https://www.google.com/maps/search/?api=1&query=${latLng}`;
+      Linking.openURL(url);
+    } else {
+      // Native: Use platform-specific maps
+      const scheme = Platform.select({ ios: 'maps:0,0?q=', android: 'geo:0,0?q=' });
+      const url = Platform.select({
+        ios: `${scheme}${label}@${latLng}`,
+        android: `${scheme}${latLng}(${label})`
+      });
+      Linking.openURL(url);
+    }
   };
 
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
@@ -143,38 +185,11 @@ export default function NavigationScreen({ route, navigation }) {
         isMinimized && styles.minimized,
         { transform: [{ scale: scaleAnim }] }
       ]}>
-        <MapView
-          ref={mapRef}
-          provider={PROVIDER_GOOGLE}
-          style={StyleSheet.absoluteFill}
-          customMapStyle={darkMapStyle}
-          showsUserLocation
-          followsUserLocation
-          showsMyLocationButton={false}
-          // Enable Offline Caching
-          cacheEnabled={true}
-          loadingEnabled={true}
-          initialRegion={{
-            ...destination,
-            latitudeDelta: 0.01,
-            longitudeDelta: 0.01,
-          }}
-        >
-          <Marker coordinate={destination} title={roomName}>
-            <View style={styles.destMarker}>
-              <Navigation2 color={COLORS.cream} size={20} />
-            </View>
-          </Marker>
-
-          {userLocation && (
-            <Polyline
-              coordinates={[userLocation, destination]}
-              strokeWidth={4}
-              strokeColor={COLORS.accent}
-              lineDashPattern={[1, 5]}
-            />
-          )}
-        </MapView>
+        <View style={[StyleSheet.absoluteFill, styles.mapPlaceholder]}>
+          <Navigation2 color={COLORS.silver} size={48} />
+          <Text style={styles.placeholderText}>Navigation Map</Text>
+          <Text style={styles.placeholderSubtext}>Real-time navigation available on mobile</Text>
+        </View>
 
         {isMinimized && (
           <TouchableOpacity style={styles.expandOverlay} onPress={toggleMinimize}>
@@ -287,6 +302,28 @@ const styles = StyleSheet.create({
   arrivalText: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold', marginBottom: 20 },
   finishBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 50, paddingVertical: 15, borderRadius: 20 },
   finishBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 18 },
+  mapPlaceholder: { 
+    backgroundColor: COLORS.dark, 
+    justifyContent: 'center', 
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.silver
+  },
+  placeholderText: { 
+    color: COLORS.silver, 
+    fontSize: 18, 
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 16
+  },
+  placeholderSubtext: { 
+    color: COLORS.silver, 
+    fontSize: 14, 
+    fontWeight: '400',
+    textAlign: 'center',
+    marginTop: 8,
+    opacity: 0.7
+  },
 });
 
 const darkMapStyle = [

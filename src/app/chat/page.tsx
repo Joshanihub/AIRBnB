@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import axios from 'axios';
 import { ArrowLeft, Search, MessageSquare, Send, Sparkles, Trash2, X } from 'lucide-react';
@@ -87,43 +88,7 @@ function ChatPage() {
   const assistantMessagesContainerRef = useRef<HTMLDivElement>(null);
   const userMessagesContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (token) fetchConversations();
-  }, [token]);
-
-  useEffect(() => {
-    if (selectedUser && token) {
-      fetchMessages(selectedUser.id);
-      const interval = setInterval(() => fetchMessages(selectedUser.id), 5000);
-      return () => clearInterval(interval);
-    }
-  }, [selectedUser, token]);
-
-  const scrollToBottom = useCallback(() => {
-    const container = assistantMode ? assistantMessagesContainerRef.current : userMessagesContainerRef.current;
-    if (container) {
-      container.scrollTop = container.scrollHeight;
-    }
-  }, [assistantMode]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, assistantMessages, scrollToBottom]);
-
-  useEffect(() => {
-    // Scroll to bottom when new message is added
-    const timer = setTimeout(() => {
-      scrollToBottom();
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [messages.length, assistantMessages.length, scrollToBottom]);
-
-  useEffect(() => {
-    // Update filtered conversations when conversations change
-    setFilteredConversations(conversations);
-  }, [conversations]);
-
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     try {
       setLoading(true);
       const res = await axios.get(`${apiBaseUrl}/chat/conversations`, {
@@ -154,9 +119,9 @@ function ChatPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, searchParams, apiBaseUrl]);
 
-  const fetchMessages = async (otherUserId: number) => {
+  const fetchMessages = useCallback(async (otherUserId: number) => {
     try {
       const res = await axios.get(`${apiBaseUrl}/chat/${otherUserId}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -167,7 +132,44 @@ function ChatPage() {
       setMessages([]);
       setError(err?.response?.data?.message || 'Failed to load messages');
     }
-  };
+  }, [token, apiBaseUrl]);
+
+  useEffect(() => {
+    if (token) fetchConversations();
+  }, [token, fetchConversations]);
+
+  useEffect(() => {
+    if (selectedUser && token) {
+      fetchMessages(selectedUser.id);
+      const interval = setInterval(() => fetchMessages(selectedUser.id), 5000);
+      return () => clearInterval(interval);
+    }
+  }, [selectedUser, token, fetchMessages]);
+
+  const scrollToBottom = useCallback(() => {
+    const container = assistantMode ? assistantMessagesContainerRef.current : userMessagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [assistantMode]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, assistantMessages, scrollToBottom]);
+
+  useEffect(() => {
+    // Scroll to bottom when new message is added
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [messages.length, assistantMessages.length, scrollToBottom]);
+
+  useEffect(() => {
+    // Update filtered conversations when conversations change
+    setFilteredConversations(conversations);
+  }, [conversations]);
+
 
   const handleUserSearch = async (query: string) => {
     setUserSearchQuery(query);
@@ -395,7 +397,13 @@ function ChatPage() {
                       className="w-full p-3 flex items-center gap-3 hover:bg-white/5 rounded-lg transition-colors text-left"
                     >
                       <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 shrink-0">
-                        <img src={user.profile_picture_url || `https://ui-avatars.com/api/?name=${user.name}`} alt={user.name} />
+                        <Image 
+                          src={user.profile_picture_url || `https://ui-avatars.com/api/?name=${user.name}`} 
+                          alt={user.name}
+                          width={32}
+                          height={32}
+                          className="w-full h-full rounded-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-bnb-cream truncate">{user.name}</p>
@@ -459,7 +467,13 @@ function ChatPage() {
                   )}
                 >
                   <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white/5 shrink-0">
-                    <img src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`} alt={conv.name} />
+                    <Image 
+                      src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`} 
+                      alt={conv.name}
+                      width={48}
+                      height={48}
+                      className="w-full h-full rounded-full object-cover"
+                    />
                   </div>
                   <div className="flex-1 text-left min-w-0">
                     <p className="font-bold text-bnb-cream truncate">{conv.name}</p>
@@ -569,7 +583,13 @@ function ChatPage() {
               <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
                 <button onClick={() => setSelectedUser(null)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
                 <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10">
-                  <img src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} alt={selectedUser.name} />
+                  <Image 
+                    src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} 
+                    alt={selectedUser.name}
+                    width={40}
+                    height={40}
+                    className="w-full h-full rounded-full object-cover"
+                  />
                 </div>
                 <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
                 <button 

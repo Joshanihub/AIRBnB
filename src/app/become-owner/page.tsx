@@ -60,7 +60,7 @@ export default function BecomeOwnerPage() {
               Scale your <br /> <span className="text-bnb-accent">Global Portfolio.</span>
             </h1>
             <p className="text-bnb-silver/60 text-xl font-medium leading-relaxed">
-              AIRBnb Global OS isn't just a platform—it's your business partner. Automate payouts, optimize rates with AI, and reach high-trust travelers.
+              AIRBnb Global OS isn&apos;t just a platform—it&apos;s your business partner. Automate payouts, optimize rates with AI, and reach high-trust travelers.
             </p>
             
             <div className="grid sm:grid-cols-2 gap-6">
@@ -81,7 +81,7 @@ export default function BecomeOwnerPage() {
               <Input 
                 label="Property Brand / Company Name"
                 placeholder="e.g. Royal Coast Residences"
-                icon={Building2}
+                leftIcon={Building2}
                 required
                 value={businessName}
                 onChange={e => setBusinessName(e.target.value)}

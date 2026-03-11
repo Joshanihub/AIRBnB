@@ -6,6 +6,9 @@ const router = Router();
 // Get all services
 router.get('/', servicesController.getServices);
 
+// Get service by ID
+router.get('/:id', servicesController.getServiceById);
+
 // Create a new service
 router.post('/', servicesController.createService);
 

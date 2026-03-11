@@ -105,7 +105,7 @@ export default function SmartItineraryPage() {
             <div className="text-center">
                 <CheckCircle2 size={48} className="text-green-400 mx-auto mb-4" />
                 <h3 className="text-2xl font-bold text-bnb-cream">Ready for your outcome?</h3>
-                <p className="text-bnb-silver/40 mt-2">This itinerary is optimized based on the property's unique features.</p>
+                <p className="text-bnb-silver/40 mt-2">This itinerary is optimized based on the property&apos;s unique features.</p>
             </div>
             <div className="flex gap-4">
                 <Button className="btn-primary px-12 h-14 rounded-2xl">Download PDF</Button>

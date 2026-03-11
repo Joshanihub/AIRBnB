@@ -123,62 +123,83 @@ export default function SuperAdminLoginPage() {
         isOpen={showGatekeeperModal}
         onClose={() => setShowGatekeeperModal(false)}
       />
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
+      <div className="min-h-screen bg-gradient-to-br from-bnb-dark via-bnb-dark/95 to-bnb-dark flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" />
+      
+      {/* Background decorative elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-bnb-accent/3 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-64 h-64 bg-bnb-accent/3 rounded-full blur-3xl"></div>
+        <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-bnb-primary-600/2 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
+      </div>
       
       <div className="relative w-full max-w-md">
+        {/* Background decorative elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+          <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+        </div>
+        
         {/* Logo/Icon */}
         <div className="flex justify-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl flex items-center justify-center shadow-2xl">
-            <Shield className="w-10 h-10 text-white" />
+          <div className="w-24 h-24 bg-gradient-to-br from-bnb-accent to-bnb-primary-600 rounded-3xl flex items-center justify-center shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent"></div>
+            <Shield className="w-12 h-12 text-bnb-cream relative z-10" />
           </div>
         </div>
 
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Super Admin</h1>
-          <p className="text-purple-200">Platform Administration Portal</p>
+        <div className="text-center mb-10">
+          <h1 className="text-4xl font-bold text-bnb-cream mb-3 tracking-tight">Super Admin</h1>
+          <p className="text-bnb-silver/70 text-lg">Platform Administration Portal</p>
         </div>
 
         {/* Login Form */}
-        <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+        <div className="glass-panel rounded-3xl p-10 border border-bnb-silver/10 relative overflow-hidden">
+          {/* Background decorative elements for card */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-bnb-accent/5 rounded-full blur-2xl"></div>
+          </div>
+          {/* Content */}
+          <div className="relative z-10">
           {error && (
-            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-lg flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400" />
-              <span className="text-red-200 text-sm">{error}</span>
+            <div className="mb-6 p-4 bg-bnb-error-500/10 border border-bnb-error-500/30 rounded-xl flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-bnb-error-400" />
+              <span className="text-bnb-error-200 text-sm font-medium">{error}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div>
-              <label className="block text-purple-200 text-sm font-medium mb-2">
+              <label className="block text-bnb-silver/70 text-sm font-bold uppercase tracking-[0.2em] mb-3">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-400" />
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-bnb-silver/50" />
                 <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@bnb.app"
-                  className="pl-11 bg-white/10 border-white/20 text-white placeholder-purple-300"
+                  className="pl-12 bg-bnb-glass/20 border-bnb-silver/20 text-bnb-cream placeholder:text-bnb-silver/40 relative z-20"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-purple-200 text-sm font-medium mb-2">
+              <label className="block text-bnb-silver/70 text-sm font-bold uppercase tracking-[0.2em] mb-3">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-400" />
+                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-bnb-silver/50" />
                 <Input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="pl-11 bg-white/10 border-white/20 text-white placeholder-purple-300"
+                  className="pl-12 bg-bnb-glass/20 border-bnb-silver/20 text-bnb-cream placeholder:text-bnb-silver/40 relative z-20"
                   required
                 />
               </div>
@@ -187,45 +208,40 @@ export default function SuperAdminLoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium py-3 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+              isLoading={loading}
+              className="w-full bg-gradient-to-r from-bnb-accent to-bnb-primary-600 hover:from-bnb-primary-600 hover:to-bnb-primary-700 text-bnb-cream font-semibold py-4 rounded-xl transition-all duration-300 flex items-center justify-center gap-3 relative z-20 text-lg shadow-lg hover:shadow-xl hover:-translate-y-0.5"
             >
-              {loading ? (
-                'Authenticating...'
-              ) : (
-                <>
-                  Access Super Admin
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
+              Access Super Admin Portal
             </Button>
           </form>
 
           {/* Help Section */}
-          <div className="mt-6 pt-6 border-t border-white/10">
+          <div className="mt-8 pt-8 border-t border-bnb-silver/20">
             <div className="text-center">
-              <p className="text-purple-200 text-sm mb-2">Super Admin Credentials:</p>
-              <div className="bg-black/20 rounded-lg p-3 text-xs">
-                <p className="text-purple-300">Email: admin@bnb.app</p>
-                <p className="text-purple-300">Password: Admin@12345</p>
+              <p className="text-bnb-silver/70 text-sm font-medium mb-3">Super Admin Credentials:</p>
+              <div className="bg-bnb-glass/20 rounded-xl p-4 text-xs space-y-1">
+                <p className="text-bnb-silver/60">Email: admin@bnb.app</p>
+                <p className="text-bnb-silver/60">Password: Admin@12345</p>
               </div>
             </div>
           </div>
 
           {/* Back to Regular Login */}
-          <div className="mt-6 text-center">
+          <div className="mt-8 text-center">
             <button
               onClick={() => router.push('/login')}
-              className="text-purple-300 hover:text-white text-sm transition-colors"
+              className="text-bnb-silver/60 hover:text-bnb-cream text-sm transition-colors font-medium"
             >
               ← Back to regular login
             </button>
           </div>
+          </div>
         </div>
 
         {/* Security Notice */}
-        <div className="mt-6 text-center">
-          <p className="text-purple-300 text-xs flex items-center justify-center gap-2">
-            <Shield className="w-3 h-3" />
+        <div className="mt-8 text-center">
+          <p className="text-bnb-silver/60 text-xs flex items-center justify-center gap-2 font-medium">
+            <Shield className="w-4 h-4" />
             Secure admin access • Authorized personnel only
           </p>
         </div>

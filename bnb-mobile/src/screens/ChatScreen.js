@@ -13,7 +13,14 @@ import {
   Dimensions
 } from 'react-native';
 import { ArrowLeft, Send, MessageSquare } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+// Use hardcoded colors to prevent theme import errors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+};
 import { API_URL } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import axios from 'axios';

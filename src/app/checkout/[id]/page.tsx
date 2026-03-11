@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { bookingsAPI, roomsAPI } from '@/services/real-api';
@@ -48,28 +49,36 @@ export default function CheckoutPage() {
   const checkOut = searchParams?.get('checkOut');
   const guests = searchParams?.get('guests');
 
-  const fetchRoom = async () => {
+  const fetchRoom = useCallback(async () => {
     if (!Number.isFinite(roomId)) return;
     try {
       const res = await roomsAPI.getRoom(roomId);
       setRoom(res.data);
-      setLoading(false);
     } catch (err) {
       console.error(err);
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (!Number.isFinite(roomId)) {
-      setLoading(false);
-      return;
-    }
-    fetchRoom();
   }, [roomId]);
 
+  // Calculate loading state based on room data and roomId validity
+  const isLoading = useMemo(() => {
+    return Number.isFinite(roomId) && !room;
+  }, [roomId, room]);
+
+  useEffect(() => {
+    setLoading(isLoading);
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (Number.isFinite(roomId)) {
+      fetchRoom();
+    }
+  }, [roomId, fetchRoom]);
+
   const handleBooking = async () => {
-    if (!token || !room) return router.push('/login');
+    if (!token || !room) {
+      const currentPath = window.location.pathname + window.location.search;
+      return router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+    }
     
     // Validate dates are present and valid
     if (!checkIn || !checkOut) {
@@ -218,7 +227,13 @@ export default function CheckoutPage() {
             <div className="sticky top-32 glass-panel p-10 rounded-[48px] border-white/10 shadow-2xl bg-bnb-dark/60">
               <div className="flex gap-6 mb-10">
                 <div className="w-28 h-20 rounded-2xl overflow-hidden border border-white/10">
-                  <img src={(room?.images?.[0] as any)?.image_url || room?.images?.[0]} className="w-full h-full object-cover" />
+                  <Image 
+                    src={(room?.images?.[0] as any)?.image_url || room?.images?.[0]} 
+                    alt={room?.name || 'Room image'}
+                    width={112}
+                    height={80}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div>
                   <p className="font-bold text-bnb-cream tracking-tight text-lg">{room?.name}</p>

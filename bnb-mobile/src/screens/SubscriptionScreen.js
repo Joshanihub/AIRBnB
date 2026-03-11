@@ -20,7 +20,14 @@ import {
   Info,
   TrendingUp
 } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+// Use hardcoded colors to prevent theme import errors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+};
 import { useSubscription } from '../hooks/useSubscription';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../hooks/useTranslation';

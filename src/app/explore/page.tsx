@@ -615,7 +615,7 @@ export default function ExplorePage() {
                     </button>
                     <input
                       type="text"
-                      placeholder={activeTab === 'stays' ? 'Where are you going?' : activeTab === 'experiences' ? 'Find experiences...' : 'Find services...'}
+                      placeholder={activeTab === 'stays' ? 'Where to?' : activeTab === 'experiences' ? 'Find experiences...' : 'Find services...'}
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
@@ -1163,7 +1163,7 @@ export default function ExplorePage() {
                   )}>
                     <Image
                       src={item.image_url || '/placeholder.jpg'}
-                      alt={item.title}
+                      alt={item.title || `${item.type || 'Property'} image`}
                       fill
                       className="object-cover group-hover:scale-110 transition-transform duration-700"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -1343,7 +1343,7 @@ export default function ExplorePage() {
                   <div className="relative h-[200px] overflow-hidden">
                     <Image
                       src={item.image_url || '/placeholder.jpg'}
-                      alt={item.title}
+                      alt={item.title || `${item.type || 'Experience'} image`}
                       fill
                       className="object-cover group-hover:scale-110 transition-transform duration-500"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -1441,7 +1441,7 @@ export default function ExplorePage() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
           {(activeTab === 'services' ? popularCategories : categories.slice(0, 6)).map((category, index) => (
             <Link
-              key={activeTab === 'services' ? category.name : category.name}
+              key={activeTab === 'services' ? `service-${category.name}` : `amenity-${category.name}`}
               href={activeTab === 'services' 
                 ? `/services?category=${encodeURIComponent(category.name)}` 
                 : `/rooms?amenity=${encodeURIComponent(category.name)}`
@@ -1508,7 +1508,7 @@ export default function ExplorePage() {
                     <div className="relative h-[250px] overflow-hidden">
                       <Image
                         src={item.image_url || '/placeholder.jpg'}
-                        alt={item.title}
+                        alt={item.title || `${item.type || 'Property'} image`}
                         fill
                         className="object-cover group-hover:scale-110 transition-transform duration-500"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

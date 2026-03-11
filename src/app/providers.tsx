@@ -1,16 +1,20 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { useSubscription } from '@/hooks/useSubscription';
-import { TranslationProvider } from '@/hooks/useTranslation';
+import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { ShareModalProvider } from '@/hooks/useShareModal';
+import { queryClient } from '@/lib/query-client';
 
 export function Providers({ children }: { children: ReactNode }) {
-  // We initialize the subscription hook at the root to ensure gating is available globally
-  const { isLoading } = useSubscription();
-
   return (
-    <TranslationProvider>
-      {children}
-    </TranslationProvider>
+    <QueryClientProvider client={queryClient}>
+      <ShareModalProvider>
+        {children}
+        {process.env.NODE_ENV === 'development' && (
+          <ReactQueryDevtools initialIsOpen={false} />
+        )}
+      </ShareModalProvider>
+    </QueryClientProvider>
   );
 }

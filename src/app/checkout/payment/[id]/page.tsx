@@ -39,7 +39,8 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
   useEffect(() => {
     const loadBooking = async () => {
       if (!token) {
-        router.push('/login');
+        const currentPath = window.location.pathname + window.location.search;
+        router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
         return;
       }
       setIsFetching(true);
@@ -164,7 +165,7 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
                       Your number <span className="text-bnb-cream font-bold">{phone}</span> will receive a PIN prompt. Ensure your phone is unlocked.
                     </p>
                   </div>
-                  <Input label="Confirm Payment Number" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XXXXXXXX" icon={Smartphone} />
+                  <Input label="Confirm Payment Number" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XXXXXXXX" leftIcon={Smartphone} />
                   <Button onClick={handleMpesaPayment} isLoading={loading} className="btn-primary w-full h-16 mt-8 text-lg">
                     {loading ? 'Waiting for PIN...' : `Pay $${totalAmount} with M-Pesa`}
                   </Button>
@@ -181,11 +182,11 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
                 <span className="text-[10px] font-bold uppercase tracking-widest">PCI-DSS Compliant Secure Entry</span>
               </div>
               <div className="space-y-6">
-                <Input label="Cardholder Name" placeholder="AS APPEARING ON CARD" icon={User} />
-                <Input label="Card Number" placeholder="0000 0000 0000 0000" icon={CreditCard} />
+                <Input label="Cardholder Name" placeholder="AS APPEARING ON CARD" leftIcon={User} />
+                <Input label="Card Number" placeholder="0000 0000 0000 0000" leftIcon={CreditCard} />
                 <div className="grid grid-cols-2 gap-6">
-                  <Input label="Expiry Date" placeholder="MM/YY" icon={Calendar} />
-                  <Input label="Security Code" type="password" placeholder="CVC" icon={Lock} />
+                  <Input label="Expiry Date" placeholder="MM/YY" leftIcon={Calendar} />
+                  <Input label="Security Code" type="password" placeholder="CVC" leftIcon={Lock} />
                 </div>
                 <Button onClick={handleCardPayment} isLoading={loading} className="btn-primary w-full h-16 text-lg">
                   Process Secure Payment
@@ -215,7 +216,7 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
                <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
                   <Lock className="w-4 h-4" />
                </div>
-               <p className="text-[10px] text-bnb-silver/40 leading-tight">Payments are routed directly to the property owner's verified business account.</p>
+               <p className="text-[10px] text-bnb-silver/40 leading-tight">Payments are routed directly to the property owner&apos;s verified business account.</p>
             </div>
           </div>
         </div>

@@ -38,6 +38,8 @@ export default function ProfilePage() {
   const [fullUser, setFullUser] = useState<any>(null);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [tripStats, setTripStats] = useState({ completed: 0, upcoming: 0 });
+  const [reviewsWritten, setReviewsWritten] = useState<any[]>([]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -65,8 +67,35 @@ export default function ProfilePage() {
             console.error(err);
         }
     };
+
+    const fetchBookings = async () => {
+      try {
+        const res = await api.get('/bookings/my-bookings');
+        const bookings = Array.isArray(res.data) ? res.data : [];
+        const now = new Date();
+        const completed = bookings.filter((b: any) => b.status === 'checked_out' || new Date(b.check_out) < now).length;
+        const upcoming = bookings.filter((b: any) => b.status === 'confirmed' && new Date(b.check_in) >= now).length;
+        setTripStats({ completed, upcoming });
+      } catch (err) {
+        console.error('Failed to fetch bookings for profile:', err);
+      }
+    };
+
+    const fetchReviews = async () => {
+      try {
+        const res = await api.get('/reviews/my-reviews');
+        setReviewsWritten(Array.isArray(res.data) ? res.data : (res.data?.reviews || []));
+      } catch (err) {
+        console.error('Failed to fetch reviews for profile:', err);
+      }
+    };
+
     fetchMe();
-  }, [lang, currency]);
+    if (token) {
+      fetchBookings();
+      fetchReviews();
+    }
+  }, [lang, currency, token]);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +164,7 @@ export default function ProfilePage() {
                       <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                           <Globe className="w-4 h-4 text-bnb-accent mb-2" />
                           <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Stays</p>
-                          <p className="text-lg font-black text-bnb-cream">0</p>
+                          <p className="text-lg font-black text-bnb-cream">{tripStats.completed}</p>
                       </div>
                   </div>
               </div>
@@ -257,18 +286,21 @@ export default function ProfilePage() {
 
             {/* Past Trips Section */}
             <div className="glass-panel p-8 rounded-[32px] border-white/5">
-              <h3 className="text-lg font-bold text-bnb-cream mb-6">Past trips</h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-bold text-bnb-cream">Past trips</h3>
+                <Link href="/my-bookings" className="text-xs font-bold text-bnb-accent uppercase tracking-widest hover:underline">View All</Link>
+              </div>
               <div className="space-y-4">
                 <p className="text-bnb-silver/60">
-                  Your travel history and upcoming trips will appear here.
+                  Your travel history and upcoming trips.
                 </p>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="p-4 bg-white/5 rounded-2xl">
-                    <p className="text-bnb-accent font-bold text-2xl">0</p>
+                    <p className="text-bnb-accent font-bold text-2xl">{tripStats.completed}</p>
                     <p className="text-bnb-silver/40 text-sm">Trips completed</p>
                   </div>
                   <div className="p-4 bg-white/5 rounded-2xl">
-                    <p className="text-bnb-accent font-bold text-2xl">0</p>
+                    <p className="text-bnb-accent font-bold text-2xl">{tripStats.upcoming}</p>
                     <p className="text-bnb-silver/40 text-sm">Upcoming trips</p>
                   </div>
                 </div>
@@ -306,16 +338,29 @@ export default function ProfilePage() {
 
             {/* Reviews I've Written */}
             <div className="glass-panel p-8 rounded-[32px] border-white/5">
-              <h3 className="text-lg font-bold text-bnb-cream mb-6">Reviews I&apos;ve written</h3>
+              <h3 className="text-lg font-bold text-bnb-cream mb-6">Reviews I&apos;ve written ({reviewsWritten.length})</h3>
               <div className="space-y-4">
-                <p className="text-bnb-silver/60">
-                  Your reviews for places you&apos;ve stayed will appear here.
-                </p>
-                <div className="p-4 bg-white/5 rounded-2xl">
-                  <p className="text-bnb-silver/40 text-sm text-center">
-                    No reviews yet. After your first trip, you can share your experience.
-                  </p>
-                </div>
+                {reviewsWritten.length === 0 ? (
+                  <div className="p-4 bg-white/5 rounded-2xl">
+                    <p className="text-bnb-silver/40 text-sm text-center">
+                      No reviews yet. After your first trip, you can share your experience.
+                    </p>
+                  </div>
+                ) : (
+                  reviewsWritten.slice(0, 3).map((review: any) => (
+                    <div key={review.id} className="p-4 bg-white/5 rounded-2xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          {[1,2,3,4,5].map(s => (
+                            <span key={s} className={`text-xs ${s <= review.rating ? 'text-bnb-accent' : 'text-white/10'}`}>★</span>
+                          ))}
+                        </div>
+                        <span className="text-[10px] text-bnb-silver/40">{new Date(review.created_at).toLocaleDateString()}</span>
+                      </div>
+                      {review.comment && <p className="text-sm text-bnb-silver/60 line-clamp-2">{review.comment}</p>}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

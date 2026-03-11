@@ -115,7 +115,7 @@ export const NotificationDropdown = ({
   };
 
   return (
-    <div className="absolute top-full right-0 mt-4 w-96 glass-panel rounded-3xl overflow-hidden shadow-2xl z-[150] border-white/10 animate-in fade-in zoom-in-95 duration-200">
+    <div className="w-96 glass-panel rounded-3xl overflow-hidden shadow-2xl border-white/10 animate-in fade-in zoom-in-95 duration-200">
       <div className="p-6 border-b border-white/5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h3 className="text-bnb-cream font-bold">Notifications</h3>

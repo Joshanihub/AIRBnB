@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, createContext, useContext, useRef, Re
 import { useRouter } from 'next/navigation';
 import exchangeRateService from '@/services/exchangeRates';
 import { detectBrowserLocale, shouldShowLanguagePrompt } from '@/utils/localeDetection';
-import { useAuth } from './useAuth';
+import { useAuth } from './useUnifiedAuth';
 
 // Types
 type LanguageCode = 'en' | 'es' | 'fr' | 'zh' | 'de' | 'ja';
@@ -79,6 +79,8 @@ const en = {
   common: {
     stays: "Stays",
     explore: "Explore",
+    experiences: "Experiences",
+    services: "Services",
     bookings: "Bookings",
     trips: "Trips",
     profile: "Profile",
@@ -172,7 +174,13 @@ const en = {
     rejected: "Rejected",
     completed: "Completed",
     cancelled: "Cancelled",
-    failed: "Failed"
+    failed: "Failed",
+    language: "Language",
+    select_language: "Select Language",
+    currency: "Currency",
+    select_currency: "Select Currency",
+    per_night: "per night",
+    language_selector: "Change language"
   },
   home: {
     hero: "Find stays that fit your plans — fast.",
@@ -208,7 +216,34 @@ const en = {
     cancellation: "Cancellation Policy",
     privacy: "Privacy Control",
     accessibility: "Accessibility",
-    status: "Status Page"
+    status: "Status Page",
+    // Support section
+    safety_issue: "Get help with a safety issue",
+    aircover: "AirCover",
+    travel_insurance: "Travel insurance",
+    anti_discrimination: "Anti-discrimination",
+    disability_support: "Disability support",
+    cancellation_options: "Cancellation options",
+    report_concern: "Report neighborhood concern",
+    // Hosting section
+    airbnb_your_home: "AIRBnb your home",
+    airbnb_your_experience: "AIRBnb your experience",
+    airbnb_your_service: "AIRBnb your service",
+    aircover_hosts: "AirCover for Hosts",
+    earnings_payouts: "Earnings & Payouts",
+    cohost_management: "Co-host Management",
+    host_bookings: "Host Bookings",
+    hosting_resources: "Hosting resources",
+    community_forum: "Community forum",
+    hosting_responsibly: "Hosting responsibly",
+    // Company section
+    summer_release: "2026 Summer Release",
+    newsroom: "Newsroom",
+    investors: "Investors",
+    gift_cards: "Gift cards",
+    emergency_stays: "Emergency stays",
+    // Bottom bar
+    your_privacy_choices: "Your Privacy Choices"
   },
   prompt: {
     detected: "We've detected your language as {langName}.",
@@ -228,6 +263,15 @@ const en = {
     purchase_boost: "Purchase Boost"
   },
   login: {
+    sign_in_description: "Sign in to your account to continue.",
+    or: "or",
+    phone: "Phone",
+    email: "Email",
+    admin_access: "Access the management portal",
+    verify_code: "Verify Code",
+    change_number: "Change number",
+    email_placeholder: "name@example.com",
+    password_placeholder: "Enter your password",
     manager_login: "Manager Login",
     sign_in_to_continue: "Sign in to continue",
     management_mode: "Management Mode",
@@ -241,6 +285,7 @@ const en = {
     email_address: "Email Address",
     password: "Password",
     access_account: "Access Account",
+    access_admin_portal: "Access Admin Portal",
     switch_to_guest_login: "Switch to Guest Login",
     guest_login: "Guest Login",
     property_manager_login: "Property Manager",
@@ -362,7 +407,7 @@ const en = {
   },
   guest_access: {
     sign_in_continue: "Sign in to continue",
-    login_or: "login.or"
+    login_or: "or"
   },
   pricing: {
     choose_plan: "Choose a plan that fits your growth. Manage bookings, analytics, and smart hosting features.",
@@ -891,6 +936,8 @@ const es = {
   common: {
     stays: "Estancias",
     explore: "Explorar",
+    experiences: "Experiencias",
+    services: "Servicios",
     bookings: "Reservas",
     trips: "Viajes",
     profile: "Perfil",
@@ -1121,6 +1168,8 @@ const fr = {
   common: {
     stays: "Séjours",
     explore: "Explorer",
+    experiences: "Expériences",
+    services: "Services",
     bookings: "Réservations",
     trips: "Voyages",
     profile: "Profil",
@@ -1394,6 +1443,8 @@ const zh = {
   common: {
     stays: "住宿",
     explore: "探索",
+    experiences: "体验",
+    services: "服务",
     bookings: "预订",
     trips: "旅行",
     profile: "个人资料",
@@ -1667,6 +1718,8 @@ const de = {
   common: {
     stays: "Unterkünfte",
     explore: "Entdecken",
+    experiences: "Erlebnisse",
+    services: "Dienstleistungen",
     bookings: "Buchungen",
     trips: "Reisen",
     profile: "Profil",
@@ -1940,6 +1993,8 @@ const ja = {
   common: {
     stays: "宿泊施設",
     explore: "探す",
+    experiences: "体験",
+    services: "サービス",
     bookings: "予約",
     trips: "旅行",
     profile: "プロフィール",
@@ -2454,6 +2509,12 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
     // Final fallback: return the key path if no translation found
     if (!text) {
       text = path;
+    }
+
+    // Safety check: ensure we return a string
+    if (typeof text !== 'string') {
+      console.error('Translation error: path=', path, 'result=', text, 'type=', typeof text);
+      return path; // Return the path as fallback
     }
 
     if (tokens) {

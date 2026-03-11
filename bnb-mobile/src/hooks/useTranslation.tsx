@@ -397,6 +397,15 @@ const es = {
     add_photo: "Agregar Foto",
     verify_identity: "Verificar Identidad",
     setup_preferences: "Configurar Preferencias"
+  },
+  errors: {
+    network_error: "Error de red. Por favor, verifica tu conexión.",
+    server_error: "Error del servidor. Por favor, inténtalo de nuevo más tarde.",
+    authentication_error: "Error de autenticación. Por favor, inicia sesión de nuevo.",
+    validation_error: "Error de validación. Por favor, revisa tu entrada.",
+    not_found: "Página no encontrada.",
+    permission_denied: "Permiso denegado.",
+    something_went_wrong: "Algo salió mal. Por favor, inténtalo de nuevo."
   }
 };
 
@@ -469,6 +478,15 @@ const fr = {
     add_photo: "Ajouter une Photo",
     verify_identity: "Vérifier l'Identité",
     setup_preferences: "Configurer les Préférences"
+  },
+  errors: {
+    network_error: "Erreur réseau. Veuillez vérifier votre connexion.",
+    server_error: "Erreur serveur. Veuillez réessayer plus tard.",
+    authentication_error: "Erreur d'authentification. Veuillez vous reconnecter.",
+    validation_error: "Erreur de validation. Veuillez vérifier votre saisie.",
+    not_found: "Page non trouvée.",
+    permission_denied: "Permission refusée.",
+    something_went_wrong: "Une erreur s'est produite. Veuillez réessayer."
   }
 };
 
@@ -541,6 +559,15 @@ const zh = {
     add_photo: "添加照片",
     verify_identity: "验证身份",
     setup_preferences: "设置偏好"
+  },
+  errors: {
+    network_error: "网络错误。请检查您的连接。",
+    server_error: "服务器错误。请稍后重试。",
+    authentication_error: "身份验证错误。请重新登录。",
+    validation_error: "验证错误。请检查您的输入。",
+    not_found: "页面未找到。",
+    permission_denied: "权限被拒绝。",
+    something_went_wrong: "出了点问题。请重试。"
   }
 };
 
@@ -613,6 +640,15 @@ const de = {
     add_photo: "Foto hinzufügen",
     verify_identity: "Identität verifizieren",
     setup_preferences: "Präferenzen einrichten"
+  },
+  errors: {
+    network_error: "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.",
+    server_error: "Serverfehler. Bitte versuchen Sie es später erneut.",
+    authentication_error: "Authentifizierungsfehler. Bitte melden Sie sich erneut an.",
+    validation_error: "Validierungsfehler. Bitte überprüfen Sie Ihre Eingabe.",
+    not_found: "Seite nicht gefunden.",
+    permission_denied: "Zugriff verweigert.",
+    something_went_wrong: "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
   }
 };
 
@@ -685,6 +721,15 @@ const ja = {
     add_photo: "写真を追加",
     verify_identity: "身元確認",
     setup_preferences: "設定をセットアップ"
+  },
+  errors: {
+    network_error: "ネットワークエラー。接続を確認してください。",
+    server_error: "サーバーエラー。後でもう一度お試しください。",
+    authentication_error: "認証エラー。再度ログインしてください。",
+    validation_error: "検証エラー。入力を確認してください。",
+    not_found: "ページが見つかりません。",
+    permission_denied: "アクセスが拒否されました。",
+    something_went_wrong: "問題が発生しました。もう一度お試しください。"
   }
 };
 

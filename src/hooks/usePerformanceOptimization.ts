@@ -287,10 +287,13 @@ export const usePerformanceOptimization = () => {
 
   // Code splitting utility
   const loadChunk = useCallback(async (chunkName: string): Promise<any> => {
-    if (!settings.codeSplitting) return import(`../chunks/${chunkName}`);
+    if (!settings.codeSplitting) return null;
 
     try {
-      return await import(`../chunks/${chunkName}`);
+      // Dynamic chunk loading is handled by Next.js/Turbopack automatically.
+      // Use next/dynamic for component-level code splitting instead.
+      console.warn(`loadChunk("${chunkName}"): use next/dynamic for code splitting`);
+      return null;
     } catch (error) {
       console.error(`Failed to load chunk ${chunkName}:`, error);
       throw error;

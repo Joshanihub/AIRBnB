@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
 import {
   BarChart3,
   Download,
@@ -39,7 +40,9 @@ export default function ReportsPage() {
 
   const { data: stats } = useAdminData(adminApiService.getDashboardStats);
   const { data: roomsResponse } = useAdminData(adminApiService.getRooms);
-  const rooms = Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data || [];
+  const rooms = useMemo(() => {
+    return Array.isArray(roomsResponse) ? roomsResponse : roomsResponse?.data || [];
+  }, [roomsResponse]);
 
   // Advanced Filters
   const [assetType, setAssetType] = useState('all');
@@ -48,7 +51,7 @@ export default function ReportsPage() {
   const { data: reportsData } = useAdminData(() => adminApiService.getReportsData(timeframe));
   const reportData = useMemo(() => {
     return reportsData?.revenueData || [];
-  }, [reportsData, timeframe]);
+  }, [reportsData]);
 
   const filteredAssets = useMemo(() => {
     return rooms.filter(room => {
@@ -56,7 +59,7 @@ export default function ReportsPage() {
       const matchesRev = room.price_per_night >= parseInt(revenueThreshold);
       return matchesType && matchesRev;
     });
-  }, [assetType, revenueThreshold]);
+  }, [rooms, assetType, revenueThreshold]);
 
   const handleExportCSV = () => {
     const headers = ['Month', 'Revenue', 'Expenses'];
@@ -230,7 +233,13 @@ export default function ReportsPage() {
                 {filteredAssets.map((room) => (
                   <div key={room.id} className="flex items-center gap-4 group">
                     <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-white/10">
-                       <img src={room.images?.[0]} className="w-full h-full object-cover" />
+                       <Image 
+                         src={room.images?.[0] || '/placeholder.jpg'} 
+                         alt={room.name}
+                         width={40}
+                         height={40}
+                         className="w-full h-full object-cover"
+                       />
                     </div>
                     <div className="flex-1">
                       <p className="font-bold text-bnb-cream text-sm mb-1">{room.name}</p>
@@ -257,7 +266,13 @@ export default function ReportsPage() {
 
              <div className="flex items-center gap-6 mb-10">
                <div className="w-24 h-24 rounded-3xl overflow-hidden border border-bnb-accent/20">
-                 <img src={selectedAsset.images?.[0]} className="w-full h-full object-cover" />
+                 <Image 
+                   src={selectedAsset.images?.[0] || '/placeholder.jpg'} 
+                   alt={selectedAsset.name}
+                   width={96}
+                   height={96}
+                   className="w-full h-full object-cover"
+                 />
                </div>
                <div>
                  <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{selectedAsset.name}</h2>

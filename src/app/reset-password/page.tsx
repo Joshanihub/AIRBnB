@@ -78,7 +78,7 @@ function ResetPasswordForm() {
               label="New Password"
               type="password"
               placeholder="••••••••"
-              icon={Lock}
+              leftIcon={Lock}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -87,7 +87,7 @@ function ResetPasswordForm() {
               label="Confirm New Password"
               type="password"
               placeholder="••••••••"
-              icon={Lock}
+              leftIcon={Lock}
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

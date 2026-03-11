@@ -40,10 +40,11 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { designTokens } from '@/tokens/design-tokens';
 
-// MetricCard component defined outside of render
-export const MetricCard = ({ 
+// MetricCard component - internal use only
+const MetricCard = ({ 
   title, 
   value, 
   change, 
@@ -230,10 +231,31 @@ const mockAnalyticsData: AnalyticsData = {
 };
 
 export default function AdminAnalyticsPage() {
+  const { user, hasAccess } = useRoleAccess(['host', 'super_admin']);
   const [data, setData] = useState<AnalyticsData>(mockAnalyticsData);
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [selectedMetric, setSelectedMetric] = useState<'overview' | 'users' | 'properties' | 'bookings' | 'revenue'>('overview');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Redirect if no access
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+        <Card className="p-8 text-center max-w-md">
+          <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
+            <Shield className="w-8 h-8 text-red-400" />
+          </div>
+          <h3 className="text-xl font-bold text-bnb-cream mb-2">Access Restricted</h3>
+          <p className="text-bnb-silver/60 mb-6">
+            You need host or super admin privileges to access analytics.
+          </p>
+          <Button onClick={() => window.location.href = '/login'} className="btn-primary">
+            Go to Login
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   const formatNumber = (num: number) => {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';

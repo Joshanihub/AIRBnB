@@ -26,7 +26,7 @@ export default function CareersPage() {
             Build the future of <br /> <span className="text-bnb-silver/40 text-4xl md:text-7xl">Global Hospitality.</span>
           </h1>
           <p className="text-bnb-silver/60 text-xl font-medium leading-relaxed">
-            Join a remote-first team of thinkers, designers, and engineers obsessed with building the world's most trusted hospitality OS.
+            Join a remote-first team of thinkers, designers, and engineers obsessed with building the world&apos;s most trusted hospitality OS.
           </p>
         </section>
 

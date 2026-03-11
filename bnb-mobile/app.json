@@ -3,6 +3,7 @@
     "name": "AIRBnb",
     "slug": "bnb-mobile",
     "version": "1.0.0",
+    "sdkVersion": "54.0.0",
     "scheme": "bnb-mobile",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,8 +19,15 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.josh.airbnbbnb",
+      "buildNumber": "1",
       "config": {
         "googleMapsApiKey": "REQUIRED_AT_BUILD_TIME"
+      },
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "We need your location to show nearby properties and experiences.",
+        "NSLocationAlwaysUsageDescription": "We need your location to provide location-based recommendations.",
+        "NSCameraUsageDescription": "We need camera access to take photos of your property.",
+        "NSPhotoLibraryUsageDescription": "We need photo library access to upload property photos."
       }
     },
     "android": {
@@ -28,7 +36,7 @@
         "backgroundColor": "#252422"
       },
       "package": "com.josh.airbnbbnb",
-      "usesCleartextTraffic": true,
+      "versionCode": 1,
       "config": {
         "googleMaps": {
           "apiKey": "REQUIRED_AT_BUILD_TIME"
@@ -41,20 +49,54 @@
         "FOREGROUND_SERVICE",
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
+        "WRITE_EXTERNAL_STORAGE",
+        "INTERNET",
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED"
       ]
     },
     "web": {
-      "favicon": "./favicon.png"
+      "favicon": "./favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
-      "expo-web-browser"
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID."
+        }
+      ],
+      "expo-secure-store",
+      "expo-web-browser",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "apiBaseUrl": "https://your-backend.railway.app/api/v1",
       "googleClientId": "178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com",
       "cloudinaryCloudName": "your_cloudinary_cloud_name",
-      "cloudinaryApiKey": "your_cloudinary_api_key"
+      "cloudinaryApiKey": "your_cloudinary_api_key",
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "owner": "your-expo-username",
+    "updates": {
+      "url": "https://u.expo.dev/your-project-id-here"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

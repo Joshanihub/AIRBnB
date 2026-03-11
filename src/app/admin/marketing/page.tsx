@@ -110,7 +110,7 @@ export default function MarketingManagementPage() {
               Dormant Users
             </h3>
             <p className="text-xs text-bnb-silver/40 mb-8 leading-relaxed">
-              These {candidates.length} users haven't booked in over 30 days. Send a reactivation offer to boost growth.
+              These {candidates.length} users haven&apos;t booked in over 30 days. Send a reactivation offer to boost growth.
             </p>
             <div className="space-y-4 mb-8 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
               {candidates.map((user: any) => (

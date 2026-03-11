@@ -7,22 +7,50 @@ import {
   Room,
   User
 } from '@/types';
+import { getEnvironmentConfig } from '@/lib/environment';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+// Get dynamic API URL from environment config
+const getApiUrl = () => {
+  const config = getEnvironmentConfig();
+  return config.apiUrl;
+};
+
+// Client-side check helper
+const ensureClientSide = () => {
+  if (typeof window === 'undefined') {
+    throw new Error('API calls must be made from browser environment');
+  }
+  return true;
+};
 
 // Helper for authenticated requests
 const fetchAuth = async (url: string, options: RequestInit = {}) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('bnb_token') : null;
+  ensureClientSide();
+  
+  const token = localStorage.getItem('bnb_token');
+  
+  if (!token) {
+    // Clear any invalid session data
+    localStorage.removeItem('bnb_refresh_token');
+    localStorage.removeItem('bnb_user');
+    throw new Error('Authentication required - please login again');
+  }
+
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    'Authorization': `Bearer ${token}`,
     ...options.headers,
   };
 
-  const response = await fetch(`${API_BASE_URL}${url}`, { ...options, headers });
+  const response = await fetch(`${getApiUrl()}${url}`, { ...options, headers });
   if (!response.ok) {
+    if (response.status === 401) {
+      // Clear invalid token
+      localStorage.removeItem('bnb_token');
+      throw new Error('Authentication required');
+    }
     const error = await response.json().catch(() => ({ message: 'Network request failed' }));
-    throw new Error(error.message || 'Request failed');
+    throw new Error(error.message || `Request failed with status ${response.status}`);
   }
   return response.json();
 };

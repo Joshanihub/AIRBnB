@@ -278,7 +278,10 @@ export const getMySubscription = async (req: AuthenticatedRequest, res: Response
 
   try {
     const subscription = await prisma.subscription.findFirst({
-      where: { user_id: hostId },
+      where: { 
+        user_id: hostId,
+        status: { in: ['active', 'trialing', 'pending_payment'] }
+      },
       include: {
         Plan: {
           include: {
@@ -288,16 +291,16 @@ export const getMySubscription = async (req: AuthenticatedRequest, res: Response
           }
         }
       },
-      orderBy: { created_at: 'desc' } // Get the most recent one
+      orderBy: { created_at: 'desc' }
     });
 
     if (!subscription) {
       return res.status(404).json({ message: "No subscription found." });
     }
 
-    // Optional: Add usage stats here, e.g., how many listings they've created
+    // Add usage stats
     const listingCount = await prisma.room.count({
-        where: { owner_id: hostId }
+      where: { owner_id: hostId }
     });
 
     res.json({ ...subscription, usage: { listings: listingCount } });
@@ -315,7 +318,7 @@ export const getUsageStats = async (req: AuthenticatedRequest, res: Response) =>
     try {
         // Get current subscription with plan details
         const subscription = await prisma.subscription.findFirst({
-            where: { user_id: hostId, status: 'active' },
+            where: { user_id: hostId, status: { in: ['active', 'trialing'] } },
             include: {
                 Plan: {
                     include: {

@@ -1,33 +1,46 @@
 {
   "cli": {
-    "version": ">= 3.0.0"
+    "version": ">= 5.0.0"
   },
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "API_BASE_URL": "http://localhost:5000/api/v1"
+      }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "API_BASE_URL": "https://your-staging-backend.railway.app/api/v1"
       }
     },
     "production": {
+      "distribution": "store",
       "android": {
-        "buildType": "aab"
+        "buildType": "app-bundle"
       },
       "ios": {
-        "buildConfiguration": "Release"
+        "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://your-backend.railway.app/api/v1",
-        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "your_google_maps_api_key",
-        "EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME": "your_cloudinary_cloud_name"
+        "API_BASE_URL": "https://your-backend.railway.app/api/v1"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appleId": "your-apple-id@email.com",
+        "ascAppId": "your-app-store-connect-app-id"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-services.json"
+      }
+    }
   }
 }

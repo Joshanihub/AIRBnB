@@ -30,19 +30,19 @@ import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 
 const StatCard = ({ title, value, icon: Icon, trend, trendType }: any) => (
-  <div className="glass-card-premium p-6">
+  <div className="glass-panel p-6 border border-bnb-silver/10 hover:border-bnb-accent/20 transition-all duration-300 hover:shadow-lg hover:shadow-bnb-accent/10">
     <div className="flex justify-between items-start mb-4">
-      <div className="p-3 bg-bnb-accent/10 rounded-xl">
+      <div className="p-3 bg-bnb-accent/10 rounded-xl border border-bnb-accent/20">
         <Icon className="w-6 h-6 text-bnb-accent" />
       </div>
       {trend && (
-        <span className={`text-[10px] font-bold flex items-center gap-1 px-2 py-1 rounded-full ${trendType === 'up' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+        <span className={`text-[10px] font-bold flex items-center gap-1 px-2 py-1 rounded-full ${trendType === 'up' ? 'bg-bnb-success-500/10 border border-bnb-success-500/30 text-bnb-success-400' : 'bg-bnb-error-500/10 border border-bnb-error-500/30 text-bnb-error-400'}`}>
           {trendType === 'up' ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
           {trend}
         </span>
       )}
     </div>
-    <p className="text-xs text-bnb-silver font-medium uppercase tracking-wider">{title}</p>
+    <p className="text-xs text-bnb-silver/70 font-medium uppercase tracking-wider">{title}</p>
     <p className="text-3xl font-bold mt-1 text-bnb-cream">{value}</p>
   </div>
 );
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
 
         {/* SaaS Upsell Card */}
         {subscription?.Plan?.name === 'Starter' && (
-            <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4">
+            <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4 hover:border-bnb-accent/30 transition-all">
                 <div className="flex items-center gap-3">
                     <Sparkles className="text-bnb-accent" size={20} />
                     <div>
@@ -140,7 +140,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
-        <div className="glass-panel p-8 rounded-3xl">
+        <div className="glass-panel p-8 rounded-3xl border border-bnb-silver/10 hover:border-bnb-accent/20 transition-all duration-300">
           <h3 className="text-lg font-bold mb-8 text-bnb-cream">{t('admin.performance')}</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -179,7 +179,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="glass-panel p-8 rounded-3xl">
+        <div className="glass-panel p-8 rounded-3xl border border-bnb-silver/10 hover:border-bnb-accent/20 transition-all duration-300">
           <h3 className="text-lg font-bold mb-8 text-bnb-cream">Booking trends</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">

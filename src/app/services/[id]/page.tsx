@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { 
@@ -19,53 +19,69 @@ import {
   Phone,
   Mail,
   DollarSign,
-  Timer
+  Timer,
+  ArrowLeft,
+  Camera,
+  Grid3x3
 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
 import api from '@/services/api';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/hooks/useAuth';
+import { useAuthRedirect } from '@/lib/auth-redirect';
 
 interface Service {
   id: number;
   title: string;
   description: string;
-  what_to_include: string[];
-  what_to_exclude: string[];
   base_price: number;
   currency: string;
   avg_rating?: number;
   review_count?: number;
   booking_count?: number;
-  provider: {
+  provider_id: number;
+  category_id: number;
+  duration_minutes?: number;
+  pricing_type?: string;
+  max_capacity?: number;
+  min_advance_notice?: number;
+  cancellation_policy?: string;
+  auto_confirm?: boolean;
+  is_mobile_service?: boolean;
+  service_area?: string;
+  requirements?: string;
+  is_published: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  provider?: {
     id: number;
     name: string;
     profile_picture_url?: string;
+    is_verified?: boolean;
+    trust_score?: number;
+    business_name?: string;
     provider_rating?: number;
     provider_review_count?: number;
-    business_phone?: string;
-    business_name?: string;
     provider_bio?: string;
+    business_phone?: string;
   };
-  category: {
+  category?: {
     id: number;
     name: string;
     icon: string;
   };
-  images: Array<{
+  images?: Array<{
     id: number;
+    service_id: number;
     image_url: string;
     is_primary: boolean;
+    created_at: string;
   }>;
-  duration_minutes?: number;
-  pricing_type: string;
-  max_capacity?: number;
-  min_advance_notice: number;
-  cancellation_policy: string;
-  auto_confirm: boolean;
-  is_mobile_service: boolean;
-  service_area?: string;
-  requirements?: string;
   availability?: Array<{
     day_of_week: number;
     start_time: string;
@@ -86,6 +102,8 @@ interface Service {
     max_quantity?: number;
     price_per_unit: number;
   }>;
+  what_to_include?: string[];
+  what_to_exclude?: string[];
 }
 
 interface Review {
@@ -102,8 +120,10 @@ interface Review {
   created_at: string;
 }
 
-export default function ServiceDetailPage() {
+function ServiceDetailPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { redirectToLogin } = useAuthRedirect();
   const params = useParams();
   const router = useRouter();
   const serviceId = typeof params?.id === 'string' ? params.id : '';
@@ -119,8 +139,8 @@ export default function ServiceDetailPage() {
 
   const fetchService = useCallback(async () => {
     try {
-      const response = await api.get(`/v1/search/services?id=${serviceId}`);
-      setService(response.data?.services?.[0] || null);
+      const response = await api.get(`/services/${serviceId}`);
+      setService(response.data || null);
     } catch (error) {
       console.error('Failed to fetch service:', error);
     } finally {
@@ -130,7 +150,7 @@ export default function ServiceDetailPage() {
 
   const fetchReviews = useCallback(async () => {
     try {
-      const response = await api.get(`/v1/reviews/service/${serviceId}`);
+      const response = await api.get(`/reviews/service/${serviceId}`);
       setReviews(response.data || []);
     } catch (error) {
       console.error('Failed to fetch reviews:', error);
@@ -147,10 +167,12 @@ export default function ServiceDetailPage() {
   }, [serviceId, fetchService, fetchReviews]);
 
   const formatPrice = (price: number, currency: string) => {
+    // Convert from cents to dollars since backend stores prices in cents
+    const priceInDollars = price / 100;
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: currency || 'USD'
-    }).format(price);
+    }).format(priceInDollars);
   };
 
   const formatDuration = (minutes?: number) => {
@@ -208,6 +230,13 @@ export default function ServiceDetailPage() {
       alert('Please select date and time for your booking');
       return;
     }
+    
+    // Check if user is authenticated and redirect if not
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
+    
     setShowBookingModal(true);
   };
 
@@ -269,53 +298,122 @@ export default function ServiceDetailPage() {
 
   return (
     <div className="min-h-screen bg-bnb-dark">
-      {/* Header */}
-      <section className="relative h-[60vh] min-h-[400px] overflow-hidden" id="photos">
+      {/* Modern Navigation Header */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-bnb-dark/80 backdrop-blur-md border-b border-bnb-silver/10">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link href="/services" className="flex items-center gap-2 text-bnb-cream hover:text-bnb-accent transition-colors">
+              <ArrowLeft className="w-5 h-5" />
+              <span className="font-medium">Back to Services</span>
+            </Link>
+            
+            <div className="flex items-center gap-3">
+              <button className="p-2 text-bnb-silver/60 hover:text-bnb-cream transition-colors">
+                <Heart className="w-5 h-5" />
+              </button>
+              <button className="p-2 text-bnb-silver/60 hover:text-bnb-cream transition-colors">
+                <Share2 className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Image Section */}
+      <section className="relative h-[70vh] min-h-[500px] overflow-hidden mt-16" id="photos">
         <div className="relative h-full">
           {/* Main Image */}
           <Image
-            src={service.images?.[selectedImage]?.image_url || '/placeholder-service.jpg'}
+            src={service.images?.[selectedImage]?.image_url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop'}
             alt={service.title}
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/80 via-transparent to-transparent" />
           
-          {/* Show all photos button - Airbnb style */}
+          {/* Floating elements for modern feel */}
+          <div className="absolute top-20 left-10 w-32 h-32 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-20 right-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
+          
+          {/* Modern Photo Gallery Button */}
           {service.images && service.images.length > 1 && (
             <div className="absolute bottom-6 right-6">
-              <button 
+              <motion.button 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => {
-                  // Scroll to the photo gallery section or open a modal
-                  const galleryElement = document.getElementById('photos');
+                  const galleryElement = document.getElementById('gallery');
                   if (galleryElement) {
                     galleryElement.scrollIntoView({ behavior: 'smooth' });
                   }
                 }}
-                className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
+                className="flex items-center gap-2 px-4 py-3 bg-black/60 backdrop-blur-sm rounded-xl border border-white/10 hover:bg-black/80 transition-all"
               >
-                <div className="w-4 h-4 flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
-                    <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
-                  </svg>
-                </div>
+                <Camera className="w-4 h-4 text-white" />
                 <span className="text-white text-sm font-medium">Show all photos</span>
-              </button>
+              </motion.button>
             </div>
           )}
           
+          {/* Service Title Overlay */}
+          <div className="absolute bottom-6 left-6 right-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <div className="flex items-center gap-3 mb-3">
+                {service.avg_rating && service.avg_rating >= 4.5 && (
+                  <Badge variant="primary" className="flex items-center gap-1">
+                    <Award className="w-3 h-3" />
+                    Top Rated
+                  </Badge>
+                )}
+                {service.auto_confirm && (
+                  <Badge variant="primary">Instant Book</Badge>
+                )}
+                {service.is_mobile_service && (
+                  <Badge variant="primary">Mobile Service</Badge>
+                )}
+              </div>
+              <h1 className="text-3xl md:text-4xl font-bold text-bnb-cream mb-2">
+                {service.title}
+              </h1>
+              <div className="flex items-center gap-4 text-bnb-silver/80">
+                {service.avg_rating && (
+                  <div className="flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
+                    <span className="font-medium">{service.avg_rating.toFixed(1)}</span>
+                    <span className="text-sm">({service.review_count || 0})</span>
+                  </div>
+                )}
+                {service.category && (
+                  <span className="text-sm">{service.category.name}</span>
+                )}
+                {service.service_area && (
+                  <div className="flex items-center gap-1 text-sm">
+                    <MapPin className="w-4 h-4" />
+                    {service.service_area}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+          
           {/* Image Thumbnails */}
           {service.images && service.images.length > 1 && (
-            <div className="absolute bottom-6 left-6 flex gap-2">
+            <div className="absolute bottom-24 left-6 flex gap-2">
               {service.images.slice(0, 4).map((image, index) => (
-                <button
+                <motion.button
                   key={image.id}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setSelectedImage(index)}
                   className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
                     selectedImage === index 
-                      ? 'border-bnb-accent scale-110' 
+                      ? 'border-bnb-accent scale-110 shadow-lg' 
                       : 'border-bnb-silver/40 hover:border-bnb-accent/60'
                   }`}
                 >
@@ -326,7 +424,7 @@ export default function ServiceDetailPage() {
                     className="object-cover"
                     sizes="64px"
                   />
-                </button>
+                </motion.button>
               ))}
               <div className="absolute bottom-2 left-1/2 bg-black/70 text-white px-2 py-1 rounded-full text-xs font-medium">
                 {selectedImage + 1} / {service.images.length}
@@ -611,61 +709,63 @@ export default function ServiceDetailPage() {
             </div>
 
             {/* Provider Info */}
-            <div className="glass-panel rounded-2xl p-6">
-              <h3 className="text-lg font-bold text-bnb-cream mb-4">About the Provider</h3>
-              
-              <div className="flex items-center gap-4 mb-4">
-                <Image
-                  src={service.provider.profile_picture_url || '/placeholder-avatar.jpg'}
-                  alt={service.provider.name}
-                  width={64}
-                  height={64}
-                  className="rounded-full object-cover"
-                />
-                <div>
-                  <h4 className="font-bold text-bnb-cream">{service.provider.name}</h4>
-                  {service.provider.business_name && (
-                    <p className="text-sm text-bnb-silver/70">{service.provider.business_name}</p>
-                  )}
-                  {service.provider.provider_rating && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
-                      <span className="text-bnb-cream">
-                        {service.provider.provider_rating.toFixed(1)}
-                      </span>
-                      <span className="text-bnb-silver/60">
-                        ({service.provider.provider_review_count || 0})
-                      </span>
-                    </div>
-                  )}
+            {service.provider && (
+              <div className="glass-panel rounded-2xl p-6">
+                <h3 className="text-lg font-bold text-bnb-cream mb-4">About the Provider</h3>
+                
+                <div className="flex items-center gap-4 mb-4">
+                  <Image
+                    src={service.provider.profile_picture_url || '/placeholder-avatar.jpg'}
+                    alt={service.provider.name}
+                    width={64}
+                    height={64}
+                    className="rounded-full object-cover"
+                  />
+                  <div>
+                    <h4 className="font-bold text-bnb-cream">{service.provider.name}</h4>
+                    {service.provider.business_name && (
+                      <p className="text-sm text-bnb-silver/70">{service.provider.business_name}</p>
+                    )}
+                    {service.provider.provider_rating && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Star className="w-4 h-4 fill-bnb-accent text-bnb-accent" />
+                        <span className="text-bnb-cream">
+                          {service.provider.provider_rating.toFixed(1)}
+                        </span>
+                        <span className="text-bnb-silver/60">
+                          ({service.provider.provider_review_count || 0})
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {service.provider.provider_bio && (
-                <p className="text-bnb-silver/80 text-sm mb-4">
-                  {service.provider.provider_bio}
-                </p>
-              )}
+                {service.provider.provider_bio && (
+                  <p className="text-bnb-silver/80 text-sm mb-4">
+                    {service.provider.provider_bio}
+                  </p>
+                )}
 
-              <div className="space-y-2">
-                {service.provider.business_phone && (
-                  <a
-                    href={`tel:${service.provider.business_phone}`}
+                <div className="space-y-2">
+                  {service.provider.business_phone && (
+                    <a
+                      href={`tel:${service.provider.business_phone}`}
+                      className="flex items-center gap-2 text-bnb-accent hover:text-bnb-cream transition-colors"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span className="text-sm">Contact</span>
+                    </a>
+                  )}
+                  <Link
+                    href={`/chat?user=${service.provider.id}`}
                     className="flex items-center gap-2 text-bnb-accent hover:text-bnb-cream transition-colors"
                   >
-                    <Phone className="w-4 h-4" />
-                    <span className="text-sm">Contact</span>
-                  </a>
-                )}
-                <Link
-                  href={`/chat?user=${service.provider.id}`}
-                  className="flex items-center gap-2 text-bnb-accent hover:text-bnb-cream transition-colors"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span className="text-sm">Message</span>
-                </Link>
+                    <Mail className="w-4 h-4" />
+                    <span className="text-sm">Message</span>
+                  </Link>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -825,3 +925,21 @@ export default function ServiceDetailPage() {
     </div>
   );
 }
+
+/* ── Export with Suspense wrapper ─────────────────────────────────────── */
+function ServiceDetailPageWrapper() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-bnb-accent border-t-transparent mx-auto mb-4"></div>
+          <p className="text-bnb-silver/60">Loading service details...</p>
+        </div>
+      </div>
+    }>
+      <ServiceDetailPage />
+    </Suspense>
+  );
+}
+
+export default ServiceDetailPageWrapper;

@@ -85,6 +85,47 @@ export const startSubscriptionWorker = () => {
         logger.info(`Expired ${expiredResult.count} subscriptions.`);
       }
 
+      // 2b. Apply pending downgrades at period end
+      const pendingDowngrades = await prisma.subscription.findMany({
+        where: {
+          status: 'active',
+          pending_plan_id: { not: null },
+          current_period_end: {
+            gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+            lt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+          }
+        },
+        include: { Plan: true }
+      });
+
+      for (const sub of pendingDowngrades) {
+        try {
+          const newPlan = await prisma.plan.findUnique({ where: { id: sub.pending_plan_id! } });
+          if (newPlan) {
+            const newPeriodEnd = new Date(sub.current_period_end);
+            if (newPlan.interval === 'monthly') {
+              newPeriodEnd.setMonth(newPeriodEnd.getMonth() + 1);
+            } else {
+              newPeriodEnd.setFullYear(newPeriodEnd.getFullYear() + 1);
+            }
+
+            await prisma.subscription.update({
+              where: { id: sub.id },
+              data: {
+                plan_id: newPlan.id,
+                pending_plan_id: null,
+                current_period_start: sub.current_period_end,
+                current_period_end: newPeriodEnd,
+                status: newPlan.price > 0 ? 'pending_payment' : 'active'
+              }
+            });
+            logger.info(`Applied pending downgrade for subscription ${sub.id}: ${sub.Plan.name} -> ${newPlan.name}`);
+          }
+        } catch (error: any) {
+          logger.error(`Error applying pending downgrade for subscription ${sub.id}: ${error.message}`);
+        }
+      }
+
       // 3. Handle recurring billing for active subscriptions ending today
       const subscriptionsEndingToday = await prisma.subscription.findMany({
         where: {

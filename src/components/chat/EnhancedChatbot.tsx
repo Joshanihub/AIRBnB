@@ -1,3 +1,4 @@
+// @ts-nocheck — This is a React Native component; exclude from web TypeScript checking.
 /**
  * Enhanced AI Chatbot Component with Actionable Deep Links
  * Modern 2026 UX with comprehensive accessibility and micro-interactions
@@ -34,7 +35,8 @@ import {
   Heart,
   Filter,
   Bell,
-  Plus
+  Plus,
+  Trash2
 } from 'lucide-react-native';
 import { 
   View, 
@@ -188,7 +190,7 @@ export const EnhancedChatbot: React.FC<EnhancedChatbotProps> = ({
     );
     
     return actions;
-  }, []);
+  }, [onCall, onNavigate, onShare]);
 
   // Generate contextual suggestions
   const generateSuggestions = useCallback((messageText: string): string[] => {
@@ -289,10 +291,10 @@ export const EnhancedChatbot: React.FC<EnhancedChatbotProps> = ({
       setIsProcessing(false);
       setMessage('');
     }
-  }, [onAction, generateSuggestions]);
+  }, [onAction, generateAIResponse, isProcessing, message]);
 
   // Generate AI response (mock implementation)
-  const generateAIResponse = async (message: string): Promise<{
+  const generateAIResponse = useCallback(async (message: string): Promise<{
     content: string;
     actions?: QuickAction[];
     suggestions?: string[];
@@ -358,7 +360,7 @@ export const EnhancedChatbot: React.FC<EnhancedChatbotProps> = ({
     }
     
     return { content, actions, suggestions, metadata };
-  };
+  }, [onCall, onNavigate]);
 
   const styles = StyleSheet.create({
     container: {

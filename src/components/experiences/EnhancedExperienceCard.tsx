@@ -3,7 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Star, Heart, MapPin, Calendar, Users, DollarSign, Globe, Leaf, CheckCircle } from 'lucide-react';
+import { Star, Heart, Users, Award, Shield, Clock, MapPin } from 'lucide-react';
+import { CloudinaryImage } from '@/components/ui/CloudinaryImage';
+import { useToggleFavorite } from '@/hooks/useUnifiedQuery';
+import { formatCurrency, formatDistance } from '@/lib/shared-utils';
+import { Service, ListingStatus } from '@/types/shared-types';
 import EcoScore from '@/components/common/EcoScore';
 import SustainabilityTags from '@/components/common/SustainabilityTags';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
@@ -73,6 +77,28 @@ interface Experience {
     verified?: boolean;
   }>;
   isFixedPrice?: boolean;
+  isGuestFavorite?: boolean;
+}
+
+// Experience interface (extends Service for experience-specific features)
+interface Experience extends Omit<Service, 'category' | 'images' | 'location'> {
+  id: string;
+  title: string;
+  description: string;
+  category: 'experience' | 'activity' | 'adventure' | 'cultural' | 'wildlife' | 'luxury' | 'family' | 'romantic' | 'business';
+  location: string; // Override to use string instead of Location object
+  price: number;
+  currency: string;
+  images: string[]; // Override to use string array instead of object array
+  duration_minutes?: number;
+  group_size?: {
+    min: number;
+    max: number;
+  };
+  difficulty_level?: 'easy' | 'moderate' | 'challenging';
+  equipment_included?: boolean;
+  meeting_point?: string;
+  languages?: string[];
 }
 
 interface EnhancedExperienceCardProps {
@@ -330,164 +356,97 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
 
   return (
     <div 
-      className={`bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${className}`}
+      className={`group relative bg-bnb-glass/20 backdrop-blur-xl border border-bnb-silver/30 rounded-xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 motion-safe:transition-all motion-reduce:transition-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
-      <div className="relative">
+      {/* Image Section - Airbnb Style with Mira Theme */}
+      <div className="relative aspect-square overflow-hidden">
         <Image
-          src={experience.images[0] || '/api/placeholder/400/250'}
-          alt={translatedContent.title || experience.title}
+          src={experience.images[0] || '/api/placeholder/400/400'}
+          alt={translatedContent.title || experience.title || 'Experience image'}
           width={400}
-          height={250}
-          className="w-full h-64 object-cover"
+          height={400}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         
-        {/* Show all photos button - Airbnb style */}
-        {experience.images && experience.images.length > 1 && (
-          <div className="absolute bottom-4 right-4">
-            <button 
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                window.location.href = `/experiences/${experience.id}#photos`;
-              }}
-              className="flex items-center gap-2 px-3 py-2 bg-black/60 backdrop-blur-sm rounded-lg border border-white/10 hover:bg-black/80 transition-colors"
-            >
-              <div className="w-4 h-4 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-white">
-                  <path fillRule="evenodd" d="M3 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-10-5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
-                </svg>
-              </div>
-              <span className="text-white text-sm font-medium">Show all photos</span>
-            </button>
-          </div>
-        )}
+        {/* Gradient Overlay for better text readability */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         
+        {/* Favorite Button - Airbnb Style */}
         <button
           onClick={(e) => {
             e.stopPropagation();
             handleFavoriteToggle();
           }}
-          className="absolute top-4 right-4 p-2 bg-white rounded-full shadow-md hover:shadow-lg transition-shadow"
+          className="absolute top-3 right-3 p-2.5 bg-bnb-glass/90 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-silver/30"
         >
-          <Heart className={`w-5 h-5 ${isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+          <Heart className={`w-5 h-5 transition-colors duration-200 ${isFavorite ? 'fill-red-500 text-red-500' : 'text-bnb-neutral-600 group-hover/favorite:text-red-500'} drop-shadow-lg`} />
         </button>
         
-        {experience.ecoScore && (
-          <div className="absolute top-4 left-4">
-            <EcoScore score={experience.ecoScore} isVerified={experience.ecoVerified} compact />
+        {/* Guest Favorite Badge */}
+        {experience.isGuestFavorite && (
+          <div className="absolute top-3 left-3">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-black/80 text-white">
+              Guest favorite
+            </span>
           </div>
         )}
-
-        {/* Language and Currency switchers */}
-        <div className="absolute bottom-4 right-4 flex space-x-2">
-          <LanguageSwitcher
-            currentLanguage={currentLanguage}
-            onLanguageChange={onLanguageChange}
-            compact
-          />
-        </div>
       </div>
 
-      <div className="p-6">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xl font-bold text-gray-900">
-            {isTranslating ? 'Translating...' : (translatedContent.title || experience.title)}
-          </h3>
-          <div className="flex items-center space-x-2">
-            <div className="flex items-center space-x-1">
-              <Star className="w-5 h-5 text-yellow-500 fill-current" />
-              <span className="font-semibold text-gray-900">{experience.rating}</span>
-            </div>
-            <span className="text-sm text-gray-500">({experience.reviewCount} reviews)</span>
-          </div>
-        </div>
+      {/* Content Section - Airbnb Style with Mira Theme */}
+      <div className="p-3 space-y-1">
+        {/* Location as Title */}
+        <h3 className="text-sm font-semibold text-bnb-neutral-800 line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
+          {isTranslating ? 'Translating...' : (translatedContent.location || experience.location)}
+        </h3>
 
-        <div className="flex items-center space-x-4 text-sm text-gray-600 mb-4">
-          <div className="flex items-center space-x-1">
-            <MapPin className="w-4 h-4" />
-            <span>{translatedContent.location || experience.location}</span>
-          </div>
-          <div className="flex items-center space-x-1">
-            <Calendar className="w-4 h-4" />
-            <span>{experience.duration}</span>
-          </div>
-          <div className="flex items-center space-x-1">
-            <Users className="w-4 h-4" />
-            <span>Max {experience.maxGroupSize} people</span>
-          </div>
-        </div>
-
-        <p className="text-gray-700 mb-4 line-clamp-3">
-          {isTranslating ? 'Translating...' : (translatedContent.description || experience.description)}
-        </p>
-
-        {/* Sustainability Section */}
-        {showSustainability && experience.sustainabilityTags && experience.sustainabilityTags.length > 0 && (
-          <div className="mb-4">
-            <SustainabilityTags
-              tags={experience.sustainabilityTags}
-              compact
-              className="mb-3"
-            />
-          </div>
-        )}
-
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-          <div>
-            {isConverting ? (
-              <div className="animate-pulse">
-                <div className="h-8 w-24 bg-gray-200 rounded"></div>
-              </div>
-            ) : convertedPrice ? (
-              <div>
-                <div className="text-2xl font-bold text-gray-900">
-                  {convertedPrice.formatted}
-                </div>
-                {convertedPrice.currency !== experience.currency && (
-                  <div className="text-sm text-gray-500">
-                    Original: {convertedPrice.originalFormatted}
-                  </div>
+        {/* Details: Duration and Rating */}
+        <div className="flex items-center gap-1 text-sm text-bnb-neutral-600">
+          <span>{experience.duration}</span>
+          {experience.rating > 0 && (
+            <>
+              <span className="text-bnb-neutral-400">•</span>
+              <div className="flex items-center gap-1">
+                <Star className="w-4 h-4 text-amber-500 fill-current" />
+                <span className="font-medium text-bnb-neutral-800">{experience.rating}</span>
+                {experience.reviewCount > 0 && (
+                  <span className="text-bnb-neutral-600">({experience.reviewCount})</span>
                 )}
-                <div className="text-sm text-gray-600">per person</div>
               </div>
-            ) : (
-              <div>
-                <div className="text-2xl font-bold text-gray-900">
-                  {experience.currency} {experience.price}
-                </div>
-                <div className="text-sm text-gray-600">per person</div>
-              </div>
-            )}
+            </>
+          )}
+        </div>
+
+        {/* Price - Airbnb Style with Mira Theme */}
+        <div className="text-sm font-semibold text-bnb-neutral-800">
+          <span className="text-bnb-accent">{convertedPrice?.formatted || `${experience.currency} ${experience.price}`}</span>
+          <span className="font-normal text-bnb-neutral-600"> per person</span>
+        </div>
+
+        {/* Additional Features */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Max Group Size */}
+          <div className="flex items-center gap-1 text-xs text-bnb-neutral-600">
+            <Users className="w-4 h-4" />
+            <span>Max {experience.maxGroupSize}</span>
           </div>
 
-          <div className="flex items-center space-x-3">
-            <div className="text-right">
-              <div className="text-sm font-medium text-gray-900">
-                {experience.host.name}
+          {/* Category Badge */}
+          <div className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-bnb-accent/20 text-bnb-accent border border-bnb-accent/30">
+            {experience.category.charAt(0).toUpperCase() + experience.category.slice(1)}
+          </div>
+
+          {/* Eco Score */}
+          {experience.ecoScore && (
+            <div className="flex items-center gap-1">
+              <div className="w-4 h-4 rounded-full bg-green-100 flex items-center justify-center">
+                <span className="text-xs font-bold text-green-600">{experience.ecoScore}</span>
               </div>
-              {experience.host.isSuperhost && (
-                <div className="flex items-center space-x-1 text-xs text-gray-600">
-                  <CheckCircle className="w-3 h-3" />
-                  <span>Superhost</span>
-                </div>
+              {experience.ecoVerified && (
+                <span className="text-xs text-green-600">• Verified</span>
               )}
             </div>
-          </div>
-        </div>
-
-        {/* Book Now Button */}
-        <div className="p-4 pt-0">
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              window.location.href = `/experiences/${experience.id}#booking`;
-            }}
-            className="w-full bg-bnb-accent text-white py-3 px-4 rounded-lg font-medium hover:bg-bnb-accent/90 transition-colors"
-          >
-            Book Now
-          </button>
+          )}
         </div>
       </div>
     </div>

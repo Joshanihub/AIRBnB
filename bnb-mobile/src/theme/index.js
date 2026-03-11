@@ -4,8 +4,8 @@
  * while providing modern design tokens
  */
 
-import { designTokens } from './design-tokens';
-import { COLORS as legacyColors } from './colors';
+import { designTokens, textStyle, animationPresets } from './design-tokens.js';
+import { COLORS as legacyColors } from './colors.js';
 
 // Debug: Check if designTokens is properly imported
 if (!designTokens) {
@@ -14,18 +14,17 @@ if (!designTokens) {
 
 // Modern design tokens - use direct access to prevent destructuring errors
 export const tokenColors = designTokens?.colors || {};
-export const typography = designTokens?.typography || {
-  fontFamily: { sans: 'System' },
-  fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20 },
-  fontWeight: { normal: '400', semibold: '600', bold: '700' },
-  textStyle: {},
-  lineHeight: { normal: 1.5 },
-  letterSpacing: { normal: 0 }
+export const typography = { 
+  ...designTokens?.typography, 
+  textStyle: textStyle || {},
 };
 export const spacing = designTokens?.spacing || { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24 };
 export const borderRadius = designTokens?.borderRadius || { sm: 4, md: 8, lg: 16, xl: 24 };
 export const shadows = designTokens?.shadows || { none: {}, base: {} };
-export const animation = designTokens?.animation || { presets: {}, easing: {} };
+export const animation = { 
+  ...designTokens?.animation, 
+  presets: animationPresets || {},
+};
 export const layout = designTokens?.layout || {};
 export const accessibility = designTokens?.accessibility || {};
 export const platform = designTokens?.platform || {};

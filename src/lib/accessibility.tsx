@@ -10,7 +10,7 @@ import { cn } from './utils';
  * Generate unique IDs for accessibility
  */
 export const generateId = (prefix: string, id?: string) => {
-  const uniqueId = id || Math.random().toString(36).substr(2, 9);
+  const uniqueId = id || crypto.randomUUID().slice(0, 8);
   return `${prefix}-${uniqueId}`;
 };
 
@@ -48,21 +48,21 @@ export const announceToScreenReader = (message: string, priority: 'polite' | 'as
   if (typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
     const utterance = new SpeechSynthesisUtterance();
     utterance.text = message;
-    utterance.priority = priority;
+    // priority is used for aria-live, not SpeechSynthesisUtterance
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 0.8;
     
     utterance.onend = () => {
       // Clear any existing timeout
-      if (window.speechTimeout) {
-        clearTimeout(window.speechTimeout);
+      if ((window as any).speechTimeout) {
+        clearTimeout((window as any).speechTimeout);
       }
     };
     
     utterance.onstart = () => {
       // Set a timeout to clear the live region after announcement
-      window.speechTimeout = setTimeout(() => {
+      (window as any).speechTimeout = setTimeout(() => {
         const liveRegion = document.getElementById('screen-reader-announcements');
         if (liveRegion) {
           liveRegion.textContent = '';
@@ -88,7 +88,7 @@ export const trapFocus = (element: HTMLElement) => {
   
   const firstFocusableElement = focusableElements[0] as HTMLElement;
   if (firstFocusableElement) {
-    firstFocusElement.focus();
+    firstFocusableElement.focus();
   }
 };
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '@/services/api';
-import { useAuth } from './useAuth';
+import { useAuth } from './useUnifiedAuth';
 
 export interface Feature {
   id: number;
@@ -30,14 +30,13 @@ export interface Plan {
 export interface Subscription {
   id: number;
   status: string;
-  starts_at: string;
-  ends_at: string;
-  auto_renew: boolean;
+  current_period_start: string;
+  current_period_end: string;
+  trial_end?: string | null;
   cancel_at_period_end: boolean;
   Plan: Plan;
-  pending_plan_id?: number;
-  PendingPlan?: Plan;
-  usage?: any; // To hold usage stats
+  pending_plan_id?: number | null;
+  usage?: { listings: number };
 }
 
 export const useSubscription = () => {

@@ -4,6 +4,9 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { RoomCard } from '@/components/rooms/RoomCard';
 import ViewToggle from '@/components/common/ViewToggle';
+import { EnhancedFilterSystem } from '@/components/search/EnhancedFilterSystem';
+import { LocationSuggestions } from '@/components/search/LocationSuggestions';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 import { Search, MapPin, Compass, Star, Laptop, Heart, Users, Mountain, Calendar, SlidersHorizontal, Home, Filter, X } from 'lucide-react';
 import { Room, OutcomeCategory } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
@@ -83,17 +86,20 @@ function RoomsContent() {
   const [amenities, setAmenities] = useState<AmenityGroup[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [amenitiesLoading, setAmenitiesLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchOutcomes = async () => {
       try {
         const res = await api.get('/search/outcomes');
-        setOutcomes(res.data);
+        setOutcomes(res.data || []);
 
         const cat = searchParams?.get('category');
         if (cat === 'work') setSelectedOutcomes(['remote_work']);
       } catch (err) {
         console.error('Failed to fetch outcomes', err);
+        setOutcomes([]);
+        setError('Failed to fetch outcomes');
       }
     };
     fetchOutcomes();
@@ -131,6 +137,8 @@ function RoomsContent() {
       setAmenities(response.data.groups || response.data || []);
     } catch (error) {
       console.error('Failed to fetch amenities:', error);
+      setAmenities([]);
+      setError('Failed to fetch amenities');
     } finally {
       setAmenitiesLoading(false);
     }
@@ -158,6 +166,7 @@ function RoomsContent() {
     } catch (err) {
       console.error('Failed to fetch rooms:', err);
       setRooms([]);
+      setError('Failed to fetch rooms');
     } finally {
       setIsLoading(false);
     }
@@ -410,18 +419,19 @@ function RoomsContent() {
                   const Icon = outcomeIcons[outcome.icon] || Compass;
                   const isActive = selectedOutcomes.includes(outcome.id);
                   return (
-                      <button
+              <button
                         key={outcome.id}
                         onClick={() => toggleOutcome(outcome.id)}
                         className={clsx(
-                            "flex items-center gap-2 px-4 py-2.5 rounded-full border transition-all text-xs font-bold uppercase tracking-wider",
+                            "flex items-center gap-2 px-4 py-2.5 rounded-full border transition-all text-xs font-bold uppercase tracking-wider whitespace-nowrap",
                             isActive
                                 ? "bg-bnb-accent border-bnb-accent text-bnb-cream shadow-lg shadow-bnb-accent/20"
-                                : "bg-white/5 border-white/10 text-bnb-silver/60 hover:border-white/20"
+                                : "bg-white/5 border-white/10 text-bnb-silver/60 hover:border-white/20 hover:text-bnb-silver"
                         )}
+                        aria-pressed={isActive}
                       >
-                          <Icon className="w-4 h-4" />
-                          {outcome.label}
+                          <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                          <span>{(outcome as any).name || (outcome as any).label || outcome.id}</span>
                       </button>
                   );
               })}

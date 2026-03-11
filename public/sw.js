@@ -2,8 +2,8 @@
 const CACHE_NAME = 'mira-cache-v1';
 const urlsToCache = [
   '/',
-  '/_next/static/css/',
-  '/_next/static/chunks/',
+  // Note: Next.js handles static asset caching automatically
+  // Only cache essential static paths
 ];
 
 // Install event - cache resources

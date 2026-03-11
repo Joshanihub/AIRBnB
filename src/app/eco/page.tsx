@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import Image from 'next/image';
 import { Leaf, Wind, Sun, Droplets, Globe, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from '@/components/ui/Button';
@@ -58,7 +58,13 @@ export default function EcoPage() {
               </Link>
             </div>
             <div className="relative aspect-square rounded-[48px] overflow-hidden glass-panel border-white/5">
-                <img src="https://images.unsplash.com/photo-1518005020951-eccb494ad742" className="w-full h-full object-cover opacity-60" />
+                <Image
+                  src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&h=800&fit=crop"
+                  alt="Eco friendly property"
+                  width={800}
+                  height={800}
+                  className="w-full h-full object-cover opacity-60"
+                />
                 <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-32 h-32 rounded-full border-8 border-green-500/20 flex items-center justify-center bg-bnb-dark shadow-2xl">
                         <span className="text-4xl font-black text-green-400">94</span>

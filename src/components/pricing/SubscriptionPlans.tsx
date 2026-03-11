@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, Star, ArrowRight, Zap, Shield, Crown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
@@ -78,17 +79,30 @@ export default function SubscriptionPlans() {
   const { user } = useAuth();
   const { subscription, hasFeature } = useSubscription();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (redirectUrl) {
+      // Defer router push and setState to avoid synchronous setState
+      const timeoutId = setTimeout(() => {
+        router.push(redirectUrl);
+        setRedirectUrl(null);
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [redirectUrl, router]);
 
   const handleSubscribe = async (planId: string) => {
     if (!user) {
       // Redirect to login
-      window.location.href = '/login';
+      setRedirectUrl('/login');
       return;
     }
 
     if (planId === 'enterprise') {
       // Redirect to contact sales or open modal
-      window.location.href = '/contact-sales';
+      setRedirectUrl('/contact-sales');
       return;
     }
 
@@ -107,7 +121,7 @@ export default function SubscriptionPlans() {
 
       if (response.ok) {
         // Redirect to payment or success page
-        window.location.href = '/checkout/success';
+        setRedirectUrl('/checkout/success');
       }
     } catch (error) {
       console.error('Subscription failed:', error);

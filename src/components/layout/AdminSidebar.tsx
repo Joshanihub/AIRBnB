@@ -84,12 +84,12 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
 
   return (
     <aside className={clsx(
-      "fixed inset-y-0 left-0 lg:static lg:block w-64 glass-sidebar h-screen flex flex-col overflow-hidden z-[100] transition-transform duration-300 lg:translate-x-0",
+      "fixed inset-y-0 left-0 lg:static lg:block w-64 glass-panel h-screen flex flex-col overflow-hidden z-[100] transition-transform duration-300 lg:translate-x-0 border border-bnb-silver/10",
       isOpen ? "translate-x-0" : "-translate-x-full"
     )}>
-      <div className="p-8 flex items-center justify-between">
+      <div className="p-8 flex items-center justify-between border-b border-bnb-silver/10">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-bnb-accent rounded-xl flex items-center justify-center shadow-lg shadow-bnb-accent/20">
+          <div className="w-10 h-10 bg-gradient-to-br from-bnb-accent to-bnb-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-bnb-accent/20">
             <span className="text-bnb-cream text-xl font-bold">A</span>
           </div>
           <div>
@@ -99,7 +99,7 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
         </Link>
         <button
           onClick={onClose}
-          className="lg:hidden p-2 text-bnb-silver hover:text-bnb-cream transition-colors"
+          className="lg:hidden p-2 text-bnb-silver/60 hover:text-bnb-cream transition-colors rounded-xl hover:bg-white/5"
         >
           <X className="w-6 h-6" />
         </button>
@@ -117,11 +117,11 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
                 className={clsx(
                   'w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group',
                   hasActiveItem 
-                    ? 'bg-bnb-accent/20 text-bnb-cream' 
-                    : 'text-bnb-silver hover:bg-white/5 hover:text-bnb-cream'
+                    ? 'bg-bnb-accent/20 text-bnb-cream border border-bnb-accent/30' 
+                    : 'text-bnb-silver/70 hover:bg-bnb-glass/20 hover:text-bnb-cream border border-transparent'
                 )}
               >
-                <span className="font-bold text-xs uppercase tracking-wider opacity-60">
+                <span className="font-bold text-xs uppercase tracking-wider opacity-70">
                   {category.name}
                 </span>
                 {isExpanded ? (
@@ -145,11 +145,11 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
                         className={clsx(
                           'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group ml-4',
                           isActive 
-                            ? 'bg-bnb-accent text-bnb-cream shadow-lg shadow-bnb-accent/30' 
-                            : 'text-bnb-silver/80 hover:bg-white/5 hover:text-bnb-cream'
+                            ? 'bg-bnb-accent text-bnb-cream shadow-lg shadow-bnb-accent/30 border border-bnb-accent/50' 
+                            : 'text-bnb-silver/60 hover:bg-bnb-glass/20 hover:text-bnb-cream border border-transparent'
                         )}
                       >
-                        <item.icon className={clsx('w-4 h-4 transition-transform group-hover:scale-110', isActive ? 'text-bnb-cream' : 'text-bnb-silver/60')} />
+                        <item.icon className={clsx('w-4 h-4 transition-transform group-hover:scale-110', isActive ? 'text-bnb-cream' : 'text-bnb-silver/50')} />
                         <span className="text-sm">{item.name}</span>
                       </Link>
                     );
@@ -161,10 +161,10 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
         })}
       </nav>
 
-      <div className="p-6 border-t border-white/5">
+      <div className="p-6 border-t border-bnb-silver/10">
         <button
           onClick={logout}
-          className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-300"
+          className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-bnb-silver/60 hover:bg-bnb-error-500/10 hover:text-bnb-error-400 transition-all duration-300 border border-transparent hover:border-bnb-error-500/30"
         >
           <LogOut className="w-5 h-5" />
           {t('common.sign_out')}

@@ -74,7 +74,7 @@ export default function SubscriptionPage() {
       try {
         const [plansRes, usageRes] = await Promise.all([
           api.get('/subscriptions/plans'),
-          api.get('/subscriptions/usage-stats')
+          api.get('/subscriptions/usage')
         ]);
         
         setPlans(plansRes.data || []);
@@ -237,18 +237,18 @@ export default function SubscriptionPage() {
                       <div>
                         <p className="text-bnb-silver/60 text-sm">Next Billing</p>
                         <p className="text-bnb-cream font-medium">
-                          {new Date(subscription.ends_at || subscription.starts_at).toLocaleDateString()}
+                          {new Date(subscription.current_period_end || subscription.current_period_start).toLocaleDateString()}
                         </p>
                       </div>
                     </div>
                     
-                    {subscription.starts_at && (
+                    {subscription.trial_end && (
                       <div className="flex items-center gap-3">
                         <Star className="w-5 h-5 text-bnb-accent" />
                         <div>
                           <p className="text-bnb-silver/60 text-sm">Trial Ends</p>
                           <p className="text-bnb-cream font-medium">
-                            {new Date(subscription.starts_at).toLocaleDateString()}
+                            {new Date(subscription.trial_end).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
@@ -260,7 +260,7 @@ export default function SubscriptionPage() {
                         <div>
                           <p className="text-red-400 text-sm">Cancels On</p>
                           <p className="text-bnb-cream font-medium">
-                            {new Date(subscription.ends_at).toLocaleDateString()}
+                            {new Date(subscription.current_period_end).toLocaleDateString()}
                           </p>
                         </div>
                       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { Search, Plus, Edit2, Trash2, Image as ImageIcon, Tag, Calendar, Star, Eye, EyeOff, Save, X, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -254,7 +255,13 @@ export default function ContentManagementPage() {
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-12 rounded-xl overflow-hidden glass-panel border-white/10 shrink-0">
                         {experience.image_url ? (
-                          <img src={experience.image_url} alt={experience.title} className="w-full h-full object-cover" />
+                          <Image 
+                            src={experience.image_url} 
+                            alt={experience.title}
+                            width={64}
+                            height={48}
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
                           <div className="w-full h-full bg-white/5 flex items-center justify-center text-bnb-silver/20">
                             <ImageIcon className="w-4 h-4" />

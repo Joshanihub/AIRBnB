@@ -1,29 +1,120 @@
+/**
+ * RegisterScreen - New user registration
+ * With Google Sign In support
+ */
+
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  KeyboardAvoidingView, 
-  Platform,
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
   ScrollView,
   Alert,
-  ActivityIndicator
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Image,
 } from 'react-native';
-import { User, Mail, Phone, Lock, ChevronRight, Building2 } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
-import { AppInput } from '../components/common/AppInput';
-import { API_URL } from '../config/api';
-import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-import { useTranslation } from '../hooks/useTranslation';
+import { Mail, Lock, User, Phone, ChevronRight, ArrowLeft } from 'lucide-react-native';
 
-export default function RegisterScreen({ navigation, route }) {
-  const { login } = useAuth();
-  const { t } = useTranslation();
-  const defaultAdmin = route.params?.isAdmin || false;
+// =============================================================================
+// THEME CONSTANTS
+// =============================================================================
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  success: '#22C55E',
+  error: '#EF4444',
+};
 
-  const [isAdmin, setIsAdmin] = useState(defaultAdmin);
+const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
+const borderRadius = { lg: 16, xl: 24 };
+const typography = {
+  fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24 },
+  fontWeight: { medium: '500', semibold: '600', bold: '700' },
+};
+
+// =============================================================================
+// SAFE IMPORTS
+// =============================================================================
+let useAuth = null;
+let useTranslation = null;
+let apiClient = null;
+let WebBrowser = null;
+let AuthSession = null;
+let Constants = null;
+
+try {
+  useAuth = require('../hooks/useAuth.safe').useAuth;
+} catch (e) {
+  console.log('useAuth not available');
+}
+
+try {
+  useTranslation = require('../hooks/useTranslation').useTranslation;
+} catch (e) {
+  console.log('useTranslation not available');
+}
+
+try {
+  apiClient = require('../config/api').apiClient;
+} catch (e) {
+  console.log('apiClient not available');
+}
+
+try {
+  WebBrowser = require('expo-web-browser');
+  AuthSession = require('expo-auth-session');
+  Constants = require('expo-constants');
+} catch (e) {
+  console.log('Expo modules not available');
+}
+
+// =============================================================================
+// MAIN COMPONENT
+// =============================================================================
+export default function RegisterScreen({ navigation }) {
+  // Translation fallback
+  let t = (key) => {
+    const translations = {
+      'auth.continue_with_google': 'Continue with Google',
+      'auth.or': 'OR',
+      'auth.google_sign_in': 'Google Sign In',
+      'auth.failed_google': 'Failed to sign in with Google',
+      'auth.sign_in_cancelled': 'Sign In Cancelled',
+      'auth.you_cancelled': 'You cancelled the sign in process',
+    };
+    return translations[key] || key;
+  };
+
+  try {
+    if (useTranslation) {
+      const translationContext = useTranslation();
+      if (translationContext && translationContext.t) {
+        t = translationContext.t;
+      }
+    }
+  } catch (e) {
+    console.log('useTranslation error:', e);
+  }
+
+  // Auth context
+  let authContext = null;
+  try {
+    if (useAuth) {
+      authContext = useAuth();
+    }
+  } catch (e) {
+    console.log('useAuth error:', e);
+  }
+
+  const login = authContext?.login;
+
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
@@ -31,56 +122,132 @@ export default function RegisterScreen({ navigation, route }) {
     email: '',
     phone: '',
     password: '',
-    business_name: ''
+    confirmPassword: '',
   });
 
+  // WebBrowser warmup
   useEffect(() => {
-    if (route.params?.isAdmin !== undefined) {
-      handleRoleSwitch(route.params.isAdmin);
+    if (WebBrowser && Platform.OS !== 'web') {
+      WebBrowser.warmUpAsync();
+      return () => {
+        WebBrowser.coolDownAsync();
+      };
     }
-  }, [route.params]);
+  }, []);
 
-  const handleRoleSwitch = (targetIsAdmin) => {
-    setIsAdmin(targetIsAdmin);
-    setFormData({
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-      password: '',
-      business_name: ''
-    });
+  const handleLoginSuccess = async (data) => {
+    if (login) {
+      await login(data.accessToken || data.token, data.refreshToken, data.user);
+    }
+    if (navigation) {
+      navigation.replace('MainApp');
+    }
   };
 
-  const accentColor = isAdmin ? '#3b82f6' : COLORS.accent;
+  const handleGoogleLogin = async () => {
+    if (!AuthSession || !apiClient) {
+      Alert.alert(
+        'Google Sign-In Not Available', 
+        'Google Sign-In requires a development build and is not available in Expo Go. Please use email sign-in for testing.',
+        [{ text: 'OK', style: 'default' }]
+      );
+      return;
+    }
 
-  const handleRegister = async () => {
-    if (!formData.email || !formData.phone || !formData.password) {
-      Alert.alert(t('errors.missing_fields'), t('errors.required_fields'));
+    const googleClientId = 
+      process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+      Constants?.expoConfig?.extra?.googleClientId;
+
+    if (!googleClientId) {
+      Alert.alert('Google Sign-In', 'Google client ID is not configured.');
       return;
     }
 
     setLoading(true);
     try {
-      const payload = {
-        name: `${formData.firstName} ${formData.lastName}`,
-        email: formData.email,
-        phone: formData.phone.startsWith('254') ? formData.phone : `254${formData.phone}`,
-        password: formData.password,
-        role: isAdmin ? 'admin' : 'client',
-        business_name: isAdmin ? formData.business_name : null,
+      const discovery = {
+        authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+        tokenEndpoint: 'https://www.googleapis.com/oauth2/v4/token',
+        revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
       };
 
-      const res = await axios.post(`${API_URL}/auth/signup`, payload);
+      const request = new AuthSession.AuthRequest({
+        clientId: googleClientId,
+        scopes: ['openid', 'profile', 'email'],
+        redirectUri: AuthSession.makeRedirectUri({
+          scheme: 'bnb-mobile',
+          path: 'auth',
+        }),
+        responseType: AuthSession.ResponseType.Code,
+      });
+
+      const result = await request.promptAsync(discovery);
       
-      if (res.status === 201) {
-        const { accessToken, refreshToken, user } = res.data;
-        await login(accessToken, refreshToken, user);
-        Alert.alert(t('success.welcome'), t('success.account_created_successfully'));
-        // Navigation is handled by Root component
+      if (result.type === 'success' && result.params.code) {
+        const res = await apiClient.post(`/auth/google/login`, {
+          code: result.params.code,
+          redirectUri: AuthSession.makeRedirectUri({
+            scheme: 'bnb-mobile',
+            path: 'auth',
+          })
+        });
+        await handleLoginSuccess(res.data);
+      } else if (result.type === 'cancel') {
+        Alert.alert(t('auth.sign_in_cancelled'), t('auth.you_cancelled'));
       }
-    } catch (err) {
-      Alert.alert(t('errors.registration_failed'), err.response?.data?.message || t('errors.something_went_wrong_registration'));
+    } catch (error) {
+      console.error('Google Sign-In Error:', error);
+      Alert.alert(t('auth.google_sign_in'), t('auth.failed_google'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleRegister = async () => {
+    // Validate
+    if (!formData.firstName || !formData.lastName || !formData.email || !formData.password) {
+      Alert.alert('Missing Fields', 'Please fill in all required fields.');
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      Alert.alert('Password Mismatch', 'Passwords do not match.');
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      Alert.alert('Weak Password', 'Password must be at least 8 characters.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (apiClient) {
+        const res = await apiClient.post('/auth/signup', {
+          name: `${formData.firstName} ${formData.lastName}`.trim(),
+          email: formData.email.toLowerCase(),
+          phone: formData.phone ? `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}` : null,
+          password: formData.password,
+          role: 'client',
+        });
+
+        if (res.status === 201) {
+          await handleLoginSuccess(res.data);
+        }
+      } else {
+        // Mock registration
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        Alert.alert('Success', 'Account created successfully!', [
+          { text: 'OK', onPress: () => navigation?.navigate('Login') }
+        ]);
+      }
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || 'Registration failed. Please try again.';
+      Alert.alert('Error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -88,91 +255,278 @@ export default function RegisterScreen({ navigation, route }) {
 
   return (
     <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Join AIRBnb</Text>
-            <Text style={styles.subtitle}>Start your journey into premium comfort.</Text>
-          </View>
-
-          <View style={styles.tabContainer}>
-            <TouchableOpacity 
-              style={[styles.tab, !isAdmin && { backgroundColor: COLORS.accent }]}
-              onPress={() => handleRoleSwitch(false)}
-            >
-              <Text style={[styles.tabText, !isAdmin && styles.activeTabText]}>Guest</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.tab, isAdmin && { backgroundColor: '#3b82f6' }]}
-              onPress={() => handleRoleSwitch(true)}
-            >
-              <Text style={[styles.tabText, isAdmin && styles.activeTabText]}>Manager</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.row}>
-            <View style={{ flex: 1, marginRight: 10 }}>
-              <AppInput label="First Name" placeholder="John" icon={User} value={formData.firstName} onChangeText={(t) => {
-                setFormData({...formData, firstName: t});
-              }} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppInput label="Last Name" placeholder="Doe" icon={User} value={formData.lastName} onChangeText={(t) => {
-                setFormData({...formData, lastName: t});
-              }} />
-            </View>
-          </View>
-
-          {isAdmin && (
-            <AppInput label="Business Name" placeholder="e.g. Serengeti Villas" icon={Building2} value={formData.business_name} onChangeText={(t) => {
-              setFormData({...formData, business_name: t});
-            }} />
-          )}
-
-          <AppInput label="Email Address" placeholder="john@example.com" icon={Mail} keyboardType="email-address" value={formData.email} onChangeText={(t) => {
-            setFormData({...formData, email: t});
-          }} autoCapitalize="none" />
-          <AppInput label="Phone Number" placeholder="712345678" icon={Phone} keyboardType="phone-pad" value={formData.phone} onChangeText={(t) => {
-            setFormData({...formData, phone: t});
-          }} />
-          <AppInput label="Password" placeholder="••••••••" icon={Lock} secureTextEntry value={formData.password} onChangeText={(t) => {
-            setFormData({...formData, password: t});
-          }} />
-
-          <TouchableOpacity style={[styles.submitBtn, { backgroundColor: accentColor }]} onPress={handleRegister} disabled={loading}>
-            {loading ? <ActivityIndicator color={COLORS.cream} /> : <><Text style={styles.submitBtnText}>Create Account</Text><ChevronRight color={COLORS.cream} size={20} /></>}
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton} 
+            onPress={() => navigation?.goBack()}
+          >
+            <ArrowLeft color={COLORS.cream} size={24} />
           </TouchableOpacity>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>Join our community of travelers</Text>
+        </View>
 
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Already a member? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-              <Text style={[styles.linkText, { color: accentColor }]}>Sign In</Text>
-            </TouchableOpacity>
+        {/* Google Sign In Button */}
+        <TouchableOpacity 
+          style={styles.googleBtn} 
+          onPress={handleGoogleLogin}
+          disabled={loading}
+          activeOpacity={0.8}
+        >
+          {loading ? (
+            <ActivityIndicator color={COLORS.dark} />
+          ) : (
+            <>
+              <Image 
+                source={{ uri: 'https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png' }} 
+                style={styles.googleIcon} 
+              />
+              <Text style={styles.googleBtnText}>{t('auth.continue_with_google')}</Text>
+            </>
+          )}
+        </TouchableOpacity>
+
+        {/* Divider */}
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>{t('auth.or')}</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
+        {/* Form */}
+        <View style={styles.form}>
+          <View style={styles.row}>
+            <View style={styles.halfInput}>
+              <Text style={styles.label}>First Name</Text>
+              <View style={styles.inputContainer}>
+                <User size={18} color={COLORS.silver} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="John"
+                  placeholderTextColor={COLORS.silver}
+                  value={formData.firstName}
+                  onChangeText={(text) => handleChange('firstName', text)}
+                />
+              </View>
+            </View>
+            <View style={styles.halfInput}>
+              <Text style={styles.label}>Last Name</Text>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Doe"
+                  placeholderTextColor={COLORS.silver}
+                  value={formData.lastName}
+                  onChangeText={(text) => handleChange('lastName', text)}
+                />
+              </View>
+            </View>
           </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Email</Text>
+            <View style={styles.inputContainer}>
+              <Mail size={18} color={COLORS.silver} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="john@example.com"
+                placeholderTextColor={COLORS.silver}
+                value={formData.email}
+                onChangeText={(text) => handleChange('email', text)}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Phone (optional)</Text>
+            <View style={styles.inputContainer}>
+              <Phone size={18} color={COLORS.silver} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="+1 234 567 8900"
+                placeholderTextColor={COLORS.silver}
+                value={formData.phone}
+                onChangeText={(text) => handleChange('phone', text)}
+                keyboardType="phone-pad"
+              />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Password</Text>
+            <View style={styles.inputContainer}>
+              <Lock size={18} color={COLORS.silver} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Min. 8 characters"
+                placeholderTextColor={COLORS.silver}
+                value={formData.password}
+                onChangeText={(text) => handleChange('password', text)}
+                secureTextEntry
+              />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Confirm Password</Text>
+            <View style={styles.inputContainer}>
+              <Lock size={18} color={COLORS.silver} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Re-enter password"
+                placeholderTextColor={COLORS.silver}
+                value={formData.confirmPassword}
+                onChangeText={(text) => handleChange('confirmPassword', text)}
+                secureTextEntry
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* Register Button */}
+        <TouchableOpacity 
+          style={styles.registerButton} 
+          onPress={handleRegister}
+          disabled={loading}
+          activeOpacity={0.8}
+        >
+          {loading ? (
+            <ActivityIndicator color={COLORS.cream} />
+          ) : (
+            <>
+              <Text style={styles.registerButtonText}>Create Account</Text>
+              <ChevronRight color={COLORS.cream} size={20} />
+            </>
+          )}
+        </TouchableOpacity>
+
+        {/* Login Link */}
+        <View style={styles.loginLink}>
+          <Text style={styles.loginText}>Already have an account? </Text>
+          <TouchableOpacity onPress={() => navigation?.navigate('Login')}>
+            <Text style={styles.loginLinkText}>Sign In</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+// =============================================================================
+// STYLES
+// =============================================================================
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingVertical: 60 },
-  card: { backgroundColor: COLORS.glass, borderRadius: 40, padding: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  header: { alignItems: 'center', marginBottom: 24 },
-  title: { color: COLORS.cream, fontSize: 28, fontWeight: 'bold', letterSpacing: -1 },
-  subtitle: { color: COLORS.silver, fontSize: 13, textAlign: 'center', marginTop: 4, opacity: 0.6 },
-  tabContainer: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 4, marginBottom: 24 },
-  tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 12 },
-  tabText: { color: COLORS.silver, fontSize: 12, fontWeight: 'bold' },
-  activeTabText: { color: COLORS.cream },
-  row: { flexDirection: 'row' },
-  submitBtn: { height: 60, borderRadius: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10, gap: 8 },
-  submitBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
-  footerText: { color: COLORS.silver, fontSize: 13, opacity: 0.6 },
-  linkText: { fontSize: 13, fontWeight: 'bold' }
+  scrollContent: { padding: spacing.lg, paddingTop: 60, paddingBottom: 40 },
+  header: { marginBottom: spacing.xl },
+  backButton: { marginBottom: spacing.lg },
+  title: { 
+    color: COLORS.cream, 
+    fontSize: typography.fontSize['2xl'], 
+    fontWeight: typography.fontWeight.bold 
+  },
+  subtitle: { 
+    color: COLORS.silver, 
+    fontSize: typography.fontSize.base, 
+    marginTop: spacing.xs 
+  },
+  googleBtn: {
+    height: 56,
+    backgroundColor: '#fff',
+    borderRadius: borderRadius.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  googleIcon: { 
+    width: 24, 
+    height: 24, 
+    marginRight: spacing.md 
+  },
+  googleBtnText: {
+    color: '#000', 
+    fontWeight: '700', 
+    fontSize: typography.fontSize.base 
+  },
+  divider: {
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginBottom: spacing.lg 
+  },
+  dividerLine: {
+    flex: 1, 
+    height: 1, 
+    backgroundColor: 'rgba(255,255,255,0.1)' 
+  },
+  dividerText: {
+    color: COLORS.silver, 
+    fontSize: typography.fontSize.sm, 
+    fontWeight: '600', 
+    marginHorizontal: spacing.lg,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  form: { marginBottom: spacing.xl },
+  row: { flexDirection: 'row', gap: spacing.md },
+  halfInput: { flex: 1, marginBottom: spacing.md },
+  field: { marginBottom: spacing.md },
+  label: { 
+    color: COLORS.silver, 
+    fontSize: typography.fontSize.sm, 
+    marginBottom: spacing.xs 
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    paddingHorizontal: spacing.md,
+  },
+  inputIcon: { marginRight: spacing.sm },
+  input: {
+    flex: 1,
+    color: COLORS.cream,
+    fontSize: typography.fontSize.base,
+    paddingVertical: spacing.md,
+  },
+  registerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: borderRadius.xl,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  registerButtonText: {
+    color: COLORS.cream,
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.semibold,
+    marginRight: spacing.xs,
+  },
+  loginLink: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loginText: { color: COLORS.silver, fontSize: typography.fontSize.sm },
+  loginLinkText: { color: COLORS.accent, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold },
 });

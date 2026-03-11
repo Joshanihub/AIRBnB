@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clsx } from 'clsx';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
+import { MobileFooter } from './MobileFooter';
 
 export const Footer = () => {
   const { t, lang, changeLanguage } = useTranslation();
@@ -26,6 +27,19 @@ export const Footer = () => {
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
   const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Render mobile footer on mobile devices
+  if (isMobile) {
+    return <MobileFooter />;
+  }
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,31 +67,44 @@ export const Footer = () => {
     {
       title: t('footer.hosting_solutions'),
       links: [
-        { name: t('footer.why_host'), href: "/become-owner" },
-        { name: t('footer.smart_pricing'), href: "/pricing" },
-        { name: t('footer.asset_mgmt'), href: "/admin" },
-        { name: t('footer.safety_hub'), href: "/security" },
-        { name: t('footer.community'), href: "/chat" },
-      ]
-    },
-    {
-      title: t('footer.company'),
-      links: [
-        { name: t('footer.vision'), href: "/about" },
-        { name: t('footer.sustainability'), href: "/eco" },
-        { name: t('footer.trust_safety'), href: "/security" },
-        { name: t('footer.careers'), href: "/careers" },
-        { name: t('footer.press'), href: "/press" },
+        { name: t('footer.airbnb_your_home'), href: "/become-owner" },
+        { name: t('footer.airbnb_your_experience'), href: "/experiences" },
+        { name: t('footer.airbnb_your_service'), href: "/services" },
+        { name: t('footer.aircover_hosts'), href: "/aircover" },
+        { name: t('footer.earnings_payouts'), href: "/host/earnings" },
+        { name: t('footer.cohost_management'), href: "/host/cohost" },
+        { name: t('footer.host_bookings'), href: "/host/bookings" },
+        { name: t('footer.hosting_resources'), href: "/become-owner" },
+        { name: t('footer.community_forum'), href: "/chat" },
+        { name: t('footer.hosting_responsibly'), href: "/about" },
       ]
     },
     {
       title: t('footer.support_legal'),
       links: [
         { name: t('footer.help_center'), href: "/support" },
-        { name: t('footer.cancellation'), href: "/legal/terms" },
-        { name: t('footer.privacy'), href: "/legal/privacy" },
-        { name: t('footer.accessibility'), href: "/accessibility" },
-        { name: t('footer.status'), href: "/status" },
+        { name: t('footer.safety_issue'), href: "/support/emergency" },
+        { name: t('footer.aircover'), href: "/aircover" },
+        { name: t('footer.travel_insurance'), href: "/support" },
+        { name: t('footer.anti_discrimination'), href: "/anti-discrimination" },
+        { name: t('footer.disability_support'), href: "/accessibility" },
+        { name: t('footer.cancellation_options'), href: "/legal/terms" },
+        { name: t('footer.report_concern'), href: "/support" },
+      ]
+    },
+    {
+      title: t('footer.company'),
+      links: [
+        { name: t('footer.vision'), href: "/about" },
+        { name: t('footer.summer_release'), href: "/newsroom" },
+        { name: t('footer.newsroom'), href: "/newsroom" },
+        { name: t('footer.careers'), href: "/careers" },
+        { name: t('footer.investors'), href: "/about" },
+        { name: t('footer.gift_cards'), href: "/gift-cards" },
+        { name: t('footer.emergency_stays'), href: "/support/emergency" },
+        { name: t('footer.sustainability'), href: "/eco" },
+        { name: t('footer.trust_safety'), href: "/security" },
+        { name: t('footer.press'), href: "/press" },
       ]
     }
   ];
@@ -118,39 +145,40 @@ export const Footer = () => {
             </p>
           </div>
           <div className="lg:col-span-5">
-            <form onSubmit={handleSubscribe} className="glass-panel p-2 rounded-[32px] border-white/10 flex items-center group focus-within:border-bnb-accent/50 transition-all duration-500 shadow-2xl bg-white/[0.02]">
-              <div className="pl-6 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors">
-                <Mail size={20} aria-hidden="true" />
+            <form onSubmit={handleSubscribe} className="relative">
+              <div className="glass-panel rounded-[32px] border-white/10 flex items-center group focus-within:border-bnb-accent/50 transition-all duration-500 shadow-2xl bg-white/[0.02] relative overflow-hidden">
+                <div className="pl-6 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors">
+                  <Mail size={20} aria-hidden="true" />
+                </div>
+                <div className="flex-1 flex items-center">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t('landing.enter_email')}
+                    className="flex-1 bg-transparent px-4 py-5 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
+                    aria-label={t('login.email_address')}
+                    required
+                  />
+                  <button 
+                    type="submit"
+                    disabled={isSubscribing}
+                    className="bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 py-2 rounded-[12px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-lg shadow-bnb-accent/20 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap mr-2 ml-2"
+                    aria-label={t('landing.subscribe')}
+                  >
+                    {isSubscribing ? t('common.processing') : t('landing.subscribe')}
+                  </button>
+                </div>
               </div>
-              <div className="flex-1 relative">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('landing.enter_email')}
-                  className="bg-transparent w-full px-4 py-5 pr-24 sm:pr-32 lg:pr-40 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
-                  aria-label={t('login.email_address')}
-                  required
-                />
-                <button 
-                  type="submit"
-                  disabled={isSubscribing}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 lg:py-4 rounded-[20px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-bnb-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                  aria-label={t('landing.subscribe')}
-                >
-                  {isSubscribing ? t('common.processing') : t('landing.subscribe')}
-                </button>
-              </div>
+              <p className="mt-4 text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest text-center lg:text-left px-4">
+                {t('landing.zero_spam')}
+              </p>
             </form>
-            <p className="mt-4 text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest text-center lg:text-left px-4">
-              {t('landing.zero_spam')}
-            </p>
           </div>
         </div>
 
-        {/* Main Sitemap Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-12 lg:gap-8 py-24">
-
+        {/* Main Footer Content: Brand + Link Sections */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 py-16 border-b border-white/5">
           {/* Brand Identity Column */}
           <div className="col-span-2 space-y-10">
             <div className="space-y-6">
@@ -216,7 +244,7 @@ export const Footer = () => {
         </div>
 
         {/* Footer Bottom: Trust & Global Controls */}
-        <div className="pt-12 border-t border-white/5 flex flex-col lg:flex-row items-center justify-between gap-12">
+        <div className="pt-12 flex flex-col lg:flex-row items-center justify-between gap-12">
 
           <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
             <div className="flex flex-col gap-1 items-center md:items-start">
@@ -261,6 +289,19 @@ export const Footer = () => {
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">MPESA</span>
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">AMEX</span>
             <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">STRIPE</span>
+        </div>
+
+        {/* Bottom bar: copyright + language/currency + privacy */}
+        <div className="border-t border-white/5 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[12px] text-bnb-silver/40">
+            <span>© {new Date().getFullYear()} AIRBnb, Inc.</span>
+            <span className="text-bnb-silver/20">·</span>
+            <Link href="/legal/privacy" className="hover:text-bnb-silver transition-colors">{t('footer.privacy')}</Link>
+            <span className="text-bnb-silver/20">·</span>
+            <Link href="/legal/terms" className="hover:text-bnb-silver transition-colors">{t('footer.cancellation')}</Link>
+            <span className="text-bnb-silver/20">·</span>
+            <Link href="/legal/privacy" className="hover:text-bnb-silver transition-colors">{t('footer.your_privacy_choices')}</Link>
+          </div>
         </div>
       </div>
     </footer>

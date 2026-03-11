@@ -16,12 +16,15 @@ import {
   Menu,
   X,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Activity,
+  Bell
 } from 'lucide-react';
 import Link from 'next/link';
-import { useSuperAdminAuth } from '@/hooks/useSuperAdminAuthSimple';
+import { useAuth, useSuperAdminAuth } from '@/hooks/useUnifiedAuth';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
+import { clsx } from 'clsx';
 
 const menuCategories = [
   {
@@ -45,21 +48,131 @@ const menuCategories = [
     ]
   },
   {
-    name: 'Financial',
+    name: 'System & Analytics',
     items: [
-      { name: 'Payments', href: '/super-admin/payments', icon: CreditCard },
-      { name: 'Subscriptions', href: '/super-admin/subscriptions', icon: FileText },
+      { name: 'System Configuration', href: '/super-admin/system', icon: Settings },
+      { name: 'Analytics', href: '/super-admin/analytics', icon: TrendingUp },
+      { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: FileText },
+      { name: 'Health', href: '/super-admin/health', icon: Activity },
     ]
   },
   {
-    name: 'System & Analytics',
+    name: 'Financial',
     items: [
-      { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: Shield },
-      { name: 'Analytics', href: '/super-admin/analytics', icon: TrendingUp },
-      { name: 'Settings', href: '/super-admin/settings', icon: Settings },
+      { name: 'Payments', href: '/super-admin/payments', icon: CreditCard },
+      { name: 'Subscriptions', href: '/super-admin/subscriptions', icon: Shield },
+    ]
+  },
+  {
+    name: 'Settings',
+    items: [
+      { name: 'Admin Settings', href: '/super-admin/settings', icon: Settings },
     ]
   }
 ];
+
+function SidebarContent({ pathname, expandedCategories, toggleCategory, handleLogout, user, onClose }: {
+  pathname: string;
+  expandedCategories: string[];
+  toggleCategory: (name: string) => void;
+  handleLogout: () => void;
+  user: any;
+  onClose?: () => void;
+}) {
+  return (
+    <div className="flex flex-col h-full">
+      {/* Logo */}
+      <div className="p-6 flex items-center justify-between border-b border-bnb-silver/10">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-bnb-accent rounded-xl flex items-center justify-center shadow-lg shadow-bnb-accent/30">
+            <span className="text-white text-base font-black">S</span>
+          </div>
+          <div>
+            <span className="text-bnb-cream font-bold text-base tracking-tight">Super Admin</span>
+            <p className="text-[9px] uppercase tracking-widest font-bold text-bnb-accent">Platform Control</p>
+          </div>
+        </Link>
+        {onClose && (
+          <button onClick={onClose} className="lg:hidden p-1.5 text-bnb-silver hover:text-bnb-cream transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
+        {menuCategories.map((category) => {
+          const isExpanded = expandedCategories.includes(category.name);
+          const hasActiveItem = category.items.some(item => pathname === item.href);
+
+          return (
+            <div key={category.name} className="mb-3">
+              <button
+                onClick={() => toggleCategory(category.name)}
+                className={clsx(
+                  'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-200',
+                  hasActiveItem
+                    ? 'text-bnb-accent'
+                    : 'text-bnb-silver/50 hover:text-bnb-silver'
+                )}
+              >
+                <span>{category.name}</span>
+                {isExpanded
+                  ? <ChevronDown className="w-3.5 h-3.5 transition-transform" />
+                  : <ChevronRight className="w-3.5 h-3.5 transition-transform" />
+                }
+              </button>
+
+              {isExpanded && (
+                <div className="mt-1 space-y-0.5">
+                  {category.items.map((item) => {
+                    const isActive = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onClose}
+                        className={clsx(
+                          'flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ml-2',
+                          isActive
+                            ? 'bg-bnb-accent text-white shadow-lg shadow-bnb-accent/30'
+                            : 'text-bnb-silver/80 hover:bg-bnb-silver/10 hover:text-bnb-cream'
+                        )}
+                      >
+                        <item.icon className={clsx('w-4 h-4 shrink-0', isActive ? 'text-white' : 'text-bnb-silver/50')} />
+                        <span>{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* User & Logout */}
+      <div className="p-4 border-t border-bnb-silver/10">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-9 h-9 rounded-xl bg-bnb-accent/20 flex items-center justify-center text-bnb-accent font-bold text-sm shrink-0">
+            {user?.name?.charAt(0)?.toUpperCase() || 'S'}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-bnb-cream truncate">{user?.name || 'Super Admin'}</p>
+            <p className="text-[10px] text-bnb-accent uppercase font-bold tracking-widest">Super Admin</p>
+          </div>
+        </div>
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-sm text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-200"
+        >
+          <LogOut className="w-4 h-4" />
+          Sign Out
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function SuperAdminLayout({
   children,
@@ -69,15 +182,15 @@ export default function SuperAdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currencySelectorOpen, setCurrencySelectorOpen] = useState(false);
   const [languageSelectorOpen, setLanguageSelectorOpen] = useState(false);
-  const [expandedCategories, setExpandedCategories] = useState<string[]>(['Overview', 'User Management']);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>(['Overview', 'User Management', 'System & Analytics']);
   const router = useRouter();
-  const pathname = usePathname();
-  const { user, logout } = useSuperAdminAuth();
-  const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'SUPER_ADMIN';
+  const pathname = usePathname() ?? '';
+  const { user, logout } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
 
   const toggleCategory = (categoryName: string) => {
-    setExpandedCategories(prev => 
-      prev.includes(categoryName) 
+    setExpandedCategories(prev =>
+      prev.includes(categoryName)
         ? prev.filter(name => name !== categoryName)
         : [...prev, categoryName]
     );
@@ -96,200 +209,99 @@ export default function SuperAdminLayout({
 
   if (!user || !isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-full border-4 border-bnb-accent border-t-transparent animate-spin" />
+          <p className="text-bnb-silver text-sm">Verifying access...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      {/* Mobile sidebar */}
-      <div className={`fixed inset-0 z-50 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-75" onClick={() => setSidebarOpen(false)} />
-        <div className="relative flex-1 flex flex-col max-w-xs w-full bg-gray-800">
-          <div className="absolute top-0 right-0 -mr-12 pt-2">
-            <button
-              type="button"
-              className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <X className="h-6 w-6 text-white" />
-            </button>
-          </div>
-          <div className="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
-            <div className="flex-shrink-0 flex items-center px-4">
-              <h1 className="text-2xl font-bold text-red-500">Super Admin</h1>
-            </div>
-            <nav className="mt-5 px-2 space-y-1">
-              {menuCategories.map((category) => {
-                const isExpanded = expandedCategories.includes(category.name);
-                const hasActiveItem = category.items.some(item => pathname === item.href);
-                
-                return (
-                  <div key={category.name} className="mb-4">
-                    <button
-                      onClick={() => toggleCategory(category.name)}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md ${
-                        hasActiveItem
-                          ? 'bg-gray-900 text-white'
-                          : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                      }`}
-                    >
-                      <span className="font-bold text-xs uppercase tracking-wider opacity-60">
-                        {category.name}
-                      </span>
-                      {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 transition-transform" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 transition-transform" />
-                      )}
-                    </button>
-                    
-                    {isExpanded && (
-                      <div className="mt-2 space-y-1">
-                        {category.items.map((item) => {
-                          const isActive = pathname === item.href;
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              className={`group flex items-center px-6 py-2 text-sm font-medium rounded-md ${
-                                isActive
-                                  ? 'bg-gray-900 text-white'
-                                  : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                              }`}
-                            >
-                              <item.icon
-                                className={`mr-3 h-4 w-4 ${
-                                  isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
-                                }`}
-                              />
-                              {item.name}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-          </div>
-          <div className="flex-shrink-0 flex border-t border-gray-700 p-4">
-            <div className="flex items-center">
-              <div className="ml-3">
-                <p className="text-sm font-medium text-white">{user.name}</p>
-                <p className="text-xs text-gray-400">Super Admin</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#1C1917] flex overflow-hidden">
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-      {/* Static sidebar for desktop */}
-      <div className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0">
-        <div className="flex flex-col flex-grow bg-gray-800 pt-5 pb-4 overflow-y-auto">
-          <div className="flex items-center flex-shrink-0 px-4">
-            <h1 className="text-2xl font-bold text-red-500">Super Admin</h1>
-          </div>
-          <nav className="mt-5 flex-1 px-2 space-y-1">
-            {menuCategories.map((category) => {
-              const isExpanded = expandedCategories.includes(category.name);
-              const hasActiveItem = category.items.some(item => pathname === item.href);
-              
-              return (
-                <div key={category.name} className="mb-4">
-                  <button
-                    onClick={() => toggleCategory(category.name)}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md ${
-                      hasActiveItem
-                        ? 'bg-gray-900 text-white'
-                        : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                    }`}
-                  >
-                    <span className="font-bold text-xs uppercase tracking-wider opacity-60">
-                      {category.name}
-                    </span>
-                    {isExpanded ? (
-                      <ChevronDown className="w-4 h-4 transition-transform" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 transition-transform" />
-                    )}
-                  </button>
-                  
-                  {isExpanded && (
-                    <div className="mt-2 space-y-1">
-                      {category.items.map((item) => {
-                        const isActive = pathname === item.href;
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className={`group flex items-center px-6 py-2 text-sm font-medium rounded-md ${
-                              isActive
-                                ? 'bg-gray-900 text-white'
-                                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                            }`}
-                          >
-                            <item.icon
-                              className={`mr-3 h-4 w-4 ${
-                                isActive ? 'text-red-500' : 'text-gray-400 group-hover:text-gray-300'
-                              }`}
-                            />
-                            {item.name}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-          <div className="flex-shrink-0 flex border-t border-gray-700 p-4">
-            <div className="flex items-center justify-between w-full">
-              <div>
-                <p className="text-sm font-medium text-white">{user.name}</p>
-                <p className="text-xs text-gray-400">Super Admin</p>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700"
-              >
-                <LogOut className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Mobile sidebar */}
+      <aside className={clsx(
+        'fixed inset-y-0 left-0 z-50 w-64 bg-bnb-dark border-r border-bnb-silver/10 flex flex-col transition-transform duration-300 lg:hidden',
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+      )}>
+        <SidebarContent
+          pathname={pathname}
+          expandedCategories={expandedCategories}
+          toggleCategory={toggleCategory}
+          handleLogout={handleLogout}
+          user={user}
+          onClose={() => setSidebarOpen(false)}
+        />
+      </aside>
+
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-bnb-dark border-r border-bnb-silver/10">
+        <SidebarContent
+          pathname={pathname}
+          expandedCategories={expandedCategories}
+          toggleCategory={toggleCategory}
+          handleLogout={handleLogout}
+          user={user}
+        />
+      </aside>
 
       {/* Main content */}
-      <div className="lg:pl-64 flex flex-col flex-1">
-        <div className="lg:hidden">
-          <div className="flex items-center justify-between bg-gray-800 border-b border-gray-700 px-4 py-1.5">
+      <div className="lg:pl-64 flex flex-col flex-1 min-w-0">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 h-16 bg-bnb-dark/95 backdrop-blur-md border-b border-bnb-silver/10 flex items-center justify-between px-4 lg:px-8">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-bnb-silver hover:text-bnb-cream hover:bg-bnb-silver/10 transition-colors"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
             <div>
-              <button
-                type="button"
-                className="-ml-0.5 -mt-0.5 h-12 w-12 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"
-                onClick={() => setSidebarOpen(true)}
-              >
-                <Menu className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <div className="flex items-center gap-4">
-              <LanguageSelector variant="admin" isOpen={languageSelectorOpen} onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)} onClose={() => setLanguageSelectorOpen(false)} />
-              <CurrencySelector variant="admin" isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
-              <h1 className="text-lg font-semibold text-white">Super Admin Panel</h1>
+              <h1 className="text-base font-bold text-bnb-cream hidden sm:block">
+                {menuCategories.flatMap(c => c.items).find(i => i.href === pathname)?.name || 'Super Admin Panel'}
+              </h1>
             </div>
           </div>
-        </div>
 
-        <main className="flex-1 relative overflow-y-auto">
-          <div className="py-6">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              {children}
+          <div className="flex items-center gap-3">
+            <LanguageSelector
+              variant="admin"
+              isOpen={languageSelectorOpen}
+              onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)}
+              onClose={() => setLanguageSelectorOpen(false)}
+            />
+            <CurrencySelector
+              variant="admin"
+              isOpen={currencySelectorOpen}
+              onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)}
+              onClose={() => setCurrencySelectorOpen(false)}
+            />
+            <button className="relative p-2 rounded-lg text-bnb-silver hover:text-bnb-cream hover:bg-bnb-silver/10 transition-colors">
+              <Bell className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 pl-3 border-l border-bnb-silver/10">
+              <div className="w-8 h-8 rounded-xl bg-bnb-accent/20 flex items-center justify-center text-bnb-accent font-bold text-sm">
+                {user?.name?.charAt(0)?.toUpperCase() || 'S'}
+              </div>
+              <span className="text-sm font-medium text-bnb-cream hidden md:block">{user?.name || 'Super Admin'}</span>
             </div>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar">
+          <div className="max-w-7xl mx-auto">
+            {children}
           </div>
         </main>
       </div>

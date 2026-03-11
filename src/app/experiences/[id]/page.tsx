@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import {
   Clock, Star, MapPin, ArrowLeft,
   Users, ShieldCheck, Share2, Heart,
@@ -74,7 +75,14 @@ export default function ExperienceDetailsPage() {
     <div className="min-h-screen bg-bnb-dark pb-20">
       {/* Hero Header */}
       <div className="relative h-[60vh] md:h-[75vh] w-full" id="photos">
-        <img src={experience.images?.[0] || 'https://images.unsplash.com/photo-1516422317184-268504999c4d'} className="w-full h-full object-cover" alt={experience.name} />
+        <Image
+          src={experience.images?.[0] || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop'}
+          alt={experience.name}
+          fill
+          className="w-full h-full object-cover"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+          priority
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-bnb-dark/40" />
         
         {/* Show all photos button - Airbnb style */}

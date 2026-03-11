@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   BarChart3, 
   Users, 
@@ -68,11 +68,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState(3);
 
-  useEffect(() => {
-    loadDashboardStats();
-  }, [currentCurrency]);
-
-  const loadDashboardStats = async () => {
+  const loadDashboardStats = useCallback(async () => {
     setIsLoading(true);
     try {
       // Mock data - in real app, fetch from API
@@ -87,9 +83,16 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
 
       // Convert revenue to user's preferred currency
       if (currentCurrency !== 'USD') {
-        // Mock conversion for now - would use enhancedCurrencyService in real implementation
-        const conversionRate = currentCurrency === 'EUR' ? 0.92 : currentCurrency === 'KES' ? 147.5 : 1;
-        mockStats.totalRevenue = mockStats.totalRevenue * conversionRate;
+        // Mock conversion rates
+        const conversionRates: Record<string, number> = {
+          EUR: 0.92,
+          GBP: 0.79,
+          JPY: 110.5,
+          CAD: 1.35,
+          AUD: 1.52
+        };
+        
+        mockStats.totalRevenue = Math.round(mockStats.totalRevenue * (conversionRates[currentCurrency] || 1));
       }
 
       setStats(mockStats);
@@ -98,7 +101,11 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentCurrency]);
+
+  useEffect(() => {
+    loadDashboardStats();
+  }, [loadDashboardStats]);
 
   const adminSections: AdminSection[] = [
     {

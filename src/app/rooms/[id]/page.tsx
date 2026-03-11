@@ -36,6 +36,8 @@ import { clsx } from 'clsx';
 import api from '@/services/api';
 import { Toast, ToastType } from '@/components/ui/Toast';
 import { SmartStayIntelligence } from '@/components/intelligence/SmartStayIntelligence';
+import WeatherWidget from '@/components/weather/WeatherWidget';
+import { Cloud } from 'lucide-react';
 
 export default function RoomDetailsPage() {
   const { t } = useTranslation();
@@ -205,15 +207,15 @@ export default function RoomDetailsPage() {
   if (!room) notFound();
 
   return (
-    <div className="min-h-screen bg-bnb-dark pt-32 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-bnb-dark pt-24 md:pt-32 pb-20 md:pb-20 px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1400px] mx-auto">
       <Toast id={toast.id || 'room-details-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <Link href="/rooms" className="flex items-center gap-2 text-bnb-silver/40 hover:text-bnb-accent transition-all font-bold text-[10px] uppercase tracking-widest">
           <ChevronLeft size={14} /> Back to explore
         </Link>
-        <div className="flex gap-4">
+        <div className="flex gap-2 sm:gap-4 w-full sm:w-auto">
           <FavoriteButton
             itemId={room.id}
             itemType="room"
@@ -223,23 +225,23 @@ export default function RoomDetailsPage() {
             rating={room.avgRating}
             reviews={room.reviews?.length}
             price={room.price_per_night}
-            showText={true}
+            showText={false}
             size="sm"
-            className="px-6 py-3 rounded-2xl glass-panel border-white/5 text-[10px] font-bold uppercase tracking-widest"
+            className="px-3 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl glass-panel border-white/5 text-[10px] font-bold uppercase tracking-widest"
           />
-          <button onClick={handleShare} className="flex items-center gap-2 px-6 py-3 rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
-            <Share2 size={14} /> Share
+          <button onClick={handleShare} className="flex items-center gap-2 px-3 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl glass-panel border-white/5 text-bnb-silver hover:text-bnb-accent transition-all text-[10px] font-bold uppercase tracking-widest">
+            <Share2 size={14} /> <span className="hidden sm:inline">Share</span>
           </button>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 md:gap-12">
         <div className="lg:col-span-2 space-y-12">
           {/* Gallery */}
-          <div className="space-y-4" id="photos">
-            <div className="aspect-[16/9] rounded-[48px] overflow-hidden glass-panel border-white/5 relative group">
+          <div className="space-y-3 sm:space-y-4" id="photos">
+            <div className="aspect-[16/9] rounded-[24px] sm:rounded-[40px] md:rounded-[48px] overflow-hidden glass-panel border-white/5 relative group">
               <Image 
-                src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945'} 
+                src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop'} 
                 alt={room.name}
                 fill
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -291,16 +293,16 @@ export default function RoomDetailsPage() {
           </div>
 
           {/* Title & Stats */}
-          <div className="space-y-6">
-            <h1 className="text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">{room.name}</h1>
-            <div className="flex flex-wrap items-center gap-8 text-bnb-silver/60">
-              <div className="flex items-center gap-3 py-2 px-4 bg-white/5 rounded-full">
-                <Users size={18} className="text-bnb-accent" />
-                <span className="text-xs font-bold uppercase tracking-widest">{room.capacity} guests · {room.bedrooms} bed · {room.baths} bath</span>
+          <div className="space-y-4 sm:space-y-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-bnb-cream tracking-tighter leading-[1.1] sm:leading-[0.9]">{room.name}</h1>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-6 md:gap-8 text-bnb-silver/60">
+              <div className="flex items-center gap-2 sm:gap-3 py-1.5 sm:py-2 px-3 sm:px-4 bg-white/5 rounded-full">
+                <Users size={16} className="text-bnb-accent sm:w-[18px] sm:h-[18px]" />
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest">{room.capacity} guests · {room.bedrooms} bed · {room.baths} bath</span>
               </div>
               <div className="flex items-center gap-2">
-                <Star size={18} className="text-bnb-accent fill-bnb-accent" />
-                <span className="text-sm font-bold text-bnb-cream">{room.avgRating?.toFixed(1) || 'N/A'} · <Link href={`/rooms/${room.id}/reviews`} className="underline hover:text-bnb-accent">{room.reviews?.length || 0} reviews</Link></span>
+                <Star size={16} className="text-bnb-accent fill-bnb-accent sm:w-[18px] sm:h-[18px]" />
+                <span className="text-xs sm:text-sm font-bold text-bnb-cream">{room.avgRating?.toFixed(1) || 'N/A'} · <Link href={`/rooms/${room.id}/reviews`} className="underline hover:text-bnb-accent">{room.reviews?.length || 0} reviews</Link></span>
               </div>
             </div>
           </div>
@@ -366,6 +368,31 @@ export default function RoomDetailsPage() {
           <div className="space-y-6">
             <h2 className="text-3xl font-bold text-bnb-cream tracking-tighter">About this space</h2>
             <p className="text-bnb-silver/60 leading-relaxed text-xl whitespace-pre-line">{room.about_space || room.description}</p>
+          </div>
+
+          {/* Weather & Climate Section */}
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <Cloud className="text-bnb-accent" size={20} />
+              <h2 className="text-sm font-bold text-bnb-silver/40 uppercase tracking-[0.2em]">Weather & Climate</h2>
+            </div>
+            <p className="text-bnb-silver/60 text-sm">
+              Check the weather conditions and plan your trip to {room.address || room.location || 'this location'}
+            </p>
+            {room.latitude && room.longitude ? (
+              <WeatherWidget 
+                latitude={room.latitude}
+                longitude={room.longitude}
+                locationName={room.address || room.location || room.name}
+                showForecast={true}
+                showRecommendations={true}
+              />
+            ) : (
+              <div className="p-8 rounded-[32px] glass-panel border border-white/5 text-center">
+                <MapPin className="w-8 h-8 text-bnb-silver/40 mx-auto mb-4" />
+                <p className="text-bnb-silver/60 text-sm">Weather data will be available once location coordinates are set for this property.</p>
+              </div>
+            )}
           </div>
 
           {/* Rules & Policy Section */}

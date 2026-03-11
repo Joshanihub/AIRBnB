@@ -400,7 +400,7 @@ export const useAccessibility = () => {
 
   // Monitor screen reader usage
   useEffect(() => {
-    let screenReaderTimer: NodeJS.Timeout;
+    let screenReaderTimer: ReturnType<typeof setInterval>;
     
     const handleScreenReaderChange = () => {
       setMetrics(prev => ({

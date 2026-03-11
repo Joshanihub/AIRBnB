@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
             <>
               {step === 1 ? (
                 <form onSubmit={handleRequestOtp} className="space-y-8">
-                  <Input label="Registered Email" type="email" placeholder="name@example.com" icon={Mail} required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input label="Registered Email" type="email" placeholder="name@example.com" leftIcon={Mail} required value={email} onChange={(e) => setEmail(e.target.value)} />
                   <Button type="submit" isLoading={loading} className="w-full py-4 btn-primary group">
                     Send OTP <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
@@ -148,8 +148,8 @@ export default function ForgotPasswordPage() {
                 </form>
               ) : (
                 <form onSubmit={handleResetPassword} className="space-y-8 animate-in slide-in-from-right-4 duration-500">
-                  <Input label="New Password" type="password" placeholder="••••••••" icon={Lock} required value={password} onChange={(e) => setPassword(e.target.value)} />
-                  <Input label="Confirm Password" type="password" placeholder="••••••••" icon={Lock} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                  <Input label="New Password" type="password" placeholder="••••••••" leftIcon={Lock} required value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input label="Confirm Password" type="password" placeholder="••••••••" leftIcon={Lock} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                   <Button type="submit" isLoading={loading} className="w-full py-4 btn-primary">
                     Reset Password
                   </Button>

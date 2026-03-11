@@ -419,6 +419,56 @@ export const forgotPassword = async (req: Request, res: Response) => {
   }
 };
 
+export const submitIdentityVerification = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.id;
+    const { id_type, id_front_url, id_back_url, selfie_url } = req.body;
+
+    if (!id_type || !id_front_url || !selfie_url) {
+      return res.status(400).json({ message: 'ID type, front image, and selfie are required.' });
+    }
+
+    const verificationData = {
+      id_type,
+      id_front_url,
+      id_back_url: id_back_url || null,
+      selfie_url,
+      submitted_at: new Date().toISOString(),
+      status: 'pending_review',
+    };
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        verification_data: verificationData,
+        identity_doc_type: id_type,
+      }
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        user_id: userId,
+        action: 'IDENTITY_VERIFICATION_SUBMITTED',
+        entity: 'USER',
+        entity_id: userId,
+        new_values: { id_type, status: 'pending_review' },
+        ip_address: req.ip,
+        user_agent: req.get('User-Agent'),
+      }
+    });
+
+    logger.info(`Identity verification submitted for user ${userId}`);
+
+    res.json({
+      message: 'Identity verification submitted. Review takes 1-3 business days.',
+      verification_status: 'pending_review'
+    });
+  } catch (error: any) {
+    logger.error('Submit identity verification error:', error);
+    res.status(500).json({ message: 'Failed to submit identity verification.' });
+  }
+};
+
 export const resetPassword = async (req: Request, res: Response) => {
   try {
     const { email, otp, newPassword } = req.body;

@@ -1,7 +1,6 @@
 /**
  * Mira Mobile Card Component
- * Modern, accessible, and consistent card implementation
- * with multiple variants, sizes, and interactive states
+ * Fixed for dark theme compatibility
  */
 
 import React from 'react';
@@ -12,27 +11,23 @@ import {
   TouchableOpacity,
   Image,
   ImageBackground,
-  ViewStyle,
   Animated,
 } from 'react-native';
 
-// Hardcoded theme values to prevent import errors
-const colors = {
-  primary: { 500: '#F97316' },
-  secondary: { 500: '#14B8A6' },
-  neutral: { 0: '#FFFFFF', 100: '#F5F5F5', 300: '#D4D4D4', 700: '#404040', 800: '#262626', 900: '#171717' },
-  semantic: { success: { 500: '#22C55E' }, error: { 500: '#EF4444' }, warning: { 500: '#F59E0B' } },
-  glass: { medium: 'rgba(255, 255, 255, 0.6)', border: 'rgba(204, 197, 185, 0.1)' }
+// Dark theme colors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  primary: '#F97316',
+  success: '#22C55E',
+  error: '#EF4444',
 };
 
 const spacing = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48 };
 const borderRadius = { sm: 4, md: 8, lg: 16, xl: 24, '2xl': 32 };
-const shadows = {
-  none: { shadowColor: 'transparent', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-  base: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 3, elevation: 2 },
-  md: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 4 },
-  lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 15, elevation: 8 }
-};
 const typography = {
   fontFamily: { sans: 'System' },
   fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 30 },
@@ -111,33 +106,37 @@ const Card = ({
     }
   };
 
-  // Get variant styles
+  // Get variant styles - all using dark theme
   const getVariantStyles = () => {
     const variants = {
       default: {
-        backgroundColor: colors.neutral[0],
-        borderColor: colors.neutral[200],
+        backgroundColor: 'rgba(64, 61, 57, 0.65)',
+        borderColor: 'rgba(204, 197, 185, 0.1)',
         borderWidth: 1,
       },
       elevated: {
-        backgroundColor: colors.neutral[0],
-        borderColor: colors.neutral[200],
+        backgroundColor: 'rgba(64, 61, 57, 0.85)',
+        borderColor: 'rgba(204, 197, 185, 0.15)',
         borderWidth: 1,
-        ...shadows.md,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 8,
       },
       glass: {
-        backgroundColor: colors.glass.medium,
-        borderColor: colors.glass.border,
+        backgroundColor: 'rgba(64, 61, 57, 0.5)',
+        borderColor: 'rgba(204, 197, 185, 0.1)',
         borderWidth: 1,
       },
       outlined: {
         backgroundColor: 'transparent',
-        borderColor: colors.neutral[300],
-        borderWidth: 2,
+        borderColor: 'rgba(204, 197, 185, 0.2)',
+        borderWidth: 1,
       },
       dark: {
-        backgroundColor: colors.neutral[800],
-        borderColor: colors.neutral[700],
+        backgroundColor: COLORS.dark,
+        borderColor: 'rgba(204, 197, 185, 0.1)',
         borderWidth: 1,
       },
     };
@@ -214,7 +213,7 @@ const Card = ({
       );
     }
 
-    return <Image {...imageProps} />;
+    return <Image {...imageProps} alt={imageProps.alt || 'Card image'} />;
   };
 
   // Render badge
@@ -357,13 +356,13 @@ const styles = StyleSheet.create({
   },
   backgroundOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     padding: spacing[4],
     justifyContent: 'flex-end',
   },
   imageOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: 'rgba(0, 0, 0, 0.15)',
   },
   content: {
     flex: 1,
@@ -372,35 +371,37 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.semibold,
-    color: colors.neutral[900],
+    color: COLORS.cream,
     marginBottom: spacing[2],
   },
   subtitle: {
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.base,
-    color: colors.neutral[600],
+    color: COLORS.silver,
     marginBottom: spacing[2],
   },
   description: {
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.sm,
-    color: colors.neutral[500],
+    color: COLORS.silver,
     lineHeight: typography.lineHeight.relaxed,
+    opacity: 0.8,
   },
   badge: {
     position: 'absolute',
     top: spacing[3],
     right: spacing[3],
-    backgroundColor: colors.primary[500],
-    paddingHorizontal: spacing[2],
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: spacing[3],
     paddingVertical: spacing[1],
     borderRadius: borderRadius.sm,
+    zIndex: 10,
   },
   badgeText: {
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.semibold,
-    color: colors.neutral[0],
+    color: COLORS.cream,
   },
   metadata: {
     flexDirection: 'row',
@@ -416,13 +417,13 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
-    color: colors.neutral[600],
+    color: COLORS.silver,
   },
   price: {
     fontFamily: typography.fontFamily.sans,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
-    color: colors.primary[500],
+    color: COLORS.accent,
   },
 });
 

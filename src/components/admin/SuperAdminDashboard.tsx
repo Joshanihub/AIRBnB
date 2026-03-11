@@ -44,6 +44,26 @@ interface RecentActivity {
   severity: 'low' | 'medium' | 'high';
 }
 
+// StatCard component moved outside of render
+const StatCard = ({ title, value, icon: Icon, color, change }: any) => (
+  <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
+    <div className="flex items-center justify-between">
+      <div>
+        <p className="text-gray-400 text-sm font-medium">{title}</p>
+        <p className="text-2xl font-bold text-white mt-1">{value}</p>
+        {change && (
+          <p className={`text-sm mt-2 ${change >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+            {change >= 0 ? '+' : ''}{change}% from last month
+          </p>
+        )}
+      </div>
+      <div className={`p-3 rounded-lg ${color}`}>
+        <Icon className="w-6 h-6 text-white" />
+      </div>
+    </div>
+  </div>
+);
+
 export default function SuperAdminDashboard() {
   const [stats, setStats] = useState<AdminStats>({
     totalUsers: 0,
@@ -97,9 +117,13 @@ export default function SuperAdminDashboard() {
 
   // Fetch dashboard data
   useEffect(() => {
-    fetchDashboardData();
+    // Defer fetchDashboardData to avoid synchronous setState within effect
+    const timeoutId = setTimeout(() => fetchDashboardData(), 0);
     const interval = setInterval(fetchDashboardData, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(timeoutId);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleLogout = () => {
@@ -119,25 +143,6 @@ export default function SuperAdminDashboard() {
     { id: 'audit', label: 'Audit Logs', icon: Database },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
-
-  const StatCard = ({ title, value, icon: Icon, color, change }: any) => (
-    <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-gray-400 text-sm font-medium">{title}</p>
-          <p className="text-2xl font-bold text-white mt-1">{value}</p>
-          {change && (
-            <p className={`text-sm mt-2 ${change >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {change >= 0 ? '+' : ''}{change}% from last month
-            </p>
-          )}
-        </div>
-        <div className={`p-3 rounded-lg ${color}`}>
-          <Icon className="w-6 h-6 text-white" />
-        </div>
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (

@@ -51,7 +51,7 @@ export const LanguageSelector = ({ isOpen, onToggle, onClose, variant = 'default
       <button
         onClick={onToggle}
         className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-silver/60"
-        aria-label={t('common.language')}
+        aria-label={t('common.language')} suppressHydrationWarning
       >
         <Globe size={14} className="text-bnb-accent" />
         <span>{currentLanguage?.code.toUpperCase() || 'EN'}</span>

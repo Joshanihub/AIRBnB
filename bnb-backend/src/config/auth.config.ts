@@ -94,7 +94,10 @@ export const AUTH_CONFIG = {
 export const ROLE_ROUTES = {
   [Role.CLIENT]: '/client',
   [Role.HOST]: '/host',
-  [Role.SUPER_ADMIN]: '/admin'
+  [Role.SUPER_ADMIN]: '/admin',
+  [Role.ADMIN]: '/admin',
+  [Role.GATEKEEPER]: '/admin',
+  [Role.STAFF]: '/admin'
 } as const;
 
 // Helper function to validate role

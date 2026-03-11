@@ -25,9 +25,14 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
   const { t, formatPrice }: TranslationContextType = useTranslation();
   const [isSaved, setIsSaved] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isMobile, setIsMobile] = React.useState(false);
 
   React.useEffect(() => {
     setIsSaved(room.is_saved || false);
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, [room]);
 
   const handleChatWithHost = (e: React.MouseEvent) => {
@@ -151,43 +156,44 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
         )}
       </Link>
 
-      <div className="p-8 flex-1 flex flex-col">
-        <div className="flex justify-between items-start mb-3">
-          <Link href={`/rooms/${room.id}`}>
-            <h3 id={`room-title-${room.id}`} className="text-xl font-bold text-bnb-cream tracking-tight group-hover:text-bnb-accent transition-colors">
+      <div className="p-4 sm:p-6 md:p-8 flex-1 flex flex-col">
+        <div className="flex justify-between items-start mb-2 sm:mb-3">
+          <Link href={`/rooms/${room.id}`} className="flex-1 pr-2">
+            <h3 id={`room-title-${room.id}`} className="text-base sm:text-lg md:text-xl font-bold text-bnb-cream tracking-tight group-hover:text-bnb-accent transition-colors line-clamp-2">
                 {room.name}
             </h3>
           </Link>
         </div>
         
-        <p className="text-bnb-silver/40 text-xs font-bold uppercase tracking-widest mb-4">
+        <p className="text-bnb-silver/40 text-[10px] sm:text-xs font-bold uppercase tracking-widest mb-3 sm:mb-4">
             {t('common.entire_place')} · {t('common.guests', { guests: room.capacity })}
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-8">
-          {room.experience_tags?.slice(0, 2).map(tag => (
-            <span key={tag} className="text-[10px] bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-8">
+          {room.experience_tags?.slice(0, isMobile ? 2 : 3).map(tag => (
+            <span key={tag} className="text-[9px] sm:text-[10px] bg-white/5 border border-white/10 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg uppercase font-bold text-bnb-silver/60 tracking-wider">
               {tag.replace('-', ' ')}
             </span>
           ))}
         </div>
 
-        <div className="flex gap-4 mt-auto">
-          <Link href={`/rooms/${room.id}`} className="flex-1">
-            <Button variant="ghost" size="sm" className="w-full border-white/10" aria-label={`${t('common.details')} for ${room.name}`}>
+        {/* Mobile: Stack buttons vertically, Tablet/Desktop: horizontal */}
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-auto">
+          <Link href={`/rooms/${room.id}`} className="w-full sm:flex-1">
+            <Button variant="ghost" size="sm" className="w-full border-white/10 text-xs sm:text-sm" aria-label={`${t('common.details')} for ${room.name}`}>
               {t('common.details')}
             </Button>
           </Link>
           <button 
             onClick={handleChatWithHost}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/10 border border-white/20 text-bnb-cream text-sm font-medium hover:bg-white/20 transition-all"
+            className="w-full sm:flex-1 flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-white/10 border border-white/20 text-bnb-cream text-xs sm:text-sm font-medium hover:bg-white/20 transition-all"
             aria-label={`Chat with host for ${room.name}`}
           >
-            <MessageCircle size={16} />
-            Chat
+            <MessageCircle size={14} className="sm:w-4 sm:h-4" />
+            <span>Chat</span>
           </button>
-          <Link href={`/rooms/${room.id}#booking`} className="flex-1">
-            <Button variant="primary" size="sm" className="w-full group/btn" aria-label={`Book now for ${room.name}`}>
+          <Link href={`/rooms/${room.id}#booking`} className="w-full sm:flex-1">
+            <Button variant="primary" size="sm" className="w-full group/btn text-xs sm:text-sm" aria-label={`Book now for ${room.name}`}>
               {t('common.book')}
             </Button>
           </Link>

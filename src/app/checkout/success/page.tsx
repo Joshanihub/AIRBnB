@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import {
   CheckCircle2,
   Calendar,
@@ -86,7 +87,7 @@ function BookingSuccessContent() {
             <CheckCircle2 className="text-green-400 w-12 h-12" />
           </div>
           <h1 className="text-5xl font-bold text-bnb-cream tracking-tighter mb-4">Stay Confirmed!</h1>
-          <p className="text-bnb-silver/60 text-lg">We've sent your confirmation details to your email.</p>
+          <p className="text-bnb-silver/60 text-lg">We&apos;ve sent your confirmation details to your email.</p>
         </div>
 
         <div className="glass-panel rounded-[40px] border-white/5 overflow-hidden shadow-2xl mb-10 text-left animate-in slide-in-from-bottom-8 duration-700 delay-200">
@@ -107,7 +108,13 @@ function BookingSuccessContent() {
           <div className="p-8 space-y-8">
             <div className="flex gap-6 items-center">
               <div className="w-24 h-24 rounded-3xl overflow-hidden glass-panel border-white/10 shrink-0">
-                <img src={booking.room?.images?.[0]?.image_url || booking.room?.images?.[0]} className="w-full h-full object-cover" alt={booking.room?.name} />
+                <Image 
+                  src={booking.room?.images?.[0]?.image_url || booking.room?.images?.[0]} 
+                  alt={booking.room?.name}
+                  width={96}
+                  height={96}
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="space-y-1">
                 <h3 className="text-xl font-bold text-bnb-cream">{booking.room?.name}</h3>

@@ -48,7 +48,7 @@ export default function UserManagementScreen({ navigation }) {
   );
 
   const handleDeleteUser = (user) => {
-    if (user.role === 'SUPER_ADMIN') {
+    if (String(user.role).toLowerCase() === 'super_admin') {
       Alert.alert('Invalid Action', 'Cannot delete a Super Admin.');
       return;
     }
@@ -82,7 +82,7 @@ export default function UserManagementScreen({ navigation }) {
   const UserItem = ({ item }) => (
     <View style={styles.userCard}>
       <View style={styles.userIconBox}>
-        {item.role === 'SUPER_ADMIN' ?
+        {String(item.role).toLowerCase() === 'super_admin' ?
           <ShieldCheck color={COLORS.accent} size={24} /> :
           <Users color={COLORS.silver} size={24} />
         }
@@ -91,8 +91,8 @@ export default function UserManagementScreen({ navigation }) {
         <Text style={styles.userName}>{item.name}</Text>
         <Text style={styles.userSub}>{item.email}</Text>
         <View style={styles.roleBadge}>
-          <Text style={[styles.roleText, item.role === 'SUPER_ADMIN' && { color: COLORS.accent }]}>
-            {item.role?.toUpperCase()}
+          <Text style={[styles.roleText, String(item.role).toLowerCase() === 'super_admin' && { color: COLORS.accent }]}>
+            {String(item.role).toUpperCase()}
           </Text>
         </View>
       </View>

@@ -1,29 +1,19 @@
-'use client';
+ 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: 'super_admin' | 'host' | 'client';
-}
+import type { User } from '@/types';
 
 export function useSuperAdminAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     console.log('🔍 Super Admin auth check starting...');
     
     try {
-      const token = localStorage.getItem('bnb_token'); // Use the same cookie name as middleware
+      const token = localStorage.getItem('bnb_token');
       console.log('🔑 Token found:', !!token);
       
       if (!token) {
@@ -101,7 +91,11 @@ export function useSuperAdminAuth() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   const logout = async () => {
     try {

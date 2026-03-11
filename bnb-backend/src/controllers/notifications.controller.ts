@@ -42,3 +42,34 @@ export const markAllAsRead = async (req: Request, res: Response) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+export const deleteNotification = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const user_id = (req as any).user.id;
+  try {
+    await prisma.notification.deleteMany({
+      where: { id: parseInt(id), user_id }
+    });
+    res.json({ message: "Notification deleted" });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const clearOldNotifications = async (req: Request, res: Response) => {
+  const user_id = (req as any).user.id;
+  try {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const result = await prisma.notification.deleteMany({
+      where: {
+        user_id,
+        is_read: true,
+        created_at: { lt: thirtyDaysAgo }
+      }
+    });
+    res.json({ message: `Cleared ${result.count} old notifications` });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};

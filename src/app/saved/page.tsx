@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { RoomCard } from '@/components/rooms/RoomCard';
-import axios from 'axios';
+import api from '@/services/api';
 import { Heart, Home, ArrowLeft, Filter, Grid, List, Search, SortAsc, Share2, X, Check } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
@@ -35,30 +35,26 @@ export default function SavedPage() {
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
   const [showShareModal, setShowShareModal] = useState(false);
 
+  const fetchSavedItems = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/rooms/saved');
+      setSavedItems(response.data.savedRooms || response.data || []);
+    } catch (error) {
+      console.error('Error fetching saved items:', error);
+      setSavedItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (token) {
       fetchSavedItems();
     }
-  }, [token]);
+  }, [token, fetchSavedItems]);
 
-  useEffect(() => {
-    filterAndSortItems();
-  }, [savedItems, searchQuery, selectedCategory, sortBy]);
-
-  const fetchSavedItems = async () => {
-    try {
-      const res = await axios.get('http://localhost:5000/api/v1/rooms/saved', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setSavedItems(res.data);
-    } catch (error) {
-      console.error('Error fetching saved items', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filterAndSortItems = () => {
+  const filterAndSortItems = useCallback(() => {
     let filtered = [...savedItems];
     
     // Filter by category
@@ -88,7 +84,11 @@ export default function SavedPage() {
     }
     
     setFilteredItems(filtered);
-  };
+  }, [savedItems, searchQuery, selectedCategory, sortBy]);
+
+  useEffect(() => {
+    filterAndSortItems();
+  }, [filterAndSortItems]);
 
   const categories: Category[] = [
     { id: 'all', name: 'All Items', count: savedItems.length, color: 'bg-bnb-accent' },
@@ -109,9 +109,7 @@ export default function SavedPage() {
     try {
       await Promise.all(
         selectedItems.map(itemId => 
-          axios.delete(`http://localhost:5000/api/v1/rooms/${itemId}/save`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          api.delete(`/rooms/${itemId}/save`)
         )
       );
       setSavedItems(prev => prev.filter(item => !selectedItems.includes(item.room.id)));

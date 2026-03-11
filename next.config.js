@@ -5,6 +5,20 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
   images: {
+    localPatterns: [
+      {
+        pathname: '/api/placeholder/**',
+      },
+      {
+        pathname: '/placeholder.*',
+      },
+      {
+        pathname: '/favicon.png',
+      },
+      {
+        pathname: '/sw.js',
+      },
+    ],
     remotePatterns: [
       {
         protocol: 'https',
@@ -29,23 +43,21 @@ const nextConfig = {
         hostname: '127.0.0.1',
         port: '5000',
         pathname: '/uploads/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        port: '',
+        pathname: '/**',
       }
     ],
     formats: ['image/webp', 'image/avif'],
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
     dangerouslyAllowSVG: true,
+    unoptimized: false,
   },
   experimental: {
-    optimizeCss: true,
     optimizePackageImports: ['lucide-react', 'framer-motion'],
-    turbo: {
-      rules: {
-        '*.svg': {
-          loaders: ['@svgr/webpack'],
-          as: '*.js',
-        },
-      },
-    },
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
@@ -80,6 +92,7 @@ const nextConfig = {
       },
     ];
   },
+  turbopack: {},
   webpack: (config, { dev, isServer }) => {
     if (!dev && !isServer) {
       config.optimization.splitChunks = {

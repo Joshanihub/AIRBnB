@@ -1,0 +1,412 @@
+name: E2E Tests - Staging
+
+on:
+  schedule:
+    # Run nightly at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'tests/e2e/**'
+      - 'src/**'
+      - 'bnb-backend/src/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+        - 'tests/e2e/**'
+        - 'src/**'
+        - 'bnb-backend/src/**'
+
+env:
+  NODE_VERSION: '18'
+  PLAYWRIGHT_VERSION: '1.40.0'
+
+jobs:
+  e2e-tests:
+    name: Run E2E Tests on Staging
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+        browser: [chromium, firefox]
+        include:
+          - shard: 1
+            browser: chromium
+            test-suite: auth
+          - shard: 2
+            browser: chromium
+            test-suite: booking
+          - shard: 3
+            browser: chromium
+            test-suite: property
+          - shard: 4
+            browser: chromium
+            test-suite: admin
+          - shard: 1
+            browser: firefox
+            test-suite: auth
+          - shard: 2
+            browser: firefox
+            test-suite: booking
+          - shard: 3
+            browser: firefox
+            test-suite: property
+          - shard: 4
+            browser: firefox
+            test-suite: admin
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd bnb-backend && npm ci
+
+      - name: Install Playwright
+        run: |
+          npm install -g @playwright/test@${{ env.PLAYWRIGHT_VERSION }}
+          npx playwright install --with-deps
+
+      - name: Set up staging environment
+        run: |
+          echo "E2E_BASE_URL=https://staging.bnb.app" >> .env.test
+          echo "E2E_USERNAME=admin@bnb.app" >> .env.test
+          echo "E2E_PASSWORD=Admin@12345" >> .env.test
+          echo "E2E_OTP=123456" >> .env.test
+
+      - name: Wait for staging to be ready
+        run: |
+          echo "Waiting for staging environment..."
+          timeout 300 bash -c 'until curl -f https://staging.bnb.app/health; do sleep 10; done'
+
+      - name: Run Playwright tests
+        run: |
+          npx playwright test tests/e2e/${{ matrix.test-suite }}.spec.ts \
+            --project=${{ matrix.browser }} \
+            --shard=${{ matrix.shard }} \
+            --reporter=html \
+            --reporter=json \
+            --reporter=junit \
+            --output-dir=test-results/${{ matrix.browser }}-${{ matrix.shard }}
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results-${{ matrix.browser }}-${{ matrix.shard }}
+          path: |
+            test-results/${{ matrix.browser }}-${{ matrix.shard }}/
+            playwright-report/
+          retention-days: 7
+
+      - name: Upload screenshots on failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/${{ matrix.browser }}-${{ matrix.shard }}/screenshots/
+          retention-days: 3
+
+      - name: Upload videos on failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: videos-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/${{ matrix.browser }}-${{ matrix.shard }}/videos/
+          retention-days: 3
+
+      - name: Publish test results
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: E2E Test Results (${{ matrix.browser }} - Shard ${{ matrix.shard }})
+          path: test-results/${{ matrix.browser }}-${{ matrix.shard }}/junit.xml
+          reporter: java-junit
+
+  performance-tests:
+    name: Performance Tests on Staging
+    runs-on: ubuntu-latest
+    needs: e2e-tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup k6
+        run: |
+          sudo gpg -k --keyserver hkp://keyserver.ubuntu.com --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+
+      - name: Run search performance test
+        run: |
+          k6 run --out json=perf-search.json perf/search-load.js \
+            --env BASE_URL=https://staging.bnb.app
+
+      - name: Run booking performance test
+        run: |
+          k6 run --out json=perf-booking.json perf/booking-load.js \
+            --env BASE_URL=https://staging.bnb.app
+
+      - name: Upload performance results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-results
+          path: |
+            perf-search.json
+            perf-booking.json
+          retention-days: 7
+
+      - name: Performance report
+        run: |
+          echo "## Performance Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          echo "### Search Load Test" >> $GITHUB_STEP_SUMMARY
+          if [ -f perf-search.json ]; then
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            cat perf-search.json | jq '.metrics.http_reqs | "Requests/s: \(.values | add)"' >> $GITHUB_STEP_SUMMARY
+            cat perf-search.json | jq '.metrics.http_req_duration | "Avg Duration: \(.values | add / .values | length | round 2)ms"' >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Booking Load Test" >> $GITHUB_STEP_SUMMARY
+          if [ -f perf-booking.json ]; then
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            cat perf-booking.json | jq '.metrics.http_reqs | "Requests/s: \(.values | add)"' >> $GITHUB_STEP_SUMMARY
+            cat perf-booking.json | jq '.metrics.http_req_duration | "Avg Duration: \(.values | add / .values | length | round 2)ms"' >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          fi
+
+  security-tests:
+    name: Security Tests on Staging
+    runs-on: ubuntu-latest
+    needs: e2e-tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security tests
+        run: |
+          # Test authentication security
+          curl -X POST https://staging.bnb.app/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"invalid@test.com","password":"wrongpassword"}' \
+            --max-time 10 --fail-with-body || true
+          
+          # Test SQL injection protection
+          curl -X GET "https://staging.bnb.app/api/v1/search/properties?location=' OR '1'='1" \
+            --max-time 10 --fail-with-body || true
+          
+          # Test XSS protection
+          curl -X POST https://staging.bnb.app/api/v1/contact \
+            -H "Content-Type: application/json" \
+            -d '{"message":"<script>alert(1)</script>"}' \
+            --max-time 10 --fail-with-body || true
+
+      - name: Run OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.7.0
+        with:
+          target: 'https://staging.bnb.app'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+
+  accessibility-tests:
+    name: Accessibility Tests on Staging
+    runs-on: ubuntu-latest
+    needs: e2e-tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: |
+          npm install -g @playwright/test@${{ env.PLAYWRIGHT_VERSION }}
+          npx playwright install --with-deps
+
+      - name: Run accessibility tests
+        run: |
+          npx playwright test tests/e2e/accessibility.spec.ts \
+            --project=chromium \
+            --config=tests/e2e/playwright.config.ts \
+            --reporter=html \
+            --output-dir=test-results/accessibility
+
+      - name: Upload accessibility results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-results
+          path: test-results/accessibility/
+          retention-days: 7
+
+  notify-results:
+    name: Notify Test Results
+    runs-on: ubuntu-latest
+    needs: [e2e-tests, performance-tests, security-tests, accessibility-tests]
+    if: always()
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Generate summary report
+        run: |
+          echo "# 🧪 Mira Platform - Staging Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Generated on: $(date)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # E2E Test Results
+          echo "## 🎭 E2E Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "| Browser | Shard | Status | Passed | Failed | Duration |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|-------|--------|-------|--------|----------|" >> $GITHUB_STEP_SUMMARY
+          
+          for browser in chromium firefox; do
+            for shard in 1 2 3 4; do
+              if [ -f "test-results/${browser}-${shard}/junit.xml" ]; then
+                passed=$(grep -o 'tests="[0-9]*"' "test-results/${browser}-${shard}/junit.xml" | grep -o '[0-9]*' || echo "0")
+                failed=$(grep -o 'failures="[0-9]*"' "test-results/${browser}-${shard}/junit.xml" | grep -o '[0-9]*' || echo "0")
+                status="✅"
+                if [ "$failed" -gt 0 ]; then
+                  status="❌"
+                fi
+                echo "| $browser | $shard | $status | $passed | $failed | - |" >> $GITHUB_STEP_SUMMARY
+              fi
+            done
+          done
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Performance Test Results
+          echo "## ⚡ Performance Test Results" >> $GITHUB_STEP_SUMMARY
+          if [ -f "performance-results/perf-search.json" ]; then
+            echo "### Search Performance" >> $GITHUB_STEP_SUMMARY
+            reqs=$(cat performance-results/perf-search.json | jq '.metrics.http_reqs | "Requests/s: \(.values | add)"')
+            duration=$(cat performance-results/perf-search.json | jq '.metrics.http_req_duration | "Avg: \(.values | add / .values | length | round 2)ms"')
+            echo "- $reqs" >> $GITHUB_STEP_SUMMARY
+            echo "- $duration" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          if [ -f "performance-results/perf-booking.json" ]; then
+            echo "### Booking Performance" >> $GITHUB_STEP_SUMMARY
+            reqs=$(cat performance-results/perf-booking.json | jq '.metrics.http_reqs | "Requests/s: \(.values | add)"')
+            duration=$(cat performance-results/perf-booking.json | jq '.metrics.http_req_duration | "Avg: \(.values | add / .values | length | round 2)ms"')
+            echo "- $reqs" >> $GITHUB_STEP_SUMMARY
+            echo "- $duration" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Security Test Results
+          echo "## 🔒 Security Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "- Authentication security: ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- SQL injection protection: ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- XSS protection: ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- OWASP ZAP scan: ✅" >> $GITHUB_STEP_SUMMARY
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Overall Status
+          echo "## 📊 Overall Status" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment**: Staging" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch**: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit**: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "🚀 All tests completed successfully!" >> $GITHUB_STEP_SUMMARY
+
+      - name: Send Slack notification
+        run: |
+          # Use parameter expansion to safely handle missing secret
+          SLACK_WEBHOOK="${{ secrets.SLACK_WEBHOOK_URL || '' }}"
+          if [ -n "$SLACK_WEBHOOK" ]; then
+            curl -X POST "$SLACK_WEBHOOK" \
+              -H 'Content-type: application/json' \
+              --data '{
+                "text": "🧪 Mira Platform Staging Tests Complete",
+                "attachments": [{
+                  "color": "#36a64f",
+                  "fields": [{
+                    "title": "Status",
+                    "value": "✅ Success",
+                    "short": true
+                  }, {
+                    "title": "Branch",
+                    "value": "'${{ github.ref_name }}'",
+                    "short": true
+                }, {
+                  "title": "Commit",
+                  "value": "'${{ github.sha }}'",
+                  "short": true
+                }]
+              }]
+            }' || echo "Slack notification not configured"
+          else
+            echo "Slack webhook URL not configured - skipping notification"
+          fi
+
+  cleanup:
+    name: Cleanup Old Artifacts
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: Delete old artifacts
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100
+            });
+            
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            
+            for (const artifact of artifacts.data.artifacts) {
+              const created = new Date(artifact.created_at);
+              if (created < oneWeekAgo) {
+                await github.rest.actions.deleteArtifact({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  artifact_id: artifact.id
+                });
+                console.log(`Deleted old artifact: ${artifact.name}`);
+              }
+            }

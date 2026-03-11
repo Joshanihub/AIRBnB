@@ -1,7 +1,6 @@
 /**
  * Mira Mobile Button Component
- * Modern, accessible, and consistent button implementation
- * with multiple variants, sizes, and states
+ * Fixed for dark theme compatibility
  */
 
 import React from 'react';
@@ -10,13 +9,30 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  ViewStyle,
-  TextStyle,
   Animated,
   View,
 } from 'react-native';
 
-import { COLORS, colors, spacing, borderRadius, typography, accessibility } from '../../theme';
+// Dark theme colors
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  primary: '#F97316',
+  success: '#22C55E',
+  error: '#EF4444',
+};
+
+const spacing = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48 };
+const borderRadius = { sm: 4, md: 8, lg: 16, xl: 24, '2xl': 32, full: 9999 };
+const typography = {
+  fontFamily: { sans: 'System' },
+  fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 30, '5xl': 48 },
+  fontWeight: { normal: '400', medium: '500', semibold: '600', bold: '700', black: '900' },
+  lineHeight: { tight: 1.25, normal: 1.5, relaxed: 1.625 }
+};
 
 const Button = ({
   // Content
@@ -83,37 +99,37 @@ const Button = ({
     }
   };
 
-  // Get variant styles
+  // Get variant styles - all using dark theme
   const getVariantStyles = () => {
     const variants = {
       primary: {
-        backgroundColor: colors.primary[500],
-        borderColor: colors.primary[500],
+        backgroundColor: COLORS.accent,
+        borderColor: COLORS.accent,
         color: COLORS.cream,
       },
       secondary: {
-        backgroundColor: colors.secondary[500],
-        borderColor: colors.secondary[500],
+        backgroundColor: COLORS.primary,
+        borderColor: COLORS.primary,
         color: COLORS.cream,
       },
       outline: {
         backgroundColor: 'transparent',
-        borderColor: colors.primary[500],
-        color: colors.primary[500],
+        borderColor: COLORS.accent,
+        color: COLORS.accent,
       },
       ghost: {
         backgroundColor: 'transparent',
         borderColor: 'transparent',
-        color: colors.primary[500],
+        color: COLORS.accent,
       },
       glass: {
-        backgroundColor: colors.glassMorphism?.medium || 'rgba(255, 252, 242, 0.6)',
-        borderColor: colors.glassMorphism?.border || 'rgba(204, 197, 185, 0.1)',
+        backgroundColor: 'rgba(64, 61, 57, 0.65)',
+        borderColor: 'rgba(204, 197, 185, 0.1)',
         color: COLORS.cream,
       },
       danger: {
-        backgroundColor: colors.semantic.error[500],
-        borderColor: colors.semantic.error[500],
+        backgroundColor: COLORS.error,
+        borderColor: COLORS.error,
         color: COLORS.cream,
       },
       neutral: {
@@ -188,9 +204,9 @@ const Button = ({
   const containerStyle = [
     styles.container,
     {
-      backgroundColor: disabled ? COLORS.silver : variantStyles.backgroundColor,
-      borderColor: disabled ? COLORS.silver : variantStyles.borderColor,
-      borderWidth: variant === 'outline' ? 1 : 0,
+      backgroundColor: disabled ? 'rgba(64, 61, 57, 0.5)' : variantStyles.backgroundColor,
+      borderColor: disabled ? 'rgba(64, 61, 57, 0.5)' : variantStyles.borderColor,
+      borderWidth: variant === 'outline' ? 1.5 : 0,
       borderRadius: borderRadius.lg,
       ...sizeStyles,
     },
@@ -222,9 +238,9 @@ const Button = ({
     return (
       <>
         {icon && iconPosition === 'left' && (
-          <Text style={[styles.icon, { color: variantStyles.color }, iconStyle]}>
+          <View style={styles.iconLeft}>
             {icon}
-          </Text>
+          </View>
         )}
         
         <View style={styles.textContainer}>
@@ -239,9 +255,9 @@ const Button = ({
         </View>
         
         {icon && iconPosition === 'right' && (
-          <Text style={[styles.icon, { color: variantStyles.color }, iconStyle]}>
+          <View style={styles.iconRight}>
             {icon}
-          </Text>
+          </View>
         )}
       </>
     );
@@ -283,18 +299,20 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   glassEffect: {
-    backgroundColor: colors.glassMorphism?.medium || 'rgba(255, 252, 242, 0.6)',
+    backgroundColor: 'rgba(64, 61, 57, 0.65)',
     borderWidth: 1,
-    borderColor: colors.glassMorphism?.border || 'rgba(204, 197, 185, 0.1)',
+    borderColor: 'rgba(204, 197, 185, 0.1)',
   },
   textContainer: {
     flexDirection: 'column',
     alignItems: 'center',
     flex: 1,
   },
-  icon: {
-    fontSize: typography.fontSize.lg,
-    marginHorizontal: spacing[2],
+  iconLeft: {
+    marginRight: spacing[2],
+  },
+  iconRight: {
+    marginLeft: spacing[2],
   },
   subtitle: {
     fontSize: typography.fontSize.xs,

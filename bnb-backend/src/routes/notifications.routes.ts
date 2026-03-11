@@ -9,5 +9,7 @@ router.use(auth);
 router.get("/", notificationsController.getMyNotifications);
 router.patch("/:id/read", notificationsController.markAsRead);
 router.post("/mark-all-read", notificationsController.markAllAsRead);
+router.delete("/:id", notificationsController.deleteNotification);
+router.post("/clear-old", notificationsController.clearOldNotifications);
 
 export default router;

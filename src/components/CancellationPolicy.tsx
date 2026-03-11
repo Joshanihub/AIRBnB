@@ -184,7 +184,7 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
                   <li>• Refunds are processed within 5-7 business days</li>
                   <li>• Service fees are non-refundable</li>
                   <li>• Extenuating circumstances may be considered case by case</li>
-                  <li>• All times are based on the property's local timezone</li>
+                  <li>• All times are based on the property&apos;s local timezone</li>
                 </ul>
               </div>
             </div>
@@ -218,7 +218,7 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
               </div>
 
               <div className="p-4 bg-bnb-accent/10 rounded-xl border border-bnb-accent/20">
-                <h4 className="font-medium text-bnb-cream mb-2">Today's Cancellation</h4>
+                <h4 className="font-medium text-bnb-cream mb-2">Today&apos;s Cancellation</h4>
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span className="text-sm text-bnb-silver/60">Total price</span>

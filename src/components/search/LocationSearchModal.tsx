@@ -132,7 +132,10 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
         errorCode = 'STRING_ERROR';
       }
       
-      console.error('Location detection failed:', { error, errorMessage, errorCode });
+      // Only log in development to avoid hydration issues
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Location detection failed:', { error, errorMessage, errorCode });
+      }
       
       // Set user-friendly message for UI display
       setUserLocation(`Location unavailable: ${errorMessage.split('.')[0]}`);

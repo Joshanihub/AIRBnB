@@ -18,7 +18,9 @@ export default function WebMapView({ rooms }: WebMapViewProps) {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
+    // Defer setState to avoid synchronous setState within effect
+    const timeoutId = setTimeout(() => setIsClient(true), 0);
+    return () => clearTimeout(timeoutId);
   }, []);
 
   if (!isClient) {

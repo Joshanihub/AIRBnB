@@ -80,7 +80,7 @@ export const paymentsAPI = {
   initiateMpesaPayment: (bookingId: number, phone: string) =>
     api.post('/payments/stk-push', { booking_id: bookingId, phone }),
   
-  getPaymentStatus: (paymentId: number) => api.get(`/payments/${paymentId}/status`),
+  getPaymentStatus: (checkoutRequestId: string | number) => api.get(`/payments/status/${checkoutRequestId}`),
 
   getInvoice: (paymentId: number) =>
     api.get(`/payments/invoice/${paymentId}`, { responseType: 'blob' }),

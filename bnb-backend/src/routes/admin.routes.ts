@@ -17,6 +17,8 @@ import {
   createClient
 } from '../controllers/admin.controller.js';
 import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
+import { requirePermission } from '../middleware/permissions.middleware.js';
+import { Permission } from '@prisma/client';
 
 const router = Router();
 
@@ -89,6 +91,78 @@ router.get('/clients/:id', requireSuperAdmin, getClientDetail);
  * @access  Super Admin
  */
 router.post('/clients', requireSuperAdmin, createClient);
+
+// ===== ROLE MANAGEMENT ENDPOINTS =====
+
+/**
+ * @route   GET /api/v1/admin/roles
+ * @desc    Get all roles with permissions and user counts
+ * @access  Super Admin
+ */
+router.get('/roles', requireSuperAdmin, requirePermission(Permission.users_view_any), async (req, res) => {
+  const { getAllRoles } = await import('../controllers/role-management.controller.js');
+  return getAllRoles(req, res);
+});
+
+/**
+ * @route   GET /api/v1/admin/permissions
+ * @desc    Get all available permissions
+ * @access  Super Admin
+ */
+router.get('/permissions', requireSuperAdmin, requirePermission(Permission.users_view_any), async (req, res) => {
+  const { getAllPermissions } = await import('../controllers/role-management.controller.js');
+  return getAllPermissions(req, res);
+});
+
+/**
+ * @route   GET /api/v1/admin/users/:userId/roles
+ * @desc    Get user's roles and permissions
+ * @access  Super Admin
+ */
+router.get('/users/:userId/roles', requireSuperAdmin, requirePermission(Permission.users_view_any), async (req, res) => {
+  const { getUserRoles } = await import('../controllers/role-management.controller.js');
+  return getUserRoles(req, res);
+});
+
+/**
+ * @route   POST /api/v1/admin/users/:userId/roles
+ * @desc    Assign role to user
+ * @access  Super Admin
+ */
+router.post('/users/:userId/roles', requireSuperAdmin, requirePermission(Permission.users_assign_role), async (req, res) => {
+  const { assignRole } = await import('../controllers/role-management.controller.js');
+  return assignRole(req, res);
+});
+
+/**
+ * @route   DELETE /api/v1/admin/users/:userId/roles/:roleName
+ * @desc    Remove role from user
+ * @access  Super Admin
+ */
+router.delete('/users/:userId/roles/:roleName', requireSuperAdmin, requirePermission(Permission.users_assign_role), async (req, res) => {
+  const { removeRole } = await import('../controllers/role-management.controller.js');
+  return removeRole(req, res);
+});
+
+/**
+ * @route   POST /api/v1/admin/users/:hostId/listings
+ * @desc    Create listing on behalf of host (impersonation)
+ * @access  Super Admin
+ */
+router.post('/users/:hostId/listings', requireSuperAdmin, requirePermission(Permission.users_impersonate), async (req, res) => {
+  const { createListingAsHost } = await import('../controllers/role-management.controller.js');
+  return createListingAsHost(req, res);
+});
+
+/**
+ * @route   GET /api/v1/admin/users/:userId/role-history
+ * @desc    Get role assignment history for user
+ * @access  Super Admin
+ */
+router.get('/users/:userId/role-history', requireSuperAdmin, requirePermission(Permission.audit_view), async (req, res) => {
+  const { getRoleHistory } = await import('../controllers/role-management.controller.js');
+  return getRoleHistory(req, res);
+});
 
 /**
  * @route   GET /api/v1/admin/services

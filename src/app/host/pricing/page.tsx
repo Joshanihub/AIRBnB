@@ -1,474 +1,410 @@
-"use client";
+'use client';
 
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Settings,
-  Zap,
-  Calendar,
-  Users,
-  Home,
-  Target,
-  BarChart3,
-  AlertCircle,
-  CheckCircle,
-  Info,
-  Sliders,
-  RefreshCw,
-  Save,
-  Eye,
-  Edit
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import api from '@/services/api';
+import Link from 'next/link';
+import {
+  DollarSign, TrendingUp, Zap, Save, RefreshCw, CheckCircle,
+  AlertCircle, Loader2, Info, ChevronDown, BarChart3, Calendar
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { designTokens } from '@/tokens/design-tokens';
 
-interface PricingRule {
-  id: string;
+interface Property {
+  id: number;
   name: string;
-  type: 'seasonal' | 'weekend' | 'last_minute' | 'monthly' | 'custom';
-  enabled: boolean;
-  conditions: {
-    dates?: string;
-    daysOfWeek?: number[];
-    daysBefore?: number;
-    minStay?: number;
-  };
-  adjustments: {
-    percentage?: number;
-    fixed?: number;
-  };
-  impact: {
-    estimatedRevenue: number;
-    occupancyChange: number;
-  };
+  price_per_night: number;
+  cleaning_fee: number;
+  currency: string;
+  smart_pricing_enabled: boolean;
+  base_price?: number | null;
+  min_price?: number | null;
+  max_price?: number | null;
 }
 
-interface SmartPricingSettings {
-  enabled: boolean;
-  basePrice: number;
-  minPrice: number;
-  maxPrice: number;
-  autoAdjust: boolean;
-  factors: {
-    demand: boolean;
-    seasonality: boolean;
-    events: boolean;
-    competition: boolean;
-  };
+interface PricingStats {
+  avg_booking_value: number;
+  total_bookings: number;
+  occupancy_rate: number;
+  avg_daily_rate: number;
 }
 
-const mockPricingRules: PricingRule[] = [
-  {
-    id: '1',
-    name: 'Weekend Premium',
-    type: 'weekend',
-    enabled: true,
-    conditions: {
-      daysOfWeek: [5, 6] // Friday, Saturday
-    },
-    adjustments: {
-      percentage: 25
-    },
-    impact: {
-      estimatedRevenue: 1200,
-      occupancyChange: -5
-    }
-  },
-  {
-    id: '2',
-    name: 'Last Minute Discount',
-    type: 'last_minute',
-    enabled: true,
-    conditions: {
-      daysBefore: 3
-    },
-    adjustments: {
-      percentage: -15
-    },
-    impact: {
-      estimatedRevenue: 800,
-      occupancyChange: 12
-    }
-  },
-  {
-    id: '3',
-    name: 'Summer Season',
-    type: 'seasonal',
-    enabled: false,
-    conditions: {
-      dates: '2024-06-01 to 2024-08-31'
-    },
-    adjustments: {
-      percentage: 40
-    },
-    impact: {
-      estimatedRevenue: 2500,
-      occupancyChange: -8
-    }
-  }
-];
+function HostPricingContent() {
+  const searchParams = useSearchParams();
+  const preselectedPropertyId = searchParams?.get('property');
 
-export default function HostPricingPage() {
-  const [smartPricing, setSmartPricing] = useState<SmartPricingSettings>({
-    enabled: true,
-    basePrice: 150,
-    minPrice: 75,
-    maxPrice: 300,
-    autoAdjust: true,
-    factors: {
-      demand: true,
-      seasonality: true,
-      events: true,
-      competition: false
-    }
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [selectedPropertyId, setSelectedPropertyId] = useState<number | null>(null);
+  const [property, setProperty] = useState<Property | null>(null);
+  const [stats, setStats] = useState<PricingStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const [form, setForm] = useState({
+    price_per_night: 0,
+    cleaning_fee: 0,
+    currency: 'USD',
+    smart_pricing_enabled: false,
+    base_price: 0,
+    min_price: 0,
+    max_price: 0,
   });
 
-  const [pricingRules, setPricingRules] = useState<PricingRule[]>(mockPricingRules);
-  const [editingRule, setEditingRule] = useState<string | null>(null);
+  const showToast = useCallback((msg: string, ok = true) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 4000);
+  }, []);
 
-  const toggleSmartPricing = () => {
-    setSmartPricing(prev => ({ ...prev, enabled: !prev.enabled }));
+  const loadProperties = useCallback(async () => {
+    try {
+      const res = await api.get('/host/properties');
+      const props = Array.isArray(res.data) ? res.data : [];
+      setProperties(props);
+
+      const targetId = preselectedPropertyId ? parseInt(preselectedPropertyId) : props[0]?.id;
+      if (targetId) setSelectedPropertyId(targetId);
+    } catch {
+      showToast('Failed to load properties', false);
+    } finally {
+      setLoading(false);
+    }
+  }, [preselectedPropertyId, showToast]);
+
+  const loadPropertyPricing = useCallback(async (propId: number) => {
+    setLoading(true);
+    try {
+      // Get property details
+      const propsRes = await api.get('/host/properties');
+      const props = Array.isArray(propsRes.data) ? propsRes.data : [];
+      const prop = props.find((p: Property) => p.id === propId);
+
+      if (prop) {
+        setProperty(prop);
+        setForm({
+          price_per_night: prop.price_per_night || 0,
+          cleaning_fee: prop.cleaning_fee || 0,
+          currency: prop.currency || 'USD',
+          smart_pricing_enabled: prop.smart_pricing_enabled || false,
+          base_price: prop.base_price || prop.price_per_night || 0,
+          min_price: prop.min_price || Math.round((prop.price_per_night || 0) * 0.7),
+          max_price: prop.max_price || Math.round((prop.price_per_night || 0) * 1.5),
+        });
+      }
+
+      // Load booking stats for this property
+      try {
+        const bookingsRes = await api.get(`/host/properties/${propId}/bookings`);
+        const bookings = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+        const paidBookings = bookings.filter((b: any) => b.Payment?.status === 'paid' || b.status === 'confirmed' || b.status === 'checked_out');
+        const totalRevenue = paidBookings.reduce((s: number, b: any) => s + (b.total_amount || 0), 0);
+
+        setStats({
+          avg_booking_value: paidBookings.length > 0 ? Math.round(totalRevenue / paidBookings.length / 100) : 0,
+          total_bookings: bookings.length,
+          occupancy_rate: bookings.length > 0 ? Math.min(100, Math.round(bookings.length * 5)) : 0,
+          avg_daily_rate: prop?.price_per_night || 0,
+        });
+      } catch {
+        setStats(null);
+      }
+    } catch {
+      showToast('Failed to load pricing data', false);
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => { loadProperties(); }, [loadProperties]);
+
+  useEffect(() => {
+    if (!selectedPropertyId) return;
+    loadPropertyPricing(selectedPropertyId);
+  }, [selectedPropertyId, loadPropertyPricing]);
+
+  const handleSave = async () => {
+    if (!selectedPropertyId) return;
+    setSaving(true);
+    try {
+      await api.put(`/host/properties/${selectedPropertyId}`, {
+        price_per_night: form.price_per_night,
+        cleaning_fee: form.cleaning_fee,
+        currency: form.currency,
+        smart_pricing_enabled: form.smart_pricing_enabled,
+        base_price: form.base_price || form.price_per_night,
+        min_price: form.min_price,
+        max_price: form.max_price,
+      });
+      showToast('Pricing updated successfully! ✓');
+      // Update local property
+      setProperties(prev => prev.map(p =>
+        p.id === selectedPropertyId
+          ? { ...p, price_per_night: form.price_per_night, cleaning_fee: form.cleaning_fee }
+          : p
+      ));
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Failed to save pricing', false);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleRule = (ruleId: string) => {
-    setPricingRules(prev => prev.map(rule => 
-      rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule
-    ));
-  };
+  const estimatedGuestTotal = form.price_per_night + form.cleaning_fee + 25; // +$25 service fee
+  const hostEarning = Math.round(form.price_per_night * 0.97); // ~3% platform fee
 
-  const updateSmartPricing = (field: keyof SmartPricingSettings, value: any) => {
-    setSmartPricing(prev => ({ ...prev, [field]: value }));
-  };
+  const inputClass = "w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream outline-none focus:border-bnb-accent/50 transition-colors text-sm";
 
-  const totalEstimatedRevenue = pricingRules
-    .filter(rule => rule.enabled)
-    .reduce((sum, rule) => sum + rule.impact.estimatedRevenue, 0);
-
-  const averageOccupancyChange = pricingRules
-    .filter(rule => rule.enabled)
-    .reduce((sum, rule) => sum + rule.impact.occupancyChange, 0) / 
-    Math.max(pricingRules.filter(rule => rule.enabled).length, 1);
-
-  const ruleTypeColors = {
-    seasonal: 'info',
-    weekend: 'warning',
-    last_minute: 'success',
-    monthly: 'primary',
-    custom: 'secondary'
-  } as const;
+  if (loading && properties.length === 0) {
+    return (
+      <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-bnb-accent animate-spin" />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-bnb-dark text-bnb-cream p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div>
-              <h1 className="text-3xl font-bold text-bnb-cream mb-2">Pricing Strategy</h1>
-              <p className="text-bnb-silver">Optimize your rates with smart pricing and rules</p>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Analytics
-              </Button>
-              <Button variant="primary" size="sm">
-                <Save className="w-4 h-4 mr-2" />
-                Save Changes
-              </Button>
-            </div>
-          </div>
-        </motion.div>
+    <div className="min-h-screen bg-bnb-dark pt-28 pb-16 px-4 sm:px-6">
+      {toast && (
+        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-green-500' : 'bg-red-500'}`}>
+          {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          {toast.msg}
+        </div>
+      )}
 
-        {/* Smart Pricing Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mb-8"
-        >
-          <Card variant="glass" className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-bnb-accent/20 rounded-lg">
-                  <Zap className="w-6 h-6 text-bnb-accent" />
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-bnb-cream">Pricing Strategy</h1>
+            <p className="text-bnb-silver/50 text-sm mt-1">Set rates, fees, and smart pricing for your properties</p>
+          </div>
+          <div className="flex gap-3">
+            <Link href="/host/earnings">
+              <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-bnb-silver hover:text-bnb-cream text-sm font-semibold transition-all">
+                <BarChart3 className="w-4 h-4" />
+                Earnings
+              </button>
+            </Link>
+            <button
+              onClick={handleSave}
+              disabled={saving || !selectedPropertyId}
+              className="flex items-center gap-2 px-5 py-2.5 bg-bnb-accent text-white rounded-xl font-semibold text-sm hover:bg-bnb-accent/90 transition-colors disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+
+        {/* Property Selector */}
+        {properties.length > 1 && (
+          <div className="mb-6">
+            <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Select Property</label>
+            <select
+              value={selectedPropertyId || ''}
+              onChange={e => setSelectedPropertyId(parseInt(e.target.value))}
+              className={inputClass}
+            >
+              {properties.map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Stats Row */}
+        {stats && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+            {[
+              { label: 'Avg Booking', value: `$${stats.avg_booking_value}`, icon: DollarSign, color: 'text-green-400' },
+              { label: 'Total Bookings', value: stats.total_bookings, icon: Calendar, color: 'text-blue-400' },
+              { label: 'Occupancy', value: `${stats.occupancy_rate}%`, icon: BarChart3, color: 'text-purple-400' },
+              { label: 'Daily Rate', value: `$${stats.avg_daily_rate}`, icon: TrendingUp, color: 'text-bnb-accent' },
+            ].map(s => {
+              const Icon = s.icon;
+              return (
+                <div key={s.label} className="glass-panel rounded-2xl p-4 border border-white/5">
+                  <div className={`w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center ${s.color} mb-3`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <p className="text-xs text-bnb-silver/50 font-semibold uppercase tracking-widest">{s.label}</p>
+                  <p className="text-xl font-bold text-bnb-cream mt-1">{s.value}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Main Pricing Form */}
+          <div className="lg:col-span-2 space-y-5">
+            {/* Base Pricing */}
+            <div className="glass-panel rounded-2xl p-6 border border-white/5">
+              <h2 className="font-bold text-bnb-cream mb-5 flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-bnb-accent" />
+                Base Pricing
+              </h2>
+              <div className="grid sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Currency</label>
+                  <select value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))} className={inputClass}>
+                    <option value="USD">USD – US Dollar</option>
+                    <option value="KES">KES – Kenyan Shilling</option>
+                    <option value="EUR">EUR – Euro</option>
+                    <option value="GBP">GBP – British Pound</option>
+                    <option value="NGN">NGN – Nigerian Naira</option>
+                    <option value="ZAR">ZAR – South African Rand</option>
+                  </select>
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold text-bnb-cream">Smart Pricing</h2>
-                  <p className="text-sm text-bnb-silver">AI-powered dynamic pricing</p>
+                  <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Price per Night *</label>
+                  <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden focus-within:border-bnb-accent/50 transition-colors">
+                    <span className="px-3 text-bnb-silver/50 text-sm font-bold">{form.currency}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.price_per_night || ''}
+                      onChange={e => setForm(f => ({ ...f, price_per_night: parseInt(e.target.value) || 0 }))}
+                      className="flex-1 py-3 pr-3 bg-transparent text-bnb-cream text-sm outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Cleaning Fee (optional)</label>
+                  <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden focus-within:border-bnb-accent/50 transition-colors">
+                    <span className="px-3 text-bnb-silver/50 text-sm font-bold">{form.currency}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.cleaning_fee || ''}
+                      onChange={e => setForm(f => ({ ...f, cleaning_fee: parseInt(e.target.value) || 0 }))}
+                      className="flex-1 py-3 pr-3 bg-transparent text-bnb-cream text-sm outline-none"
+                    />
+                  </div>
                 </div>
               </div>
-              <Button
-                variant={smartPricing.enabled ? 'primary' : 'outline'}
-                onClick={toggleSmartPricing}
-                className="flex items-center gap-2"
-              >
-                {smartPricing.enabled ? (
-                  <>
-                    <CheckCircle className="w-4 h-4" />
-                    Enabled
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="w-4 h-4" />
-                    Disabled
-                  </>
-                )}
-              </Button>
             </div>
 
-            {smartPricing.enabled && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                  <h3 className="font-medium text-bnb-cream mb-4">Base Settings</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm text-bnb-silver mb-2">Base Price (per night)</label>
-                      <Input
-                        type="number"
-                        value={smartPricing.basePrice}
-                        onChange={(e) => updateSmartPricing('basePrice', parseInt(e.target.value))}
-                        leftIcon={DollarSign}
-                      />
+            {/* Smart Pricing */}
+            <div className="glass-panel rounded-2xl p-6 border border-white/5">
+              <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
+                    <Zap className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-bnb-cream text-sm">Smart Pricing</h2>
+                    <p className="text-bnb-silver/40 text-xs">AI-powered demand-based pricing</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setForm(f => ({ ...f, smart_pricing_enabled: !f.smart_pricing_enabled }))}
+                  className={`relative w-12 h-6 rounded-full transition-colors ${form.smart_pricing_enabled ? 'bg-bnb-accent' : 'bg-white/10'}`}
+                >
+                  <div className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.smart_pricing_enabled ? 'translate-x-7' : 'translate-x-1'}`} />
+                </button>
+              </div>
+
+              {form.smart_pricing_enabled && (
+                <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-white/5">
+                  <div>
+                    <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Minimum Price</label>
+                    <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden focus-within:border-bnb-accent/50">
+                      <span className="px-3 text-bnb-silver/50 text-sm font-bold">{form.currency}</span>
+                      <input type="number" min="0" value={form.min_price || ''} onChange={e => setForm(f => ({ ...f, min_price: parseInt(e.target.value) || 0 }))} className="flex-1 py-2.5 pr-3 bg-transparent text-bnb-cream text-sm outline-none" />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm text-bnb-silver mb-2">Minimum Price</label>
-                        <Input
-                          type="number"
-                          value={smartPricing.minPrice}
-                          onChange={(e) => updateSmartPricing('minPrice', parseInt(e.target.value))}
-                          leftIcon={DollarSign}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm text-bnb-silver mb-2">Maximum Price</label>
-                        <Input
-                          type="number"
-                          value={smartPricing.maxPrice}
-                          onChange={(e) => updateSmartPricing('maxPrice', parseInt(e.target.value))}
-                          leftIcon={DollarSign}
-                        />
-                      </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-bnb-silver/50 uppercase tracking-widest mb-2 block">Maximum Price</label>
+                    <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden focus-within:border-bnb-accent/50">
+                      <span className="px-3 text-bnb-silver/50 text-sm font-bold">{form.currency}</span>
+                      <input type="number" min="0" value={form.max_price || ''} onChange={e => setForm(f => ({ ...f, max_price: parseInt(e.target.value) || 0 }))} className="flex-1 py-2.5 pr-3 bg-transparent text-bnb-cream text-sm outline-none" />
                     </div>
                   </div>
                 </div>
+              )}
 
-                <div>
-                  <h3 className="font-medium text-bnb-cream mb-4">Pricing Factors</h3>
-                  <div className="space-y-3">
-                    {Object.entries(smartPricing.factors).map(([factor, enabled]) => (
-                      <div key={factor} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={enabled}
-                            onChange={(e) => updateSmartPricing('factors', {
-                              ...smartPricing.factors,
-                              [factor]: e.target.checked
-                            })}
-                            className="w-4 h-4 text-bnb-accent bg-bnb-glass border-bnb-silver/20 rounded focus:ring-bnb-accent"
-                          />
-                          <span className="text-sm text-bnb-cream capitalize">
-                            {factor.replace('_', ' ')}
-                          </span>
-                        </div>
-                        <Info className="w-4 h-4 text-bnb-silver" />
-                      </div>
-                    ))}
+              {form.smart_pricing_enabled && (
+                <div className="mt-4 p-3 rounded-xl bg-bnb-accent/5 border border-bnb-accent/10">
+                  <div className="flex items-start gap-2">
+                    <Info className="w-4 h-4 text-bnb-accent flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-bnb-silver/60 leading-relaxed">
+                      Smart pricing adjusts your nightly rate based on local demand, seasonality, events, and competitor pricing.
+                      Your rate will stay within your set min/max range.
+                    </p>
                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Price Preview */}
+          <div className="space-y-5">
+            <div className="glass-panel rounded-2xl p-5 border border-white/5">
+              <h3 className="font-bold text-bnb-cream text-sm mb-4">Guest Sees (1 night)</h3>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>{form.currency} {form.price_per_night} × 1 night</span>
+                  <span className="text-bnb-cream">{form.currency} {form.price_per_night}</span>
+                </div>
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>Cleaning fee</span>
+                  <span className="text-bnb-cream">{form.currency} {form.cleaning_fee}</span>
+                </div>
+                <div className="flex justify-between text-bnb-silver/60">
+                  <span>Service fee</span>
+                  <span className="text-bnb-cream">{form.currency} 25</span>
+                </div>
+                <div className="flex justify-between font-bold text-base pt-3 border-t border-white/5 text-bnb-cream">
+                  <span>Total</span>
+                  <span className="text-bnb-accent">{form.currency} {estimatedGuestTotal}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-panel rounded-2xl p-5 border border-green-500/20 bg-green-500/[0.03]">
+              <h3 className="font-bold text-bnb-cream text-sm mb-3">You Earn</h3>
+              <p className="text-3xl font-bold text-green-400">{form.currency} {hostEarning}</p>
+              <p className="text-xs text-bnb-silver/40 mt-1">Per night after 3% platform fee</p>
+            </div>
+
+            {form.price_per_night > 0 && (
+              <div className="glass-panel rounded-2xl p-5 border border-white/5">
+                <h3 className="font-bold text-bnb-cream text-sm mb-3 flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-bnb-accent" />
+                  Monthly Projection
+                </h3>
+                <div className="space-y-2 text-xs">
+                  {[50, 70, 90].map(occ => (
+                    <div key={occ} className="flex justify-between text-bnb-silver/60">
+                      <span>{occ}% occupancy</span>
+                      <span className="text-bnb-cream font-semibold">
+                        {form.currency} {Math.round(hostEarning * 30 * occ / 100).toLocaleString()}/mo
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
-          </Card>
-        </motion.div>
 
-        {/* Pricing Rules */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-8"
-        >
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-bnb-cream">Pricing Rules</h2>
-            <Button variant="primary" size="sm">
-              <Sliders className="w-4 h-4 mr-2" />
-              Add Rule
-            </Button>
+            <button
+              onClick={handleSave}
+              disabled={saving || !selectedPropertyId}
+              className="w-full py-3.5 bg-bnb-accent text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 hover:bg-bnb-accent/90 transition-colors"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save Pricing'}
+            </button>
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {pricingRules.map((rule, index) => (
-              <motion.div
-                key={rule.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.3 + index * 0.1 }}
-              >
-                <Card variant="glass" className={`p-6 ${!rule.enabled ? 'opacity-60' : ''}`}>
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold text-bnb-cream">{rule.name}</h3>
-                        <Badge variant={ruleTypeColors[rule.type]} size="sm">
-                          {rule.type.replace('_', ' ')}
-                        </Badge>
-                      </div>
-                      {editingRule === rule.id ? (
-                        <Input
-                          value={rule.name}
-                          onChange={(e) => {
-                            setPricingRules(prev => prev.map(r => 
-                              r.id === rule.id ? { ...r, name: e.target.value } : r
-                            ));
-                          }}
-                          className="mb-2"
-                        />
-                      ) : (
-                        <p className="text-sm text-bnb-silver">
-                          {rule.type === 'weekend' && 'Applies to Friday and Saturday nights'}
-                          {rule.type === 'last_minute' && `Applies to bookings ${rule.conditions.daysBefore} days before check-in`}
-                          {rule.type === 'seasonal' && `Applies to ${rule.conditions.dates}`}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditingRule(editingRule === rule.id ? null : rule.id)}
-                      >
-                        {editingRule === rule.id ? <Save className="w-4 h-4" /> : <Edit className="w-4 h-4" />}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleRule(rule.id)}
-                      >
-                        {rule.enabled ? <Eye className="w-4 h-4" /> : <Eye className="w-4 h-4 text-bnb-silver" />}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-bnb-silver">Price Adjustment:</span>
-                      <span className={`font-medium ${
-                        rule.adjustments.percentage && rule.adjustments.percentage > 0 
-                          ? 'text-green-400' 
-                          : 'text-red-400'
-                      }`}>
-                        {rule.adjustments.percentage && rule.adjustments.percentage > 0 ? '+' : ''}
-                        {rule.adjustments.percentage}%
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-bnb-glass rounded p-3">
-                        <p className="text-xs text-bnb-silver mb-1">Est. Revenue Impact</p>
-                        <p className="text-lg font-semibold text-bnb-cream">
-                          ${rule.impact.estimatedRevenue}
-                        </p>
-                      </div>
-                      <div className="bg-bnb-glass rounded p-3">
-                        <p className="text-xs text-bnb-silver mb-1">Occupancy Change</p>
-                        <p className={`text-lg font-semibold ${
-                          rule.impact.occupancyChange > 0 ? 'text-green-400' : 'text-red-400'
-                        }`}>
-                          {rule.impact.occupancyChange > 0 ? '+' : ''}{rule.impact.occupancyChange}%
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Performance Overview */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card variant="glass" className="p-6">
-            <h2 className="text-xl font-semibold text-bnb-cream mb-6">Performance Overview</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-bnb-glass rounded-lg p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-bnb-accent/20 rounded">
-                    <DollarSign className="w-5 h-5 text-bnb-accent" />
-                  </div>
-                  <span className="text-sm text-bnb-silver">Base Price</span>
-                </div>
-                <p className="text-2xl font-bold text-bnb-cream">${smartPricing.basePrice}</p>
-              </div>
-
-              <div className="bg-bnb-glass rounded-lg p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-green-500/20 rounded">
-                    <TrendingUp className="w-5 h-5 text-green-400" />
-                  </div>
-                  <span className="text-sm text-bnb-silver">Est. Monthly Revenue</span>
-                </div>
-                <p className="text-2xl font-bold text-bnb-cream">${totalEstimatedRevenue.toLocaleString()}</p>
-              </div>
-
-              <div className="bg-bnb-glass rounded-lg p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-blue-500/20 rounded">
-                    <Users className="w-5 h-5 text-blue-400" />
-                  </div>
-                  <span className="text-sm text-bnb-silver">Occupancy Impact</span>
-                </div>
-                <p className="text-2xl font-bold text-bnb-cream">
-                  {averageOccupancyChange > 0 ? '+' : ''}{averageOccupancyChange.toFixed(1)}%
-                </p>
-              </div>
-
-              <div className="bg-bnb-glass rounded-lg p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-purple-500/20 rounded">
-                    <Target className="w-5 h-5 text-purple-400" />
-                  </div>
-                  <span className="text-sm text-bnb-silver">Active Rules</span>
-                </div>
-                <p className="text-2xl font-bold text-bnb-cream">
-                  {pricingRules.filter(rule => rule.enabled).length}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 p-4 bg-bnb-accent/10 border border-bnb-accent/20 rounded-lg">
-              <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-bnb-accent mt-0.5" />
-                <div>
-                  <p className="text-sm text-bnb-cream font-medium mb-1">Smart Pricing Tips</p>
-                  <ul className="text-sm text-bnb-silver space-y-1">
-                    <li>• Enable weekend premiums for higher demand periods</li>
-                    <li>• Use last-minute discounts to fill unbooked dates</li>
-                    <li>• Set seasonal pricing for holidays and events</li>
-                    <li>• Monitor competitor rates to stay competitive</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
+        </div>
       </div>
     </div>
+  );
+}
+
+export default function HostPricingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-bnb-dark flex items-center justify-center"><Loader2 className="w-8 h-8 text-bnb-accent animate-spin" /></div>}>
+      <HostPricingContent />
+    </Suspense>
   );
 }

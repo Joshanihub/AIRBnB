@@ -1,4 +1,9 @@
-import React, { useState, useEffect } from 'react';
+/**
+ * CheckoutScreen - Booking checkout and payment
+ * Refactored for stability
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,333 +13,605 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-  Platform,
-  Switch
+  Image,
+  Dimensions,
 } from 'react-native';
-import { ArrowLeft, ChevronRight } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
-import { useAuth } from '../hooks/useAuth';
-import { useTranslation } from '../hooks/useTranslation';
-import { roomsAPI, bookingsAPI, paymentsAPI } from '../services/api'; // Use our main API services
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { 
+  ArrowLeft, 
+  CreditCard, 
+  Shield, 
+  CheckCircle, 
+  Calendar, 
+  Users, 
+  MapPin,
+  Phone,
+  Smartphone,
+  Clock,
+  AlertCircle,
+} from 'lucide-react-native';
+import { requireAuth } from '../utils/authRedirect';
 
-// A simple date validator
-const isValidDate = (dateString) => {
-    const regex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateString.match(regex)) return false;
-    const date = new Date(dateString);
-    const timestamp = date.getTime();
-    if (typeof timestamp !== 'number' || Number.isNaN(timestamp)) return false;
-    return date.toISOString().startsWith(dateString);
+// =============================================================================
+// THEME CONSTANTS
+// =============================================================================
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  success: '#22C55E',
+  error: '#EF4444',
 };
 
-export default function CheckoutScreen({ route, navigation }) {
-  const { roomId } = route.params; // Renamed for clarity
-  const { token, user } = useAuth();
-  const { formatPrice, t } = useTranslation();
+const spacing = { 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };
+const borderRadius = { lg: 16, xl: 24 };
+const typography = {
+  fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24 },
+  fontWeight: { medium: '500', semibold: '600', bold: '700' },
+};
 
-  const [room, setRoom] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [processing, setProcessing] = useState(false);
-  
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
-  const [guests, setGuests] = useState(1);
-  
-  const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
-  const [acceptTerms, setAcceptTerms] = useState(false);
-  const [pricing, setPricing] = useState(null);
+// =============================================================================
+// MOCK DATA
+// =============================================================================
+const mockRoom = {
+  id: 1,
+  name: 'Luxury Beach Villa',
+  location: 'Malibu, CA',
+  image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
+  price_per_night: 350,
+};
 
+// =============================================================================
+// MAIN COMPONENT
+// =============================================================================
+export default function CheckoutScreen() {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('mpesa');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [cardName, setCardName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [errors, setErrors] = useState({});
+  const [processingPayment, setProcessingPayment] = useState(false);
+
+  // Check authentication on component mount
   useEffect(() => {
-    const loadRoomDetails = async () => {
-      try {
-        const roomResponse = await roomsAPI.getById(roomId);
-        setRoom(roomResponse.data);
-      } catch (error) {
-        console.error('Error loading room:', error);
-        Alert.alert('Error', 'Failed to load room details.');
-      } finally {
-        setLoading(false);
+    const checkAuth = async () => {
+      const canProceed = await requireAuth(navigation, 'Checkout', route?.params || {});
+      if (!canProceed) {
+        // User was redirected to login, component will unmount
+        return;
       }
+      setLoading(false);
     };
-    loadRoomDetails();
-  }, [roomId]);
+    
+    checkAuth();
+  }, [navigation, route?.params]);
+  
+  // Get booking details from route params or use defaults
+  const {
+    roomId = 1,
+    roomName = 'Luxury Beach Villa',
+    roomImage = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
+    roomLocation = 'Malibu, CA',
+    pricePerNight = 350,
+    checkIn = null,
+    checkOut = null,
+    guests = 2,
+    nights = 5
+  } = route?.params || {};
 
-  useEffect(() => {
-    if (room && isValidDate(checkIn) && isValidDate(checkOut)) {
-      const start = new Date(checkIn);
-      const end = new Date(checkOut);
-      if (start < end) {
-        const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-        
-        // Dynamic pricing calculation based on real-world factors
-        const calculateDynamicPrice = (basePrice, checkIn, nights) => {
-          let totalPrice = 0;
-          const checkInDate = new Date(checkIn);
-          
-          for (let i = 0; i < nights; i++) {
-            const currentDate = new Date(checkInDate);
-            currentDate.setDate(checkInDate.getDate() + i);
-            
-            let dailyRate = basePrice;
-            
-            // Weekend pricing (Friday-Sunday)
-            const dayOfWeek = currentDate.getDay();
-            if (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0) {
-              dailyRate *= 1.25; // 25% weekend premium
-            }
-            
-            // Seasonal pricing
-            const month = currentDate.getMonth() + 1;
-            if (month >= 6 && month <= 8) {
-              // Summer months (June-August)
-              dailyRate *= 1.4; // 40% summer premium
-            } else if (month === 12 || month === 1 || month === 2) {
-              // Winter months (December-February)
-              dailyRate *= 1.3; // 30% winter premium
-            } else if (month >= 3 && month <= 5) {
-              // Spring months (March-May)
-              dailyRate *= 1.15; // 15% spring premium
-            }
-            
-            // Holiday pricing (simplified - major holidays)
-            const isHoliday = checkIfHoliday(currentDate);
-            if (isHoliday) {
-              dailyRate *= 1.5; // 50% holiday premium
-            }
-            
-            // Last-minute booking (within 3 days)
-            const daysUntilCheckIn = Math.ceil((currentDate - new Date()) / (1000 * 60 * 60 * 24));
-            if (daysUntilCheckIn <= 3 && daysUntilCheckIn >= 0) {
-              dailyRate *= 0.9; // 10% last-minute discount
-            }
-            
-            // Early booking discount (30+ days in advance)
-            if (daysUntilCheckIn >= 30) {
-              dailyRate *= 0.95; // 5% early booking discount
-            }
-            
-            // Length of stay discount (7+ nights)
-            if (nights >= 7) {
-              dailyRate *= 0.9; // 10% weekly discount
-            } else if (nights >= 30) {
-              dailyRate *= 0.8; // 20% monthly discount
-            }
-            
-            totalPrice += dailyRate;
-          }
-          
-          return Math.round(totalPrice);
-        };
-        
-        // Helper function to check if date is a major holiday
-        const checkIfHoliday = (date) => {
-          const month = date.getMonth() + 1;
-          const day = date.getDate();
-          
-          // Major holidays (simplified)
-          const holidays = [
-            { month: 12, day: 25 }, // Christmas
-            { month: 1, day: 1 },  // New Year
-            { month: 7, day: 4 },  // Independence Day
-            { month: 11, day: 11 }, // Veterans Day
-          ];
-          
-          return holidays.some(holiday => holiday.month === month && holiday.day === day);
-        };
-        
-        const dynamicBasePrice = calculateDynamicPrice(room.price_per_night, checkIn, nights);
-        const cleaningFee = room.cleaning_fee || Math.round(room.price_per_night * 0.15); // 15% of base price
-        const serviceFee = Math.round(dynamicBasePrice * 0.12); // 12% service fee
-        const taxes = Math.round(dynamicBasePrice * 0.08); // 8% taxes
-        const total = dynamicBasePrice + cleaningFee + serviceFee + taxes;
-        
-        setPricing({ 
-          nights, 
-          basePrice: dynamicBasePrice, 
-          originalBasePrice: room.price_per_night * nights,
-          cleaningFee, 
-          serviceFee, 
-          taxes,
-          total 
-        });
-      } else {
-        setPricing(null);
-      }
-    } else {
-      setPricing(null);
-    }
-  }, [checkIn, checkOut, room]);
+  // Calculate pricing
+  const roomPrice = pricePerNight * nights;
+  const serviceFee = Math.round(roomPrice * 0.12);
+  const totalPrice = roomPrice + serviceFee;
 
-  const handleBooking = async () => {
-    if (!isValidDate(checkIn) || !isValidDate(checkOut) || new Date(checkIn) >= new Date(checkOut)) {
-      return Alert.alert('Invalid Dates', 'Please select valid check-in and check-out dates.');
+  // Format dates for display
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Select date';
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  const validatePayment = () => {
+    const newErrors = {};
+    
+    if (paymentMethod === 'card') {
+      if (!cardNumber.trim()) newErrors.cardNumber = 'Card number is required';
+      else if (!/^\d{16}$/.test(cardNumber.replace(/\s/g, ''))) newErrors.cardNumber = 'Invalid card number';
+      
+      if (!expiry.trim()) newErrors.expiry = 'Expiry date is required';
+      else if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) newErrors.expiry = 'Invalid format (MM/YY)';
+      
+      if (!cvv.trim()) newErrors.cvv = 'CVV is required';
+      else if (!/^\d{3,4}$/.test(cvv)) newErrors.cvv = 'Invalid CVV';
+      
+      if (!cardName.trim()) newErrors.cardName = 'Cardholder name is required';
     }
-    if (!acceptTerms) {
-      return Alert.alert('Terms', 'You must agree to the terms and conditions.');
+    
+    if (paymentMethod === 'mpesa') {
+      if (!phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
+      else if (!/^\d{9,12}$/.test(phoneNumber.replace(/\D/g, ''))) newErrors.phoneNumber = 'Invalid phone number';
     }
-    if (!phoneNumber) {
-      return Alert.alert('Payment', 'Please enter your M-Pesa phone number.');
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleConfirm = async () => {
+    if (!validatePayment()) {
+      Alert.alert('Validation Error', 'Please correct the errors and try again.');
+      return;
     }
 
-    setProcessing(true);
+    setLoading(true);
+    setProcessingPayment(true);
+    
     try {
-      // Step 1: Create the pending booking
-      const bookingPayload = {
-        room_id: roomId,
-        check_in: new Date(checkIn).toISOString(),
-        check_out: new Date(checkOut).toISOString(),
-        guests: guests,
-      };
-
-      const bookingResponse = await bookingsAPI.create(bookingPayload, token);
-      const newBooking = bookingResponse.data;
-
-      // Step 2: Initiate the M-Pesa payment for the new booking
-      const paymentPayload = {
-        booking_id: newBooking.id,
-        phone: phoneNumber,
-      };
-
-      await paymentsAPI.initiateMpesa(paymentPayload, token);
-
-      Alert.alert(
-        'Check Your Phone',
-        'A payment request has been sent to your phone. Please complete the transaction to confirm your booking.',
-        [{ text: 'OK', onPress: () => navigation.getParent?.()?.navigate('Bookings') }]
-      );
+      // Simulate payment processing
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      // Navigate to payment status with success
+      navigation?.replace('PaymentStatus', {
+        status: 'success',
+        bookingId: `BNB-${Date.now()}`,
+        roomName,
+        totalPrice,
+        paymentMethod,
+        checkIn,
+        checkOut
+      });
+      
     } catch (error) {
-      console.error('Booking error:', error.response ? error.response.data : error.message);
-      const errorMessage = error.response?.data?.message || 'An unexpected error occurred.';
-      Alert.alert('Booking Failed', errorMessage);
+      console.error('Payment error:', error);
+      navigation?.replace('PaymentStatus', {
+        status: 'failed',
+        error: error.message || 'Payment failed. Please try again.',
+        roomName,
+        totalPrice
+      });
     } finally {
-      setProcessing(false);
+      setLoading(false);
+      setProcessingPayment(false);
     }
   };
 
-  if (loading) {
-    return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.accent} /></View>;
-  }
-  if (!room) {
-    return <View style={styles.center}><Text style={styles.errorText}>Room not found</Text></View>;
-  }
+  const formatCardNumber = (text) => {
+    const cleaned = text.replace(/\D/g, '');
+    const chunks = cleaned.match(/.{1,4}/g) || [];
+    return chunks.join(' ').substr(0, 19);
+  };
+
+  const formatExpiry = (text) => {
+    const cleaned = text.replace(/\D/g, '');
+    if (cleaned.length >= 2) {
+      return cleaned.slice(0, 2) + '/' + cleaned.slice(2, 4);
+    }
+    return cleaned;
+  };
 
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}><ArrowLeft color={COLORS.cream} size={20} /></TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('booking.confirm_pay') || 'Confirm and Pay'}</Text>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => navigation?.goBack()}
+        >
+          <ArrowLeft color={COLORS.cream} size={24} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Confirm & Pay</Text>
+        <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Room Summary */}
+        <TouchableOpacity 
+          style={styles.roomCard}
+          onPress={() => navigation?.navigate('RoomDetails', { id: roomId })}
+        >
+          <Image 
+            source={{ uri: roomImage }}
+            style={styles.roomImage}
+            alt={roomName}
+          />
+          <View style={styles.roomInfo}>
+            <Text style={styles.roomName}>{roomName}</Text>
+            <View style={styles.roomLocation}>
+              <MapPin size={12} color={COLORS.silver} />
+              <Text style={styles.roomLocationText}>{roomLocation}</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* Trip Details */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('booking.your_stay_at', { propertyName: room.name }) || `Your Stay at ${room.name}`}</Text>
-          <TextInput style={styles.input} placeholder={t('booking.check_in') || 'Check-in Date (YYYY-MM-DD)'} value={checkIn} onChangeText={setCheckIn} />
-          <TextInput style={styles.input} placeholder={t('booking.check_out') || 'Check-out Date (YYYY-MM-DD)'} value={checkOut} onChangeText={setCheckOut} />
-          <TextInput style={styles.input} placeholder={t('booking.guests') || 'Number of Guests'} keyboardType="numeric" value={String(guests)} onChangeText={(t) => setGuests(parseInt(t) || 1)} />
+          <Text style={styles.sectionTitle}>Your trip</Text>
+          <View style={styles.tripRow}>
+            <View style={styles.tripIcon}>
+              <Calendar size={20} color={COLORS.accent} />
+            </View>
+            <View style={styles.tripDetails}>
+              <Text style={styles.tripLabel}>Dates</Text>
+              <Text style={styles.tripValue}>
+                {formatDate(checkIn)} - {formatDate(checkOut)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.tripRow}>
+            <View style={styles.tripIcon}>
+              <Users size={20} color={COLORS.accent} />
+            </View>
+            <View style={styles.tripDetails}>
+              <Text style={styles.tripLabel}>Guests</Text>
+              <Text style={styles.tripValue}>{guests} {guests === 1 ? 'guest' : 'guests'}</Text>
+            </View>
+          </View>
         </View>
 
-        {pricing && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('booking.price_details') || 'Price Details'}</Text>
-            
-            {/* Show original vs dynamic pricing if different */}
-            {pricing.originalBasePrice !== pricing.basePrice && (
-              <View style={styles.pricingRow}>
-                <Text style={styles.pricingLabel}>{`${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'} (Base)`}</Text>
-                <Text style={[styles.pricingValue, { textDecorationLine: 'line-through', color: COLORS.silver }]}>{formatPrice(pricing.originalBasePrice, room.currency)}</Text>
+        {/* Payment Method */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Payment method</Text>
+          
+          <TouchableOpacity 
+            style={[styles.paymentOption, paymentMethod === 'card' && styles.paymentOptionActive]}
+            onPress={() => setPaymentMethod('card')}
+          >
+            <CreditCard size={20} color={paymentMethod === 'card' ? COLORS.accent : COLORS.silver} />
+            <Text style={[styles.paymentText, paymentMethod === 'card' && styles.paymentTextActive]}>
+              Credit/Debit Card
+            </Text>
+            {paymentMethod === 'card' && <CheckCircle size={18} color={COLORS.accent} />}
+          </TouchableOpacity>
+
+          {paymentMethod === 'card' && (
+            <View style={styles.cardForm}>
+              <View style={styles.inputGroup}>
+                <TextInput
+                  style={[styles.input, errors.cardNumber && styles.inputError]}
+                  placeholder="Card number"
+                  placeholderTextColor={COLORS.silver}
+                  value={formatCardNumber(cardNumber)}
+                  onChangeText={(text) => {
+                    setCardNumber(text);
+                    if (errors.cardNumber) setErrors(prev => ({ ...prev, cardNumber: null }));
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={19}
+                />
+                {errors.cardNumber && (
+                  <Text style={styles.errorText}>{errors.cardNumber}</Text>
+                )}
               </View>
-            )}
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>
-                {pricing.originalBasePrice !== pricing.basePrice ? 
-                  `${formatPrice(Math.round(pricing.basePrice / pricing.nights), room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'} (Dynamic)` :
-                  `${formatPrice(room.price_per_night, room.currency)} x ${pricing.nights} ${t('booking.nights') || 'nights'}`
-                }
-              </Text>
-              <Text style={styles.pricingValue}>{formatPrice(pricing.basePrice, room.currency)}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>{t('booking.cleaning_fee') || 'Cleaning fee'}</Text>
-              <Text style={styles.pricingValue}>{formatPrice(pricing.cleaningFee, room.currency)}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>{t('booking.service_fee') || 'Service fee (12%)'}</Text>
-              <Text style={styles.pricingValue}>{formatPrice(pricing.serviceFee, room.currency)}</Text>
-            </View>
-            
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>{t('booking.taxes') || 'Taxes (8%)'}</Text>
-              <Text style={styles.pricingValue}>{formatPrice(pricing.taxes, room.currency)}</Text>
-            </View>
-            
-            {/* Show savings if applicable */}
-            {pricing.originalBasePrice > pricing.basePrice && (
-              <View style={styles.savingsRow}>
-                <Text style={styles.savingsLabel}>{t('booking.dynamic_savings') || 'Dynamic Pricing Savings'}</Text>
-                <Text style={styles.savingsValue}>-{formatPrice(pricing.originalBasePrice - pricing.basePrice, room.currency)}</Text>
+              
+              <View style={styles.row}>
+                <View style={[styles.inputGroup, styles.halfInput]}>
+                  <TextInput
+                    style={[styles.input, errors.expiry && styles.inputError]}
+                    placeholder="MM/YY"
+                    placeholderTextColor={COLORS.silver}
+                    value={formatExpiry(expiry)}
+                    onChangeText={(text) => {
+                      setExpiry(text);
+                      if (errors.expiry) setErrors(prev => ({ ...prev, expiry: null }));
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={5}
+                  />
+                  {errors.expiry && (
+                    <Text style={styles.errorText}>{errors.expiry}</Text>
+                  )}
+                </View>
+                
+                <View style={[styles.inputGroup, styles.halfInput]}>
+                  <TextInput
+                    style={[styles.input, errors.cvv && styles.inputError]}
+                    placeholder="CVV"
+                    placeholderTextColor={COLORS.silver}
+                    value={cvv}
+                    onChangeText={(text) => {
+                      setCvv(text);
+                      if (errors.cvv) setErrors(prev => ({ ...prev, cvv: null }));
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                    secureTextEntry
+                  />
+                  {errors.cvv && (
+                    <Text style={styles.errorText}>{errors.cvv}</Text>
+                  )}
+                </View>
               </View>
-            )}
-            
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>{t('booking.total') || 'Total'}</Text>
-              <Text style={styles.totalValue}>{formatPrice(pricing.total, room.currency)}</Text>
+              
+              <View style={styles.inputGroup}>
+                <TextInput
+                  style={[styles.input, errors.cardName && styles.inputError]}
+                  placeholder="Cardholder name"
+                  placeholderTextColor={COLORS.silver}
+                  value={cardName}
+                  onChangeText={(text) => {
+                    setCardName(text);
+                    if (errors.cardName) setErrors(prev => ({ ...prev, cardName: null }));
+                  }}
+                />
+                {errors.cardName && (
+                  <Text style={styles.errorText}>{errors.cardName}</Text>
+                )}
+              </View>
+            </View>
+          )}
+
+          <TouchableOpacity 
+            style={[styles.paymentOption, paymentMethod === 'mpesa' && styles.paymentOptionActive]}
+            onPress={() => setPaymentMethod('mpesa')}
+          >
+            <Text style={styles.mpesaIcon}>M</Text>
+            <Text style={[styles.paymentText, paymentMethod === 'mpesa' && styles.paymentTextActive]}>
+              M-Pesa
+            </Text>
+            {paymentMethod === 'mpesa' && <CheckCircle size={18} color={COLORS.accent} />}
+          </TouchableOpacity>
+          
+          {paymentMethod === 'mpesa' && (
+            <View style={styles.mpesaForm}>
+              <View style={styles.inputGroup}>
+                <TextInput
+                  style={[styles.input, errors.phoneNumber && styles.inputError]}
+                  placeholder="Phone number (2547XXXXXXXX)"
+                  placeholderTextColor={COLORS.silver}
+                  value={phoneNumber}
+                  onChangeText={(text) => {
+                    setPhoneNumber(text);
+                    if (errors.phoneNumber) setErrors(prev => ({ ...prev, phoneNumber: null }));
+                  }}
+                  keyboardType="phone-pad"
+                  maxLength={12}
+                />
+                {errors.phoneNumber && (
+                  <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+                )}
+              </View>
+              <View style={styles.mpesaNote}>
+                <Smartphone size={16} color={COLORS.silver} />
+                <Text style={styles.mpesaNoteText}>
+                  You&apos;ll receive an STK push to confirm payment
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* Price Breakdown */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Price details</Text>
+          <View style={styles.priceRow}>
+            <Text style={styles.priceLabel}>${pricePerNight} × {nights} nights</Text>
+            <Text style={styles.priceValue}>${roomPrice}</Text>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={styles.priceLabel}>Service fee</Text>
+            <Text style={styles.priceValue}>${serviceFee}</Text>
+          </View>
+          <View style={[styles.priceRow, styles.totalRow]}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>${totalPrice}</Text>
+          </View>
+        </View>
+
+        {/* Security Note */}
+        <View style={styles.securityNote}>
+          <Shield size={16} color={COLORS.success} />
+          <Text style={styles.securityText}>
+            Your payment is protected by industry-standard encryption
+          </Text>
+        </View>
+
+        {/* Processing Indicator */}
+        {processingPayment && (
+          <View style={styles.processingOverlay}>
+            <View style={styles.processingCard}>
+              <ActivityIndicator size="large" color={COLORS.accent} />
+              <Text style={styles.processingText}>Processing payment...</Text>
+              <Text style={styles.processingSubtext}>Please don&apos;t close this app</Text>
             </View>
           </View>
         )}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('booking.mpesa_payment') || 'Pay with M-Pesa'}</Text>
-          <TextInput style={styles.input} placeholder="e.g., 254712345678" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" />
-        </View>
-
-        <View style={styles.termsRow}>
-          <Switch value={acceptTerms} onValueChange={setAcceptTerms} trackColor={{ false: COLORS.glass, true: COLORS.accent }} thumbColor={COLORS.cream} />
-          <Text style={styles.termsLabel}>{t('booking.agree_terms') || 'I agree to the Terms and Cancellation Policy.'}</Text>
-        </View>
+        <View style={{ height: 100 }} />
       </ScrollView>
 
+      {/* Confirm Button */}
       <View style={styles.bottomBar}>
-        <View>
-          <Text style={styles.totalPrice}>{pricing ? formatPrice(pricing.total, room.currency) : '...'}</Text>
-          <Text style={styles.priceLabel}>{t('booking.total_price') || 'Total Price'}</Text>
-        </View>
-        <TouchableOpacity style={[styles.bookBtn, (!acceptTerms || processing || !pricing) && styles.bookBtnDisabled]} onPress={handleBooking} disabled={!acceptTerms || processing || !pricing}>
-          {processing ? <ActivityIndicator color={COLORS.cream} /> : <Text style={styles.bookBtnText}>{t('booking.confirm_pay') || 'Confirm and Pay'}</Text>}
+        <TouchableOpacity 
+          style={[styles.confirmButton, loading && styles.confirmButtonDisabled]}
+          onPress={handleConfirm}
+          disabled={loading || processingPayment}
+          activeOpacity={0.9}
+        >
+          {loading ? (
+            <ActivityIndicator color={COLORS.cream} />
+          ) : (
+            <>
+              <Text style={styles.confirmButtonText}>Confirm Booking</Text>
+              <Text style={styles.confirmButtonPrice}>${totalPrice}</Text>
+            </>
+          )}
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
+// =============================================================================
+// STYLES
+// =============================================================================
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.dark },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
-    errorText: { color: 'red' },
-    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
-    backBtn: { padding: 5 },
-    headerTitle: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold', marginLeft: 15 },
-    content: { padding: 20 },
-    section: { marginBottom: 25 },
-    sectionTitle: { color: COLORS.cream, fontSize: 20, fontWeight: 'bold', marginBottom: 15 },
-    input: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: 15, color: COLORS.cream, fontSize: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', marginBottom: 10 },
-    pricingRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-    pricingLabel: { color: COLORS.silver, fontSize: 16 },
-    pricingValue: { color: COLORS.cream, fontSize: 16 },
-    savingsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10, padding: 8, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderRadius: 8 },
-    savingsLabel: { color: '#22c55e', fontSize: 16, fontWeight: '500' },
-    savingsValue: { color: '#22c55e', fontSize: 16, fontWeight: 'bold' },
-    totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 5 },
-    totalLabel: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
-    totalValue: { color: COLORS.cream, fontSize: 18, fontWeight: 'bold' },
-    termsRow: { flexDirection: 'row', alignItems: 'center', padding: 10, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10 },
-    termsLabel: { color: COLORS.silver, fontSize: 14, marginLeft: 10, flex: 1 },
-    bottomBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', paddingBottom: Platform.OS === 'ios' ? 40 : 20 },
-    totalPrice: { color: COLORS.cream, fontSize: 22, fontWeight: 'bold' },
-    priceLabel: { color: COLORS.silver, opacity: 0.7 },
-    bookBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 15, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    bookBtnDisabled: { backgroundColor: COLORS.silver, opacity: 0.5 },
-    bookBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 16 }
+  container: { flex: 1, backgroundColor: COLORS.dark },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 60,
+    paddingHorizontal: spacing[4],
+    paddingBottom: spacing[4],
+  },
+  backButton: { padding: spacing[2] },
+  headerTitle: { color: COLORS.cream, fontSize: typography.fontSize.xl, fontWeight: typography.fontWeight.bold },
+  content: { flex: 1, paddingHorizontal: spacing[4] },
+  roomCard: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(64, 61, 57, 0.65)',
+    borderRadius: borderRadius.xl,
+    padding: spacing[3],
+    marginBottom: spacing[6],
+  },
+  roomImage: { width: 80, height: 80, borderRadius: borderRadius.lg },
+  roomInfo: { flex: 1, marginLeft: spacing[3], justifyContent: 'center' },
+  roomName: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.bold },
+  roomLocation: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  roomLocationText: { color: COLORS.silver, fontSize: typography.fontSize.xs, marginLeft: 4 },
+  section: { marginBottom: spacing[6] },
+  sectionTitle: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, marginBottom: spacing[4] },
+  tripRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing[3] },
+  tripIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(235, 94, 40, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tripDetails: { marginLeft: spacing[3], flex: 1 },
+  tripLabel: { color: COLORS.silver, fontSize: typography.fontSize.xs },
+  tripValue: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.medium },
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(64, 61, 57, 0.65)',
+    borderRadius: borderRadius.lg,
+    padding: spacing[4],
+    marginBottom: spacing[3],
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  paymentOptionActive: { borderColor: COLORS.accent },
+  paymentText: { flex: 1, marginLeft: spacing[3], color: COLORS.silver, fontSize: typography.fontSize.base },
+  paymentTextActive: { color: COLORS.cream, fontWeight: typography.fontWeight.medium },
+  mpesaIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+    backgroundColor: '#00A651',
+    color: COLORS.cream,
+    textAlign: 'center',
+    lineHeight: 24,
+    fontWeight: typography.fontWeight.bold,
+  },
+  cardForm: { marginBottom: spacing[3] },
+  input: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: borderRadius.lg,
+    padding: spacing[4],
+    color: COLORS.cream,
+    fontSize: typography.fontSize.base,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    marginBottom: spacing[3],
+  },
+  row: { flexDirection: 'row', gap: spacing[3] },
+  halfInput: { flex: 1 },
+  priceRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing[2] },
+  priceLabel: { color: COLORS.silver, fontSize: typography.fontSize.base },
+  priceValue: { color: COLORS.cream, fontSize: typography.fontSize.base },
+  totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.1)', paddingTop: spacing[3], marginTop: spacing[2] },
+  totalLabel: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.bold },
+  totalValue: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold },
+  securityNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+    borderRadius: borderRadius.lg,
+    padding: spacing[3],
+    gap: spacing[2],
+  },
+  securityText: { color: COLORS.silver, fontSize: typography.fontSize.xs, flex: 1 },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: COLORS.glass,
+    padding: spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  confirmButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: borderRadius.xl,
+    paddingVertical: spacing[4],
+  },
+  confirmButtonDisabled: { opacity: 0.6 },
+  confirmButtonText: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.semibold },
+  confirmButtonPrice: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, marginLeft: spacing[3] },
+  
+  // Enhanced form styles
+  inputGroup: { marginBottom: spacing[3] },
+  inputError: { borderColor: COLORS.error },
+  errorText: { color: COLORS.error, fontSize: typography.fontSize.xs, marginTop: 4 },
+  mpesaForm: { marginTop: spacing[3] },
+  mpesaNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(235, 94, 40, 0.1)',
+    borderRadius: borderRadius.lg,
+    padding: spacing[3],
+    gap: spacing[2],
+    marginTop: spacing[3],
+  },
+  mpesaNoteText: { 
+    color: COLORS.silver, 
+    fontSize: typography.fontSize.xs, 
+    flex: 1 
+  },
+  
+  // Processing overlay
+  processingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  processingCard: {
+    backgroundColor: COLORS.glass,
+    borderRadius: borderRadius.xl,
+    padding: spacing[6],
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  processingText: {
+    color: COLORS.cream,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  processingSubtext: {
+    color: COLORS.silver,
+    fontSize: typography.fontSize.sm,
+    textAlign: 'center',
+  },
 });

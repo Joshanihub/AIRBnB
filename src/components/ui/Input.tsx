@@ -9,7 +9,7 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, '
   success?: string;
   helper?: string;
   variant?: 'default' | 'filled' | 'outlined' | 'ghost';
-  size?: 'sm' | 'md' | 'lg' | number;
+  size?: 'sm' | 'md' | 'lg';
   leftIcon?: LucideIcon;
   rightIcon?: LucideIcon;
   required?: boolean;
@@ -21,6 +21,7 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, '
   'aria-required'?: boolean;
   showPasswordToggle?: boolean;
   multiline?: boolean;
+  textColor?: string;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -42,6 +43,10 @@ export const Input: React.FC<InputProps> = ({
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
   'aria-required': ariaRequired,
+  placeholder,
+  value,
+  onChange,
+  textColor,
   ...props
 }: InputProps) => {
   const generatedId = useId();
@@ -51,135 +56,200 @@ export const Input: React.FC<InputProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
-  const baseStyles = 'w-full transition-all duration-200 motion-safe:transition-all motion-reduce:transition-none';
-  
-  const variants = {
-    default: 'bg-neutral-50 border border-neutral-200 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-offset-2',
-    filled: 'bg-neutral-100 border-neutral-200 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-offset-2',
-    outlined: 'bg-transparent border-2 border-neutral-300 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-offset-2',
-    ghost: 'bg-transparent border-0 focus:bg-neutral-50 focus:ring-2 focus:ring-offset-2',
+  // Variant styles for the wrapper (background, border, rounded)
+  const variantStyles = {
+    default: 'bg-bnb-glass/20 border border-bnb-silver/20',
+    filled: 'bg-bnb-glass/30 border border-bnb-silver/20',
+    outlined: 'bg-transparent border-2 border-bnb-silver/30',
+    ghost: 'bg-transparent border-0 border-b border-bnb-silver/20',
   };
 
-  const sizes = {
-    sm: 'px-3 py-2 text-sm rounded-lg',
-    md: 'px-4 py-3 text-base rounded-xl',
-    lg: 'px-6 py-4 text-lg rounded-2xl',
+  // Focus styles per variant
+  const focusStyles = isFocused ? 'border-bnb-accent ring-2 ring-bnb-accent/20 ring-offset-0' : '';
+  const errorStyles = error ? 'border-red-500 ring-2 ring-red-500/20' : '';
+  const successStyles = success ? 'border-green-500 ring-2 ring-green-500/20' : '';
+
+  // Size: padding and text size applied to the INPUT element
+  const inputSizes = {
+    sm: 'py-2 text-sm',
+    md: 'py-3 text-base',
+    lg: 'py-4 text-lg',
   };
 
-  const stateStyles = {
-    default: 'border-neutral-200 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-offset-2 text-neutral-900 placeholder-neutral-400',
-    error: 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-offset-2 text-red-900 placeholder-red-400',
-    success: 'border-green-500 focus:border-green-500 focus:ring-2 focus:ring-offset-2 text-green-900',
+  // Rounded corners per size
+  const roundedStyles = {
+    sm: 'rounded-lg',
+    md: 'rounded-xl',
+    lg: 'rounded-2xl',
   };
 
-  const iconStyles = 'absolute left-3 top-1/2 text-neutral-400 transition-colors';
-  const passwordToggleStyles = 'absolute right-3 top-1/2 text-neutral-400 transition-colors cursor-pointer';
+  // Horizontal padding on input, accounting for icons
+  const hasLeftIcon = !!LeftIcon;
+  const hasRightContent = !!(RightIcon || (type === 'password' && showPasswordToggle) || error || success);
+
+  const inputPaddingLeft = hasLeftIcon ? 'pl-10' : 'pl-4';
+  const inputPaddingRight = hasRightContent ? 'pr-10' : 'pr-4';
+
+  const resolvedType = type === 'password' && showPassword ? 'text' : type;
 
   return (
     <div className={cn('relative', className)}>
+      {/* Label */}
       {label && (
-        <label 
+        <label
           htmlFor={generatedId}
-          className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-2 ml-1"
+          className="block text-xs font-bold text-bnb-silver/70 uppercase tracking-[0.2em] mb-2 ml-1"
         >
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-red-400 ml-1" aria-hidden="true">*</span>}
         </label>
       )}
-      
-      <div className={cn(baseStyles, variants[variant], sizes[size], stateStyles[error ? 'error' : success ? 'success' : 'default'])}>
+
+      {/* Input wrapper — handles visual styling and icon positioning */}
+      <div
+        className={cn(
+          'relative flex items-center w-full transition-all duration-200',
+          variantStyles[variant],
+          roundedStyles[size],
+          focusStyles,
+          errorStyles,
+          successStyles,
+          disabled && 'opacity-50 cursor-not-allowed'
+        )}
+      >
+        {/* Left Icon */}
         {LeftIcon && (
-          <div className={iconStyles}>
-            <LeftIcon 
-              size={sizes[size]}
-              className="text-neutral-400"
-              aria-hidden="true"
-            />
+          <div
+            className={cn(
+              'absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none transition-colors',
+              isFocused ? 'text-bnb-accent' : 'text-bnb-silver/50'
+            )}
+            aria-hidden="true"
+          >
+            <LeftIcon size={18} />
           </div>
         )}
-        
+
+        {/* The actual input */}
         <input
           id={generatedId}
-          type={type}
-          value={props.value}
-          onChange={props.onChange}
-          onBlur={() => setIsFocused(false)}
-          onFocus={() => setIsFocused(true)}
-          placeholder={props.placeholder}
+          type={resolvedType}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
           disabled={disabled}
           required={required}
           aria-label={ariaLabel}
-          aria-describedby={ariaDescribedBy}
-          aria-invalid={ariaInvalid}
-          aria-required={ariaRequired}
+          aria-describedby={
+            [ariaDescribedBy, error && errorId, success && successId, helper && helperId]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          aria-invalid={ariaInvalid ?? (error ? true : undefined)}
+          aria-required={ariaRequired ?? required}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => {
+            setIsFocused(false);
+            // #region agent log
+            fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Debug-Session-Id': '6b68a9',
+              },
+              body: JSON.stringify({
+                sessionId: '6b68a9',
+                runId: 'initial',
+                hypothesisId: 'H3',
+                location: 'src/components/ui/Input.tsx:151',
+                message: 'Input blur',
+                data: { hasError: !!error, label },
+                timestamp: Date.now(),
+              }),
+            }).catch(() => {});
+            // #endregion agent log
+          }}
           className={cn(
-            'w-full',
-            multiline ? 'resize-none' : '',
-            isFocused && 'ring-2 ring-bnb-accent/50 ring-offset-bnb-dark'
+            'w-full bg-transparent outline-none relative z-30',
+            textColor || 'text-bnb-cream',
+            'placeholder:text-bnb-silver/40',
+            inputSizes[size],
+            inputPaddingLeft,
+            inputPaddingRight,
+            multiline && 'resize-none',
+            disabled && 'cursor-not-allowed'
           )}
           {...props}
         />
-        
+
+        {/* Password toggle */}
         {type === 'password' && showPasswordToggle && (
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className={passwordToggleStyles}
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 text-bnb-silver/50 hover:text-bnb-cream transition-colors"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-controls={generatedId}
+            tabIndex={-1}
           >
             {showPassword ? (
-              <EyeOff className="w-4 h-4 text-neutral-400" />
+              <EyeOff size={18} />
             ) : (
-              <Eye className="w-4 h-4 text-neutral-400" />
+              <Eye size={18} />
             )}
           </button>
         )}
 
-        {RightIcon && type !== 'password' && !multiline && (
-          <div className={cn(iconStyles, 'right-4')}>
-            <RightIcon className="w-5 h-5" aria-hidden="true" />
+        {/* Right Icon (non-password) */}
+        {RightIcon && type !== 'password' && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-bnb-silver/50" aria-hidden="true">
+            <RightIcon size={18} />
           </div>
         )}
 
-        {error && (
-          <div className={cn(iconStyles, 'right-4 text-red-500')}>
-            <AlertCircle className="w-5 h-5" aria-hidden="true" />
+        {/* Error icon */}
+        {error && !RightIcon && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-red-400" aria-hidden="true">
+            <AlertCircle size={18} />
           </div>
         )}
 
-        {success && (
-          <div className={cn(iconStyles, 'right-4 text-green-500')}>
-            <CheckCircle className="w-5 h-5" aria-hidden="true" />
+        {/* Success icon */}
+        {success && !error && !RightIcon && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-green-400" aria-hidden="true">
+            <CheckCircle size={18} />
           </div>
         )}
       </div>
-      
+
+      {/* Error message */}
       {error && (
-        <p 
-          id={errorId} 
-          className="mt-1.5 text-xs font-medium text-red-600 ml-1 flex items-center gap-1.5"
+        <p
+          id={errorId}
+          className="mt-1.5 text-xs font-medium text-red-400 ml-1 flex items-center gap-1"
           role="alert"
         >
-          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          <AlertCircle size={12} aria-hidden="true" />
           {error}
         </p>
       )}
-      
+
+      {/* Success message */}
       {success && (
-        <p 
-          id={successId} 
-          className="mt-1.5 text-xs font-medium text-green-600 ml-1 flex items-center gap-1.5"
+        <p
+          id={successId}
+          className="mt-1.5 text-xs font-medium text-green-400 ml-1 flex items-center gap-1"
         >
-          <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          <CheckCircle size={12} aria-hidden="true" />
           {success}
         </p>
       )}
-      
+
+      {/* Helper text */}
       {helper && !error && !success && (
-        <p 
-          id={helperId} 
-          className="mt-1.5 text-xs text-neutral-500 ml-1"
+        <p
+          id={helperId}
+          className="mt-1.5 text-xs text-bnb-silver/50 ml-1"
         >
           {helper}
         </p>

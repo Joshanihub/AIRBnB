@@ -16,6 +16,7 @@ router.patch("/admin/:reviewId/visibility", authMiddleware, roleMiddleware('supe
 router.delete("/admin/:reviewId", authMiddleware, roleMiddleware('super_admin'), reviewsController.deleteReviewAdmin);
 
 // Authenticated review endpoints
+router.get("/my-reviews", authMiddleware, reviewsController.getMyReviews);
 router.post("/room/:roomId", authMiddleware, reviewsController.createReview);
 router.put("/:reviewId", authMiddleware, reviewsController.updateReview);
 router.delete("/:reviewId", authMiddleware, reviewsController.deleteReview);

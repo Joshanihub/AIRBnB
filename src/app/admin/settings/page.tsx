@@ -225,9 +225,9 @@ export default function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Input label="Business Legal Name" value={businessProfile.name} onChange={e => setBusinessProfile({...businessProfile, name: e.target.value})} />
-            <Input label="Primary Contact Phone" value={businessProfile.phone} onChange={e => setBusinessProfile({...businessProfile, phone: e.target.value})} icon={Phone} />
-            <Input label="Guest Support Email" value={businessProfile.email} onChange={e => setBusinessProfile({...businessProfile, email: e.target.value})} icon={Mail} />
-            <Input label="Operating Hours" value={businessProfile.support_hours} onChange={e => setBusinessProfile({...businessProfile, support_hours: e.target.value})} icon={Globe} />
+            <Input label="Primary Contact Phone" value={businessProfile.phone} onChange={e => setBusinessProfile({...businessProfile, phone: e.target.value})} leftIcon={Phone} />
+            <Input label="Guest Support Email" value={businessProfile.email} onChange={e => setBusinessProfile({...businessProfile, email: e.target.value})} leftIcon={Mail} />
+            <Input label="Operating Hours" value={businessProfile.support_hours} onChange={e => setBusinessProfile({...businessProfile, support_hours: e.target.value})} leftIcon={Globe} />
           </div>
         </section>
 

@@ -1,53 +1,80 @@
-# Environment variables
+# ===========================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ===========================================
+# Never commit actual environment files with real values
 .env
+.env.*
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*.local
+.env.frontend
+.env.production.template
+.env.example
 
-# Secrets and credentials (NEVER commit actual values)
+# Backend environment files
+bnb-backend/.env
+bnb-backend/.env.local
+bnb-backend/.env.backend
+bnb-backend/.env.example
+
+# Mobile environment files
+bnb-mobile/.env
+bnb-mobile/.env.mobile
+bnb-mobile/.env.production.template
+
+# Secure backup folder
+secure-backup/
+
+# ===========================================
+# SECURITY RISK FILES - NEVER COMMIT
+# ===========================================
+# Credentials and secrets files
 SECURE_DEV_CREDENTIALS.md
 bnb-backend/SECURE_DEV_CREDENTIALS.md
+*credentials*.md
+*secrets*.md
+*private*.md
+*-credentials.*
+*-secrets.*
+*-private.*
 
-# Logs
-*.log
-logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-combined.log
-error.log
+# SSL/TLS certificates and keys
+*.p12
+*.pfx
+*.crt
+*.key
+*.pem
+*.csr
+*.der
+*.cer
+keystore/
+truststore/
+credentials/
+secrets/
+private/
+ssl/
+certs/
 
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
+# API keys and service account files
+*.jsonwebtoken
+*-api-key.*
+service-account*.json
+google-credentials.json
+firebase-*.json
+aws-credentials.json
 
-# Coverage directory used by tools like istanbul
-coverage/
-.nyc_output
-
-# Dependency directories
+# ===========================================
+# DEPENDENCIES (LARGE DIRECTORIES)
+# ===========================================
 node_modules/
+**/node_modules/
 jspm_packages/
 
-# Optional npm cache directory
-.npm
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# parcel-bundler cache (https://parceljs.org/)
-.cache
-.parcel-cache
-
+# ===========================================
+# BUILD OUTPUTS
+# ===========================================
 # Next.js build output - ALL variants
 .next/
 .next-final/
@@ -55,34 +82,135 @@ jspm_packages/
 .next-build*/
 .next-dev*/
 
-# Next.js specific cache files
-.next-final/dev/cache/
-.next-final/cache/
-*.sst
+# Next.js development and build artifacts
+.vercel/
+.out/
+.swc/
+
+# Turbopack and SST cache files
 .turbo/
+*.sst
+.sst/
+.sst-output/
 
-# nuxt.js build output
-.nuxt
+# General build outputs
+dist/
+build/
+out/
 
-# vuepress build output
-.vuepress/dist
+# ===========================================
+# MOBILE SPECIFIC (Expo/React Native)
+# ===========================================
+.expo/
+.expo-shared/
+.eas/
 
-# Serverless directories
-.serverless
+# Mobile environment & secrets
+bnb-mobile/.env
+bnb-mobile/.env.mobile
+bnb-mobile/.env.production.template
 
-# FuseBox cache
+# Mobile build artifacts
+*.jks
+*.aab
+*.apk
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Android build directories
+bnb-mobile/android/app/build/
+bnb-mobile/android/.gradle/
+bnb-mobile/android/build/
+android/app/build/
+android/.gradle/
+android/build/
+android/captures/
+android/.idea/
+
+# iOS build directories
+*.xcworkspace
+*.xcuserdata
+ios/Pods/
+ios/build/
+
+# ===========================================
+# LOG FILES
+# ===========================================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+combined.log
+error.log
+bnb-backend/logs/
+bnb-backend/combined.log
+bnb-backend/error.log
+bnb-backend/*.log
+
+# ===========================================
+# TEST FILES & TEMPORARY FILES
+# ===========================================
+# Temporary test and debug files
+test-*.js
+debug-*.js
+comprehensive-*.js
+create-test-*.js
+simple-auth-test.js
+check-*.js
+seed-*.js
+seed-*.mjs
+create-*.mjs
+fix-*.mjs
+update-*.mjs
+
+# Test results and reports
+test-results/
+playwright-report/
+bnb-backend/test-results/
+bnb-backend/playwright-report/
+coverage/
+.nyc_output
+
+# ===========================================
+# CACHE & TEMPORARY FILES
+# ===========================================
+.cache
+.parcel-cache
+.npm
+.node_repl_history
+*.tgz
+.yarn-integrity
 .fusebox/
-
-# DynamoDB Local files
 .dynamodb/
-
-# TernJS port file
 .tern-port
+_buildcheck/
+*.tmp
+*.temp
+*.bak
+*.backup
+temp.txt
 
-# Stores VSCode versions used for testing VSCode extensions
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# ===========================================
+# IDE & EDITOR FILES
+# ===========================================
+.vscode/
+.idea/
 .vscode-test
+*.swp
+*.swo
+*~
 
-# OS generated files
+# ===========================================
+# OS GENERATED FILES
+# ===========================================
 .DS_Store
 .DS_Store?
 ._*
@@ -91,53 +219,43 @@ jspm_packages/
 ehthumbs.db
 Thumbs.db
 
-# IDE files
-.vscode/
-.idea/
-.turbo/
-
-# Build outputs
-dist/
-build/
-out/
-
-# Database files
+# ===========================================
+# DATABASE FILES (LOCAL DEVELOPMENT)
+# ===========================================
 *.db
 *.sqlite
 *.sqlite3
 
-# Secrets and keys
-secrets/
-keys/
-*.key
-*.pem
-
-# Temporary files
-*.tmp
-*.temp
-
-# Mobile specific
-.expo/
-.expo-shared/
-
-# Temporary test and debug files (project cleanup protocol)
-test-*.js
-debug-*.js
-comprehensive-*.js
-create-test-*.js
-simple-auth-test.js
-check-*.js
-seed-*.js
-
-# Build artifacts and cache directories
-_buildcheck/
-
-# TypeScript
+# ===========================================
+# TYPESCRIPT & LINTING
+# ===========================================
 *.tsbuildinfo
 .tsc-scan.log
-
-# ESLint
 .eslint-report.json
-
-# Next.js specific
+eslint-report.json
 next-env.d.ts
+
+# ===========================================
+# FRAMEWORK SPECIFIC
+# ===========================================
+# Nuxt.js
+.nuxt
+
+# VuePress
+.vuepress/dist
+
+# Serverless
+.serverless
+
+# ===========================================
+# UPLOADS & USER-GENERATED CONTENT
+# ===========================================
+uploads/
+public/uploads/
+bnb-backend/public/uploads/
+bnb-backend/public/invoices/
+
+# ===========================================
+# BACKEND SENSITIVE FILES
+# ===========================================
+bnb-backend/test-callback.json

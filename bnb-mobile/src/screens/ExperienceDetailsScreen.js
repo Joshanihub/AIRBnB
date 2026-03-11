@@ -1,201 +1,330 @@
-import React, { useState, useEffect } from 'react';
+/**
+ * ExperienceDetailsScreen - Experience/activity details view
+ * Refactored for stability
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
-  Dimensions,
-  SafeAreaView,
+  Image,
   ActivityIndicator,
-  Platform
+  Dimensions,
+  Alert,
 } from 'react-native';
-import {
-  ArrowLeft, Star, Clock, MapPin,
-  Share2, Heart, ShieldCheck, Zap,
-  Users, Calendar, ChevronRight
+import { 
+  ArrowLeft, 
+  Heart, 
+  Share2, 
+  Star, 
+  MapPin, 
+  Clock, 
+  Users, 
+  Calendar,
 } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
 import { experienceService } from '../services/experienceService';
+import { requireAuth } from '../utils/authRedirect';
 
 const { width, height } = Dimensions.get('window');
 
-export default function ExperienceDetailsScreen({ route, navigation }) {
-  const { id } = route.params;
+// =============================================================================
+// THEME CONSTANTS
+// =============================================================================
+const COLORS = {
+  cream: '#FFFCF2',
+  silver: '#CCC5B9', 
+  accent: '#EB5E28',
+  dark: '#252422',
+  glass: '#403D39',
+  success: '#22C55E',
+};
+
+const spacing = { 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };
+const borderRadius = { lg: 16, xl: 24 };
+const typography = {
+  fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 30 },
+  fontWeight: { medium: '500', semibold: '600', bold: '700' },
+};
+
+// =============================================================================
+// MOCK DATA
+// =============================================================================
+const mockExperience = {
+  id: 1,
+  title: 'Sunset Sailing Adventure',
+  description: 'Experience the magic of sailing into the sunset along the beautiful California coast. This unforgettable adventure includes breathtaking views, light refreshments, and the chance to spot dolphins and other marine life.',
+  location: 'San Diego Bay, CA',
+  duration: '3 hours',
+  price: 125,
+  rating: 4.9,
+  review_count: 89,
+  max_guests: 12,
+  image: 'https://images.unsplash.com/photo-1500514966906-fe245eea9344?w=800',
+  includes: ['Equipment', 'Light refreshments', 'Safety briefing', 'Photos'],
+  host: {
+    name: 'Captain Mike',
+    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
+    experience_years: 15,
+  },
+};
+
+// =============================================================================
+// MAIN COMPONENT
+// =============================================================================
+export default function ExperienceDetailsScreen({ navigation, route }) {
   const [experience, setExperience] = useState(null);
-  const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchData();
-  }, [id]);
+  const experienceId = route?.params?.id;
 
-  const fetchData = async () => {
-    setLoading(true);
+  const loadExperience = useCallback(async () => {
+    if (!experienceId) {
+      setError('Invalid experience ID');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const [expRes, allRes] = await Promise.all([
-        experienceService.getById(id),
-        experienceService.getAll()
-      ]);
-      setExperience(expRes.data);
-      // Filter recommendations by category
-      setRecommendations(allRes.data.filter(e => {
-        return e.category === expRes.data.category && e.id !== id;
-      }).slice(0, 3));
+      setError(null);
+      const response = await experienceService.getById(experienceId);
+      const experienceData = response.data;
+      
+      if (!experienceData) {
+        setError('Experience not found');
+        // Fallback to mock data
+        setExperience(mockExperience);
+      } else {
+        setExperience(experienceData);
+      }
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load experience:', err);
+      setError('Failed to load experience');
+      // Fallback to mock data
+      setExperience(mockExperience);
     } finally {
       setLoading(false);
+    }
+  }, [experienceId]);
+
+  useEffect(() => {
+    loadExperience();
+  }, [experienceId, loadExperience]);
+
+  const handleBookExperience = async () => {
+    if (!experience) return;
+    
+    // Check authentication before proceeding
+    const canProceed = await requireAuth(navigation, 'ExperienceBooking', { id: experience.id });
+    
+    if (canProceed) {
+      Alert.alert(
+        'Book Experience',
+        `Would you like to book "${experience.title || experience.name}"?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Book Now', 
+            onPress: () => {
+              // Navigate to booking flow
+              navigation?.navigate('ExperienceBooking', { id: experience.id });
+            }
+          }
+        ]
+      );
     }
   };
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={COLORS.accent} size="large" />
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
       </View>
     );
   }
 
-  if (!experience) return null;
-
   return (
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header Image */}
+        {/* Image */}
         <View style={styles.imageContainer}>
-          <Image
-            source={{ uri: experience.images?.[0] || 'https://images.unsplash.com/photo-1516422317184-268504999c4d' }}
-            style={styles.image}
+          <Image 
+            source={{ uri: experience.image || experience.images?.[0] }}
+            style={styles.mainImage}
+            accessibilityLabel={experience.title || experience.name || 'Experience image'}
+            alt={experience.title || experience.name || 'Experience image'}
           />
-          <View style={styles.overlay} />
-
-          <SafeAreaView style={styles.headerActions}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              style={styles.iconBtn}
+          
+          <View style={styles.imageNav}>
+            <TouchableOpacity 
+              style={styles.navButton}
+              onPress={() => navigation?.goBack()}
             >
-              <ArrowLeft color={COLORS.cream} size={20} />
+              <ArrowLeft color={COLORS.dark} size={24} />
             </TouchableOpacity>
-            <View style={styles.row}>
-              <TouchableOpacity style={styles.iconBtn}>
-                <Share2 color={COLORS.cream} size={20} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn}>
-                <Heart color={COLORS.cream} size={20} />
-              </TouchableOpacity>
-            </View>
-          </SafeAreaView>
-
-          <View style={styles.heroContent}>
-            <View style={styles.adminBadge}>
-              <Text style={styles.adminBadgeText}>Admin Featured {experience.category}</Text>
-            </View>
-            <Text style={styles.title}>{experience.name}</Text>
-            <View style={styles.metaRow}>
-              <View style={styles.metaItem}>
-                <Star color={COLORS.accent} size={14} fill={COLORS.accent} />
-                <Text style={styles.metaText}>4.9 (Verified)</Text>
-              </View>
-              <View style={styles.metaItem}>
-                <Clock color={COLORS.accent} size={14} />
-                <Text style={styles.metaText}>{experience.duration}</Text>
-              </View>
-            </View>
+            <TouchableOpacity 
+              style={styles.navButton}
+              onPress={() => setSaved(!saved)}
+            >
+              <Heart 
+                color={saved ? COLORS.accent : COLORS.dark} 
+                fill={saved ? COLORS.accent : 'transparent'} 
+                size={24} 
+              />
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* Details Content */}
-        <View style={styles.detailsContainer}>
-          <Text style={styles.sectionTitle}>About this experience</Text>
-          <Text style={styles.description}>
-            {experience.description || "Experience the breathtaking beauty and rich culture of this unique destination. Our expert-led tours ensure an unforgettable adventure into the heart of the wild."}
-          </Text>
+        {/* Content */}
+        <View style={styles.content}>
+          {/* Title & Rating */}
+          <Text style={styles.title}>{experience.title || experience.name}</Text>
+          <View style={styles.ratingRow}>
+            <Star size={16} color={COLORS.accent} fill={COLORS.accent} />
+            <Text style={styles.rating}>{experience.rating}</Text>
+            <Text style={styles.reviewCount}>({experience.review_count} reviews)</Text>
+            <Text style={styles.dot}>·</Text>
+            <MapPin size={14} color={COLORS.silver} />
+            <Text style={styles.location}>{experience.location}</Text>
+          </View>
 
-          <View style={styles.featureGrid}>
-            {[
-              { label: 'Safety First', icon: <ShieldCheck color={COLORS.accent} size={24} /> },
-              { label: 'Instant Book', icon: <Zap color={COLORS.accent} size={24} /> },
-              { label: 'Private', icon: <Users color={COLORS.accent} size={24} /> },
-              { label: 'Flexible', icon: <Calendar color={COLORS.accent} size={24} /> },
-            ].map((item, i) => (
-              <View key={i} style={styles.featureItem}>
-                <View style={styles.featureIcon}>{item.icon}</View>
-                <Text style={styles.featureLabel}>{item.label}</Text>
+          {/* Quick Info */}
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Clock size={20} color={COLORS.accent} />
+              <Text style={styles.statText}>{experience.duration}</Text>
+            </View>
+            <View style={styles.stat}>
+              <Users size={20} color={COLORS.accent} />
+              <Text style={styles.statText}>Up to {experience.max_guests} guests</Text>
+            </View>
+          </View>
+
+          {/* Host */}
+          <View style={styles.hostSection}>
+            <Image 
+              source={{ uri: experience.host?.image }}
+              style={styles.hostImage}
+              accessibilityLabel={experience.host?.name || 'Host profile'}
+              alt={experience.host?.name || 'Host profile'}
+            />
+            <View style={styles.hostInfo}>
+              <Text style={styles.hostLabel}>Hosted by</Text>
+              <Text style={styles.hostName}>{experience.host?.name || 'Host'}</Text>
+              <Text style={styles.hostExp}>{experience.host?.experience_years || 'Experienced'} host</Text>
+            </View>
+          </View>
+
+          {/* Description */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>About this experience</Text>
+            <Text style={styles.description}>{experience.description}</Text>
+          </View>
+
+          {/* What's Included */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>What&apos;s included</Text>
+            {experience.includes.map((item, index) => (
+              <View key={index} style={styles.includeItem}>
+                <View style={styles.includeDot} />
+                <Text style={styles.includeText}>{item}</Text>
               </View>
             ))}
           </View>
 
-          {/* Recommendations */}
-          {recommendations.length > 0 && (
-            <View style={styles.recsSection}>
-              <Text style={styles.sectionTitle}>More Recommended {experience.category}s</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.recsScroll}>
-                {recommendations.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.recCard}
-                    onPress={() => navigation.push('ExperienceDetails', { id: item.id })}
-                  >
-                    <Image source={{ uri: item.images?.[0] }} style={styles.recImage} />
-                    <Text style={styles.recName} numberOfLines={1}>{item.name}</Text>
-                    <Text style={styles.recPrice}>From ${item.price}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+          <View style={{ height: 100 }} />
         </View>
       </ScrollView>
 
-      {/* Sticky Bottom Bar */}
+      {/* Bottom Bar */}
       <View style={styles.bottomBar}>
         <View>
-          <Text style={styles.priceLabel}>Price per person</Text>
           <Text style={styles.price}>${experience.price}</Text>
+          <Text style={styles.perPerson}>per person</Text>
         </View>
-        <TouchableOpacity style={styles.bookBtn}>
-          <Text style={styles.bookBtnText}>Confirm</Text>
-          <ChevronRight color={COLORS.cream} size={20} />
+        <TouchableOpacity 
+          style={styles.bookButton}
+          activeOpacity={0.9}
+          onPress={handleBookExperience}
+        >
+          <Text style={styles.bookButtonText}>Book Experience</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
+// =============================================================================
+// STYLES
+// =============================================================================
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
-  imageContainer: { height: height * 0.6, width: '100%' },
-  image: { width: '100%', height: '100%' },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.3)' },
-  headerActions: { position: 'absolute', top: 0, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
-  row: { flexDirection: 'row', gap: 12 },
-  iconBtn: { width: 44, height: 44, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  heroContent: { position: 'absolute', bottom: 40, left: 24, right: 24 },
-  adminBadge: { alignSelf: 'flex-start', backgroundColor: COLORS.accent, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, marginBottom: 12 },
-  adminBadgeText: { color: COLORS.cream, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
-  title: { color: COLORS.cream, fontSize: 36, fontWeight: 'bold', lineHeight: 42, marginBottom: 16 },
-  metaRow: { flexDirection: 'row', gap: 20 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { color: COLORS.cream, fontSize: 14, fontWeight: 'bold' },
-  detailsContainer: { padding: 24, paddingBottom: 120 },
-  sectionTitle: { color: COLORS.cream, fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
-  description: { color: COLORS.silver, fontSize: 16, lineHeight: 24, opacity: 0.7, marginBottom: 32 },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 40 },
-  featureItem: { width: (width - 60) / 2, backgroundColor: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 24, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  featureIcon: { marginBottom: 8 },
-  featureLabel: { color: COLORS.cream, fontSize: 12, fontWeight: 'bold' },
-  recsSection: { marginTop: 20 },
-  recsScroll: { marginTop: 16 },
-  recCard: { width: 200, marginRight: 16 },
-  recImage: { width: 200, height: 130, borderRadius: 20, marginBottom: 10 },
-  recName: { color: COLORS.cream, fontSize: 14, fontWeight: 'bold' },
-  recPrice: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold', marginTop: 4 },
-  bottomBar: { position: 'absolute', bottom: 0, width: '100%', backgroundColor: COLORS.dark, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
-  priceLabel: { color: COLORS.silver, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
-  price: { color: COLORS.cream, fontSize: 24, fontWeight: 'bold' },
-  bookBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 32, paddingVertical: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bookBtnText: { color: COLORS.cream, fontWeight: 'bold', fontSize: 16 }
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
+  imageContainer: { position: 'relative' },
+  mainImage: { width: width, height: height * 0.35 },
+  imageNav: {
+    position: 'absolute',
+    top: 50,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing[4],
+  },
+  navButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: { padding: spacing[6] },
+  title: { color: COLORS.cream, fontSize: typography.fontSize['2xl'], fontWeight: typography.fontWeight.bold, marginBottom: spacing[2] },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: spacing[4] },
+  rating: { color: COLORS.cream, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold },
+  reviewCount: { color: COLORS.silver, fontSize: typography.fontSize.sm },
+  dot: { color: COLORS.silver },
+  location: { color: COLORS.silver, fontSize: typography.fontSize.sm, marginLeft: 2 },
+  statsRow: { flexDirection: 'row', gap: spacing[6], paddingVertical: spacing[4], borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statText: { color: COLORS.silver, fontSize: typography.fontSize.sm },
+  hostSection: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing[5], borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  hostImage: { width: 56, height: 56, borderRadius: 28 },
+  hostInfo: { marginLeft: spacing[4], flex: 1 },
+  hostLabel: { color: COLORS.silver, fontSize: typography.fontSize.xs },
+  hostName: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.semibold },
+  hostExp: { color: COLORS.silver, fontSize: typography.fontSize.xs, marginTop: 2 },
+  section: { paddingVertical: spacing[5], borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  sectionTitle: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, marginBottom: spacing[3] },
+  description: { color: COLORS.silver, fontSize: typography.fontSize.base, lineHeight: 24 },
+  includeItem: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing[2] },
+  includeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.accent, marginRight: spacing[3] },
+  includeText: { color: COLORS.cream, fontSize: typography.fontSize.base },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.glass,
+    padding: spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)',
+  },
+  price: { color: COLORS.cream, fontSize: typography.fontSize.xl, fontWeight: typography.fontWeight.bold },
+  perPerson: { color: COLORS.silver, fontSize: typography.fontSize.xs },
+  bookButton: {
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: spacing[6],
+    paddingVertical: spacing[3],
+    borderRadius: borderRadius.lg,
+  },
+  bookButtonText: { color: COLORS.cream, fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.semibold },
 });

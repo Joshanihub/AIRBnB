@@ -2,25 +2,9 @@
 
 import React, { useState, useEffect, useCallback, createContext, useContext, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import type { User } from '@/types';
+import { authAPI } from '@/services/real-api';
 
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  phone?: string;
-  role: 'client' | 'super_admin' | 'host';
-  profile_picture_url?: string;
-  preferred_language?: string;
-  preferred_currency?: string;
-  business_name?: string;
-  business_phone?: string;
-  bank_account_number?: string;
-  payout_preference?: string;
-  host_approved?: boolean;
-  is_verified?: boolean;
-  trust_score?: number;
-}
 
 interface AuthContextType {
   user: User | null;
@@ -63,56 +47,51 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setCookie('bnb_user', JSON.stringify(u));
   }, []);
 
-  const logout = useCallback(async () => {
-    try {
-      const currentToken = localStorage.getItem('bnb_token');
-      await axios.post('http://localhost:5000/api/v1/auth/logout', { token: currentToken }, { withCredentials: true });
-    } catch (e) {
-      // Silently handle logout error
-    }
+  const clearAuthState = useCallback(() => {
     localStorage.removeItem('bnb_token');
     localStorage.removeItem('bnb_refresh_token');
     localStorage.removeItem('bnb_user');
     localStorage.removeItem('bnb_recognized_user');
     deleteCookie('bnb_token');
     deleteCookie('bnb_user');
-
     setUser(null);
     setToken(null);
     if (refreshInterval.current) clearInterval(refreshInterval.current);
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authAPI.logout();
+    } catch {
+      // Silently ignore logout errors; we'll still clear local state.
+    }
+
+    clearAuthState();
     router.push('/login');
-  }, [router]);
+  }, [clearAuthState, router]);
 
   const refreshToken = useCallback(async () => {
     try {
       const storedRefreshToken = localStorage.getItem('bnb_refresh_token');
       if (!storedRefreshToken) return null;
 
-      const res = await axios.post('http://localhost:5000/api/v1/auth/refresh-token',
-        { refreshToken: storedRefreshToken },
-        { withCredentials: true }
-      );
-
+      // Use the shared auth API client so interceptors remain consistent.
+      const res = await authAPI.refreshToken();
       const { accessToken } = res.data;
+
       setToken(accessToken);
       localStorage.setItem('bnb_token', accessToken);
       setCookie('bnb_token', accessToken);
       return accessToken;
-    } catch (e) {
-      // If refresh fails, logout
-      localStorage.removeItem('bnb_token');
-      localStorage.removeItem('bnb_refresh_token');
-      localStorage.removeItem('bnb_user');
-      localStorage.removeItem('bnb_recognized_user');
-      deleteCookie('bnb_token');
-      deleteCookie('bnb_user');
-      setUser(null);
-      setToken(null);
-      if (refreshInterval.current) clearInterval(refreshInterval.current);
-      router.push('/login');
+    } catch (e: any) {
+      // Align with global behavior: on 401/403, clear session and redirect to login.
+      if (e?.response?.status === 401 || e?.response?.status === 403) {
+        clearAuthState();
+        router.push('/login');
+      }
       return null;
     }
-  }, [router]);
+  }, [clearAuthState, router]);
 
   // Initial Hydration
   useEffect(() => {
@@ -127,34 +106,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           // Try to refresh once to see if still valid
           const newToken = await refreshToken();
           if (!newToken) {
-            // Refresh failed, token invalid, logout
-            localStorage.removeItem('bnb_token');
-            localStorage.removeItem('bnb_refresh_token');
-            localStorage.removeItem('bnb_user');
-            localStorage.removeItem('bnb_recognized_user');
-            deleteCookie('bnb_token');
-            deleteCookie('bnb_user');
-            setUser(null);
-            setToken(null);
+            // Refresh failed, token invalid, clear auth
+            clearAuthState();
           }
         } catch (e) {
           console.error("Auth hydration error", e);
           // On error, clear
-          localStorage.removeItem('bnb_token');
-          localStorage.removeItem('bnb_refresh_token');
-          localStorage.removeItem('bnb_user');
-          localStorage.removeItem('bnb_recognized_user');
-          deleteCookie('bnb_token');
-          deleteCookie('bnb_user');
-          setUser(null);
-          setToken(null);
+          clearAuthState();
         }
       }
       setIsLoading(false);
     };
 
     initAuth();
-  }, [refreshToken]);
+  }, [refreshToken, clearAuthState]);
 
   // Periodic Refresh
   useEffect(() => {

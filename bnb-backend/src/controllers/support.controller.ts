@@ -125,6 +125,88 @@ export const reportSafetyIssue = async (req: Request, res: Response) => {
   }
 };
 
+export const createDispute = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.id;
+    const { booking_id, type, description, evidence_url } = req.body;
+
+    if (!type || !description || String(description).trim().length < 10) {
+      return res.status(400).json({ error: 'Dispute type and description (min 10 chars) are required.' });
+    }
+
+    const msg = `[DISPUTE:${String(type).toUpperCase()}]${booking_id ? ` booking:${booking_id}` : ''}${evidence_url ? ` evidence:${evidence_url}` : ''}\n\n${String(description).trim()}`;
+
+    const dispute = await prisma.securityTicket.create({
+      data: { user_id: userId, message: msg, status: 'open' }
+    });
+
+    await prisma.auditLog.create({
+      data: { user_id: userId, action: 'DISPUTE_CREATED', entity: 'DISPUTE', entity_id: dispute.id, new_values: { type, booking_id } }
+    });
+
+    res.status(201).json({ success: true, dispute: parseDisputeTicket(dispute) });
+  } catch (error: any) {
+    logger.error(`Create dispute error: ${error.message}`);
+    res.status(500).json({ error: 'Failed to create dispute' });
+  }
+};
+
+export const getMyDisputes = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.id;
+    const tickets = await prisma.securityTicket.findMany({
+      where: { user_id: userId, message: { startsWith: '[DISPUTE:' } },
+      orderBy: { created_at: 'desc' },
+      take: 50
+    });
+
+    // Enrich with booking data
+    const parsed = await Promise.all(tickets.map(async (t) => {
+      const pd = parseDisputeTicket(t);
+      if (pd.booking_id) {
+        try {
+          const booking = await prisma.booking.findUnique({
+            where: { id: pd.booking_id },
+            include: { Room: { select: { id: true, name: true } } }
+          });
+          if (booking) {
+            pd.booking = {
+              id: booking.id,
+              check_in: booking.check_in.toISOString(),
+              check_out: booking.check_out.toISOString(),
+              room: booking.Room ? { name: booking.Room.name } : undefined
+            };
+          }
+        } catch {}
+      }
+      return pd;
+    }));
+
+    res.json({ success: true, disputes: parsed });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to fetch disputes' });
+  }
+};
+
+function parseDisputeTicket(ticket: any) {
+  const msgLine = ticket.message || '';
+  const headerMatch = msgLine.match(/^\[DISPUTE:([^\]]+)\](?: booking:(\d+))?(?: evidence:([^\s]+))?/);
+  const type = headerMatch ? headerMatch[1].toLowerCase() : 'other';
+  const booking_id = headerMatch?.[2] ? parseInt(headerMatch[2]) : undefined;
+  const evidence_url = headerMatch?.[3];
+  const description = msgLine.replace(/^\[DISPUTE:[^\]]+\][^\n]*\n\n?/, '');
+  return {
+    id: ticket.id,
+    type,
+    booking_id,
+    evidence_url,
+    description,
+    status: ticket.status,
+    created_at: ticket.created_at,
+    booking: undefined as any
+  };
+}
+
 export const searchHelpCenter = async (req: Request, res: Response) => {
   try {
     const q = String(req.query.q || '').trim().toLowerCase();

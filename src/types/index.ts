@@ -1,3 +1,61 @@
+/**
+ * Canonical application-wide role model.
+ * All frontends should normalize backend roles into this union.
+ */
+export type Role = 'client' | 'super_admin' | 'admin' | 'gatekeeper' | 'staff' | 'host';
+
+/**
+ * Permission system - defines granular permissions
+ */
+export type Permission = 
+  | 'listings:create'
+  | 'listings:update'
+  | 'listings:delete'
+  | 'listings:publish'
+  | 'listings:view_any'
+  | 'bookings:create'
+  | 'bookings:update'
+  | 'bookings:cancel'
+  | 'bookings:view_any'
+  | 'users:assign_role'
+  | 'users:impersonate'
+  | 'users:view_any'
+  | 'payments:process'
+  | 'payments:view_any'
+  | 'subscriptions:manage'
+  | 'analytics:view'
+  | 'system:configure'
+  | 'audit:view'
+  | 'messages:moderate';
+
+/**
+ * User with roles and permissions
+ */
+export interface AuthenticatedUser extends User {
+  roles: Role[];
+  permissions: Permission[];
+  assignedRoles?: UserRoleAssignment[];
+}
+
+/**
+ * Role assignment with metadata
+ */
+export interface UserRoleAssignment {
+  role: Role;
+  assignedBy: number;
+  assignedAt: string;
+}
+
+/**
+ * Permission check result
+ */
+export interface PermissionResult {
+  hasPermission: boolean;
+  reason?: string;
+  requiredPermission?: Permission;
+  userRoles?: Role[];
+}
+
 export interface TrustFactor {
   hostScore: number;
   hostVerified: boolean;
@@ -10,7 +68,7 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
-  role: 'client' | 'super_admin' | 'host';
+  role: Role;
   profile_picture_url?: string;
   preferred_language?: string;
   preferred_currency?: string;

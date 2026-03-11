@@ -167,7 +167,7 @@ export default function CheckInMonitorPage() {
       case 'pending': return 'text-yellow-400 bg-yellow-400/10';
       case 'failed': return 'text-red-400 bg-red-400/10';
       case 'overdue': return 'text-orange-400 bg-orange-400/10';
-      default: return 'text-gray-400 bg-gray-400/10';
+      default: return 'text-bnb-silver bg-bnb-silver/10';
     }
   };
 
@@ -277,7 +277,7 @@ export default function CheckInMonitorPage() {
             placeholder="Search by guest name or room..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            icon={Search}
+            leftIcon={Search}
           />
         </div>
         
