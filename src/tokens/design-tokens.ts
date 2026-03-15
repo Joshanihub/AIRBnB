@@ -5,53 +5,38 @@
  */
 
 export const colors = {
-  // Mira Brand Colors (maintaining existing theme)
+  // Mira Brand Colors (exact specifications from prompt)
   primary: {
-    50: '#FFF7ED',
-    100: '#FFEDD5',
-    200: '#FED7AA',
-    300: '#FDBA74',
-    400: '#FB923C',
-    500: '#EB5E28', // Mira accent color
-    600: '#EA580C',
-    700: '#C2410C',
-    800: '#9A3412',
-    900: '#7C2D12',
-    950: '#431407',
+    50: '#FFE4EA', // Primary Light
+    100: '#FFD0DB',
+    200: '#FFB3C7',
+    300: '#FF8DA8',
+    400: '#FF5C7A',
+    500: '#FF385C', // Mira Rose - the main brand color
+    600: '#E00B41', // Primary Dark
+    700: '#C50934',
+    800: '#9B0729',
+    900: '#72051F',
+    950: '#4B0315',
   },
 
-  // Secondary brand colors (complementary to Mira theme)
-  secondary: {
-    50: '#F0FDFA',
-    100: '#CCFBF1',
-    200: '#99F6E4',
-    300: '#5EEAD4',
-    400: '#2DD4BF',
-    500: '#14B8A6',
-    600: '#0D9488',
-    700: '#0F766E',
-    800: '#115E59',
-    900: '#134E4A',
-    950: '#042F2E',
-  },
-
-  // Mira Neutral Palette (aligned with existing colors)
+  // Mira Neutral Palette (exact specifications)
   neutral: {
-    0: '#FFFCF2', // Mira cream
+    0: '#FFFFFF', // Background
     50: '#FAFAFA',
-    100: '#F5F5F5',
-    200: '#E5E5E5',
-    300: '#D4D4D4',
-    400: '#CCC5B9', // Mira silver
-    500: '#737373',
+    100: '#F7F7F7', // Surface
+    200: '#EBEBEB', // Border
+    300: '#E5E5E5',
+    400: '#D4D4D4',
+    500: '#717171', // Muted Text
     600: '#525252',
-    700: '#403D39', // Mira glass
-    800: '#252422', // Mira dark
+    700: '#484848', // Body Text
+    800: '#222222', // Secondary
     900: '#171717',
     950: '#0A0A0A',
   },
 
-  // Semantic colors (complementary to Mira theme)
+  // Semantic colors (exact specifications)
   semantic: {
     success: {
       50: '#F0FDF4',
@@ -59,7 +44,7 @@ export const colors = {
       200: '#BBF7D0',
       300: '#86EFAC',
       400: '#4ADE80',
-      500: '#22C55E',
+      500: '#008A05', // Success
       600: '#16A34A',
       700: '#15803D',
       800: '#166534',
@@ -72,7 +57,7 @@ export const colors = {
       200: '#FDE68A',
       300: '#FCD34D',
       400: '#FBBF24',
-      500: '#F59E0B',
+      500: '#C47D0E', // Warning
       600: '#D97706',
       700: '#B45309',
       800: '#92400E',
@@ -85,7 +70,7 @@ export const colors = {
       200: '#FECACA',
       300: '#FCA5A5',
       400: '#F87171',
-      500: '#EF4444',
+      500: '#C13515', // Error
       600: '#DC2626',
       700: '#B91C1C',
       800: '#991B1B',
@@ -98,7 +83,7 @@ export const colors = {
       200: '#BFDBFE',
       300: '#93C5FD',
       400: '#60A5FA',
-      500: '#3B82F6',
+      500: '#0066CC', // Info
       600: '#2563EB',
       700: '#1D4ED8',
       800: '#1E40AF',
@@ -107,103 +92,91 @@ export const colors = {
     },
   },
 
-  // Background colors (Mira theme aligned)
-  background: {
-    primary: '#FFFCF2', // Mira cream
-    secondary: '#FAFAFA',
-    tertiary: '#F5F5F5',
-    dark: '#252422', // Mira dark
-    'dark-secondary': '#403D39', // Mira glass
-    'dark-tertiary': '#171717',
-  },
-
-  // Text colors (Mira theme aligned)
-  text: {
-    primary: '#252422', // Mira dark
-    secondary: '#CCC5B9', // Mira silver
-    tertiary: '#737373',
-    inverse: '#FFFCF2', // Mira cream
-    'inverse-secondary': '#403D39', // Mira glass
-    'inverse-tertiary': '#252422', // Mira dark
-  },
-
-  // Border colors (Mira theme aligned)
-  border: {
-    primary: '#E5E5E5',
-    secondary: '#D4D4D4',
-    tertiary: '#A3A3A3',
-    dark: '#403D39', // Mira glass
-    'dark-secondary': '#252422', // Mira dark
-    'dark-tertiary': '#171717',
-  },
-
-  // Glass morphism colors (Mira theme)
-  glass: {
-    light: 'rgba(255, 252, 242, 0.8)', // Using cream
-    medium: 'rgba(255, 252, 242, 0.6)',
-    dark: 'rgba(255, 252, 242, 0.4)',
-    overlay: 'rgba(0, 0, 0, 0.5)',
-    'dark-overlay': 'rgba(0, 0, 0, 0.7)',
-    background: 'rgba(64, 61, 57, 0.65)', // Mira glass
-    border: 'rgba(204, 197, 185, 0.1)', // Using silver
-    accentLow: 'rgba(235, 94, 40, 0.1)', // Using accent
-    whiteLow: 'rgba(255, 255, 255, 0.05)',
-  },
-
-  // Legacy Mira colors (for backward compatibility)
+  // Special Mira colors (exact specifications)
   mira: {
-    cream: '#FFFCF2',
-    silver: '#CCC5B9',
-    accent: '#EB5E28',
-    dark: '#252422',
-    glass: '#403D39',
+    mapAccent: '#FF385C', // Map Accent
+    ratingGold: '#FF9E30', // Rating Gold
+    verifiedBlue: '#0066FF', // Verified Blue
+    superhost: '#FF385C', // Superhost
+    premiumGold: '#B7924C', // Premium Gold
+    overlay: 'rgba(0,0,0,0.5)', // Overlay
+  },
+
+  // Background colors (Mira specifications)
+  background: {
+    primary: '#FFFFFF', // Background
+    secondary: '#F7F7F7', // Surface
+    tertiary: '#FAFAFA',
+    dark: '#222222',
+    'dark-secondary': '#484848',
+    'dark-tertiary': '#171717',
+  },
+
+  // Text colors (Mira specifications)
+  text: {
+    primary: '#222222', // Secondary
+    secondary: '#484848', // Body Text
+    tertiary: '#717171', // Muted Text
+    inverse: '#FFFFFF',
+    'inverse-secondary': '#F7F7F7',
+    'inverse-tertiary': '#FAFAFA',
+  },
+
+  // Border colors (Mira specifications)
+  border: {
+    primary: '#EBEBEB', // Border
+    secondary: '#E5E5E5',
+    tertiary: '#D4D4D4',
+    dark: '#717171',
+    'dark-secondary': '#484848',
+    'dark-tertiary': '#222222',
   },
 };
 
 export const typography = {
-  // Font families
+  // Font families (Mira specifications)
   fontFamily: {
-    sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+    sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
     serif: ['Georgia', 'serif'],
     mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'monospace'],
   },
 
-  // Font sizes (rem units)
+  // Font sizes (exact Mira specifications)
   fontSize: {
-    xs: '0.75rem',    // 12px
-    sm: '0.875rem',   // 14px
-    base: '1rem',     // 16px
-    lg: '1.125rem',   // 18px
-    xl: '1.25rem',    // 20px
-    '2xl': '1.5rem',  // 24px
-    '3xl': '1.875rem', // 30px
-    '4xl': '2.25rem', // 36px
-    '5xl': '3rem',    // 48px
-    '6xl': '3.75rem', // 60px
-    '7xl': '4.5rem',  // 72px
-    '8xl': '6rem',    // 96px
+    xs: '0.75rem',    // 12px - Body S, Captions, Badges
+    sm: '0.875rem',   // 14px - Body M
+    base: '1rem',     // 16px - Body L
+    lg: '1.0625rem',  // 17px - H4
+    xl: '1.25rem',    // 20px - H3
+    '2xl': '1.5rem',  // 24px - H2
+    '3xl': '2rem',    // 32px - H1
+    '4xl': '3rem',    // 48px - Display
+    '5xl': '4rem',    // 64px - Display (larger)
+    '6xl': '5rem',    // 80px
+    '7xl': '6rem',    // 96px
+    '8xl': '7rem',    // 112px
     '9xl': '8rem',    // 128px
   },
 
-  // Font weights
+  // Font weights (Mira specifications)
   fontWeight: {
     thin: '100',
     extralight: '200',
     light: '300',
-    normal: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
+    normal: '400',    // Regular
+    medium: '500',    // Medium
+    semibold: '600',  // Semibold
+    bold: '700',      // Bold
     extrabold: '800',
     black: '900',
   },
 
-  // Line heights
+  // Line heights (Mira specifications)
   lineHeight: {
     none: '1',
     tight: '1.25',
     snug: '1.375',
-    normal: '1.5',
+    normal: '1.5',    // Body text
     relaxed: '1.625',
     loose: '2',
   },
@@ -218,114 +191,115 @@ export const typography = {
     widest: '0.1em',
   },
 
-  // Text styles (defined inline to avoid circular references)
+  // Text styles (exact Mira specifications)
   textStyle: {
-    'display-1': {
-      fontSize: '3.75rem', // 60px
-      fontWeight: '900',
-      lineHeight: '1',
-      letterSpacing: '-0.05em',
-    },
-    'display-2': {
-      fontSize: '3rem', // 48px
-      fontWeight: '900',
-      lineHeight: '1',
+    display: {
+      fontSize: '3rem', // 48px - Display
+      fontWeight: '700',
+      lineHeight: '56px', // 56px
       letterSpacing: '-0.05em',
     },
     'heading-1': {
-      fontSize: '2.25rem', // 36px
+      fontSize: '2rem', // 32px - H1
       fontWeight: '700',
-      lineHeight: '1.25',
+      lineHeight: '40px', // 40px
       letterSpacing: '-0.025em',
     },
     'heading-2': {
-      fontSize: '1.875rem', // 30px
+      fontSize: '1.5rem', // 24px - H2
       fontWeight: '700',
-      lineHeight: '1.375',
+      lineHeight: '32px', // 32px
       letterSpacing: '0em',
     },
     'heading-3': {
-      fontSize: '1.5rem', // 24px
+      fontSize: '1.25rem', // 20px - H3
       fontWeight: '600',
-      lineHeight: '1.375',
+      lineHeight: '28px', // 28px
       letterSpacing: '0em',
     },
     'heading-4': {
-      fontSize: '1.25rem', // 20px
+      fontSize: '1.0625rem', // 17px - H4
       fontWeight: '600',
-      lineHeight: '1.5',
+      lineHeight: '24px', // 24px
       letterSpacing: '0em',
     },
-    'body-lg': {
-      fontSize: '1.125rem', // 18px
+    'body-large': {
+      fontSize: '1rem', // 16px - Body L
       fontWeight: '400',
-      lineHeight: '1.5',
+      lineHeight: '24px', // 24px
       letterSpacing: '0em',
     },
-    'body': {
-      fontSize: '1rem', // 16px
+    'body-medium': {
+      fontSize: '0.875rem', // 14px - Body M
       fontWeight: '400',
-      lineHeight: '1.5',
+      lineHeight: '20px', // 20px
       letterSpacing: '0em',
     },
-    'body-sm': {
-      fontSize: '0.875rem', // 14px
+    'body-small': {
+      fontSize: '0.75rem', // 12px - Body S
       fontWeight: '400',
-      lineHeight: '1.5',
+      lineHeight: '16px', // 16px
       letterSpacing: '0em',
     },
-    'caption': {
-      fontSize: '0.75rem', // 12px
-      fontWeight: '500',
-      lineHeight: '1.5',
-      letterSpacing: '0.025em',
+    caption: {
+      fontSize: '0.75rem', // 12px - Captions, metadata, timestamps
+      fontWeight: '400',
+      lineHeight: '16px',
+      letterSpacing: '0em',
     },
-    'label': {
-      fontSize: '0.75rem', // 12px
+    label: {
+      fontSize: '0.75rem', // 12px - Labels, emphasized text
       fontWeight: '600',
-      lineHeight: '1.5',
-      letterSpacing: '0.1em',
+      lineHeight: '16px',
+      letterSpacing: '0em',
       textTransform: 'uppercase' as const,
     },
   },
 };
 
 export const spacing = {
+  // Mira 8px Grid System (exact specifications)
   0: '0',
   px: '1px',
-  0.5: '0.125rem',  // 2px
-  1: '0.25rem',     // 4px
-  1.5: '0.375rem',  // 6px
-  2: '0.5rem',      // 8px
-  2.5: '0.625rem',  // 10px
-  3: '0.75rem',     // 12px
-  3.5: '0.875rem',  // 14px
-  4: '1rem',        // 16px
-  5: '1.25rem',     // 20px
-  6: '1.5rem',      // 24px
-  7: '1.75rem',     // 28px
-  8: '2rem',        // 32px
-  9: '2.25rem',     // 36px
-  10: '2.5rem',     // 40px
-  11: '2.75rem',    // 44px
-  12: '3rem',       // 48px
-  14: '3.5rem',     // 56px
-  16: '4rem',       // 64px
-  20: '5rem',       // 80px
-  24: '6rem',       // 96px
-  28: '7rem',       // 112px
-  32: '8rem',       // 128px
-  36: '9rem',       // 144px
-  40: '10rem',      // 160px
-  44: '11rem',      // 176px
-  48: '12rem',      // 192px
-  52: '13rem',      // 208px
-  56: '14rem',      // 224px
-  60: '15rem',      // 240px
-  64: '16rem',      // 256px
-  72: '18rem',      // 288px
-  80: '20rem',      // 320px
-  96: '24rem',      // 384px,
+  1: '0.25rem',   // 4px - micro gaps (icon to label)
+  2: '0.5rem',    // 8px - tight spacing (list items internal)
+  3: '0.75rem',   // 12px - small (tag padding)
+  4: '1rem',      // 16px - base unit (card padding mobile, form gaps)
+  5: '1.25rem',   // 20px - medium (section gaps mobile)
+  6: '1.5rem',    // 24px - large (card padding desktop)
+  8: '2rem',      // 32px - section padding
+  12: '3rem',     // 48px - major section breaks
+  16: '4rem',     // 64px - hero sections
+  20: '5rem',     // 80px
+  24: '6rem',     // 96px
+  32: '8rem',     // 128px
+  40: '10rem',    // 160px
+  48: '12rem',    // 192px
+  56: '14rem',    // 224px
+  64: '16rem',    // 256px
+  80: '20rem',    // 320px
+  96: '24rem',    // 384px
+  128: '32rem',   // 512px
+  160: '40rem',   // 640px
+  192: '48rem',   // 768px
+  256: '64rem',   // 1024px
+  320: '80rem',   // 1280px
+  384: '96rem',   // 1536px
+  512: '128rem',  // 2048px
+  640: '160rem',  // 2560px
+  768: '192rem',  // 3072px
+  1024: '256rem', // 4096px
+  1280: '320rem', // 5120px
+  1536: '384rem', // 6144px
+  2048: '512rem', // 8192px
+  2560: '640rem', // 10240px
+  3072: '768rem', // 12288px
+  4096: '1024rem', // 16384px
+  5120: '1280rem', // 20480px
+  6144: '1536rem', // 24576px
+  8192: '2048rem', // 32768px
+  12288: '3072rem', // 49152px
+  16384: '4096rem', // 65536px
 };
 
 export const borderRadius = {

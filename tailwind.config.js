@@ -8,108 +8,123 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Mira Brand Colors (strict theme consistency only)
+        // ============================================
+        // MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
+        // ============================================
+        
+        // BRAND
+        brand: {
+          DEFAULT:  '#FF385C',
+          dark:     '#D6002D',
+          deeper:   '#A80022',
+          light:    '#FFE4EA',
+          lighter:  '#FFF5F7',
+        },
+        
+        // NEUTRALS (THE BACKBONE)
+        gray: {
+          900: '#222222',
+          700: '#484848',
+          500: '#717171',
+          400: '#9B9B9B',
+          300: '#C8C8C8',
+          200: '#EBEBEB',
+          100: '#F5F5F5',
+          50:  '#FAFAFA',
+        },
+        black:  '#111111',
+        white:  '#FFFFFF',
+        
+        // SEMANTIC COLORS
+        success: {
+          DEFAULT: '#0A7B3E',
+          dark:    '#065C2D',
+          surface: '#E6F5EC',
+          border:  '#A3D9B8',
+        },
+        warning: {
+          DEFAULT: '#92550A',
+          dark:    '#6B3C07',
+          surface: '#FDF3E3',
+          border:  '#F5C97A',
+        },
+        error: {
+          DEFAULT: '#B91C1C',
+          dark:    '#991B1B',
+          surface: '#FEF2F2',
+          border:    '#FCA5A5',
+        },
+        info: {
+          DEFAULT: '#1D4ED8',
+          dark:    '#1E3A8A',
+          surface: '#EFF6FF',
+          border:     '#BFDBFE',
+        },
+        
+        // SPECIAL PURPOSE
+        rating:   '#E05C00',
+        verified: '#0055CC',
+        premium:  '#92601A',
+        superhost: '#FF385C',
+        eco:      '#166534',
+        
+        // LEGACY BNB TOKENS (for backward compatibility)
         bnb: {
-          cream: '#FFFCF2',
-          silver: '#CCC5B9',
-          accent: '#EB5E28',
-          dark: '#252422',
-          glass: '#403D39',
+          cream: '#FFFFFF',
+          silver: '#717171',
+          accent: '#FF385C',
+          dark: '#222222',
+          glass: '#484848',
+          neutral: {
+            0: '#FFFFFF',
+            50: '#FAFAFA',
+            100: '#F7F7F7',
+            200: '#EBEBEB',
+            300: '#E5E5E5',
+            400: '#D4D4D4',
+            500: '#717171',
+            600: '#525252',
+            700: '#484848',
+            800: '#222222',
+            900: '#171717',
+            950: '#0A0A0A',
+          },
+          text: {
+            primary: '#FFFFFF',
+            secondary: '#F5F5F5',
+            muted: '#E0E0E0',
+            disabled: '#B0B0B0',
+            'on-light': '#222222',
+            'muted-on-light': '#666666',
+          },
         },
-        // Mira Brand Colors (strict theme consistency)
+        // Standard Tailwind colors (aligned with BNB)
         primary: {
-          50: '#FFF7ED',
-          100: '#FFEDD5',
-          200: '#FED7AA',
-          300: '#FDBA74',
-          400: '#FB923C',
-          500: '#EB5E28', // Mira accent
-          600: '#EA580C',
-          700: '#C2410C',
-          800: '#9A3412',
-          900: '#7C2D12',
-          950: '#431407',
-        },
-        secondary: {
-          50: '#F0FDFA',
-          100: '#CCFBF1',
-          200: '#99F6E4',
-          300: '#5EEAD4',
-          400: '#2DD4BF',
-          500: '#14B8A6',
-          600: '#0D9488',
-          700: '#0F766E',
-          800: '#115E59',
-          900: '#134E4A',
-          950: '#042F2E',
+          50: '#FFE4EA',
+          100: '#FFD0DB',
+          200: '#FFB3C7',
+          300: '#FF8DA8',
+          400: '#FF5C7A',
+          500: '#FF385C',
+          600: '#E00B41',
+          700: '#C50934',
+          800: '#9B0729',
+          900: '#72051F',
+          950: '#4B0315',
         },
         neutral: {
-          0: '#FFFCF2', // Mira cream
+          0: '#FFFFFF',
           50: '#FAFAFA',
-          100: '#F5F5F5',
-          200: '#E5E5E5',
-          300: '#D4D4D4',
-          400: '#CCC5B9', // Mira silver
-          500: '#737373',
+          100: '#F7F7F7',
+          200: '#EBEBEB',
+          300: '#E5E5E5',
+          400: '#D4D4D4',
+          500: '#717171',
           600: '#525252',
-          700: '#403D39', // Mira glass
-          800: '#252422', // Mira dark
+          700: '#484848',
+          800: '#222222',
           900: '#171717',
           950: '#0A0A0A',
-        },
-        semantic: {
-          success: {
-            50: '#F0FDF4',
-            100: '#DCFCE7',
-            200: '#BBF7D0',
-            300: '#86EFAC',
-            400: '#4ADE80',
-            500: '#22C55E',
-            600: '#16A34A',
-            700: '#15803D',
-            800: '#166534',
-            900: '#14532D',
-            950: '#052E16',
-          },
-          warning: {
-            50: '#FFFBEB',
-            100: '#FEF3C7',
-            200: '#FDE68A',
-            300: '#FCD34D',
-            400: '#FBBF24',
-            500: '#F59E0B',
-            600: '#D97706',
-            700: '#B45309',
-            800: '#92400E',
-            900: '#78350F',
-            950: '#451A03',
-          },
-          error: {
-            50: '#FEF2F2',
-            100: '#FEE2E2',
-            200: '#FECACA',
-            300: '#FCA5A5',
-            400: '#F87171',
-            500: '#EF4444',
-            600: '#DC2626',
-            700: '#B91C1C',
-            800: '#991B1B',
-            900: '#7F1D1D',
-            950: '#450A0A',
-          },
-          info: {
-            50: '#EFF6FF',
-            100: '#DBEAFE',
-            200: '#BFDBFE',
-            300: '#93C5FD',
-            400: '#60A5FA',
-            500: '#3B82F6',
-            600: '#2563EB',
-            700: '#1D4ED8',
-            800: '#1E40AF',
-            900: '#1E3A8A',
-            950: '#172554',
-          },
         },
       },
       borderRadius: {
@@ -139,7 +154,7 @@ module.exports = {
         'glow-lg': '0 0 40px rgba(249, 115, 22, 0.4)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
         serif: ['Georgia', 'serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'monospace'],
       },

@@ -296,7 +296,7 @@ export const getBookingDetails = async (req: Request, res: Response) => {
 
     // Check authorization
     const isGuest = booking.user_id === userId;
-    const isHost = booking.Room.owner_id === userId;
+    const isHost = booking.Room?.owner_id === userId;
     const isAdmin = userRole === Role.ADMIN || userRole === Role.SUPER_ADMIN;
 
     if (!isGuest && !isHost && !isAdmin) {
@@ -332,8 +332,7 @@ export const updateBookingStatus = [
       const booking = await prisma.booking.update({
         where: { id: parseInt(id) },
         data: { 
-          status,
-          updated_at: new Date()
+          status
         },
         include: {
           Room: { include: { users: { select: { name: true, email: true } } } },
@@ -348,11 +347,6 @@ export const updateBookingStatus = [
           type: 'booking_status_update',
           title: 'Booking Status Updated',
           message: `Your booking status has been updated to ${status}`,
-          data: {
-            booking_id: booking.id,
-            new_status: status,
-            updated_by: adminId
-          },
           is_read: false
         }
       });

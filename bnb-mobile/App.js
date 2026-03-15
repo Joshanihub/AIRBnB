@@ -23,6 +23,7 @@ import { ARVRProvider } from './src/components/arvr/ARVRFeatures';
 import { OfflineProvider } from './src/services/offline/OfflineManager';
 import { SearchProvider } from './src/services/search/AISearchEngine';
 import { TranslationProvider } from './src/hooks/useTranslation';
+import { ThemeProvider } from './src/theme/useTheme';
 
 // Import Phase 3 AI Providers
 import { AIProvider } from './src/services/ai/AIEngine';
@@ -105,23 +106,25 @@ function AppContent() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style="light" backgroundColor={COLORS.dark} />
-        <TranslationProvider>
-          <AnalyticsProvider>
-            <OfflineProvider>
-              <SearchProvider>
-                <NotificationProvider>
-                  <BiometricProvider>
-                    <ARVRProvider>
-                      <NavigationContainer>
-                        <RootNavigator />
-                      </NavigationContainer>
-                    </ARVRProvider>
-                  </BiometricProvider>
-                </NotificationProvider>
-              </SearchProvider>
-            </OfflineProvider>
-          </AnalyticsProvider>
-        </TranslationProvider>
+        <ThemeProvider>
+          <TranslationProvider>
+            <AnalyticsProvider>
+              <OfflineProvider>
+                <SearchProvider>
+                  <NotificationProvider>
+                    <BiometricProvider>
+                      <ARVRProvider>
+                        <NavigationContainer>
+                          <RootNavigator />
+                        </NavigationContainer>
+                      </ARVRProvider>
+                    </BiometricProvider>
+                  </NotificationProvider>
+                </SearchProvider>
+              </OfflineProvider>
+            </AnalyticsProvider>
+          </TranslationProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -130,7 +133,7 @@ function AppContent() {
 // =============================================================================
 // IMPORT SCREENS (Static imports)
 // =============================================================================
-import HomeScreen from './src/screens/HomeScreen';
+import EnhancedHomeScreen from './src/screens/EnhancedHomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -189,7 +192,7 @@ function HomeStackScreen() {
         gestureEnabled: true,
       }}
     >
-      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="HomeMain" component={EnhancedHomeScreen} />
       <Stack.Screen name="Explore" component={ExploreScreen} />
        <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} />
        <Stack.Screen name="Checkout" component={CheckoutScreen} />
@@ -534,29 +537,31 @@ export default function App() {
     <ErrorBoundary>
       <GestureHandlerRootView style={styles.gestureHandler}>
         <SafeAreaProvider>
-          <TranslationProvider>
-            <AnalyticsProvider>
-              <OfflineProvider>
-                <SearchProvider>
-                  <NotificationProvider>
-                    <BiometricProvider>
-                      <ARVRProvider>
-                        <AIProvider>
-                          <ChatbotProvider>
-                            <AIPropertyProvider>
-                              <MLPersonalizationProvider>
-                                <BaseAppContent />
-                              </MLPersonalizationProvider>
-                            </AIPropertyProvider>
-                          </ChatbotProvider>
-                        </AIProvider>
-                      </ARVRProvider>
-                    </BiometricProvider>
-                  </NotificationProvider>
-                </SearchProvider>
-              </OfflineProvider>
-            </AnalyticsProvider>
-          </TranslationProvider>
+          <ThemeProvider>
+            <TranslationProvider>
+              <AnalyticsProvider>
+                <OfflineProvider>
+                  <SearchProvider>
+                    <NotificationProvider>
+                      <BiometricProvider>
+                        <ARVRProvider>
+                          <AIProvider>
+                            <ChatbotProvider>
+                              <AIPropertyProvider>
+                                <MLPersonalizationProvider>
+                                  <BaseAppContent />
+                                </MLPersonalizationProvider>
+                              </AIPropertyProvider>
+                            </ChatbotProvider>
+                          </AIProvider>
+                        </ARVRProvider>
+                      </BiometricProvider>
+                    </NotificationProvider>
+                  </SearchProvider>
+                </OfflineProvider>
+              </AnalyticsProvider>
+            </TranslationProvider>
+          </ThemeProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ErrorBoundary>

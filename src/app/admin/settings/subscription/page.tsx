@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Check, Zap, Shield, Crown, ArrowRight, Star, CreditCard, Calendar, Users, TrendingUp, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { clsx } from 'clsx';

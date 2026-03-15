@@ -3,7 +3,7 @@
 import { Bell, Search, User, Menu } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NotificationDropdown } from '../common/NotificationDropdown';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 

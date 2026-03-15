@@ -76,6 +76,8 @@ let apiClient = null;
 let WebBrowser = null;
 let AuthSession = null;
 let Constants = null;
+let GoogleSignin = null;
+let statusCodes = null;
 
 try {
   useAuth = require('../hooks/useAuth.safe').useAuth;
@@ -103,10 +105,11 @@ try {
 }
 
 try {
-  GoogleSignin = require('@react-native-google-signin/google-signin').default;
-  statusCodes = require('@react-native-google-signin/google-signin').statusCodes;
+  const googleSigninModule = require('@react-native-google-signin/google-signin');
+  GoogleSignin = googleSigninModule.default;
+  statusCodes = googleSigninModule.statusCodes;
 } catch (e) {
-  console.log('Google Sign-In not available');
+  console.log('Google Sign-In not available:', e.message);
 }
 
 // =============================================================================

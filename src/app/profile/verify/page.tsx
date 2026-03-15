@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import api from '@/services/api';
 import {
   Shield, CheckCircle, Clock, Upload, Camera, AlertTriangle,

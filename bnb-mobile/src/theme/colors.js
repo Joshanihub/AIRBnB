@@ -1,20 +1,26 @@
 export const COLORS = {
-  // Primary Palette
+  // Primary Palette - Enhanced for Accessibility
   cream: '#FFFCF2',
-  silver: '#CCC5B9',
+  silver: '#A0A0A0', // Darkened from #CCC5B9 for better contrast
   accent: '#EB5E28',
-  dark: '#252422',
-  glass: '#403D39',
+  dark: '#1A1A1A', // Darkened from #252422 for better contrast
+  glass: '#2A2A2A', // Lightened from #403D39 for better text contrast
   
-  // Functional Colors
-  success: '#4ade80',
-  error: '#f87171',
-  info: '#3b82f6',
-  warning: '#fbbf24',
+  // High Contrast Text Colors
+  textPrimary: '#FFFFFF',
+  textSecondary: '#F0F0F0',
+  textMuted: '#CCCCCC',
+  textDisabled: '#999999',
   
-  // Opacity variants for Glassmorphism
-  glassBackground: 'rgba(64, 61, 57, 0.65)',
-  glassBorder: 'rgba(204, 197, 185, 0.1)',
-  accentLow: 'rgba(235, 94, 40, 0.1)',
-  whiteLow: 'rgba(255, 255, 255, 0.05)',
+  // Functional Colors - Enhanced Contrast
+  success: '#22C55E', // Brighter green
+  error: '#EF4444', // Brighter red
+  info: '#3B82F6', // Brighter blue
+  warning: '#F59E0B', // Brighter amber
+  
+  // Opacity variants for Glassmorphism - Enhanced
+  glassBackground: 'rgba(42, 42, 42, 0.75)', // Darker background
+  glassBorder: 'rgba(160, 160, 160, 0.2)', // Brighter border
+  accentLow: 'rgba(235, 94, 40, 0.15)', // Stronger accent
+  whiteLow: 'rgba(255, 255, 255, 0.08)', // Stronger white
 };

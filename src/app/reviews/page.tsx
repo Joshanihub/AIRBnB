@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import axios from 'axios';
 import Image from 'next/image';
 import { Star, Filter, Search, ThumbsUp, MessageSquare, User, Calendar, Award } from 'lucide-react';

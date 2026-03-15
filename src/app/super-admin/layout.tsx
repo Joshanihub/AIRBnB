@@ -219,7 +219,7 @@ export default function SuperAdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#1C1917] flex overflow-hidden">
+    <div className="min-h-screen bg-bnb-dark flex overflow-hidden">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div

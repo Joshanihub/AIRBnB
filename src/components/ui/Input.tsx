@@ -58,10 +58,10 @@ export const Input: React.FC<InputProps> = ({
 
   // Variant styles for the wrapper (background, border, rounded)
   const variantStyles = {
-    default: 'bg-bnb-glass/20 border border-bnb-silver/20',
-    filled: 'bg-bnb-glass/30 border border-bnb-silver/20',
-    outlined: 'bg-transparent border-2 border-bnb-silver/30',
-    ghost: 'bg-transparent border-0 border-b border-bnb-silver/20',
+    default: 'bg-bnb-glass/60 border border-bnb-silver/40',
+    filled: 'bg-bnb-glass/70 border border-bnb-silver/40',
+    outlined: 'bg-transparent border-2 border-bnb-silver/50',
+    ghost: 'bg-transparent border-0 border-b border-bnb-silver/40',
   };
 
   // Focus styles per variant
@@ -98,7 +98,7 @@ export const Input: React.FC<InputProps> = ({
       {label && (
         <label
           htmlFor={generatedId}
-          className="block text-xs font-bold text-bnb-silver/70 uppercase tracking-[0.2em] mb-2 ml-1"
+          className="block text-xs font-bold text-bnb-text-secondary uppercase tracking-[0.2em] mb-2 ml-1"
         >
           {label}
           {required && <span className="text-red-400 ml-1" aria-hidden="true">*</span>}
@@ -122,7 +122,7 @@ export const Input: React.FC<InputProps> = ({
           <div
             className={cn(
               'absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none transition-colors',
-              isFocused ? 'text-bnb-accent' : 'text-bnb-silver/50'
+              isFocused ? 'text-bnb-accent' : 'text-bnb-text-muted'
             )}
             aria-hidden="true"
           >
@@ -172,7 +172,7 @@ export const Input: React.FC<InputProps> = ({
           className={cn(
             'w-full bg-transparent outline-none relative z-30',
             textColor || 'text-bnb-cream',
-            'placeholder:text-bnb-silver/40',
+            'placeholder:text-bnb-text-muted',
             inputSizes[size],
             inputPaddingLeft,
             inputPaddingRight,
@@ -187,7 +187,7 @@ export const Input: React.FC<InputProps> = ({
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 text-bnb-silver/50 hover:text-bnb-cream transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 text-bnb-text-muted hover:text-bnb-cream transition-colors"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-controls={generatedId}
             tabIndex={-1}

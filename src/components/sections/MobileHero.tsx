@@ -189,7 +189,7 @@ export function MobileSearchHero() {
           {['This weekend', 'Next week', 'This month'].map((option) => (
             <button
               key={option}
-              className="px-4 py-2 bg-bnb-glass/20 rounded-full text-xs text-bnb-silver whitespace-nowrap border border-bnb-silver/10"
+              className="px-4 py-2 bg-bnb-glass/60 rounded-full text-xs text-bnb-text-secondary whitespace-nowrap border border-bnb-silver/30"
             >
               {option}
             </button>

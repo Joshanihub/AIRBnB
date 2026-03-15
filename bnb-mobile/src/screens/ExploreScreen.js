@@ -289,14 +289,14 @@ export default function ExploreScreen() {
 
         const response = await roomsAPI.getAll(params);
         setRooms(Array.isArray(response.data) ? response.data : 
-                 Array.isArray(response.data?.rooms) ? response.data.rooms : mockRooms);
+                 Array.isArray(response.data?.rooms) ? response.data.rooms : []);
       } else {
-        // Use mock data
-        setRooms(mockRooms);
+        // No API client available
+        setRooms([]);
       }
     } catch (err) {
       console.error('Fetch Rooms Error:', err);
-      setRooms(mockRooms);
+      setRooms([]);
     } finally {
       setLoading(false);
     }

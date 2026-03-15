@@ -380,7 +380,7 @@ export function featureFlagMiddleware(req: any, res: any, next: any) {
   next();
 }
 
-export default {
+const featureFlags = {
   isFeatureEnabled,
   isFeatureEnabledServer,
   useFeatureFlag,
@@ -390,3 +390,5 @@ export default {
   getCurrentEnvironment,
   FEATURE_FLAGS
 };
+
+export default featureFlags;

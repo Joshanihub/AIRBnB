@@ -16,7 +16,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import api from '@/services/api';
 

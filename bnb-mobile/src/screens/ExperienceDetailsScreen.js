@@ -3,7 +3,7 @@
  * Refactored for stability
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,12 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  ActivityIndicator,
-  Dimensions,
+  StatusBar,
   Alert,
+  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
+import { createImageSource, getHostImageUrl } from '../utils/imageUtils';
 import { 
   ArrowLeft, 
   Heart, 
@@ -153,7 +155,7 @@ export default function ExperienceDetailsScreen({ navigation, route }) {
         {/* Image */}
         <View style={styles.imageContainer}>
           <Image 
-            source={{ uri: experience.image || experience.images?.[0] }}
+            source={createImageSource(experience)}
             style={styles.mainImage}
             accessibilityLabel={experience.title || experience.name || 'Experience image'}
             alt={experience.title || experience.name || 'Experience image'}
@@ -207,7 +209,7 @@ export default function ExperienceDetailsScreen({ navigation, route }) {
           {/* Host */}
           <View style={styles.hostSection}>
             <Image 
-              source={{ uri: experience.host?.image }}
+              source={createImageSource(experience.host)}
               style={styles.hostImage}
               accessibilityLabel={experience.host?.name || 'Host profile'}
               alt={experience.host?.name || 'Host profile'}

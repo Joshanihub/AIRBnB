@@ -1,0 +1,22 @@
+{
+  "ci": {
+    "collect": {
+      "numberOfRuns": 3,
+      "settings": {
+        "chromeFlags": "--disable-web-security --disable-dev-shm-usage --no-sandbox"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:accessibility": ["warn", {"minScore": 0.9}],
+        "categories:performance": ["off"],
+        "categories:best-practices": ["off"],
+        "categories:seo": ["off"],
+        "categories:pwa": ["off"]
+      }
+    },
+    "upload": {
+      "target": "temporary-public-storage"
+    }
+  }
+}

@@ -11,10 +11,12 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  ActivityIndicator,
-  Dimensions,
+  StatusBar,
   Alert,
+  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
+import { createImageSource, getHostImageUrl } from '../utils/imageUtils';
 import { 
   ArrowLeft, 
   Heart, 
@@ -128,7 +130,7 @@ export default function RoomDetailsScreen({ navigation, route }) {
         {/* Image Gallery */}
         <View style={styles.imageContainer}>
           <Image 
-            source={{ uri: room.images?.[currentImageIndex] || room.images?.[0] }}
+            source={createImageSource(room.images?.[currentImageIndex] || { image_url: room.images?.[0] })}
             style={styles.mainImage}
             alt={room.name}
           />
@@ -212,7 +214,7 @@ export default function RoomDetailsScreen({ navigation, route }) {
           {/* Host Info */}
           <View style={styles.hostSection}>
             <Image 
-              source={{ uri: room.host?.image }}
+              source={createImageSource(room.host)}
               style={styles.hostImage}
               alt={`Host: ${room.host?.name}`}
             />

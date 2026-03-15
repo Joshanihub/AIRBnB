@@ -31,7 +31,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { clsx } from 'clsx';
 import api from '@/services/api';
 import { Toast, ToastType } from '@/components/ui/Toast';

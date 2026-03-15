@@ -85,11 +85,21 @@ export const NotificationProvider = ({ children }) => {
         const { status } = await Notifications.requestPermissionsAsync();
         dispatch({ type: 'SET_PERMISSION_GRANTED', payload: status === 'granted' });
 
-        // Get push token
+        // Get push token - handle Expo Go limitations
         if (status === 'granted') {
-          const token = await Notifications.getExpoPushTokenAsync();
-          dispatch({ type: 'SET_PUSH_TOKEN', payload: token.data });
-          console.log('Expo Push Token:', token.data);
+          try {
+            const token = await Notifications.getExpoPushTokenAsync();
+            dispatch({ type: 'SET_PUSH_TOKEN', payload: token.data });
+            console.log('Expo Push Token:', token.data);
+          } catch (tokenError) {
+            // Handle Expo Go SDK 53+ limitations
+            if (tokenError.message?.includes('Expo Go') || tokenError.message?.includes('push notifications')) {
+              console.log('Push notifications not available in Expo Go - using development build');
+              dispatch({ type: 'SET_ERROR', payload: 'Push notifications require development build, not Expo Go' });
+            } else {
+              throw tokenError;
+            }
+          }
         }
 
         // Set up notification listeners
@@ -116,7 +126,7 @@ export const NotificationProvider = ({ children }) => {
     };
 
     initializeNotifications();
-  }, []);
+  }, [handleNotificationResponse]);
 
   // Handle notification response/tap
   const handleNotificationResponse = useCallback((response) => {

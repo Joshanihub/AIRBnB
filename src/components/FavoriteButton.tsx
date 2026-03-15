@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useRouter } from 'next/navigation';
 
 interface FavoriteButtonProps {

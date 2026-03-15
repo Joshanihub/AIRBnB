@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription, Plan } from '@/hooks/useSubscription';
 import { useTranslation } from '@/hooks/useTranslation';
 import api from '@/services/api';

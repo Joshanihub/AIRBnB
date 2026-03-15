@@ -61,26 +61,48 @@ export function useUnifiedAuth() {
 
   const router = useRouter();
 
-  // Initialize auth on mount
+  // Initialize auth on mount and sync with localStorage changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('bnb_token');
-      const userStr = localStorage.getItem('bnb_user');
-      
-      if (token && userStr) {
-        try {
-          const user = JSON.parse(decodeURIComponent(userStr)) as UnifiedUser;
-          setState({ user, token, isLoading: false });
-        } catch (error) {
-          console.error('Failed to parse user data:', error);
+    const updateAuthState = () => {
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('bnb_token');
+        const userStr = localStorage.getItem('bnb_user');
+        
+        if (token && userStr) {
+          try {
+            const user = JSON.parse(decodeURIComponent(userStr)) as UnifiedUser;
+            setState({ user, token, isLoading: false });
+          } catch (error) {
+            console.error('Failed to parse user data:', error);
+            setState({ user: null, token: null, isLoading: false });
+          }
+        } else {
           setState({ user: null, token: null, isLoading: false });
         }
       } else {
         setState({ user: null, token: null, isLoading: false });
       }
-    } else {
-      setState({ user: null, token: null, isLoading: false });
-    }
+    };
+
+    // Initial check
+    updateAuthState();
+
+    // Listen for storage changes (for cross-tab sync)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'bnb_token' || e.key === 'bnb_user') {
+        updateAuthState();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Also check periodically for local changes (for same-tab updates)
+    const interval = setInterval(updateAuthState, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
   }, []);
 
   // Unified login function

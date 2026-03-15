@@ -55,9 +55,9 @@ const DefaultErrorFallback: React.FC<{ error?: Error; resetErrorBoundary: () => 
   resetErrorBoundary,
 }) => {
   return (
-    <div className="min-h-[200px] flex flex-col items-center justify-center p-6 bg-bnb-glass/20 backdrop-blur-sm border border-bnb-silver/30 rounded-xl">
+    <div className="min-h-[200px] flex flex-col items-center justify-center p-6 bg-bnb-glass/60 backdrop-blur-sm border border-bnb-silver/40 rounded-xl">
       <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
-      <h2 className="text-lg font-semibold text-bnb-neutral-800 mb-2">
+      <h2 className="text-lg font-semibold text-bnb-text-primary mb-2">
         Something went wrong
       </h2>
       <p className="text-sm text-bnb-neutral-600 mb-4 text-center max-w-md">
@@ -125,7 +125,7 @@ export const NetworkErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ 
           <div className="inline-flex items-center justify-center w-16 h-16 bg-bnb-glass/50 rounded-full mb-4">
             <AlertTriangle className="w-8 h-8 text-amber-500" />
           </div>
-          <h3 className="text-lg font-semibold text-bnb-neutral-800 mb-2">
+          <h3 className="text-lg font-semibold text-bnb-text-primary mb-2">
             Connection Error
           </h3>
           <p className="text-sm text-bnb-neutral-600 mb-4 max-w-sm">

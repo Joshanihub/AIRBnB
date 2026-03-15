@@ -173,9 +173,8 @@ class EnhancedBookingService {
         throw new Error('Minimum stay is 1 night');
       }
 
-      // 3. Check capacity
-      if (input.guests > property.capacity) {
-        throw new Error(`Property can accommodate maximum ${property.capacity} guests`);
+      if (property.capacity && input.guests > property.capacity) {
+        throw new Error('Number of guests exceeds property capacity');
       }
 
       // 4. Check availability conflicts
@@ -239,11 +238,13 @@ class EnhancedBookingService {
 
       // 8. Create notification for host
       await tx.notification.create({
-        user_id: property.owner_id,
-        type: 'new_booking_request',
-        title: 'New Booking Request',
-        message: `You have a new booking request from ${booking.users.name} for ${format(input.checkIn, 'MMM d')} - ${format(input.checkOut, 'MMM d')}`,
-        is_read: false
+        data: {
+          user_id: property.owner_id,
+          type: 'new_booking_request',
+          title: 'New Booking Request',
+          message: `You have a new booking request from ${booking.users.name} for ${format(input.checkIn, 'MMM d')} - ${format(input.checkOut, 'MMM d')}`,
+          redirect_url: `/bookings/${booking.id}`
+        }
       });
 
       logger.info('Booking created successfully', { 
@@ -429,7 +430,7 @@ class EnhancedBookingService {
 
       // Verify ownership (guest or host)
       const isGuest = booking.user_id === userId;
-      const isHost = booking.Room.owner_id === userId;
+      const isHost = booking.Room?.owner_id === userId;
 
       if (!isGuest && !isHost) {
         throw new Error('Unauthorized: You can only cancel your own bookings or bookings for your properties');
@@ -475,11 +476,13 @@ class EnhancedBookingService {
 
       if (notifyUser) {
         await tx.notification.create({
-          user_id: notifyUser,
-          type: 'booking_cancelled',
-          title: 'Booking Cancelled',
-          message: `Booking has been cancelled by ${isGuest ? 'the guest' : 'the host'}`,
-          is_read: false
+          data: {
+            user_id: notifyUser,
+            type: 'booking_cancelled',
+            title: 'Booking Cancelled',
+            message: `Booking has been cancelled by ${isGuest ? 'the guest' : 'the host'}`,
+            redirect_url: `/bookings/${booking.id}`
+          }
         });
       }
 

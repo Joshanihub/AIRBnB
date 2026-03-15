@@ -23,7 +23,7 @@ import {
   Mail,
   Home
 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

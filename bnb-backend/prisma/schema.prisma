@@ -75,6 +75,7 @@ model User {
   Payout                                    Payout[]
   Conversation_Conversation_user1_idTousers Conversation[]         @relation("Conversation_user1_idTousers")
   Conversation_Conversation_user2_idTousers Conversation[]         @relation("Conversation_user2_idTousers")
+  ConversationParticipant_ConversationParticipant_user_idTousers ConversationParticipant[] @relation("ConversationParticipant_user_idTousers")
   Service                                   Service[]
   RoomServiceOrdersAsGuest                  RoomServiceOrder[]     @relation("RoomServiceOrdersAsGuest")
   RoomServiceOrdersAsStaff                  RoomServiceOrder[]     @relation("RoomServiceOrdersAsStaff")
@@ -89,6 +90,9 @@ model User {
   ResolvedFraudAlerts                       FraudAlert[]           @relation("FraudAlertResolvers")
   AppliedPricingInsights                    PricingInsight[]       @relation("PricingInsightAppliers")
   user_roles                               UserRole[]
+  UserAccessibility                         UserAccessibility?
+  AccessibilityAudits                       AccessibilityAudit[]
+  UserLocalization                          UserLocalization?
 
   @@map("users")
 }
@@ -272,13 +276,21 @@ model Message {
   sender_id                        Int
   receiver_id                      Int
   content                          String
+  type                             String       @default("text") // text, image, file, location, system
+  metadata                         Json?        // Additional message metadata
   is_read                          Boolean      @default(false)
   context_id                       String?
   translation                      Json?
+  reply_to_id                      Int?         @map("reply_to_id")
   created_at                       DateTime     @default(now())
+  updated_at                       DateTime     @updatedAt @map("updated_at")
+  
+  // Relations
   Conversation                     Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
   users_Message_receiver_idTousers User         @relation("Message_receiver_idTousers", fields: [receiver_id], references: [id])
   users_Message_sender_idTousers   User         @relation("Message_sender_idTousers", fields: [sender_id], references: [id])
+  ReplyTo                          Message?     @relation("MessageReplies", fields: [reply_to_id], references: [id])
+  Replies                          Message[]    @relation("MessageReplies")
 }
 
 model Notification {
@@ -846,10 +858,28 @@ model Conversation {
   created_at      DateTime  @default(now())
   updated_at      DateTime  @updatedAt
   Message         Message[]
+  ConversationParticipant ConversationParticipant[]
   User1           User      @relation("Conversation_user1_idTousers", fields: [user1_id], references: [id])
   User2           User      @relation("Conversation_user2_idTousers", fields: [user2_id], references: [id])
 
   @@unique([user1_id, user2_id])
+}
+
+model ConversationParticipant {
+  id              Int      @id @default(autoincrement())
+  conversationId  Int      @map("conversation_id")
+  userId          Int      @map("user_id")
+  isActive        Boolean  @default(true) @map("is_active")
+  lastSeenAt      DateTime? @map("last_seen_at")
+  isOnline        Boolean  @default(false) @map("is_online")
+  joinedAt        DateTime @default(now()) @map("joined_at")
+  
+  Conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  User           User         @relation("ConversationParticipant_user_idTousers", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
 }
 
 model AdminLoginAttempt {
@@ -1362,4 +1392,69 @@ enum PricingInsightStatus {
   pending
   applied
   rejected
+}
+
+// Localization features
+model UserLocalization {
+  id               Int      @id @default(autoincrement())
+  user_id          Int      @unique
+  preferred_locale String   @default("en")
+  fallback_locale  String   @default("en")
+  auto_detect      Boolean  @default(true)
+  translate_content Boolean  @default(false)
+  show_original    Boolean  @default(false)
+  currency         String   @default("USD")
+  timezone         String   @default("UTC")
+  date_format      String   @default("YYYY-MM-DD")
+  time_format      String   @default("24h")
+  number_format    String   @default("en-US")
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  
+  @@map("user_localization")
+}
+
+model Translation {
+  id             Int      @id @default(autoincrement())
+  key            String
+  value          String
+  locale         String
+  context        String?
+  pluralization  String?
+  metadata       Json?    @default("{}")
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  
+  @@unique([key, locale])
+  @@index([locale])
+  @@map("translations")
+}
+model UserAccessibility {
+  id                      Int      @id @default(autoincrement())
+  user_id                 Int      @unique
+  preferences             Json     @default("{}")
+  customizations          Json     @default("{}")
+  assistive_technologies  Json     @default("{}")
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+  
+  user                    User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  
+  @@map("user_accessibility")
+}
+
+model AccessibilityAudit {
+  id              Int      @id @default(autoincrement())
+  user_id         Int?
+  url             String
+  violations      Json     @default("[]")
+  score           Float    @default(0)
+  recommendations Json     @default("[]")
+  created_at      DateTime @default(now())
+  
+  user            User?    @relation(fields: [user_id], references: [id])
+  
+  @@map("accessibility_audits")
 }

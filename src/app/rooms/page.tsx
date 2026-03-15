@@ -9,7 +9,7 @@ import { LocationSuggestions } from '@/components/search/LocationSuggestions';
 import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 import { Search, MapPin, Compass, Star, Laptop, Heart, Users, Mountain, Calendar, SlidersHorizontal, Home, Filter, X } from 'lucide-react';
 import { Room, OutcomeCategory } from '@/types';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { clsx } from 'clsx';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';

@@ -86,14 +86,11 @@
       "apiBaseUrl": "https://your-backend.railway.app/api/v1",
       "googleClientId": "178552645252-1tiv8eoqfpefhtiv2km7o1bie30t7lem.apps.googleusercontent.com",
       "cloudinaryCloudName": "your_cloudinary_cloud_name",
-      "cloudinaryApiKey": "your_cloudinary_api_key",
-      "eas": {
-        "projectId": "00000000-0000-0000-0000-000000000000"
-      }
+      "cloudinaryApiKey": "your_cloudinary_api_key"
     },
     "owner": "your-expo-username",
     "updates": {
-      "url": "https://u.expo.dev/your-project-id-here"
+      "enabled": false
     },
     "runtimeVersion": {
       "policy": "appVersion"

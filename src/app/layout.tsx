@@ -11,6 +11,24 @@ import { TranslationProvider } from "@/hooks/useTranslation";
 import { AdminLoginWrapper } from "@/components/admin/AdminLoginWrapper";
 import { GlobalShareModal } from "@/components/GlobalShareModal";
 
+// Handle browser extension hydration issues
+const useBrowserExtensionFix = () => {
+  React.useEffect(() => {
+    // Remove browser extension attributes that cause hydration mismatch
+    const attributesToRemove = [
+      'data-new-gr-c-s-check-loaded',
+      'data-gr-ext-installed',
+      'cz-shortcut-listen'
+    ];
+    
+    attributesToRemove.forEach(attr => {
+      if (document.body.hasAttribute(attr)) {
+        document.body.removeAttribute(attr);
+      }
+    });
+  }, []);
+};
+
 // Memoize components to prevent unnecessary re-renders
 const MemoizedHeader = React.memo(Header);
 const MemoizedFooter = React.memo(Footer);
@@ -43,6 +61,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   usePerformanceTracking('RootLayout');
+  useBrowserExtensionFix();
 
   return (
     <html lang="en" className="dark scroll-smooth">
@@ -75,7 +94,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <AuthProvider>
           <TranslationProvider>
             <Providers>

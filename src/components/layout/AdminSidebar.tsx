@@ -20,7 +20,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useState } from 'react';
 

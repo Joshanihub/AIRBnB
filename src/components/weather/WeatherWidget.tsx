@@ -218,10 +218,10 @@ export default function WeatherWidget({
         'glass-panel rounded-[32px] p-6 border border-white/5',
         className
       )}>
-        <div className="flex items-center gap-3 text-bnb-silver/60">
+        <div className="flex items-center gap-3 text-bnb-text-secondary">
           <Cloud className="w-8 h-8" />
           <div>
-            <p className="text-sm font-medium text-bnb-cream">Weather Unavailable</p>
+            <p className="text-sm font-medium text-bnb-text-primary">Weather Unavailable</p>
             <p className="text-xs">{error || 'Check back later for weather updates'}</p>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function WeatherWidget({
             {getWeatherIcon(current.condition.main, 32)}
             <div>
               <p className="text-2xl font-bold text-bnb-cream">{current.temp}°C</p>
-              <p className="text-xs text-bnb-silver/60 capitalize">{current.condition.description}</p>
+              <p className="text-xs text-bnb-text-secondary capitalize">{current.condition.description}</p>
             </div>
           </div>
           <div className="text-right">
@@ -258,7 +258,7 @@ export default function WeatherWidget({
               <Sun className="w-3 h-3" />
               {travel_recommendation.overall_score}/10
             </div>
-            <p className="text-[10px] text-bnb-silver/40 mt-1 uppercase tracking-wider">
+            <p className="text-[10px] text-bnb-text-muted mt-1 uppercase tracking-wider">
               {travel_recommendation.climate_type}
             </p>
           </div>
@@ -286,11 +286,11 @@ export default function WeatherWidget({
                 <MapPin className="w-4 h-4 text-bnb-accent" />
                 <span className="text-sm font-medium text-bnb-cream">{location.name}</span>
                 {location.country && (
-                  <span className="text-xs text-bnb-silver/40">({location.country})</span>
+                  <span className="text-xs text-bnb-text-muted">({location.country})</span>
                 )}
               </div>
               <p className="text-4xl font-bold text-bnb-cream tracking-tight">{current.temp}°C</p>
-              <p className="text-sm text-bnb-silver/60 capitalize">{current.condition.description}</p>
+              <p className="text-sm text-bnb-text-secondary capitalize">{current.condition.description}</p>
             </div>
           </div>
           
@@ -303,7 +303,7 @@ export default function WeatherWidget({
               <span className="text-3xl font-bold">{travel_recommendation.overall_score}</span>
               <span className="text-[10px] uppercase tracking-wider font-bold opacity-70">Travel Score</span>
             </div>
-            <p className="text-[10px] text-bnb-silver/40 mt-2 uppercase tracking-wider font-bold">
+            <p className="text-[10px] text-bnb-text-muted mt-2 uppercase tracking-wider font-bold">
               {travel_recommendation.climate_type} Climate
             </p>
           </div>
@@ -314,7 +314,7 @@ export default function WeatherWidget({
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
               <Thermometer className="w-4 h-4 text-bnb-accent" />
-              <span className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Feels Like</span>
+              <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Feels Like</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.feels_like}°C</p>
           </div>
@@ -322,7 +322,7 @@ export default function WeatherWidget({
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
               <Droplets className="w-4 h-4 text-blue-400" />
-              <span className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Humidity</span>
+              <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Humidity</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.humidity}%</p>
           </div>
@@ -330,16 +330,16 @@ export default function WeatherWidget({
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
               <Wind className="w-4 h-4 text-cyan-400" />
-              <span className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Wind</span>
+              <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Wind</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.wind_speed} km/h</p>
-            <p className="text-xs text-bnb-silver/40">{getWindDirection(current.wind_direction)}</p>
+            <p className="text-xs text-bnb-text-secondary">{getWindDirection(current.wind_direction)}</p>
           </div>
           
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
               <Eye className="w-4 h-4 text-purple-400" />
-              <span className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Visibility</span>
+              <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Visibility</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.visibility} km</p>
           </div>
@@ -350,7 +350,7 @@ export default function WeatherWidget({
           <div className="flex items-center gap-3">
             <Sunrise className="w-5 h-5 text-orange-400" />
             <div>
-              <p className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Sunrise</p>
+              <p className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Sunrise</p>
               <p className="text-sm font-bold text-bnb-cream">{formatTime(current.sunrise)}</p>
             </div>
           </div>
@@ -360,7 +360,7 @@ export default function WeatherWidget({
           <div className="flex items-center gap-3">
             <Sunset className="w-5 h-5 text-purple-400" />
             <div>
-              <p className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">Sunset</p>
+              <p className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Sunset</p>
               <p className="text-sm font-bold text-bnb-cream">{formatTime(current.sunset)}</p>
             </div>
           </div>
@@ -370,7 +370,7 @@ export default function WeatherWidget({
           <div className="flex items-center gap-3">
             <Sun className="w-5 h-5 text-yellow-400" />
             <div>
-              <p className="text-[10px] text-bnb-silver/40 uppercase tracking-wider font-bold">UV Index</p>
+              <p className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">UV Index</p>
               <p className="text-sm font-bold text-bnb-cream">{current.uvi} {current.uvi > 5 ? '(High)' : current.uvi > 2 ? '(Moderate)' : '(Low)'}</p>
             </div>
           </div>
@@ -416,7 +416,7 @@ export default function WeatherWidget({
               >
                 <p className={clsx(
                   'text-[10px] font-bold uppercase tracking-wider mb-2',
-                  index === 0 ? 'text-bnb-accent' : 'text-bnb-silver/40'
+                  index === 0 ? 'text-bnb-accent' : 'text-bnb-text-muted'
                 )}>
                   {index === 0 ? 'Today' : formatDate(day.date).split(',')[0]}
                 </p>
@@ -425,7 +425,7 @@ export default function WeatherWidget({
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-bnb-cream">{day.temp_max}°</p>
-                  <p className="text-xs text-bnb-silver/40">{day.temp_min}°</p>
+                  <p className="text-xs text-bnb-text-muted">{day.temp_min}°</p>
                 </div>
                 {day.precipitation_probability > 20 && (
                   <div className="flex items-center justify-center gap-1 mt-2">
@@ -450,7 +450,7 @@ export default function WeatherWidget({
           {/* Current Conditions */}
           {travel_recommendation.conditions.length > 0 && (
             <div className="mb-6">
-              <p className="text-xs text-bnb-silver/40 uppercase tracking-wider font-bold mb-3">Current Conditions</p>
+              <p className="text-xs text-bnb-text-muted uppercase tracking-wider font-bold mb-3">Current Conditions</p>
               <div className="flex flex-wrap gap-2">
                 {travel_recommendation.conditions.map((condition, i) => (
                   <span 
@@ -473,7 +473,7 @@ export default function WeatherWidget({
                   <p className="text-xs text-yellow-400 uppercase tracking-wider font-bold mb-2">Travel Tips</p>
                   <ul className="space-y-1">
                     {travel_recommendation.warnings.map((warning, i) => (
-                      <li key={i} className="text-sm text-bnb-silver/70">• {warning}</li>
+                      <li key={i} className="text-sm text-bnb-text-secondary">• {warning}</li>
                     ))}
                   </ul>
                 </div>
@@ -485,13 +485,13 @@ export default function WeatherWidget({
             {/* Packing Suggestions */}
             {travel_recommendation.packing_suggestions.length > 0 && (
               <div>
-                <p className="text-xs text-bnb-silver/40 uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
+                <p className="text-xs text-bnb-text-muted uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
                   <Shirt className="w-4 h-4" />
                   Suggested Packing
                 </p>
                 <div className="space-y-2">
                   {travel_recommendation.packing_suggestions.slice(0, 6).map((item, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-bnb-silver/70">
+                    <div key={i} className="flex items-center gap-2 text-sm text-bnb-text-secondary">
                       <div className="w-1.5 h-1.5 rounded-full bg-bnb-accent" />
                       {item}
                     </div>
@@ -503,13 +503,13 @@ export default function WeatherWidget({
             {/* Best Activities */}
             {travel_recommendation.best_activities.length > 0 && (
               <div>
-                <p className="text-xs text-bnb-silver/40 uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
+                <p className="text-xs text-bnb-text-muted uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
                   <Zap className="w-4 h-4" />
                   Best Activities
                 </p>
                 <div className="space-y-2">
                   {travel_recommendation.best_activities.map((activity, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-bnb-silver/70">
+                    <div key={i} className="flex items-center gap-2 text-sm text-bnb-text-secondary">
                       <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
                       {activity}
                     </div>

@@ -86,9 +86,9 @@ export function MobileFooter() {
   };
 
   return (
-    <footer className="md:hidden bg-[#1C1B1A] border-t border-white/5 pb-24">
+    <footer className="md:hidden bg-bnb-dark border-t border-bnb-gray-200 pb-24">
       {/* Newsletter Section */}
-      <div className="p-6 border-b border-white/5">
+      <div className="p-6 border-b border-bnb-gray-200">
         <div className="flex items-center gap-2 mb-4">
           <Zap className="w-4 h-4 text-bnb-accent fill-bnb-accent" />
           <span className="text-[10px] font-black text-bnb-accent uppercase tracking-widest">

@@ -45,7 +45,7 @@ export function setup() {
   console.log(`Target URL: ${BASE_URL}`);
 }
 
-export default function () {
+const searchLoadTest = async () => {
   // Random search query
   const query = searchQueries[Math.floor(Math.random() * searchQueries.length)];
   
@@ -95,7 +95,9 @@ export default function () {
 
   // Random think time between requests (simulating user behavior)
   sleep(Math.random() * 3 + 1); // 1-4 seconds
-}
+};
+
+module.exports = searchLoadTest;
 
 export function teardown() {
   console.log('Search performance test completed.');

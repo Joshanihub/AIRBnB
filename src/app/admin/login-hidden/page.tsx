@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Lock, Mail, Phone } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';

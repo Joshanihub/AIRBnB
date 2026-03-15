@@ -104,8 +104,8 @@ export function MobilePropertyCard({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-bnb-glass/40 flex items-center justify-center">
-                <span className="text-bnb-silver/40 text-sm">No image</span>
+              <div className="w-full h-full bg-bnb-glass/60 flex items-center justify-center">
+                <span className="text-bnb-text-muted text-sm font-medium">No image</span>
               </div>
             )}
             
@@ -207,8 +207,8 @@ export function MobilePropertyCard({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-bnb-glass/40 flex items-center justify-center">
-                <span className="text-bnb-silver/40">No image</span>
+              <div className="w-full h-full bg-bnb-glass/60 flex items-center justify-center">
+                <span className="text-bnb-text-muted font-medium">No image</span>
               </div>
             )}
 
@@ -309,7 +309,7 @@ export function MobilePropertyCard({
               {tags.slice(0, 3).map(tag => (
                 <span
                   key={tag}
-                  className="text-[10px] bg-bnb-glass/20 border border-bnb-silver/10 px-2 py-1 rounded-lg uppercase font-semibold text-bnb-silver/60 tracking-wider"
+                  className="text-[10px] bg-bnb-glass/30 border border-bnb-silver/30 px-2 py-1 rounded-lg uppercase font-semibold text-bnb-text-secondary tracking-wider"
                 >
                   {tag.replace('-', ' ')}
                 </span>
@@ -397,14 +397,14 @@ export function MobileServiceCard({
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-bnb-glass/40 flex items-center justify-center">
-              <span className="text-bnb-silver/40">No image</span>
+            <div className="w-full h-full bg-bnb-glass/60 flex items-center justify-center">
+              <span className="text-bnb-text-muted font-medium">No image</span>
             </div>
           )}
 
           <div className="absolute top-3 left-3 flex gap-2">
             {category && (
-              <span className="px-2 py-1 bg-bnb-dark/80 backdrop-blur-sm text-bnb-cream text-[10px] font-bold rounded-full uppercase">
+              <span className="px-2 py-1 bg-bnb-dark/90 backdrop-blur-sm text-bnb-text-primary text-[10px] font-bold rounded-full uppercase">
                 {category}
               </span>
             )}

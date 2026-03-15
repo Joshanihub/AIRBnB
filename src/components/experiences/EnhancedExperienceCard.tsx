@@ -396,21 +396,21 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
       {/* Content Section - Airbnb Style with Mira Theme */}
       <div className="p-3 space-y-1">
         {/* Location as Title */}
-        <h3 className="text-sm font-semibold text-bnb-neutral-800 line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
+        <h3 className="text-sm font-semibold text-bnb-text-primary line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
           {isTranslating ? 'Translating...' : (translatedContent.location || experience.location)}
         </h3>
 
         {/* Details: Duration and Rating */}
-        <div className="flex items-center gap-1 text-sm text-bnb-neutral-600">
+        <div className="flex items-center gap-1 text-sm text-bnb-text-secondary">
           <span>{experience.duration}</span>
           {experience.rating > 0 && (
             <>
-              <span className="text-bnb-neutral-400">•</span>
+              <span className="text-bnb-text-muted">•</span>
               <div className="flex items-center gap-1">
                 <Star className="w-4 h-4 text-amber-500 fill-current" />
-                <span className="font-medium text-bnb-neutral-800">{experience.rating}</span>
+                <span className="font-medium text-bnb-text-primary">{experience.rating}</span>
                 {experience.reviewCount > 0 && (
-                  <span className="text-bnb-neutral-600">({experience.reviewCount})</span>
+                  <span className="text-bnb-text-secondary">({experience.reviewCount})</span>
                 )}
               </div>
             </>
@@ -418,15 +418,15 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
         </div>
 
         {/* Price - Airbnb Style with Mira Theme */}
-        <div className="text-sm font-semibold text-bnb-neutral-800">
+        <div className="text-sm font-semibold text-bnb-text-primary">
           <span className="text-bnb-accent">{convertedPrice?.formatted || `${experience.currency} ${experience.price}`}</span>
-          <span className="font-normal text-bnb-neutral-600"> per person</span>
+          <span className="font-normal text-bnb-text-secondary"> per person</span>
         </div>
 
         {/* Additional Features */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Max Group Size */}
-          <div className="flex items-center gap-1 text-xs text-bnb-neutral-600">
+          <div className="flex items-center gap-1 text-xs text-bnb-text-secondary">
             <Users className="w-4 h-4" />
             <span>Max {experience.maxGroupSize}</span>
           </div>

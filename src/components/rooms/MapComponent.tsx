@@ -20,7 +20,7 @@ L.Icon.Default.mergeOptions({
 // Custom Marker Icon for BNB Style
 const customIcon = new L.DivIcon({
   className: 'custom-div-icon',
-  html: `<div style="background-color: #EB5E28; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.3); transform: rotate(45deg);"><div style="transform: rotate(-45deg); width: 100%; text-align: center; color: white; font-weight: bold; font-size: 14px;">A</div></div>`,
+  html: `<div style="background-color: var(--color-brand); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-white); box-shadow: 0 4px 12px rgba(0,0,0,0.3); transform: rotate(45deg);"><div style="transform: rotate(-45deg); width: 100%; text-align: center; color: var(--color-white); font-weight: bold; font-size: 14px;">A</div></div>`,
   iconSize: [40, 40],
   iconAnchor: [20, 40],
   popupAnchor: [0, -40]
@@ -62,16 +62,16 @@ export const MapComponent = ({ rooms }: { rooms: Room[] }) => {
     const style = document.createElement('style');
     style.textContent = `
       .bnb-popup .leaflet-popup-content-wrapper {
-        background-color: #1a1a1a;
+        background-color: var(--color-black);
         border-radius: 12px;
-        border: 1px solid #333;
+        border: 1px solid var(--color-gray-700);
       }
       .bnb-popup .leaflet-popup-content {
         margin: 0;
-        color: #ffffff;
+        color: var(--color-white);
       }
       .bnb-popup .leaflet-popup-tip {
-        background-color: #1a1a1a;
+        background-color: var(--color-black);
       }
     `;
     document.head.appendChild(style);

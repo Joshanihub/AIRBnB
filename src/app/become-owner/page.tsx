@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Building2, ShieldCheck, ArrowRight, Star, DollarSign, Zap, Globe, TrendingUp, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function BecomeOwnerPage() {

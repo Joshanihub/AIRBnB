@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Phone, Mail, ChevronRight, Lock, ShieldCheck, User as UserIcon, ArrowLeft, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { Button, Input, Card, Badge } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { User } from '@/types';
 import axios from 'axios';
@@ -22,7 +22,7 @@ declare global {
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, user: currentAuthUser, isLoading: authLoading } = useAuth();
+  const { login: unifiedLogin, user: currentAuthUser, isLoading: authLoading } = useAuth();
   const { t } = useTranslation();
 
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
@@ -55,30 +55,44 @@ function LoginPageContent() {
     setIsAdminLogin(adminModeRequested && superAdminEnabled);
   }, [searchParams, superAdminEnabled]);
 
-  const handleLoginSuccess = useCallback((token: string, refreshToken: string, user: User) => {
-    // Normalize role to lowercase for frontend consistency
-    const normalizedUser = {
-      ...user,
-      role: user.role.toLowerCase() as 'client' | 'super_admin' | 'host'
-    };
+  const handleLoginSuccess = useCallback(async (token: string, refreshToken: string, user: User) => {
+    // For unified auth, we need to call the login function with email/password
+    // Since we already have the token and user from the API, we'll store them directly
+    try {
+      // Store auth data directly since unified auth doesn't support token-based login
+      localStorage.setItem('bnb_token', token);
+      localStorage.setItem('bnb_user', encodeURIComponent(JSON.stringify(user)));
+      localStorage.setItem('bnb_refresh_token', refreshToken || '');
+      
+      // Set cookies for middleware compatibility
+      document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      
+      localStorage.removeItem('bnb_recognized_user');
 
-    login(token, refreshToken, normalizedUser);
-    localStorage.removeItem('bnb_recognized_user');
+      // Normalize role to lowercase for frontend consistency
+      const normalizedUser = {
+        ...user,
+        role: user.role.toLowerCase() as 'client' | 'super_admin' | 'host'
+      };
 
-    // Set cookies for middleware compatibility
-    document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-
-    // Strict Redirection Logic: Role-based routing
-    if (normalizedUser.role === 'super_admin') {
-      console.log('🎯 Super Admin detected, redirecting to /super-admin');
-      window.location.href = '/super-admin';
-    } else if (normalizedUser.role === 'host') {
-      router.push('/admin');
-    } else {
-      router.push(redirectPath);
+      // Strict Redirection Logic: Role-based routing
+      if (normalizedUser.role === 'super_admin') {
+        console.log('🎯 Super Admin detected, redirecting to /super-admin');
+        window.location.href = '/super-admin';
+      } else if (normalizedUser.role === 'host') {
+        router.push('/admin');
+      } else {
+        router.push(redirectPath);
+      }
+    } catch (error) {
+      console.error('Login success handling error:', error);
+      setAuthError({
+        type: 'general',
+        message: 'Failed to complete login. Please try again.'
+      });
     }
-  }, [login, router, redirectPath]);
+  }, [router, redirectPath]);
 
   // Google Sign In Initialization
   useEffect(() => {
@@ -543,7 +557,7 @@ function LoginPageContent() {
                       alert('Google Sign-In is loading. Please wait a moment and try again.');
                     }
                   }}
-                  className="w-full flex items-center justify-center gap-3 bg-white text-gray-700 font-semibold py-3.5 px-4 rounded-full border border-gray-300 hover:bg-gray-50 transition-all duration-200 shadow-sm"
+                  className="w-full flex items-center justify-center gap-3 bg-white text-gray-900 font-semibold py-3.5 px-4 rounded-full border border-gray-200 hover:bg-gray-50 transition-all duration-200 shadow-sm"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

@@ -10,7 +10,7 @@ import {
   Camera, Edit3, Crown, Check, ArrowUpRight
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 interface ProfileMenuItem {
   id: string;

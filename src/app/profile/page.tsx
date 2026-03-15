@@ -21,7 +21,7 @@ import {
   Globe,
   MessageSquare
 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui';
 import Link from 'next/link';

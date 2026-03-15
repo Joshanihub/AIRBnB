@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { RoomCard } from '@/components/rooms/RoomCard';
 import api from '@/services/api';
 import { Heart, Home, ArrowLeft, Filter, Grid, List, Search, SortAsc, Share2, X, Check } from 'lucide-react';

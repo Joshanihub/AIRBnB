@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Room } from '@/types';
 import { Button } from '../ui/Button';
 import { ArrowRight, Star, Heart, MapPin, Sparkles, Lock, ShieldCheck, Zap, MessageCircle } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useTranslation, TranslationContextType } from '@/hooks/useTranslation';
 import api from '@/services/api';

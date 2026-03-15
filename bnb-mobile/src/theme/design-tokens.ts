@@ -381,6 +381,22 @@ export const layout = {
       desktop: 1440,
     },
   },
+
+  // Card layouts
+  card: {
+    small: {
+      width: 150,
+      height: 200,
+    },
+    medium: {
+      width: 280,
+      height: 320,
+    },
+    large: {
+      width: 320,
+      height: 380,
+    },
+  },
 };
 
 export const zIndex = {

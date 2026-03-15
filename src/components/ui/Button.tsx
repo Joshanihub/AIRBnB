@@ -43,12 +43,12 @@ export const Button: React.FC<ButtonProps> = ({
   
   const variants = {
     primary: 'bg-bnb-accent text-white hover:bg-bnb-primary-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 focus:ring-bnb-accent/50',
-    secondary: 'bg-bnb-neutral-100 text-bnb-neutral-800 hover:bg-bnb-neutral-200 hover:shadow-md active:scale-95 focus:ring-bnb-neutral-400/50',
-    outline: 'border-2 border-bnb-accent text-bnb-accent hover:bg-bnb-accent/10 hover:shadow-md active:scale-95 focus:ring-bnb-accent/50',
-    ghost: 'text-bnb-neutral-300 hover:bg-bnb-neutral-800 hover:text-bnb-cream active:scale-95 focus:ring-bnb-neutral-400/50',
-    glass: 'glass-panel text-bnb-cream hover:bg-white/20 border border-bnb-silver/20 active:scale-95 focus:ring-bnb-accent/50',
-    danger: 'bg-bnb-error-500 text-white hover:bg-bnb-error-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 focus:ring-bnb-error-500/50',
-    neutral: 'bg-bnb-neutral-700 text-bnb-cream hover:bg-bnb-neutral-600 hover:shadow-md active:scale-95 focus:ring-bnb-neutral-400/50',
+    secondary: 'bg-bnb-neutral-100 text-bnb-neutral-800 border-2 border-bnb-neutral-300 hover:bg-bnb-neutral-200 hover:border-bnb-neutral-400 hover:shadow-md active:scale-95 focus:ring-bnb-neutral-400/50',
+    outline: 'border-2 border-bnb-accent text-bnb-accent hover:bg-bnb-accent/10 hover:text-bnb-primary-700 hover:shadow-md active:scale-95 focus:ring-bnb-accent/50',
+    ghost: 'text-bnb-neutral-700 hover:bg-bnb-neutral-100 hover:text-bnb-neutral-900 active:scale-95 focus:ring-bnb-neutral-400/50',
+    glass: 'glass-panel text-bnb-text-primary hover:bg-white/25 border border-bnb-silver/30 active:scale-95 focus:ring-bnb-accent/50',
+    danger: 'bg-bnb-error text-white hover:bg-red-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 focus:ring-bnb-error/50',
+    neutral: 'bg-bnb-neutral-700 text-bnb-text-primary hover:bg-bnb-neutral-600 hover:shadow-md active:scale-95 focus:ring-bnb-neutral-400/50',
   };
 
   const sizes = {

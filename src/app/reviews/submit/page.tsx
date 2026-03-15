@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import api from '@/services/api';
 import Image from 'next/image';
 import { Star, CheckCircle, Loader2, ArrowLeft } from 'lucide-react';

@@ -10,7 +10,7 @@ import {
   Waves, Mountain, TreePine, Building2, Flame, ZoomIn, ZoomOut
 } from 'lucide-react';
 import api from '@/services/api';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 /* ── tiny helpers ─────────────────────────────────────────────────────── */
 const CATEGORY_FILTERS = [
@@ -449,7 +449,7 @@ function MapView({
   const selectedRoomData = rooms.find(r => String(r.id) === selectedRoom);
 
   return (
-    <div className="w-full h-full relative bg-[#e8f0f7] overflow-hidden">
+    <div className="w-full h-full relative bg-gray-100 overflow-hidden">
       {/* Map placeholder - in production this is a real Mapbox/Google map */}
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center text-gray-400">

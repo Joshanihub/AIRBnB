@@ -172,7 +172,6 @@
 /* ============================================
    4. MOBILE NAVIGATION PATTERNS
    ============================================ */
-@layer components {
   /* Fixed header with safe area */
   .mobile-header {
     position: fixed;
@@ -281,12 +280,10 @@
     opacity: 1;
     visibility: visible;
   }
-}
 
 /* ============================================
    5. MOBILE SHEETS & MODALS
    ============================================ */
-@layer components {
   /* Bottom sheet - Modern iOS/Android style */
   .mobile-bottom-sheet {
     position: fixed;
@@ -364,12 +361,10 @@
   .mobile-action-item.destructive {
     color: #EF4444;
   }
-}
 
 /* ============================================
    6. MOBILE CARDS & LISTINGS
    ============================================ */
-@layer components {
   /* Mobile-optimized property card */
   .mobile-property-card {
     position: relative;

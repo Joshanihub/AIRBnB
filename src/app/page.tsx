@@ -200,7 +200,7 @@ export default function HomePage() {
   return (
     <div className="w-full overflow-hidden">
       {/* Hero Section */}
-      <section className="relative min-h-[70vh] sm:min-h-[80vh] md:h-[95vh] w-full flex items-center justify-center bg-bnb-dark overflow-hidden">
+      <section className="relative min-h-[70vh] sm:min-h-[80vh] md:h-[95vh] w-full flex items-center justify-center bg-bnb-neutral-0 overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
           style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop")' }}
@@ -211,7 +211,7 @@ export default function HomePage() {
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl pt-16 sm:pt-20 pb-8 sm:pb-12">
           {/* Location Display */}
           {location && (
-            <div className="mb-4 sm:mb-6 flex items-center justify-center gap-2 text-bnb-silver animate-fade-in">
+            <div className="mb-4 sm:mb-6 flex items-center justify-center gap-2 text-bnb-neutral-300 animate-fade-in">
               <MapPin className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
               <span className="text-xs sm:text-sm font-medium">{location.address}</span>
             </div>
@@ -220,30 +220,30 @@ export default function HomePage() {
           <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-bold mb-4 sm:mb-6 md:mb-8 text-bnb-cream tracking-tight leading-[1.1] md:leading-[0.9] animate-slide-in-down">
             {t('home.hero')}
           </h1>
-          <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-6 sm:mb-8 md:mb-12 text-bnb-silver font-medium max-w-2xl mx-auto leading-relaxed px-2 animate-slide-in-up">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-6 sm:mb-8 md:mb-12 text-bnb-neutral-300 font-medium max-w-2xl mx-auto leading-relaxed px-2 animate-slide-in-up">
             {t('home.heroSubtitle')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 animate-scale-in">
             <Link href="/explore" className="w-full sm:w-auto">
-              <Button variant="primary" size="lg" className="w-full sm:w-auto group">
+              <button className="bnb-btn-primary w-full sm:w-auto group">
                 <span className="flex items-center justify-center gap-2 whitespace-nowrap">
                   {t('common.explore')}
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                 </span>
-              </Button>
+              </button>
             </Link>
             <button
               onClick={() => setShowLocationModal(true)}
-              className="btn-glass w-full sm:w-auto text-sm"
+              className="bnb-btn-ghost w-full sm:w-auto text-sm"
               aria-label={location ? t('location.change_location') : t('location.set_location')}
             >
               <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="whitespace-nowrap">{location ? t('location.change_location') : t('location.set_location')}</span>
             </button>
             <Link href="#experiences" className="w-full sm:w-auto">
-              <GlassButton size="lg" className="w-full sm:w-auto">
+              <button className="bnb-btn-secondary w-full sm:w-auto">
                 {t('common.learn_more')}
-              </GlassButton>
+              </button>
             </Link>
           </div>
         </div>
@@ -264,7 +264,7 @@ export default function HomePage() {
             </div>
             <Link 
               href="/rooms" 
-              className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
+              className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
             >
                <span className="flex items-center gap-1">
                  {t('location.view_all')}
@@ -307,7 +307,7 @@ export default function HomePage() {
           </div>
           <Link 
             href="/experiences" 
-            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
+            className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
              <span className="flex items-center gap-1">
                {t('common.explore')}
@@ -376,7 +376,7 @@ export default function HomePage() {
           </div>
           <Link 
             href="/services" 
-            className="text-bnb-accent font-bold hover:text-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
+            className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
              <span className="flex items-center gap-1">
                {t('common.explore')}

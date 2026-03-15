@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { achievementsAPI } from '@/services/platform-api';
 import {
   Award, ArrowLeft, Star, Trophy, Medal, Crown, 

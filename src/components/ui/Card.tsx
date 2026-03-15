@@ -37,12 +37,12 @@ export const Card: React.FC<CardProps> = ({
     'rounded-xl transition-all duration-200 motion-safe:transition-all motion-reduce:transition-none';
 
   const variantClasses = {
-    default: 'bg-bnb-glass/20 border border-bnb-silver/30 shadow-sm',
-    glass: 'glass-panel border border-bnb-silver/20',
-    elevated: 'bg-bnb-glass/20 border border-bnb-silver/30 shadow-lg',
-    outlined: 'bg-transparent border-2 border-bnb-silver/40',
-    filled: 'bg-bnb-neutral-100 border border-bnb-silver/20',
-    modern: 'bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg border border-white/20 shadow-2xl hover:shadow-3xl',
+    default: 'bg-bnb-glass/60 border border-bnb-silver/40 shadow-sm',
+    glass: 'glass-panel border border-bnb-silver/40',
+    elevated: 'bg-bnb-glass/60 border border-bnb-silver/40 shadow-lg',
+    outlined: 'bg-transparent border-2 border-bnb-silver/50',
+    filled: 'bg-bnb-neutral-100 border border-bnb-silver/30',
+    modern: 'bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg border border-white/30 shadow-2xl hover:shadow-3xl',
     premium: 'bg-gradient-to-br from-bnb-accent/5 via-bnb-glass/20 to-bnb-neutral-50/50 backdrop-blur-xl border border-bnb-accent/20 shadow-xl hover:shadow-2xl hover:border-bnb-accent/40',
   };
 

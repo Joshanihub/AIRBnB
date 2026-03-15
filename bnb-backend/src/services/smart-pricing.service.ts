@@ -369,11 +369,11 @@ export class SmartPricingService {
     `;
 
     for (const event of events) {
-      const impact = Math.round((event.demand_multiplier - 1) * 100);
+      const impact = Math.round((event.demandMultiplier - 1) * 100);
       factors.push({
         type: 'event',
         impact,
-        description: `${event.event_name} is happening during your stay, increasing demand`,
+        description: `${event.name} is happening during your stay, increasing demand`,
       });
     }
 

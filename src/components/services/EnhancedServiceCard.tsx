@@ -51,7 +51,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
 
   return (
     <div 
-      className={`group relative bg-bnb-glass/20 backdrop-blur-xl border border-bnb-silver/30 rounded-xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 motion-safe:transition-all motion-reduce:transition-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
+      className={`group relative bg-bnb-glass/60 backdrop-blur-xl border border-bnb-silver/40 rounded-xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 motion-safe:transition-all motion-reduce:transition-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
       {/* Image Section - Airbnb Style with Mira Theme */}
@@ -74,7 +74,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
           className="absolute top-3 right-3 p-2.5 bg-bnb-glass/90 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-silver/30"
           disabled={toggleFavorite.isPending}
         >
-          <Heart className={`w-5 h-5 transition-colors duration-200 ${service.isGuestFavorite ? 'fill-red-500 text-red-500' : 'text-bnb-neutral-600 group-hover/favorite:text-red-500'} drop-shadow-lg`} />
+          <Heart className={`w-5 h-5 transition-colors duration-200 ${service.isGuestFavorite ? 'fill-red-500 text-red-500' : 'text-bnb-text-secondary group-hover/favorite:text-red-500'} drop-shadow-lg`} />
         </button>
         
         {/* Top Rated Badge */}
@@ -99,16 +99,16 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
       {/* Content Section - Airbnb Style with Mira Theme */}
       <div className="p-3 space-y-1">
         {/* Service Title */}
-        <h3 className="text-sm font-semibold text-bnb-neutral-800 line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
+        <h3 className="text-sm font-semibold text-bnb-text-primary line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
           {service.title}
         </h3>
 
         {/* Provider and Duration */}
-        <div className="flex items-center gap-1 text-sm text-bnb-neutral-600">
+        <div className="flex items-center gap-1 text-sm text-bnb-text-secondary">
           <span>{service.provider?.name || 'Professional Service'}</span>
           {service.duration_minutes && (
             <>
-              <span className="text-bnb-neutral-400">•</span>
+              <span className="text-bnb-text-muted">•</span>
               <span>{formatDuration(service.duration_minutes)}</span>
             </>
           )}
@@ -118,17 +118,17 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         {service.avg_rating && (
           <div className="flex items-center gap-1 text-sm">
             <Star className="w-4 h-4 text-amber-500 fill-current" />
-            <span className="font-medium text-bnb-neutral-800">{service.avg_rating.toFixed(1)}</span>
+            <span className="font-medium text-bnb-text-primary">{service.avg_rating.toFixed(1)}</span>
             {service.review_count && (
-              <span className="text-bnb-neutral-600">({service.review_count})</span>
+              <span className="text-bnb-text-secondary">({service.review_count})</span>
             )}
           </div>
         )}
 
         {/* Price - Airbnb Style with Mira Theme */}
-        <div className="text-sm font-semibold text-bnb-neutral-800">
+        <div className="text-sm font-semibold text-bnb-text-primary">
           <span className="text-bnb-accent">{formatCurrency(service.base_price, service.currency, currentLanguage)}</span>
-          <span className="font-normal text-bnb-neutral-600"> per service</span>
+          <span className="font-normal text-bnb-text-secondary"> per service</span>
         </div>
 
         {/* Additional Badges */}
@@ -139,7 +139,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
             </span>
           )}
           {service.is_mobile_service && (
-            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-bnb-glass/50 text-bnb-neutral-800 border border-bnb-silver/30">
+            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-bnb-glass/50 text-bnb-text-primary border border-bnb-silver/30">
               Mobile Service
             </span>
           )}

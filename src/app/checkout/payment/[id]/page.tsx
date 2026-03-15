@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
 import { bookingsAPI, paymentsAPI } from '@/services/real-api';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();

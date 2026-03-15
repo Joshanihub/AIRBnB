@@ -20,8 +20,8 @@ const getApiUrl = () => {
     
     if (isExpoGo) {
       // For Expo Go on physical devices, use the computer's IP address
-      // Replace with your actual computer's IP address on your local network
-      return 'http://192.168.100.246:5000/api/v1';
+      // For local testing, try localhost first, then fallback to common IPs
+      return 'http://localhost:5000/api/v1';
     } else if (Platform.OS === 'android') {
       return 'http://10.0.2.2:5000/api/v1';
     } else if (Platform.OS === 'ios') {

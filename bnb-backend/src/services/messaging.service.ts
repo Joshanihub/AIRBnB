@@ -329,8 +329,8 @@ export class MessagingService {
     try {
       await prisma.message.updateMany({
         where: {
-          sender_id,
-          receiver_id,
+          sender_id: senderId,
+          receiver_id: receiverId,
           is_read: false
         },
         data: { is_read: true }

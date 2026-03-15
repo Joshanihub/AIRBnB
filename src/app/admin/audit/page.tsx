@@ -20,7 +20,7 @@ import {
   ArrowUpDown
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 interface AuditLog {
   id: string;

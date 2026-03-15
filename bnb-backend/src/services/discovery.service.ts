@@ -191,7 +191,7 @@ export class DiscoveryService {
           radius: 50 // km
         },
         amenities: referenceProperty.experience_tags || [],
-        minRating: Math.max(3, (referenceProperty.avg_rating || 0) - 1)
+        minRating: Math.max(3, Number(referenceProperty.avg_rating || 0) - 1)
       };
 
       // Find similar properties

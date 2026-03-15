@@ -50,7 +50,7 @@ export const LanguageSelector = ({ isOpen, onToggle, onClose, variant = 'default
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={onToggle}
-        className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-silver/60"
+        className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 transition-all group font-black text-[10px] uppercase tracking-widest text-bnb-text-secondary"
         aria-label={t('common.language')} suppressHydrationWarning
       >
         <Globe size={14} className="text-bnb-accent" />
@@ -79,7 +79,7 @@ export const LanguageSelector = ({ isOpen, onToggle, onClose, variant = 'default
                     "w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all hover:bg-white/5",
                     lang === option.code
                       ? "bg-bnb-accent/20 text-bnb-accent"
-                      : "text-bnb-silver hover:text-bnb-cream"
+                      : "text-bnb-text-primary hover:text-bnb-cream"
                   )}
                 >
                   <span className="text-lg">{option.flag}</span>

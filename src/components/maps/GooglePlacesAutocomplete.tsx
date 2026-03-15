@@ -51,9 +51,9 @@ export default function GooglePlacesAutocomplete({
           ref={inputRef}
           type="text"
           placeholder={placeholder}
-          className={`border border-gray-300 p-2 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
+          className={`border border-gray-200 p-2 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
           style={{
-            border: '1px solid #d1d5db',
+            border: '1px solid var(--color-gray-200)',
             padding: '0.5rem',
             borderRadius: '0.5rem',
             width: '100%',

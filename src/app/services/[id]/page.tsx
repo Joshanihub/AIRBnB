@@ -31,7 +31,7 @@ import { Badge } from '@/components/ui/Badge';
 import api from '@/services/api';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useAuthRedirect } from '@/lib/auth-redirect';
 
 interface Service {

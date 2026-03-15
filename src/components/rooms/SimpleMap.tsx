@@ -59,7 +59,7 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
           // Custom Marker Icon
           const customIcon = new L.DivIcon({
             className: 'custom-div-icon',
-            html: `<div style="background-color: #EB5E28; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.3); transform: rotate(45deg);"><div style="transform: rotate(-45deg); width: 100%; text-align: center; color: white; font-weight: bold; font-size: 14px;">A</div></div>`,
+            html: `<div style="background-color: var(--color-brand); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-white); box-shadow: 0 4px 12px rgba(0,0,0,0.3); transform: rotate(45deg);"><div style="transform: rotate(-45deg); width: 100%; text-align: center; color: var(--color-white); font-weight: bold; font-size: 14px;">A</div></div>`,
             iconSize: [40, 40],
             iconAnchor: [20, 40],
             popupAnchor: [0, -40]

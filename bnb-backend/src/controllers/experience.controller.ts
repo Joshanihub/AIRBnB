@@ -289,7 +289,7 @@ export const updateExperience = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Experience not found' });
     }
 
-    if (experience.host_id !== req.user.id && req.user.role !== 'super_admin') {
+    if (experience.host_id !== req.user.id && req.user.role !== 'SUPER_ADMIN') {
       return res.status(403).json({ error: 'Not authorized to update this experience' });
     }
 
@@ -332,7 +332,7 @@ export const deleteExperience = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Experience not found' });
     }
 
-    if (experience.host_id !== req.user.id && req.user.role !== 'super_admin') {
+    if (experience.host_id !== req.user.id && req.user.role !== 'SUPER_ADMIN') {
       return res.status(403).json({ error: 'Not authorized to delete this experience' });
     }
 

@@ -132,7 +132,7 @@ export function ModernDatePicker({
         variant="outline"
         onClick={() => onOpenChange?.(!isOpen)}
         className={clsx(
-          'flex items-center gap-3 px-4 py-3 bg-bnb-glass/20 border-bnb-silver/20 hover:border-bnb-accent/30 transition-all duration-300',
+          'flex items-center gap-3 px-4 py-3 bg-bnb-glass/60 border-bnb-silver/30 hover:border-bnb-accent/40 transition-all duration-300',
           (checkIn || checkOut) && 'border-bnb-accent text-bnb-accent'
         )}
       >
@@ -185,7 +185,7 @@ export function ModernDatePicker({
                 <h3 className="text-xl font-bold text-bnb-cream">Select Dates</h3>
                 <button
                   onClick={() => onOpenChange?.(false)}
-                  className="p-2 hover:bg-bnb-glass/20 rounded-lg transition-colors"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5 text-bnb-silver/60" />
                 </button>
@@ -211,7 +211,7 @@ export function ModernDatePicker({
                         onCheckInChange(checkInDate.toISOString().split('T')[0]);
                         onCheckOutChange(checkOutDate.toISOString().split('T')[0]);
                       }}
-                      className="flex flex-col items-center gap-2 p-3 bg-bnb-glass/20 border border-bnb-silver/20 rounded-lg hover:border-bnb-accent/30 transition-all"
+                      className="flex flex-col items-center gap-2 p-3 bg-bnb-glass/60 border border-bnb-silver/30 rounded-lg hover:border-bnb-accent/40 transition-all"
                     >
                       {range.icon}
                       <span className="text-xs text-bnb-cream">{range.label}</span>
@@ -228,7 +228,7 @@ export function ModernDatePicker({
                     newMonth.setMonth(newMonth.getMonth() - 1);
                     setCurrentMonth(newMonth);
                   }}
-                  className="p-2 hover:bg-bnb-glass/20 rounded-lg transition-colors"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
                 >
                   <ChevronLeft className="w-5 h-5 text-bnb-silver/60" />
                 </button>
@@ -241,7 +241,7 @@ export function ModernDatePicker({
                     newMonth.setMonth(newMonth.getMonth() + 1);
                     setCurrentMonth(newMonth);
                   }}
-                  className="p-2 hover:bg-bnb-glass/20 rounded-lg transition-colors"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
                 >
                   <ChevronRight className="w-5 h-5 text-bnb-silver/60" />
                 </button>
@@ -280,7 +280,7 @@ export function ModernDatePicker({
                         isSelected && 'bg-bnb-accent text-white shadow-lg',
                         isInRange && 'bg-bnb-accent/20 text-bnb-cream',
                         isHovered && 'bg-bnb-accent/10 text-bnb-cream',
-                        !isSelected && !isInRange && !isHovered && isSelectable && 'hover:bg-bnb-glass/20 text-bnb-cream'
+                        !isSelected && !isInRange && !isHovered && isSelectable && 'hover:bg-bnb-glass/60 text-bnb-cream'
                       )}
                     >
                       {date.getDate()}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Settings, BarChart3, Users, Shield } from 'lucide-react';

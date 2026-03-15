@@ -1,0 +1,104 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "roots": ["<rootDir>/src", "<rootDir>/tests"],
+  "testMatch": [
+    "**/__tests__/**/*.ts",
+    "**/?(*.)+(spec|test).ts"
+  ],
+  "transform": {
+    "^.+\\.ts$": "ts-jest"
+  },
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/**/*.d.ts",
+    "!src/**/*.spec.ts",
+    "!src/**/*.test.ts"
+  ],
+  "coverageDirectory": "coverage",
+  "coverageReporters": [
+    "text",
+    "lcov",
+    "html"
+  ],
+  "coverageThreshold": {
+    "global": {
+      "branches": 80,
+      "functions": 80,
+      "lines": 80,
+      "statements": 80
+    }
+  },
+  "setupFilesAfterEnv": ["<rootDir>/tests/setup.ts"],
+  "testTimeout": 30000,
+  "verbose": true,
+  "forceExit": true,
+  "clearMocks": true,
+  "restoreMocks": true,
+  "resetMocks": true,
+  "testSequencer": "default",
+  "randomize": false,
+  "maxWorkers": "50%",
+  "globalSetup": "<rootDir>/tests/globalSetup.ts",
+  "globalTeardown": "<rootDir>/tests/globalTeardown.ts",
+  "moduleNameMapping": {
+    "^@/(.*)$": "<rootDir>/src/$1"
+  },
+  "moduleFileExtensions": ["ts", "tsx", "js", "jsx", "json", "node"],
+  "testPathIgnorePatterns": [
+    "/node_modules/",
+    "/dist/",
+    "/build/",
+    "/coverage/"
+  ],
+  "watchPathIgnorePatterns": [
+    "/node_modules/",
+    "/dist/",
+    "/build/",
+    "/coverage/"
+  ],
+  "modulePathIgnorePatterns": [
+    "/dist/",
+    "/build/"
+  ],
+  "coveragePathIgnorePatterns": [
+    "/node_modules/",
+    "/dist/",
+    "/build/"
+  ],
+  "reporters": [
+    "default",
+    "jest-junit",
+    "html",
+    "text-summary",
+    "json-summary",
+    "text",
+    "lcov",
+    "html",
+    "json"
+  ],
+  "reportPath": "<rootDir>/test-results",
+  "projects": [
+    {
+      "displayName": "Unit Tests",
+      "testMatch": [
+        "<rootDir>/tests/unit/**/*.spec.ts"
+      ],
+      "setupFiles": ["<rootDir>/tests/setup.ts"]
+    },
+    {
+      "displayName": "Integration Tests",
+      "testMatch": [
+        "<rootDir>/tests/integration/**/*.spec.ts"
+      ],
+      "setupFiles": ["<rootDir>/tests/setup.ts"]
+    },
+    {
+      "displayName": "API Tests",
+      "testMatch": [
+        "<rootDir>/tests/api/**/*.spec.ts"
+      ],
+      "setupFiles": ["<rootDir>/tests/setup.ts"]
+    }
+  ]
+}

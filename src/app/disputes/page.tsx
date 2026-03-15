@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/services/api';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle, Shield, MessageSquare, FileText, Clock,

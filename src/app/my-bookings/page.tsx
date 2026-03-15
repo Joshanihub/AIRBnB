@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useFavorites } from '@/hooks/useFavorites';
 import api from '@/services/api';
 import { Booking, User } from '@/types';

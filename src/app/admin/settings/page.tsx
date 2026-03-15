@@ -22,7 +22,7 @@ import {
   ArrowRight,
   ShieldAlert
 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { clsx } from 'clsx';
 
 export default function SettingsPage() {

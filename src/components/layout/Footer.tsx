@@ -121,7 +121,7 @@ export const Footer = () => {
   };
 
   return (
-    <footer id="footer" className="relative bg-[#1C1B1A] border-t border-white/5 pt-24 pb-12 overflow-hidden">
+    <footer id="footer" className="relative bg-bnb-dark border-t border-bnb-gray-200 pt-24 pb-12 overflow-hidden">
       {/* Visual Depth Elements */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-bnb-accent/30 to-transparent" />
       <div className="absolute -bottom-48 -right-48 w-[600px] h-[600px] bg-bnb-accent/[0.03] rounded-full blur-[120px] pointer-events-none" />

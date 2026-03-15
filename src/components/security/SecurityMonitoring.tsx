@@ -18,7 +18,7 @@ import {
   Pause,
   RotateCcw
 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { Button } from '@/components/ui/Button';
 import { clsx } from 'clsx';
 import api from '@/services/api';

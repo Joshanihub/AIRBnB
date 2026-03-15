@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 export function AuthLoadingWrapper({ children }: { children: React.ReactNode }) {
   const { isLoading } = useAuth();
