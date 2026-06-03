@@ -1,53 +1,25 @@
-/**
- * Permission-based middleware system
- * Replaces ad-hoc role checks with granular permission system
- */
-
 import { Request, Response, NextFunction } from 'express';
-import prisma from '../config/db.js';
-import { Permission, Role } from '@prisma/client';
+import supabaseAdmin from '../config/supabase.js';
+import { Permission, Role, normalizeRole } from '../types/supabase.js';
 import logger from '../utils/logger.js';
 
-// Permission cache for performance
 const permissionCache = new Map<number, { permissions: Set<Permission>; timestamp: number }>();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const roleCache = new Map<number, { roles: Set<Role>; timestamp: number }>();
+const CACHE_TTL = 5 * 60 * 1000;
 
-/**
- * Get all permissions for a user (with caching)
- */
-export async function getUserPermissions(userId: number): Promise<Set<Permission>> {
+export async function getUserPermissions(userId: number, bustCache = false): Promise<Set<Permission>> {
   const now = Date.now();
   const cached = permissionCache.get(userId);
-  
-  if (cached && (now - cached.timestamp) < CACHE_TTL) {
+
+  if (!bustCache && cached && now - cached.timestamp < CACHE_TTL) {
     return cached.permissions;
   }
 
   try {
-    const userRoles = await prisma.userRole.findMany({
-      where: { user_id: userId },
-      include: {
-        role: {
-          include: {
-            role_permissions: {
-              include: {
-                permission: true
-              }
-            }
-          }
-        }
-      }
-    });
+    const { data, error } = await supabaseAdmin.rpc('app_user_permissions', { target_user_id: userId });
+    if (error) throw error;
 
-    const permissions = new Set<Permission>();
-    
-    for (const userRole of userRoles) {
-      for (const rolePermission of userRole.role.role_permissions) {
-        permissions.add(rolePermission.permission.name);
-      }
-    }
-
-    // Store in cache
+    const permissions = new Set<Permission>((data || []).map((row: any) => row.permission_name || row.name));
     permissionCache.set(userId, { permissions, timestamp: now });
     return permissions;
   } catch (error) {
@@ -56,244 +28,127 @@ export async function getUserPermissions(userId: number): Promise<Set<Permission
   }
 }
 
-/**
- * Check if user has specific permission
- */
+export async function getUserRoles(userId: number, bustCache = false): Promise<Set<Role>> {
+  const now = Date.now();
+  const cached = roleCache.get(userId);
+
+  if (!bustCache && cached && now - cached.timestamp < CACHE_TTL) {
+    return cached.roles;
+  }
+
+  try {
+    const { data, error } = await supabaseAdmin.rpc('app_user_roles', { target_user_id: userId });
+    if (error) throw error;
+
+    const roles = new Set<Role>((data || []).map((row: any) => normalizeRole(row.role_name || row.name)));
+    roleCache.set(userId, { roles, timestamp: now });
+    return roles;
+  } catch (error) {
+    logger.error('Failed to fetch user roles', { userId, error });
+    return new Set();
+  }
+}
+
 export async function hasPermission(userId: number, permission: Permission): Promise<boolean> {
-  const permissions = await getUserPermissions(userId);
-  return permissions.has(permission);
+  return (await getUserPermissions(userId)).has(permission);
 }
 
-/**
- * Check if user has any of the specified roles
- */
 export async function hasAnyRole(userId: number, roles: Role[]): Promise<boolean> {
-  try {
-    const userRoles = await prisma.userRole.findMany({
-      where: { 
-        user_id: userId,
-        role: { name: { in: roles } }
-      }
-    });
-    
-    return userRoles.length > 0;
-  } catch (error) {
-    logger.error('Failed to check user roles', { userId, roles, error });
-    return false;
-  }
+  const userRoles = await getUserRoles(userId);
+  return roles.some((role) => userRoles.has(normalizeRole(role)));
 }
 
-/**
- * Check if user has all of the specified roles
- */
 export async function hasAllRoles(userId: number, roles: Role[]): Promise<boolean> {
-  try {
-    const userRoles = await prisma.userRole.findMany({
-      where: { user_id: userId },
-      include: { role: true }
-    });
-    
-    const userRoleNames = userRoles.map(ur => ur.role.name);
-    return roles.every(role => userRoleNames.includes(role));
-  } catch (error) {
-    logger.error('Failed to check user roles', { userId, roles, error });
-    return false;
-  }
+  const userRoles = await getUserRoles(userId);
+  return roles.every((role) => userRoles.has(normalizeRole(role)));
 }
 
-/**
- * Middleware factory for requiring specific permission
- */
 export function requirePermission(permission: Permission) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const user = (req as any).user;
-      
-      if (!user || !user.id) {
-        return res.status(401).json({ 
-          success: false, 
-          error: 'unauthenticated',
-          message: 'Authentication required' 
-        });
-      }
+    const user = (req as any).user;
 
-      // Check permission
-      const hasRequiredPermission = await hasPermission(user.id, permission);
-      
-      if (!hasRequiredPermission) {
-        // Allow admin/superadmin fallback if enabled
-        const allowAdminFallback = process.env.ALLOW_ADMIN_FALLBACK === 'true';
-        if (allowAdminFallback) {
-          const hasAdminRole = await hasAnyRole(user.id, [Role.ADMIN, Role.SUPER_ADMIN]);
-          if (hasAdminRole) {
-            logger.warn('Admin fallback used for permission check', { 
-              userId: user.id, 
-              permission,
-              email: user.email 
-            });
-            return next();
-          }
-        }
+    if (!user?.id) {
+      return res.status(401).json({ success: false, error: 'unauthenticated', message: 'Authentication required' });
+    }
 
-        return res.status(403).json({ 
-          success: false, 
-          error: 'forbidden',
-          message: `Insufficient permissions. Required: ${permission}`,
-          required_permission: permission
-        });
-      }
+    const userPermissions = user.permissions ? new Set(user.permissions) : await getUserPermissions(user.id);
+    const hasRequiredPermission = userPermissions.has(permission);
+    const hasAdminFallback = ['ADMIN', 'SUPER_ADMIN'].some((role) => (user.roles || [user.role]).includes(role));
 
-      next();
-    } catch (error) {
-      logger.error('Permission middleware error', { permission, error });
-      res.status(500).json({ 
-        success: false, 
-        error: 'internal_error',
-        message: 'Permission check failed' 
+    if (!hasRequiredPermission && !hasAdminFallback) {
+      return res.status(403).json({
+        success: false,
+        error: 'forbidden',
+        message: `Insufficient permissions. Required: ${permission}`,
+        required_permission: permission,
       });
     }
+
+    next();
   };
 }
 
-/**
- * Middleware factory for requiring any of specified roles
- */
 export function requireAnyRole(roles: Role[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const user = (req as any).user;
-      
-      if (!user || !user.id) {
-        return res.status(401).json({ 
-          success: false, 
-          error: 'unauthenticated',
-          message: 'Authentication required' 
-        });
-      }
+    const user = (req as any).user;
 
-      const hasRequiredRole = await hasAnyRole(user.id, roles);
-      
-      if (!hasRequiredRole) {
-        return res.status(403).json({ 
-          success: false, 
-          error: 'forbidden',
-          message: `Insufficient role. Required one of: ${roles.join(', ')}`,
-          required_roles: roles
-        });
-      }
+    if (!user?.id) {
+      return res.status(401).json({ success: false, error: 'unauthenticated', message: 'Authentication required' });
+    }
 
-      next();
-    } catch (error) {
-      logger.error('Role middleware error', { roles, error });
-      res.status(500).json({ 
-        success: false, 
-        error: 'internal_error',
-        message: 'Role check failed' 
+    const userRoles = new Set((user.roles || [user.role]).map(normalizeRole));
+    const hasRequiredRole = roles.some((role) => userRoles.has(normalizeRole(role)));
+
+    if (!hasRequiredRole) {
+      return res.status(403).json({
+        success: false,
+        error: 'forbidden',
+        message: `Insufficient role. Required one of: ${roles.join(', ')}`,
+        required_roles: roles,
       });
     }
+
+    next();
   };
 }
 
-/**
- * Middleware factory for requiring all specified roles
- */
 export function requireAllRoles(roles: Role[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const user = (req as any).user;
-      
-      if (!user || !user.id) {
-        return res.status(401).json({ 
-          success: false, 
-          error: 'unauthenticated',
-          message: 'Authentication required' 
-        });
-      }
+    const user = (req as any).user;
 
-      const hasRequiredRoles = await hasAllRoles(user.id, roles);
-      
-      if (!hasRequiredRoles) {
-        return res.status(403).json({ 
-          success: false, 
-          error: 'forbidden',
-          message: `Insufficient roles. Required all of: ${roles.join(', ')}`,
-          required_roles: roles
-        });
-      }
+    if (!user?.id) {
+      return res.status(401).json({ success: false, error: 'unauthenticated', message: 'Authentication required' });
+    }
 
-      next();
-    } catch (error) {
-      logger.error('Role middleware error', { roles, error });
-      res.status(500).json({ 
-        success: false, 
-        error: 'internal_error',
-        message: 'Role check failed' 
+    const userRoles = new Set((user.roles || [user.role]).map(normalizeRole));
+    const hasRequiredRoles = roles.every((role) => userRoles.has(normalizeRole(role)));
+
+    if (!hasRequiredRoles) {
+      return res.status(403).json({
+        success: false,
+        error: 'forbidden',
+        message: `Insufficient roles. Required all of: ${roles.join(', ')}`,
+        required_roles: roles,
       });
     }
+
+    next();
   };
 }
 
-/**
- * Clear permission cache for a user (useful after role changes)
- */
 export function clearPermissionCache(userId: number): void {
   permissionCache.delete(userId);
+  roleCache.delete(userId);
 }
 
-/**
- * Get user's effective permissions with metadata
- */
 export async function getUserPermissionInfo(userId: number) {
-  try {
-    const userRoles = await prisma.userRole.findMany({
-      where: { user_id: userId },
-      include: {
-        role: {
-          include: {
-            role_permissions: {
-              include: {
-                permission: true
-              }
-            }
-          }
-        }
-      }
-    });
+  const [roles, permissions] = await Promise.all([getUserRoles(userId), getUserPermissions(userId)]);
 
-    const roles = userRoles.map(ur => ({
-      name: ur.role.name,
-      assignedAt: ur.assigned_at,
-      assignedBy: ur.assigned_by
-    }));
-
-    const permissions = new Set<Permission>();
-    const permissionDetails: Array<{ name: Permission; source: string }> = [];
-    
-    for (const userRole of userRoles) {
-      for (const rolePermission of userRole.role.role_permissions) {
-        if (!permissions.has(rolePermission.permission.name)) {
-          permissions.add(rolePermission.permission.name);
-          permissionDetails.push({
-            name: rolePermission.permission.name,
-            source: userRole.role.name
-          });
-        }
-      }
-    }
-
-    return {
-      roles,
-      permissions: Array.from(permissions),
-      permissionDetails,
-      hasAdminAccess: roles.some(r => ['ADMIN', 'SUPER_ADMIN'].includes(r.name))
-    };
-  } catch (error) {
-    logger.error('Failed to get user permission info', { userId, error });
-    return {
-      roles: [],
-      permissions: [],
-      permissionDetails: [],
-      hasAdminAccess: false
-    };
-  }
+  return {
+    roles: Array.from(roles).map((name) => ({ name })),
+    permissions: Array.from(permissions),
+    permissionDetails: Array.from(permissions).map((name) => ({ name, source: 'role_permissions' })),
+    hasAdminAccess: Array.from(roles).some((role) => ['ADMIN', 'SUPER_ADMIN'].includes(role)),
+  };
 }
+

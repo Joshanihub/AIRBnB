@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { ArrowLeft, Mail, CheckCircle, Key } from 'lucide-react-native';
+import supabase from '../lib/supabase';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -37,16 +38,6 @@ const typography = {
   fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24 },
   fontWeight: { medium: '500', semibold: '600', bold: '700' },
 };
-
-// =============================================================================
-// SAFE IMPORTS
-// =============================================================================
-let apiClient = null;
-try {
-  apiClient = require('../config/api').apiClient;
-} catch (e) {
-  console.log('apiClient not available');
-}
 
 // =============================================================================
 // MAIN COMPONENT
@@ -72,15 +63,15 @@ export default function ForgotPasswordScreen({ navigation }) {
     setError(null);
 
     try {
-      if (apiClient) {
-        await apiClient.post('/auth/forgot-password', { email: email.toLowerCase() });
+      if (!supabase) {
+        throw new Error('Supabase Auth is not configured for this build.');
       }
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.toLowerCase());
+      if (resetError) throw resetError;
       setEmailSent(true);
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'Failed to send reset email. Please try again.';
+      const errorMessage = err?.message || 'Failed to send reset email. Please try again.';
       setError(errorMessage);
-      // For demo purposes, still show success
-      setEmailSent(true);
     } finally {
       setLoading(false);
     }
@@ -89,12 +80,14 @@ export default function ForgotPasswordScreen({ navigation }) {
   const handleResendEmail = async () => {
     setLoading(true);
     try {
-      if (apiClient) {
-        await apiClient.post('/auth/forgot-password', { email: email.toLowerCase() });
+      if (!supabase) {
+        throw new Error('Supabase Auth is not configured for this build.');
       }
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.toLowerCase());
+      if (resetError) throw resetError;
       Alert.alert('Email Sent', 'A new reset link has been sent to your email.');
     } catch (err) {
-      Alert.alert('Error', 'Failed to resend email. Please try again.');
+      Alert.alert('Error', err?.message || 'Failed to resend email. Please try again.');
     } finally {
       setLoading(false);
     }

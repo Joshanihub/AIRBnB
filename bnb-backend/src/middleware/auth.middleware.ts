@@ -1,175 +1,119 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, JWTPayload } from '../utils/jwt.js';
-import prisma from '../config/db.js';
-import { Role } from '@prisma/client';
-import { getUserPermissions, clearPermissionCache } from './permissions.middleware.js';
+import { getUserPermissions } from './permissions.middleware.js';
+import { findOrCreateLocalUserForSupabaseUser, verifySupabaseAccessToken } from '../services/supabase-auth.service.js';
+import { normalizeRole, Role } from '../types/supabase.js';
 
 declare global {
-    namespace Express {
-        interface Request {
-            user?: JWTPayload & {
-                roles?: Role[];
-                permissions?: string[];
-            };
-        }
+  namespace Express {
+    interface Request {
+      user?: {
+        id: number;
+        role: Role;
+        email?: string;
+        name?: string;
+        supabaseAuthId?: string;
+        roles?: Role[];
+        permissions?: string[];
+      };
     }
+  }
 }
 
 export interface AuthRequest extends Request {
-    user?: JWTPayload & {
-        roles?: Role[];
-        permissions?: string[];
-    };
+  user?: {
+    id: number;
+    role: Role;
+    email?: string;
+    name?: string;
+    supabaseAuthId?: string;
+    roles?: Role[];
+    permissions?: string[];
+  };
 }
 
+const attachUser = async (req: AuthRequest, token: string) => {
+  const supabaseUser = await verifySupabaseAccessToken(token);
+  const syncedUser = await findOrCreateLocalUserForSupabaseUser(supabaseUser);
+  const permissions = await getUserPermissions(Number(syncedUser.id));
+  const primaryRole = normalizeRole(syncedUser.role);
+  const roles = new Set<Role>([primaryRole]);
+
+  if (Array.isArray((syncedUser as any).roles)) {
+    for (const role of (syncedUser as any).roles) roles.add(normalizeRole(role));
+  }
+
+  req.user = {
+    id: Number(syncedUser.id),
+    email: syncedUser.email || '',
+    role: primaryRole,
+    name: syncedUser.name || '',
+    supabaseAuthId: syncedUser.supabase_auth_id || supabaseUser.id,
+    roles: Array.from(roles),
+    permissions: Array.from(permissions),
+  };
+};
+
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
+  const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ success: false, error: 'unauthenticated', message: 'No token provided' });
-    }
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, error: 'unauthenticated', message: 'No Supabase session provided' });
+  }
 
-    const token = authHeader.split(' ')[1];
+  try {
+    await attachUser(req, authHeader.slice('Bearer '.length));
+    next();
+  } catch (error: any) {
+    return res.status(401).json({
+      success: false,
+      error: 'unauthenticated',
+      message: `Invalid Supabase session: ${error.message}`,
+    });
+  }
+};
 
-    try {
-        const decoded = verifyAccessToken(token);
+export const optionalAuth = async (req: AuthRequest, _res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return next();
 
-        const user = await prisma.user.findUnique({
-            where: { id: decoded.id },
-            select: { 
-                id: true, 
-                email: true, 
-                role: true, 
-                is_active: true,
-                name: true
-            },
-        });
+  try {
+    await attachUser(req, authHeader.slice('Bearer '.length));
+  } catch {
+    // Optional auth intentionally ignores invalid sessions.
+  }
 
-        if (!user || !user.is_active) {
-            return res.status(401).json({ 
-                success: false, 
-                error: 'unauthenticated', 
-                message: 'Invalid token or inactive account' 
-            });
-        }
-
-        // Get user's roles and permissions
-        const userRoles = await prisma.userRole.findMany({
-            where: { user_id: user.id },
-            include: { role: true }
-        });
-
-        const roles = userRoles.map(ur => ur.role.name);
-        const permissions = await getUserPermissions(user.id);
-
-        req.user = {
-            id: user.id,
-            email: user.email || '',
-            role: user.role,
-            name: user.name || '',
-            roles,
-            permissions: Array.from(permissions)
-        };
-
-        next();
-    } catch (error: any) {
-        return res.status(401).json({ 
-            success: false, 
-            error: 'unauthenticated', 
-            message: `Invalid token: ${error.message}` 
-        });
-    }
+  next();
 };
 
 export const requireRole = (roles: Role[]) => {
-    return (req: AuthRequest, res: Response, next: NextFunction) => {
-        if (!req.user) {
-            return res.status(401).json({ 
-                success: false, 
-                error: 'unauthenticated',
-                message: 'Authentication required' 
-            });
-        }
-
-        // Check primary role or any assigned roles
-        const hasRequiredRole = roles.includes(req.user.role) || 
-            (req.user.roles && req.user.roles.some(role => roles.includes(role)));
-
-        if (!hasRequiredRole) {
-            return res.status(403).json({ 
-                success: false, 
-                error: 'forbidden',
-                message: `Insufficient role. Required one of: ${roles.join(', ')}`,
-                required_roles: roles
-            });
-        }
-
-        next();
-    };
-};
-
-export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        // No token provided, continue without authentication
-        return next();
+  return (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'unauthenticated', message: 'Authentication required' });
     }
 
-    const token = authHeader.split(' ')[1];
+    const acceptedRoles = roles.map(normalizeRole);
+    const userRoles = req.user.roles || [req.user.role];
+    const hasRequiredRole = userRoles.some((role) => acceptedRoles.includes(normalizeRole(role)));
 
-    try {
-        const decoded = verifyAccessToken(token);
-
-        const user = await prisma.user.findUnique({
-            where: { id: decoded.id },
-            select: { 
-                id: true, 
-                email: true, 
-                role: true, 
-                is_active: true,
-                name: true
-            },
-        });
-
-        if (!user || !user.is_active) {
-            // Invalid token, continue without authentication
-            return next();
-        }
-
-        // Get user's roles and permissions
-        const userRoles = await prisma.userRole.findMany({
-            where: { user_id: user.id },
-            include: { role: true }
-        });
-
-        const roles = userRoles.map(ur => ur.role.name);
-        const permissions = await getUserPermissions(user.id);
-
-        req.user = {
-            id: user.id,
-            email: user.email || '',
-            role: user.role,
-            name: user.name || '',
-            roles,
-            permissions: Array.from(permissions)
-        };
-
-        next();
-    } catch (error: any) {
-        // Invalid token, continue without authentication
-        next();
+    if (!hasRequiredRole) {
+      return res.status(403).json({
+        success: false,
+        error: 'forbidden',
+        message: `Insufficient role. Required one of: ${acceptedRoles.join(', ')}`,
+        required_roles: acceptedRoles,
+      });
     }
+
+    next();
+  };
 };
 
 export const requireSuperAdmin = requireRole([Role.SUPER_ADMIN]);
 
-/**
- * Middleware to refresh user permissions after role changes
- */
-export const refreshPermissions = async (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (req.user && req.user.id) {
-        clearPermissionCache(req.user.id);
-    }
-    next();
+export const refreshPermissions = async (req: AuthRequest, _res: Response, next: NextFunction) => {
+  if (req.user?.id) {
+    req.user.permissions = Array.from(await getUserPermissions(req.user.id, true));
+  }
+  next();
 };
+

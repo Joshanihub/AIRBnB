@@ -31,6 +31,7 @@ import {
   CheckCircle,
 } from 'lucide-react-native';
 import { handleAuthSuccess } from '../utils/authRedirect';
+import supabase from '../lib/supabase';
 
 const { width, height } = Dimensions.get('window');
 
@@ -43,7 +44,7 @@ const COLORS = {
   accent: '#EB5E28',
   dark: '#252422',
   glass: '#403D39',
-  primary: '#F97316',
+  primary: '#EB5E28',
   success: '#22C55E',
   error: '#EF4444',
 };
@@ -72,7 +73,6 @@ let useAuth = null;
 let useTranslation = null;
 let Button = null;
 let Input = null;
-let apiClient = null;
 let WebBrowser = null;
 let AuthSession = null;
 let Constants = null;
@@ -80,7 +80,7 @@ let GoogleSignin = null;
 let statusCodes = null;
 
 try {
-  useAuth = require('../hooks/useAuth.safe').useAuth;
+  useAuth = require('../hooks/useAuth').useAuth;
 } catch (e) {
   console.log('useAuth not available');
 }
@@ -96,12 +96,6 @@ try {
   Input = require('../components/ui/Input').default;
 } catch (e) {
   console.log('UI components not available');
-}
-
-try {
-  apiClient = require('../config/api').apiClient;
-} catch (e) {
-  console.log('apiClient not available');
 }
 
 try {
@@ -236,6 +230,9 @@ export default function LoginScreen() {
   // Auth context - moved to top to avoid conditional hook calls  
   const authContext = useAuth();
   const login = authContext?.login;
+  const signInWithEmail = authContext?.signInWithEmail;
+  const requestPhoneOtp = authContext?.requestPhoneOtp;
+  const verifyPhoneOtp = authContext?.verifyPhoneOtp;
   const currentToken = authContext?.token;
   const authLoading = authContext?.loading;
 
@@ -261,15 +258,15 @@ export default function LoginScreen() {
 
   const handleLoginSuccess = useCallback(async (data) => {
     if (login) {
-      await login(data.accessToken || data.token, data.refreshToken, data.user);
+      await login(data.accessToken || data.token, '', data.user);
     }
   }, [login]);
 
   const handleGoogleLogin = async () => {
-    if (!GoogleSignin || !apiClient) {
+    if (!GoogleSignin || !supabase) {
       Alert.alert(
         'Google Sign-In Not Available', 
-        'Google Sign-In requires a development build and is not available in Expo Go. Please use email sign-in for testing.',
+        'Google Sign-In requires Supabase mobile auth and a development build. Please use email sign-in for testing.',
         [{ text: 'OK', style: 'default' }]
       );
       return;
@@ -287,12 +284,11 @@ export default function LoginScreen() {
         throw new Error('Failed to get user info from Google Sign-In');
       }
 
-      // Send the ID token to backend for verification
-      const res = await apiClient.post(`/auth/google/login`, {
-        id_token: userInfo.idToken,
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: userInfo.idToken,
       });
-
-      await handleLoginSuccess(res.data);
+      if (error) throw error;
     } catch (error) {
       console.error('Google Sign-In Error:', error);
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
@@ -317,26 +313,16 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      if (apiClient) {
-        const res = await apiClient.post(`/auth/login`, {
-          email: email.trim().toLowerCase(),
-          password
-        });
-
-        const normalizedRole = String(res.data?.user?.role || '').toUpperCase();
+      if (signInWithEmail) {
+        const result = await signInWithEmail(email, password);
+        const normalizedRole = String(result?.user?.role || '').toUpperCase();
         if (normalizedRole === 'SUPER_ADMIN') {
           Alert.alert(t('auth.unauthorized'), 'Super Admin must use the hidden secure admin login flow.');
           setLoading(false);
           return;
         }
-
-        await handleLoginSuccess(res.data);
       } else {
-        // Mock login
-        await handleLoginSuccess({
-          accessToken: 'mock-token',
-          user: { email, name: 'User', role: 'CLIENT' }
-        });
+        Alert.alert(t('auth.login_failed'), 'Supabase mobile auth is not configured.');
       }
     } catch (err) {
       const errorMessage = err.response?.data?.message || t('auth.invalid_credentials');
@@ -358,9 +344,8 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      if (apiClient) {
-        await apiClient.post(`/auth/phone/request-otp`, { phone: fullPhone });
-      }
+      if (!requestPhoneOtp) throw new Error('Supabase phone OTP is not configured in this build.');
+      await requestPhoneOtp(`+${fullPhone}`);
       setStep(2);
       Alert.alert(t('auth.code_sent'), t('auth.check_phone'));
     } catch (err) {
@@ -384,16 +369,8 @@ export default function LoginScreen() {
     const otpCode = otp.join('');
     setLoading(true);
     try {
-      if (apiClient) {
-        const res = await apiClient.post(`/auth/phone/verify`, { phone: fullPhone, otp: otpCode });
-        await handleLoginSuccess(res.data);
-      } else {
-        // Mock verification
-        await handleLoginSuccess({
-          accessToken: 'mock-token',
-          user: { phone: fullPhone, name: 'User', role: 'CLIENT' }
-        });
-      }
+      if (!verifyPhoneOtp) throw new Error('Supabase phone OTP is not configured in this build.');
+      await verifyPhoneOtp(`+${fullPhone}`, otpCode);
     } catch (err) {
       const errorMessage = err.response?.data?.message || t('auth.invalid_code');
       Alert.alert(t('auth.verification_failed'), errorMessage);

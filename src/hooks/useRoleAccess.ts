@@ -2,10 +2,12 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from './useAuth';
+import { useAuth } from './useUnifiedAuth';
 import type { Role } from '@/types';
 
-export function useRoleAccess(requiredRoles: Role[], redirectTo = '/login') {
+type AccessRole = Role | 'admin' | 'support';
+
+export function useRoleAccess(requiredRoles: AccessRole[], redirectTo = '/login') {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
@@ -34,7 +36,7 @@ export function useRoleAccess(requiredRoles: Role[], redirectTo = '/login') {
 }
 
 // Role hierarchy: super_admin > host > client
-function checkRoleAccess(userRole: Role, requiredRoles: Role[]): boolean {
+function checkRoleAccess(userRole: AccessRole, requiredRoles: AccessRole[]): boolean {
   // Super admin can access everything
   if (userRole === 'super_admin') {
     return true;

@@ -1,33 +1,70 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
+import { createSupabaseServerClientForMiddleware } from '@/utils/supabase/middleware';
 
-// Unified authentication middleware - no more complex role checking
-export function middleware(request: NextRequest) {
+const PUBLIC_ROUTES = [
+  '/',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/rooms',
+  '/services',
+  '/experiences',
+  '/explore',
+  '/search',
+  '/api/public',
+  '/api/placeholder',
+];
+
+const PROTECTED_PREFIXES = [
+  '/admin',
+  '/host',
+  '/super-admin',
+  '/profile',
+  '/my-bookings',
+  '/checkout',
+  '/booking',
+  '/saved',
+  '/messaging',
+  '/chat',
+  '/security',
+  '/subscription',
+  '/reviews/submit',
+  '/support/emergency',
+];
+
+const isPublicRoute = (pathname: string) =>
+  PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+
+const isProtectedRoute = (pathname: string) =>
+  PROTECTED_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const supabaseResult = createSupabaseServerClientForMiddleware(request);
+  const response = supabaseResult?.response ?? NextResponse.next();
 
-  // Allow public routes
-  const publicRoutes = ['/login', '/super-admin-login', '/api/auth', '/api/public'];
-  if (publicRoutes.some(route => pathname.startsWith(route))) {
-    return NextResponse.next();
+  if (!isProtectedRoute(pathname) || isPublicRoute(pathname)) {
+    return response;
   }
 
-  // Check for authentication
-  const token = request.cookies.get('bnb_token')?.value;
-  const userCookie = request.cookies.get('bnb_user')?.value;
-
-  if (!token || !userCookie) {
-    const redirectUrl = pathname !== '/login' 
-      ? `/login?redirect=${encodeURIComponent(pathname)}`
-      : '/login';
+  if (!supabaseResult) {
+    const redirectUrl = `/login?redirect=${encodeURIComponent(pathname)}&error=supabase_not_configured`;
     return NextResponse.redirect(new URL(redirectUrl, request.url));
   }
 
-  // User is authenticated, allow access
-  return NextResponse.next();
+  const {
+    data: { user },
+  } = await supabaseResult.supabase.auth.getUser();
+
+  if (!user) {
+    const redirectUrl = `/login?redirect=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(new URL(redirectUrl, request.url));
+  }
+
+  return response;
 }
 
 export const config = {
-  matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };

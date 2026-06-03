@@ -578,9 +578,9 @@ export default function CreateHomeListing() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-bnb-dark">
+    <div className="min-h-screen flex flex-col bg-bnb-dark pt-20 md:pt-36">
       {/* Header */}
-      <header className="px-6 py-4 flex justify-between items-center border-b border-bnb-silver/10 sticky top-0 bg-bnb-dark/95 backdrop-blur-md z-10">
+      <header className="px-6 py-4 flex justify-between items-center border-b border-bnb-silver/10 sticky top-20 md:top-36 bg-bnb-dark/95 backdrop-blur-md z-10">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-bnb-accent rounded-lg flex items-center justify-center shadow-lg shadow-bnb-accent/30">
             <span className="text-white text-sm font-black">B</span>

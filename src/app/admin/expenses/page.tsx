@@ -31,25 +31,6 @@ export default function ExpensesPage() {
     notes: ''
   });
 
-  // #region agent log
-  fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Debug-Session-Id': '6b68a9',
-    },
-    body: JSON.stringify({
-      sessionId: '6b68a9',
-      runId: 'initial',
-      hypothesisId: 'H2',
-      location: 'src/app/admin/expenses/page.tsx:27',
-      message: 'ExpensesPage render',
-      data: {},
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion agent log
-
   const fetchExpenses = useCallback(() => adminApiService.getExpenses(), []);
   const { data: expenses, isLoading, setData } = useAdminData(fetchExpenses);
   const { data: predefinedCategories } = useAdminData(() => adminApiService.getExpenseCategories());

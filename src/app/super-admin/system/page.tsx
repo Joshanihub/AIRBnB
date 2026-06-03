@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/hooks/useUnifiedAuth';
+import type { AIProviderName } from '@/lib/ai/providers';
 import { Settings, Save, RefreshCw, AlertTriangle, CheckCircle, Database, Shield, Globe } from 'lucide-react';
 
 interface SystemSettings {
@@ -17,6 +18,8 @@ interface SystemSettings {
   emergencyMode: boolean;
   apiRateLimit: number;
   sessionTimeout: number;
+  aiProvider: AIProviderName;
+  aiModel: string;
 }
 
 export default function SystemSettings() {
@@ -30,19 +33,37 @@ export default function SystemSettings() {
     supportEmail: 'support@mira.app',
     emergencyMode: false,
     apiRateLimit: 1000,
-    sessionTimeout: 24
+    sessionTimeout: 24,
+    aiProvider: 'openai',
+    aiModel: '',
   });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    // Load settings from API
-    setLoading(true);
-    // Mock API call - replace with actual implementation
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
+    const loadSettings = async () => {
+      setLoading(true);
+      try {
+        const response = await fetch('/api/ai-provider');
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || 'Unable to load AI provider settings');
+        }
+
+        setSettings((prev) => ({
+          ...prev,
+          aiProvider: data.provider || 'openai',
+          aiModel: data.model || '',
+        }));
+      } catch (err: any) {
+        console.error('Unable to load AI provider settings:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadSettings();
   }, []);
 
   const handleSave = async () => {
@@ -50,12 +71,24 @@ export default function SystemSettings() {
     setMessage(null);
 
     try {
-      // Mock API call - replace with actual implementation
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setMessage({ type: 'success', text: 'System settings updated successfully!' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update system settings' });
+      const response = await fetch('/api/ai-provider', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: settings.aiProvider,
+          model: settings.aiModel || undefined,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || 'Failed to update AI provider settings');
+      }
+
+      // TODO: Persist remaining system settings through an API when available.
+      setMessage({ type: 'success', text: 'AI provider selection saved successfully!' });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error?.message || 'Failed to update system settings' });
     } finally {
       setSaving(false);
     }
@@ -68,7 +101,7 @@ export default function SystemSettings() {
     try {
       // Mock API call - replace with actual implementation
       await new Promise(resolve => setTimeout(resolve, 1500));
-      
+
       setSettings({
         platformName: 'Mira Platform',
         maintenanceMode: false,
@@ -78,9 +111,11 @@ export default function SystemSettings() {
         supportEmail: 'support@mira.app',
         emergencyMode: false,
         apiRateLimit: 1000,
-        sessionTimeout: 24
+        sessionTimeout: 24,
+        aiProvider: 'openai',
+        aiModel: '',
       });
-      
+
       setMessage({ type: 'success', text: 'Settings reset to defaults' });
     } catch (error) {
       setMessage({ type: 'error', text: 'Failed to reset settings' });
@@ -159,7 +194,7 @@ export default function SystemSettings() {
             <Globe className="w-5 h-5" />
             Platform Settings
           </h2>
-          
+
           <div className="space-y-6">
             <Input
               label="Platform Name"
@@ -229,7 +264,7 @@ export default function SystemSettings() {
         {/* Business Settings */}
         <Card variant="glass" className="p-6">
           <h2 className="text-xl font-bold text-bnb-cream mb-6">Business Rules</h2>
-          
+
           <div className="space-y-6">
             <Input
               label="Max Properties per Host"
@@ -258,7 +293,7 @@ export default function SystemSettings() {
             <Database className="w-5 h-5" />
             Technical Settings
           </h2>
-          
+
           <div className="space-y-6">
             <Input
               label="API Rate Limit (requests/hour)"
@@ -277,6 +312,25 @@ export default function SystemSettings() {
               min="1"
               max="168"
             />
+
+            <div className="space-y-4">
+              <label className="text-sm font-medium text-bnb-cream">AI Provider</label>
+              <select
+                value={settings.aiProvider}
+                onChange={(e) => setSettings(prev => ({ ...prev, aiProvider: e.target.value as AIProviderName }))}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
+              >
+                <option value="openai">OpenAI</option>
+                <option value="mistral">Mistral</option>
+              </select>
+            </div>
+
+            <Input
+              label="AI Model Override"
+              value={settings.aiModel}
+              onChange={(e) => setSettings(prev => ({ ...prev, aiModel: e.target.value }))}
+              placeholder="Leave blank to use provider default"
+            />
           </div>
         </Card>
       </div>
@@ -291,8 +345,8 @@ export default function SystemSettings() {
               Super Admin Access Only
             </h3>
             <p className="text-sm text-bnb-silver/60">
-              These settings affect the entire platform and are only accessible to Super Administrators. 
-              Changes here impact all users, hosts, API behavior, and system functionality. 
+              These settings affect the entire platform and are only accessible to Super Administrators.
+              Changes here impact all users, hosts, API behavior, and system functionality.
               Please review changes carefully before saving.
             </p>
           </div>

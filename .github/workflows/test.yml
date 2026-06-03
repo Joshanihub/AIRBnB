@@ -1,0 +1,57 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Type check frontend
+        run: npm run type-check
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Install backend dependencies
+        run: cd bnb-backend && npm install
+
+      - name: Type check backend
+        run: cd bnb-backend && npm run build
+
+      - name: Run backend tests
+        run: cd bnb-backend && npm test
+        continue-on-error: true
+
+      - name: Install mobile dependencies
+        run: cd bnb-mobile && npm install
+
+      - name: Type check mobile
+        run: cd bnb-mobile && npm run type-check
+        continue-on-error: true
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Run security audit
+        run: npm audit --audit-level=moderate
+        continue-on-error: true

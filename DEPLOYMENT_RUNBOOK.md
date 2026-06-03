@@ -1,326 +1,526 @@
-# 🚀 BNB Platform Deployment Runbook
+# 🚀 DEPLOYMENT RUNBOOK
 
-## 📋 Pre-Deployment Checklist
+**Last Updated**: June 3, 2026
+**Status**: Production-Ready
+**Time to Deploy**: ~40 minutes
+**Platform**: Railway (Recommended)
 
-### ✅ Backend (Railway) Setup
-- [ ] GitHub repository pushed and up-to-date
-- [ ] Railway account created and billing setup
-- [ ] Railway PostgreSQL database provisioned
-- [ ] All environment variables configured in Railway
-- [ ] Database migrations run successfully
-- [ ] Health check endpoint `/health` responding
-- [ ] CORS configured for frontend domain
-- [ ] Rate limiting active on all endpoints
-- [ ] Security headers configured
-- [ ] SSL certificate active (automatic with Railway)
+---
 
-### ✅ Frontend (Vercel) Setup  
-- [ ] GitHub repository connected to Vercel
-- [ ] Environment variables configured in Vercel
-- [ ] Build process completes successfully
-- [ ] Preview deployments working
-- [ ] Custom domain configured (if applicable)
-- [ ] SSL certificate active (automatic with Vercel)
-- [ ] API endpoints reachable from frontend
-- [ ] Maps integration working
-- [ ] Image uploads functional
-- [ ] Responsive design tested
+## 🎯 QUICK DECISION TREE
 
-### ✅ Mobile App (Expo) Setup
-- [ ] `eas.json` configured with production URLs
-- [ ] `app.json` updated with production settings
-- [ ] Build profiles tested (development, preview, production)
-- [ ] Google Play Console account ready
-- [ ] Apple Developer account ready
-- [ ] App store listings prepared
-- [ ] Build artifacts generated successfully
-- [ ] TestFlight/internal testing setup
+**I want to deploy...**
 
-### ✅ Third-Party Services
-- [ ] **Cloudinary**: Account created, API keys configured
-- [ ] **Google Maps**: API key generated, billing enabled
-- [ ] **OpenAI**: API key configured, usage limits set
-- [ ] **SendGrid**: Account verified, templates ready
-- [ ] **M-Pesa**: Sandbox → Production migration complete
-- [ ] **Redis**: Cache instance provisioned (if needed)
-- [ ] **AWS S3**: Bucket created, IAM policies configured
+- **Fast & Simple** → Use Railway (this guide) ⭐
+- **Separate Frontend/Backend** → Vercel + Railway → See [DEPLOYMENT_OPTIONS.md](DEPLOYMENT_OPTIONS.md)
+- **Maximum Control** → Docker + AWS/GCP/Azure → See [DEPLOYMENT_OPTIONS.md](DEPLOYMENT_OPTIONS.md)
 
-### ✅ Security & Compliance
-- [ ] All secrets stored in platform secrets managers
-- [ ] No hardcoded secrets in code
-- [ ] HTTPS enforced everywhere
-- [ ] Security headers configured
-- [ ] Rate limiting active
-- [ ] Input validation implemented
-- [ ] SQL injection prevention active
-- [ ] XSS protection enabled
-- [ ] CORS properly configured
-- [ ] Authentication flows tested
-- [ ] Admin access controls verified
+---
 
-## 🚀 Deployment Steps
+## ✅ PRE-DEPLOYMENT CHECKLIST
 
-### Phase 1: Backend Deployment
+Before starting, verify:
+
 ```bash
-# 1. Push latest code to GitHub
+# Run final verification
+./scripts/pre-deployment-checklist.sh
+```
+
+You must have:
+
+- [ ] ✅ All code builds successfully
+- [ ] ✅ All environment variables configured
+- [ ] ✅ All credentials obtained (Supabase, M-Pesa, Cloudinary, etc.)
+- [ ] ✅ Git repository initialized
+- [ ] ✅ GitHub account created
+
+**If any checks fail, go back and fix before proceeding.**
+
+---
+
+## 📋 DEPLOYMENT STEPS
+
+### STEP 1: Prepare GitHub Repository (5 minutes)
+
+#### 1.1: Initialize Git (if not already done)
+
+```bash
+cd $PROJECT_ROOT
+
+# Check if git already initialized
+ls -la | grep .git
+
+# If not, initialize
+git init
 git add .
-git commit -m "Production deployment prep"
-git push origin main
-
-# 2. Deploy to Railway
-# - Connect repository to Railway
-# - Configure environment variables
-# - Trigger deployment
-# - Wait for health check to pass
-# - Test API endpoints
-
-# 3. Verify database
-# - Run migrations: `prisma migrate deploy`
-# - Seed data if needed
-# - Test database connections
+git commit -m "Initial commit: AIRBnB platform ready for deployment"
 ```
 
-### Phase 2: Frontend Deployment
+#### 1.2: Create GitHub Repository
+
+1. Go to https://github.com/new
+2. Enter repository name: `airbnb` (or your name)
+3. Choose: Public or Private (Private recommended)
+4. Click **Create repository**
+5. Copy the repository URL
+
+#### 1.3: Push Code to GitHub
+
 ```bash
-# 1. Update environment variables
-# - Set NEXT_PUBLIC_API_URL to Railway URL
-# - Configure other public variables
+# Add remote origin
+git remote add origin https://github.com/YOUR_USERNAME/airbnb.git
 
-# 2. Deploy to Vercel
-# - Connect repository to Vercel
-# - Configure environment variables
-# - Trigger deployment
-# - Test frontend functionality
+# Rename branch to main if needed
+git branch -M main
 
-# 3. Verify integration
-# - Test API calls
-# - Verify authentication flow
-# - Test payment processing
-# - Check image uploads
+# Push to GitHub
+git push -u origin main
+
+# Verify
+git remote -v
 ```
 
-### Phase 3: Mobile App Deployment
+**✅ Success**: Code is now on GitHub
+
+---
+
+### STEP 2: Create Railway Account (5 minutes)
+
+#### 2.1: Sign Up
+
+1. Go to https://railway.app/
+2. Click **Sign up**
+3. Choose: GitHub (easiest) or Email
+4. Authorize Railway to access your GitHub
+
+#### 2.2: Verify Email
+
+Check your email and verify account
+
+**✅ Success**: Railway account is active
+
+---
+
+### STEP 3: Create Railway Project (10 minutes)
+
+#### 3.1: Create New Project
+
+1. Go to https://railway.app/dashboard
+2. Click **+ New Project**
+3. Click **Deploy from GitHub repo**
+4. Search for and select your repository
+5. Click **Deploy now**
+
+**Note**: First deploy will show build progress
+
+#### 3.2: Wait for Initial Deploy
+
+Railway will:
+- Clone your repository
+- Detect Node.js/Next.js
+- Build your application
+- Start services
+
+**⏳ This takes 3-5 minutes**
+
+You'll see:
+```
+✓ Building...
+✓ Deploying...
+✓ Running
+```
+
+#### 3.3: View Your Project
+
+Once running, go to **Deployments** tab
+
+You'll see:
+- **Service**: Your app name
+- **Status**: Running (green)
+- **URL**: `https://your-app-name.up.railway.app`
+
+**✅ Success**: Backend is deployed!
+
+---
+
+### STEP 4: Configure Environment Variables (10 minutes)
+
+#### 4.1: Add Environment Variables
+
+1. In Railway dashboard, click **Variables** tab
+2. Click **+ Add Variable**
+3. Copy all from `bnb-backend/.env` except secrets
+
+**Critical variables** (must add):
+
 ```bash
-# 1. Build for production
-eas build --platform all --profile production
-
-# 2. Submit to stores
-# Android:
-eas submit --platform android --profile production
-
-# iOS:
-eas submit --platform ios --profile production
-
-# 3. Set up store listings
-# - Upload screenshots
-# - Write descriptions
-# - Set pricing
-# - Configure in-app purchases if applicable
+NODE_ENV=production
+PORT=4000
+SUPABASE_URL=your_value
+SUPABASE_ANON_KEY=your_value
+SUPABASE_SERVICE_ROLE_KEY=your_value
+DATABASE_URL=your_value
+MPESA_CONSUMER_KEY=your_value
+MPESA_CONSUMER_SECRET=your_value
+MPESA_PASSKEY=your_value
+MPESA_SHORTCODE=174379
+CLOUDINARY_CLOUD_NAME=your_value
+CLOUDINARY_API_KEY=your_value
+CLOUDINARY_API_SECRET=your_value
+JWT_SECRET=your_value
 ```
 
-## 🔍 Post-Deployment Verification
+#### 4.2: Add Variables in Railway
 
-### Critical Functionality Tests
-- [ ] User registration and login
-- [ ] Property creation and listing
-- [ ] Booking flow end-to-end
-- [ ] Payment processing (M-Pesa)
-- [ ] Image uploads to Cloudinary
-- [ ] Maps integration
-- [ ] Email notifications
-- [ ] Admin dashboard access
-- [ ] Real-time notifications (WebSocket)
-- [ ] Search and filtering
+For each variable:
+1. Click **New Variable**
+2. Paste: `NAME=VALUE` format
+3. Click **Add**
 
-### Performance Tests
-- [ ] Page load times < 3 seconds
-- [ ] API response times < 500ms
-- [ ] Mobile app performance smooth
-- [ ] Database queries optimized
-- [ ] Image loading optimized
+Or use **Raw editor**:
+```
+NODE_ENV=production
+PORT=4000
+...
+```
 
-### Security Tests
-- [ ] Authentication bypass attempts
-- [ ] SQL injection attempts
-- [ ] XSS prevention
-- [ ] Rate limiting effectiveness
-- [ ] CORS enforcement
-- [ ] HTTPS enforcement
+#### 4.3: Verify Variables
 
-### Monitoring Setup
-- [ ] Error tracking (Sentry) configured
-- [ ] Performance monitoring active
-- [ ] Uptime monitoring setup
-- [ ] Log aggregation configured
-- [ ] Alert thresholds set
+- [ ] All required variables added
+- [ ] No typos in names
+- [ ] All secrets are proper values
 
-## 📊 Production Monitoring
+**✅ Success**: Environment configured
 
-### Key Metrics to Monitor
-- **Uptime**: 99.9% target
-- **Response Time**: < 500ms average
-- **Error Rate**: < 1%
-- **Database Performance**: < 100ms query time
-- **User Engagement**: Daily active users
-- **Conversion Rate**: Booking completion
-- **Revenue**: Daily/weekly totals
+---
 
-### Alert Thresholds
-- **Downtime**: > 5 minutes
-- **Error Rate**: > 5%
-- **Response Time**: > 2 seconds
-- **Database Connections**: > 80% capacity
-- **Memory Usage**: > 85%
-- **Disk Space**: > 90%
+### STEP 5: Deploy Database Migrations (5 minutes)
 
-### Daily Health Checks
+#### 5.1: Connect to Supabase
+
+```bash
+# From local machine
+cd $PROJECT_ROOT
+
+# Ensure Supabase is linked
+npx supabase link --project-ref <YOUR_PROJECT_REF>
+
+# Or check existing link
+cat .supabase/config.json
+```
+
+#### 5.2: Run Migrations
+
+```bash
+# Deploy all migrations to Supabase
+npm run supabase:db:push
+
+# Or manually via Supabase dashboard:
+# 1. Go to Supabase → SQL Editor
+# 2. Open each migration file (001, 002, 003, ..., 007)
+# 3. Copy-paste and execute in order
+```
+
+#### 5.3: Seed Test Users (Optional)
+
+```bash
+cd bnb-backend
+
+# Create test accounts
+npm run seed:dev-users
+
+# Check if created
+npm run supabase:list-users
+```
+
+**✅ Success**: Database is ready
+
+---
+
+### STEP 6: Test Backend Deployment (5 minutes)
+
+#### 6.1: Get Your Backend URL
+
+In Railway:
+1. Go to **Deployments**
+2. Click your service
+3. Look for **URL** (e.g., `https://airbnb-backend-xyz.up.railway.app`)
+
+#### 6.2: Test API Health
+
+```bash
+# Replace with your actual URL
+curl https://your-railway-url/health
+
+# Expected response
+{"status":"ok","uptime":"..."}
+```
+
+#### 6.3: Test Database Connection
+
+```bash
+# Test one endpoint
+curl -X GET https://your-railway-url/api/v1/users/profile \
+  -H "Authorization: Bearer YOUR_TEST_TOKEN"
+```
+
+**✅ Success**: Backend is working!
+
+---
+
+### STEP 7: Deploy Frontend (Optional - for full-stack)
+
+If deploying frontend separately:
+
+#### 7.1: Create Vercel Account
+
+1. Go to https://vercel.com
+2. Sign up with GitHub
+3. Authorize Vercel
+
+#### 7.2: Import Frontend Project
+
+1. Click **New Project**
+2. Select your GitHub repository
+3. Set **Root Directory** to `./` (if monorepo)
+4. Add environment variables:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=your_value
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_value
+NEXT_PUBLIC_API_URL=https://your-railway-backend-url
+NEXT_PUBLIC_CLOUDINARY_CLOUD=your_value
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_value
+```
+
+5. Click **Deploy**
+
+#### 7.3: Wait for Deploy
+
+Vercel builds and deploys automatically
+
+You'll get a URL like: `https://your-app.vercel.app`
+
+**✅ Success**: Frontend is deployed!
+
+---
+
+### STEP 8: Post-Deployment Verification (5 minutes)
+
+#### 8.1: Health Checks
+
 ```bash
 # Backend health
-curl https://your-backend.railway.app/health
+curl https://your-backend-url/health
 
 # Frontend accessibility
-curl https://your-domain.vercel.app
+curl https://your-frontend-url
 
-# Database connectivity
-# Check connection logs in Railway
-
-# Third-party services
-# Test Cloudinary uploads
-# Verify Google Maps API
-# Check SendGrid delivery
+# Database connection via API
+curl https://your-backend-url/api/v1/health
 ```
 
-## 🔄 Maintenance Schedule
+#### 8.2: Test Key Flows
 
-### Daily
-- [ ] Check error logs
-- [ ] Monitor performance metrics
-- [ ] Verify backup completion
-- [ ] Review security alerts
+**Test Login**:
+1. Go to your frontend URL
+2. Click "Sign up"
+3. Enter email and password
+4. Should receive verification email
 
-### Weekly
-- [ ] Update dependencies
-- [ ] Review usage statistics
-- [ ] Optimize slow queries
-- [ ] Clean up old logs
+**Test Booking**:
+1. Login as user
+2. Search for a room
+3. Try to book
+4. Should see payment prompt
 
-### Monthly
-- [ ] Security audit
-- [ ] Performance review
-- [ ] Cost analysis
-- [ ] Backup restoration test
+**Test Payment**:
+1. In checkout, use M-Pesa simulation mode
+2. Enter test phone number
+3. Should see payment success/failure
 
-### Quarterly
-- [ ] Major dependency updates
-- [ ] Security patches
-- [ ] Architecture review
-- [ ] Disaster recovery test
+#### 8.3: Monitor Logs
 
-## 🚨 Emergency Procedures
+**In Railway**:
+1. Go to **Logs** tab
+2. Watch for any errors
+3. Address issues immediately
 
-### Service Outage
-1. **Identify affected service** (backend, frontend, database, third-party)
-2. **Check status pages** (Railway, Vercel, Cloudinary, etc.)
-3. **Review recent deployments** for potential causes
-4. **Roll back if necessary**
-5. **Communicate with users** about downtime
-6. **Document incident** for post-mortem
+**In Vercel** (if frontend):
+1. Go to **Deployments** → **Current**
+2. Check build logs
+3. Check runtime logs
 
-### Security Incident
-1. **Immediately block suspicious IPs**
-2. **Rotate compromised credentials**
-3. **Audit access logs**
-4. **Notify affected users**
-5. **Report to authorities if required**
-6. **Implement additional security measures**
-
-### Data Loss
-1. **Stop all write operations**
-2. **Assess extent of data loss**
-3. **Restore from most recent backup**
-4. **Verify data integrity**
-5. **Communicate with affected users**
-6. **Review and improve backup procedures**
-
-## 📞 Emergency Contacts
-
-### Team Contacts
-- **Lead Developer**: [Contact Info]
-- **DevOps Engineer**: [Contact Info]
-- **Product Manager**: [Contact Info]
-- **Customer Support**: [Contact Info]
-
-### Service Providers
-- **Railway Support**: https://railway.app/support
-- **Vercel Support**: https://vercel.com/support
-- **Expo Support**: https://expo.dev/support
-- **Cloudinary Support**: https://cloudinary.com/support
-- **Google Cloud Support**: https://cloud.google.com/support
-
-## 💰 Cost Management
-
-### Monthly Budget Breakdown
-- **Railway**: $5-15 (Backend + Database)
-- **Vercel**: $0-20 (Frontend hosting)
-- **Cloudinary**: $0-10 (Image storage)
-- **Google Maps**: $0-10 (Maps API)
-- **OpenAI**: $5-30 (AI features)
-- **SendGrid**: $0-15 (Email service)
-- **App Stores**: $25 + $99/year (Google + Apple)
-- **Domain**: $1-15/year
-- **Total**: ~$50-150/month
-
-### Cost Optimization Tips
-- **Monitor usage** regularly
-- **Set spending alerts** on all services
-- **Optimize images** before upload
-- **Cache API responses** aggressively
-- **Use CDN** for static assets
-- **Review unused services** monthly
-
-## 🎯 Success Metrics
-
-### Technical Metrics
-- **99.9% uptime**
-- **< 500ms API response time**
-- **< 3s page load time**
-- **< 1% error rate**
-
-### Business Metrics
-- **User registration rate**
-- **Property listing growth**
-- **Booking conversion rate**
-- **Revenue per user**
-- **Customer satisfaction score**
-
-### User Experience Metrics
-- **App store ratings**
-- **User retention rate**
-- **Support ticket volume**
-- **Feature adoption rate**
+**✅ Success**: All systems operational!
 
 ---
 
-## 📝 Deployment Notes
+## 🎓 MONITORING & MAINTENANCE
 
-### Version History
-- **v1.0.0**: Initial production deployment
-- **v1.1.0**: Added payment processing
-- **v1.2.0**: Enhanced security features
-- **v1.3.0**: Mobile app optimization
+### Weekly Checks
 
-### Known Issues
-- None currently
+```bash
+# Check backend health
+curl https://your-backend-url/health
 
-### Future Improvements
-- Implement CDN for static assets
-- Add comprehensive logging
-- Set up automated testing pipeline
-- Implement feature flags
-- Add performance monitoring dashboard
+# Check deployment logs
+# In Railway: Logs tab
+# In Vercel: Deployments → Logs
+```
+
+### Update Environment Variables
+
+If you need to change variables:
+
+**In Railway**:
+1. Go to Variables tab
+2. Edit the value
+3. Click save
+4. App automatically redeploys
+
+**In Vercel**:
+1. Go to Settings → Environment Variables
+2. Edit or add
+3. Redeploy
+
+### Roll Back Deployment
+
+**If something breaks**:
+
+**In Railway**:
+1. Go to Deployments
+2. Click previous working deployment
+3. Click **Redeploy**
+
+**In Vercel**:
+1. Go to Deployments
+2. Click previous version
+3. Click **Promote to Production**
 
 ---
 
-**Last Updated**: 2026-02-17
-**Next Review**: 2026-03-17
-**Approved By**: [Your Name]
+## 🆘 TROUBLESHOOTING
+
+### Backend Won't Deploy
+
+**Error**: `Build failed`
+
+**Solution**:
+```bash
+# Check build locally first
+npm run build
+npm run type-check
+
+# If it fails locally, fix the error
+# Then push to GitHub and redeploy
+```
+
+### Environment Variables Not Working
+
+**Error**: `undefined is not a function`
+
+**Solution**:
+1. Go to Railway Variables tab
+2. Verify all variables are there
+3. Check for typos
+4. Restart deployment: go to Deployments → Redeploy
+
+### Database Connection Failed
+
+**Error**: `Cannot connect to database`
+
+**Solution**:
+1. Check DATABASE_URL is correct in Railway
+2. Verify Supabase project is active
+3. Test connection locally:
+   ```bash
+   psql $DATABASE_URL -c "SELECT 1"
+   ```
+
+### M-Pesa Payments Not Working
+
+**Error**: `Safaricom request failed`
+
+**Solution**:
+1. Check MPESA credentials in Railway
+2. Verify M-Pesa app is active in Safaricom console
+3. Test in sandbox first
+4. Check callback URL is correct
+
+### Cloudinary Upload Fails
+
+**Error**: `Upload failed`
+
+**Solution**:
+1. Check CLOUDINARY_* variables in Railway
+2. Verify cloud name is not project name
+3. Test upload locally first
+
+---
+
+## 📊 DEPLOYMENT SUCCESS CHECKLIST
+
+After deployment, verify:
+
+- [ ] ✅ Backend URL is accessible
+- [ ] ✅ Frontend loads without errors
+- [ ] ✅ Can login with test account
+- [ ] ✅ Can create/view listings
+- [ ] ✅ Can make a booking
+- [ ] ✅ Payment flow works (simulation)
+- [ ] ✅ Can leave reviews
+- [ ] ✅ Can send messages
+- [ ] ✅ Admin dashboard accessible
+- [ ] ✅ All API endpoints respond
+- [ ] ✅ Database queries complete in < 1s
+- [ ] ✅ No errors in logs
+- [ ] ✅ Images upload and display
+
+---
+
+## 📞 SUPPORT & ESCALATION
+
+| Issue | Contact | Time |
+|-------|---------|------|
+| Railway deployment | Railway support | 24 hours |
+| Vercel deployment | Vercel support | 1 hour |
+| M-Pesa issue | Safaricom | 2-4 hours |
+| Supabase issue | Supabase | 24 hours |
+| Custom code bug | Your team | ASAP |
+
+---
+
+## 🎉 YOU'RE LIVE!
+
+**Congratulations!** Your AIRBnB platform is now deployed and live.
+
+### Next Steps:
+
+1. **Invite beta testers**: Send your URLs to 50-100 testers
+2. **Monitor closely**: Watch logs for errors daily
+3. **Gather feedback**: Note bugs and feature requests
+4. **Plan iteration**: Prioritize fixes for next week
+5. **Scale up**: Add more users gradually (load test first)
+
+---
+
+## 💾 IMPORTANT: BACKUPS
+
+**Protect your data**:
+
+```bash
+# Backup Supabase database
+# 1. Go to Supabase dashboard
+# 2. Settings → Backups → Download backup
+
+# Backup environment variables
+# Keep .env files in secure location (NOT in git!)
+# Export to secure storage:
+env > .env.backup-$(date +%Y%m%d).txt
+```
+
+---
+
+**🎯 DEPLOYMENT COMPLETE**
+
+Your platform is ready for users. Monitor closely and iterate based on feedback!

@@ -24,7 +24,7 @@ export const Navbar = () => {
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  
+
   const userDropdownRef = useRef<HTMLDivElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
 
@@ -37,35 +37,46 @@ export const Navbar = () => {
   const fetchUnreadCount = useCallback(async () => {
     if (!token) return;
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-      const res = await fetch(`${API_URL}/notifications`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const API_URL = process.env.NEXT_PUBLIC_API_URL;
+      const endpoint = API_URL
+        ? `${API_URL.replace(/\/$/, '')}/notifications`
+        : '/api/notifications';
+
+      // Add a small timeout so a hung request doesn't hang the UI
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+
+      const res = await fetch(endpoint, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        signal: controller.signal,
       });
-      if (res.ok) {
-        const data = await res.json();
+
+      clearTimeout(timeout);
+
+      if (!res.ok) {
+        // Don't treat non-OK as fatal — set unread to 0 and continue
+        console.warn('Unread notifications fetch returned non-OK status', res.status);
+        setUnreadCount(0);
+        return;
+      }
+
+      const data = await res.json();
+      if (Array.isArray(data)) {
         const unread = data.filter((n: any) => !n.is_read).length;
         setUnreadCount(unread);
+      } else if (data && typeof data === 'object' && Array.isArray(data.data)) {
+        const unread = data.data.filter((n: any) => !n.is_read).length;
+        setUnreadCount(unread);
+      } else {
+        setUnreadCount(0);
       }
-    } catch (err) {
-      console.error(err);
-      // #region agent log
-      fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Debug-Session-Id': '6b68a9',
-        },
-        body: JSON.stringify({
-          sessionId: '6b68a9',
-          runId: 'initial',
-          hypothesisId: 'H4',
-          location: 'src/components/layout/Navbar.tsx:37',
-          message: 'Navbar fetchUnreadCount error',
-          data: { errorMessage: err instanceof Error ? err.message : String(err) },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion agent log
+    } catch (err: any) {
+      if (err.name === 'AbortError') {
+        console.warn('Notifications fetch aborted due to timeout');
+      } else {
+        console.warn('Failed to fetch notifications:', err?.message || err);
+      }
+      setUnreadCount(0);
     }
   }, [token]);
 
@@ -134,8 +145,8 @@ export const Navbar = () => {
   return (
     <>
       {/* Desktop Navbar */}
-      <nav 
-        id="navigation" 
+      <nav
+        id="navigation"
         className={clsx(
           'fixed top-0 left-0 right-0 z-[100] transition-all duration-500 px-4 sm:px-8 lg:px-12 hidden md:block',
           scrolled ? 'py-4' : 'py-8'
@@ -190,8 +201,8 @@ export const Navbar = () => {
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
-                <Link 
-                  key={link.href} 
+                <Link
+                  key={link.href}
                   href={link.href}
                   className={clsx(
                     'text-sm font-bold tracking-tight transition-all relative py-1 hover:text-bnb-accent group uppercase tracking-widest text-[11px]',
@@ -207,7 +218,7 @@ export const Navbar = () => {
           {/* Right Section - Notifications, User/Auth */}
           <div className="flex items-center gap-6">
             <div className="relative" ref={notificationRef}>
-              <button 
+              <button
                 onClick={() => setShowNotifications(!showNotifications)}
                 className="p-2 text-bnb-silver/40 hover:text-bnb-accent transition-colors relative touch-target-center"
                 aria-label="Notifications"
@@ -223,7 +234,7 @@ export const Navbar = () => {
 
             {user ? (
               <div className="relative" ref={userDropdownRef}>
-                <button 
+                <button
                   onClick={() => setShowUserDropdown(!showUserDropdown)}
                   className="flex items-center gap-3 pl-4 border-l border-white/10 group"
                 >
@@ -233,12 +244,12 @@ export const Navbar = () => {
                   </div>
                   <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/10 group-hover:border-bnb-accent/30 transition-all">
                     {user.profile_picture_url ? (
-                      <Image 
-                        src={user.profile_picture_url} 
-                        alt={user.name || 'Profile'} 
+                      <Image
+                        src={user.profile_picture_url}
+                        alt={user.name || 'Profile'}
                         width={40}
                         height={40}
-                        className="w-full h-full rounded-xl object-cover" 
+                        className="w-full h-full rounded-xl object-cover"
                       />
                     ) : (
                       <User className="w-5 h-5 text-bnb-silver group-hover:text-bnb-accent" />
@@ -265,12 +276,12 @@ export const Navbar = () => {
               exit={{ opacity: 0, y: -10 }}
               className="fixed top-32 right-8 z-[200]"
             >
-              <NotificationDropdown 
-                role={user ? (user.role as 'admin' | 'client') : 'public'} 
+              <NotificationDropdown
+                role={user ? (user.role as 'admin' | 'client') : 'public'}
                 onClose={() => {
                   setShowNotifications(false);
                   fetchUnreadCount();
-                }} 
+                }}
               />
             </motion.div>
           )}
@@ -289,7 +300,7 @@ export const Navbar = () => {
                 <p className="font-bold text-bnb-cream">{user.name}</p>
                 <p className="text-xs text-bnb-silver/60">{user.email}</p>
               </div>
-              
+
               <Link
                 href="/profile"
                 className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all"
@@ -341,7 +352,7 @@ export const Navbar = () => {
               >
                 <Sparkles className="w-4 h-4" /> Upgrade Plan
               </Link>
-              <button 
+              <button
                 onClick={() => { logout(); setShowUserDropdown(false); }}
                 className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5"
               >
@@ -414,7 +425,7 @@ export const Navbar = () => {
               onClick={() => setIsOpen(false)}
               className="mobile-drawer-overlay open"
             />
-            
+
             {/* Drawer */}
             <motion.div
               initial={{ x: '100%' }}
@@ -442,12 +453,12 @@ export const Navbar = () => {
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-full bg-bnb-accent/20 flex items-center justify-center border border-bnb-accent/30">
                         {user.profile_picture_url ? (
-                          <Image 
-                            src={user.profile_picture_url} 
-                            alt={user.name || 'Profile'} 
+                          <Image
+                            src={user.profile_picture_url}
+                            alt={user.name || 'Profile'}
                             width={48}
                             height={48}
-                            className="w-full h-full rounded-full object-cover" 
+                            className="w-full h-full rounded-full object-cover"
                           />
                         ) : (
                           <User className="w-6 h-6 text-bnb-accent" />
@@ -472,7 +483,7 @@ export const Navbar = () => {
                     const Icon = link.icon;
                     if (link.requiresAuth && !user) return null;
                     const isActive = pathname === link.href;
-                    
+
                     return (
                       <motion.div
                         key={link.href}
@@ -485,8 +496,8 @@ export const Navbar = () => {
                           onClick={() => setIsOpen(false)}
                           className={clsx(
                             'flex items-center gap-4 px-4 py-4 text-base font-medium transition-all',
-                            isActive 
-                              ? 'text-bnb-accent bg-bnb-accent/10 border-r-4 border-bnb-accent' 
+                            isActive
+                              ? 'text-bnb-accent bg-bnb-accent/10 border-r-4 border-bnb-accent'
                               : 'text-bnb-silver hover:text-bnb-cream hover:bg-white/5'
                           )}
                         >
@@ -557,12 +568,12 @@ export const Navbar = () => {
                 <h3 className="font-bold text-lg text-bnb-cream">Notifications</h3>
               </div>
               <div className="mobile-sheet-content p-4">
-                <NotificationDropdown 
-                  role={user ? (user.role as 'admin' | 'client') : 'public'} 
+                <NotificationDropdown
+                  role={user ? (user.role as 'admin' | 'client') : 'public'}
                   onClose={() => {
                     setShowNotifications(false);
                     fetchUnreadCount();
-                  }} 
+                  }}
                 />
               </div>
             </motion.div>

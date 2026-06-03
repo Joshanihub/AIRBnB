@@ -1,11 +1,12 @@
 'use client';
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav, MobileFAB } from "@/components/layout/MobileBottomNav";
-import { AuthProvider, useAuth } from "@/hooks/useUnifiedAuth";
+import { AuthProvider } from "@/hooks/useUnifiedAuth";
 import { Providers } from "./providers";
 import { TranslationProvider } from "@/hooks/useTranslation";
 import { AdminLoginWrapper } from "@/components/admin/AdminLoginWrapper";
@@ -62,6 +63,11 @@ export default function RootLayout({
 }>) {
   usePerformanceTracking('RootLayout');
   useBrowserExtensionFix();
+  const pathname = usePathname();
+  const usesAppShell =
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/host') ||
+    pathname?.startsWith('/super-admin');
 
   return (
     <html lang="en" className="dark scroll-smooth">
@@ -100,17 +106,17 @@ export default function RootLayout({
             <Providers>
               <div className="min-h-screen bg-bnb-dark">
                 <MemoizedAdminLoginWrapper />
-                <MemoizedHeader />
+                {!usesAppShell && <MemoizedHeader />}
                 
                 <main id="main-content" className="flex-1">
                   {children}
                 </main>
                 
-                <MemoizedFooter />
+                {!usesAppShell && <MemoizedFooter />}
                 
                 {/* Mobile Navigation */}
-                <MemoizedMobileBottomNav />
-                <MemoizedMobileFAB />
+                {!usesAppShell && <MemoizedMobileBottomNav />}
+                {!usesAppShell && <MemoizedMobileFAB />}
                 
                 {/* Global Modals */}
                 <MemoizedGlobalShareModal />

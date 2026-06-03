@@ -269,7 +269,7 @@ export function MobileHostDashboard() {
         <h2 className="text-sm font-bold text-bnb-cream mb-3 uppercase tracking-wider">Quick Actions</h2>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'Add Listing', icon: '+', href: '/host/listings/create' },
+            { label: 'Add Listing', icon: '+', href: '/host/homes/create' },
             { label: 'View Bookings', icon: '📅', href: '/host/bookings' },
             { label: 'Messages', icon: '💬', href: '/chat' },
             { label: 'Earnings', icon: '💰', href: '/host/earnings' },

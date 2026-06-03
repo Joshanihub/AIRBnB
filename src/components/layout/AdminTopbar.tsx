@@ -33,24 +33,6 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
       }
     } catch (err) {
       console.error(err);
-      // #region agent log
-      fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Debug-Session-Id': '6b68a9',
-        },
-        body: JSON.stringify({
-          sessionId: '6b68a9',
-          runId: 'initial',
-          hypothesisId: 'H4',
-          location: 'src/components/layout/AdminTopbar.tsx:22',
-          message: 'AdminTopbar fetchUnreadCount error',
-          data: { errorMessage: err instanceof Error ? err.message : String(err) },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion agent log
     }
   }, [token]);
 

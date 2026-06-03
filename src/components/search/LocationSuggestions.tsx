@@ -114,11 +114,11 @@ const locationTypeColors = {
   seaside: 'from-blue-500/20 to-cyan-500/10',
   nature: 'from-green-500/20 to-emerald-500/10',
   nearby: 'from-green-500/20 to-emerald-500/10',
-  urban: 'from-purple-500/20 to-pink-500/10',
+  urban: 'from-bnb-accent/20 to-bnb-primary-500/10',
   sights: 'from-orange-500/20 to-yellow-500/10',
   lakes: 'from-cyan-500/20 to-blue-500/10',
   hidden: 'from-yellow-500/20 to-orange-500/10',
-  wishlist: 'from-red-500/20 to-pink-500/10',
+  wishlist: 'from-bnb-accent/20 to-bnb-primary-500/10',
   abroad: 'from-blue-500/20 to-indigo-500/10',
   recent: 'from-bnb-accent/20 to-bnb-primary-500/10',
 };

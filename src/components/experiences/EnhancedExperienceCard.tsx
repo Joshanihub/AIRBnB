@@ -247,8 +247,8 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
 
   if (compact) {
     return (
-      <div 
-        className={`bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${className}`}
+      <div
+        className={`mira-card-listing cursor-pointer ${className}`}
         onClick={handleCardClick}
       >
         <div className="relative">
@@ -261,7 +261,7 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
             className="w-full h-48 object-cover"
             priority={true}
           />
-          
+
           {/* Additional Photos Gallery */}
           {experience.images && experience.images.length > 1 && (
             <div className="absolute top-2 left-1/2 transform -translate-x-1/2 flex gap-2">
@@ -281,17 +281,17 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
               </div>
             </div>
           )}
-          
+
           <button
             onClick={(e) => {
               e.stopPropagation();
               handleFavoriteToggle();
             }}
-            className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg transition-shadow"
+            className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg transition-shadow border border-bnb-neutral-200"
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-bnb-error text-bnb-error' : 'text-bnb-neutral-600'}`} />
           </button>
-          
+
           {experience.ecoScore && (
             <div className="absolute top-3 left-3">
               <EcoScore score={experience.ecoScore} isVerified={experience.ecoVerified} compact />
@@ -301,21 +301,21 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
 
         <div className="p-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-lg font-semibold text-gray-900 truncate">
+            <h3 className="text-lg font-semibold text-bnb-cream truncate">
               {isTranslating ? 'Translating...' : (translatedContent.title || experience.title)}
             </h3>
             <div className="flex items-center space-x-1">
-              <Star className="w-4 h-4 text-yellow-500 fill-current" />
-              <span className="text-sm text-gray-700">{experience.rating}</span>
+              <Star className="w-4 h-4 text-bnb-rating fill-current" />
+              <span className="text-sm text-bnb-silver/40">{experience.rating}</span>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
+          <div className="flex items-center space-x-2 text-sm text-bnb-silver/40 mb-2">
             <MapPin className="w-4 h-4" />
             <span>{translatedContent.location || experience.location}</span>
           </div>
 
-          <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+          <p className="text-bnb-silver/40 text-sm mb-3 line-clamp-2">
             {isTranslating ? 'Translating...' : (translatedContent.description || experience.description)}
           </p>
 
@@ -323,30 +323,30 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
             <div>
               {isConverting ? (
                 <div className="animate-pulse">
-                  <div className="h-6 w-20 bg-gray-200 rounded"></div>
+                  <div className="h-6 w-20 bg-bnb-neutral-200 rounded"></div>
                 </div>
               ) : convertedPrice ? (
                 <div>
-                  <div className="text-lg font-semibold text-gray-900">
+                  <div className="text-lg font-semibold text-bnb-cream">
                     {convertedPrice.formatted}
                   </div>
                   {convertedPrice.currency !== experience.currency && (
-                    <div className="text-xs text-gray-500">
-                      {convertedPrice.originalFormatted}
-                    </div>
+                    <div className="text-xs text-bnb-silver/40">
+                        {convertedPrice.originalFormatted}
+                      </div>
                   )}
                 </div>
               ) : (
-                <div className="text-lg font-semibold text-gray-900">
+                <div className="text-lg font-semibold text-bnb-cream">
                   {experience.currency} {experience.price}
                 </div>
               )}
-              <div className="text-xs text-gray-500">per person</div>
+              <div className="text-xs text-bnb-neutral-500">per person</div>
             </div>
 
             <div className="flex items-center space-x-2">
-              <Users className="w-4 h-4 text-gray-500" />
-              <span className="text-sm text-gray-600">{experience.maxGroupSize}</span>
+              <Users className="w-4 h-4 text-bnb-silver/40" />
+              <span className="text-sm text-bnb-silver/40">{experience.maxGroupSize}</span>
             </div>
           </div>
         </div>
@@ -355,8 +355,8 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
   }
 
   return (
-    <div 
-      className={`group relative bg-bnb-glass/20 backdrop-blur-xl border border-bnb-silver/30 rounded-xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 motion-safe:transition-all motion-reduce:transition-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
+    <div
+      className={`group relative mira-card-listing cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
       {/* Image Section - Airbnb Style with Mira Theme */}
@@ -368,25 +368,25 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
           height={400}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        
+
         {/* Gradient Overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        
+
         {/* Favorite Button - Airbnb Style */}
         <button
           onClick={(e) => {
             e.stopPropagation();
             handleFavoriteToggle();
           }}
-          className="absolute top-3 right-3 p-2.5 bg-bnb-glass/90 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-silver/30"
+          className="absolute top-3 right-3 p-2.5 bg-white/95 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-neutral-200"
         >
-          <Heart className={`w-5 h-5 transition-colors duration-200 ${isFavorite ? 'fill-red-500 text-red-500' : 'text-bnb-neutral-600 group-hover/favorite:text-red-500'} drop-shadow-lg`} />
+          <Heart className={`w-5 h-5 transition-colors duration-200 ${isFavorite ? 'fill-bnb-error text-bnb-error' : 'text-bnb-neutral-600 group-hover/favorite:text-bnb-error'} drop-shadow-lg`} />
         </button>
-        
+
         {/* Guest Favorite Badge */}
         {experience.isGuestFavorite && (
           <div className="absolute top-3 left-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-black/80 text-white">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-bnb-dark/85 text-white">
               Guest favorite
             </span>
           </div>
@@ -394,23 +394,23 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
       </div>
 
       {/* Content Section - Airbnb Style with Mira Theme */}
-      <div className="p-3 space-y-1">
+        <div className="p-3 space-y-1">
         {/* Location as Title */}
-        <h3 className="text-sm font-semibold text-bnb-text-primary line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
+        <h3 className="text-sm font-semibold text-bnb-cream line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
           {isTranslating ? 'Translating...' : (translatedContent.location || experience.location)}
         </h3>
 
         {/* Details: Duration and Rating */}
-        <div className="flex items-center gap-1 text-sm text-bnb-text-secondary">
+        <div className="flex items-center gap-1 text-sm text-bnb-silver/40">
           <span>{experience.duration}</span>
           {experience.rating > 0 && (
             <>
-              <span className="text-bnb-text-muted">•</span>
+              <span className="text-bnb-neutral-400">•</span>
               <div className="flex items-center gap-1">
-                <Star className="w-4 h-4 text-amber-500 fill-current" />
-                <span className="font-medium text-bnb-text-primary">{experience.rating}</span>
+                <Star className="w-4 h-4 text-bnb-rating fill-current" />
+                <span className="font-medium text-bnb-cream">{experience.rating}</span>
                 {experience.reviewCount > 0 && (
-                  <span className="text-bnb-text-secondary">({experience.reviewCount})</span>
+                  <span className="text-bnb-silver/40">({experience.reviewCount})</span>
                 )}
               </div>
             </>
@@ -418,15 +418,15 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
         </div>
 
         {/* Price - Airbnb Style with Mira Theme */}
-        <div className="text-sm font-semibold text-bnb-text-primary">
+        <div className="text-sm font-semibold text-bnb-cream">
           <span className="text-bnb-accent">{convertedPrice?.formatted || `${experience.currency} ${experience.price}`}</span>
-          <span className="font-normal text-bnb-text-secondary"> per person</span>
+          <span className="font-normal text-bnb-silver/40"> per person</span>
         </div>
 
         {/* Additional Features */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Max Group Size */}
-          <div className="flex items-center gap-1 text-xs text-bnb-text-secondary">
+          <div className="flex items-center gap-1 text-xs text-bnb-text-muted-on-light">
             <Users className="w-4 h-4" />
             <span>Max {experience.maxGroupSize}</span>
           </div>
@@ -439,11 +439,11 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
           {/* Eco Score */}
           {experience.ecoScore && (
             <div className="flex items-center gap-1">
-              <div className="w-4 h-4 rounded-full bg-green-100 flex items-center justify-center">
-                <span className="text-xs font-bold text-green-600">{experience.ecoScore}</span>
+              <div className="w-4 h-4 rounded-full bg-bnb-success-surface flex items-center justify-center">
+                <span className="text-xs font-bold text-bnb-success">{experience.ecoScore}</span>
               </div>
               {experience.ecoVerified && (
-                <span className="text-xs text-green-600">• Verified</span>
+                <span className="text-xs text-bnb-success">• Verified</span>
               )}
             </div>
           )}

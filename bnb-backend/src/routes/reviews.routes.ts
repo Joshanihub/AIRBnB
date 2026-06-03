@@ -1,29 +1,65 @@
-import { Router } from 'express';
-import * as reviewsController from '../controllers/reviews.controller.js';
-import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
-import { roleMiddleware } from '../middleware/role.middleware.js';
+import express, { Router } from 'express';
+import {
+  createReview,
+  getRoomReviews,
+  getRoomRatingDistribution,
+  getUserReviews,
+  getReview,
+  updateReview,
+  deleteReview,
+} from '../controllers/reviews.controller.js';
+import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
 
-const router = Router();
+const router: Router = express.Router();
 
-// Public review endpoints
-router.get("/room/:roomId", reviewsController.getRoomReviews);
-router.get("/room/:roomId/stats", reviewsController.getRoomReviewStats);
-router.get("/service/:serviceId", reviewsController.getServiceReviews);
+/**
+ * Public routes
+ */
 
-// Admin moderation
-router.get("/admin", authMiddleware, roleMiddleware('super_admin'), reviewsController.getAllReviewsAdmin);
-router.patch("/admin/:reviewId/visibility", authMiddleware, roleMiddleware('super_admin'), reviewsController.setReviewVisibility);
-router.delete("/admin/:reviewId", authMiddleware, roleMiddleware('super_admin'), reviewsController.deleteReviewAdmin);
+/**
+ * GET /api/v1/reviews/rooms/:roomId
+ * Get reviews for a room
+ */
+router.get('/rooms/:roomId', optionalAuth, getRoomReviews);
 
-// Authenticated review endpoints
-router.get("/my-reviews", authMiddleware, reviewsController.getMyReviews);
-router.post("/room/:roomId", authMiddleware, reviewsController.createReview);
-router.put("/:reviewId", authMiddleware, reviewsController.updateReview);
-router.delete("/:reviewId", authMiddleware, reviewsController.deleteReview);
-router.post("/:reviewId/helpful", authMiddleware, reviewsController.markReviewHelpful);
+/**
+ * GET /api/v1/reviews/rooms/:roomId/distribution
+ * Get rating distribution for a room
+ */
+router.get('/rooms/:roomId/distribution', optionalAuth, getRoomRatingDistribution);
 
-// Host reply endpoints
-router.post("/:reviewId/reply", authMiddleware, reviewsController.addHostReply);
-router.put("/:reviewId/reply/:replyId", authMiddleware, reviewsController.updateHostReply);
+/**
+ * GET /api/v1/reviews/users/:userId
+ * Get reviews by a user
+ */
+router.get('/users/:userId', optionalAuth, getUserReviews);
+
+/**
+ * GET /api/v1/reviews/:reviewId
+ * Get specific review
+ */
+router.get('/:reviewId', optionalAuth, getReview);
+
+/**
+ * Protected routes (require authentication)
+ */
+
+/**
+ * POST /api/v1/reviews
+ * Create a review
+ */
+router.post('/', authenticate, createReview);
+
+/**
+ * PATCH /api/v1/reviews/:reviewId
+ * Update a review
+ */
+router.patch('/:reviewId', authenticate, updateReview);
+
+/**
+ * DELETE /api/v1/reviews/:reviewId
+ * Delete a review
+ */
+router.delete('/:reviewId', authenticate, deleteReview);
 
 export default router;

@@ -3,26 +3,30 @@
 # ===========================================
 # Never commit actual environment files with real values
 .env
-.env.*
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 .env.*.local
 .env.frontend
-.env.production.template
-.env.example
+
+# Keep example/template env files in source control so developers can copy them.
+# .env.example
+# .env.production.template
 
 # Backend environment files
 bnb-backend/.env
 bnb-backend/.env.local
 bnb-backend/.env.backend
-bnb-backend/.env.example
 
 # Mobile environment files
 bnb-mobile/.env
+bnb-mobile/.env.local
 bnb-mobile/.env.mobile
-bnb-mobile/.env.production.template
+
+# Template files that should remain tracked:
+# bnb-backend/.env.example
+# bnb-mobile/.env.production.template
 
 # Secure backup folder
 secure-backup/
@@ -259,3 +263,72 @@ bnb-backend/public/invoices/
 # BACKEND SENSITIVE FILES
 # ===========================================
 bnb-backend/test-callback.json
+
+# ===========================================
+# DATABASE & DATA EXPORTS (SENSITIVE)
+# ===========================================
+*.dump
+*.sql.gz
+*.sql.bak
+database-backup/
+db-backups/
+*.export
+data-export/
+
+# ===========================================
+# API DOCUMENTATION WITH SECRETS
+# ===========================================
+postman-collection.json
+swagger-with-keys.json
+
+# ===========================================
+# DEPLOYMENT & INFRASTRUCTURE SECRETS
+# ===========================================
+.railway.token
+.vercel.token
+*.deploy.json
+deployment-keys/
+infrastructure-config.json
+terraform.tfvars
+*.tfvars
+
+# ===========================================
+# MONITORING & ANALYTICS TOKENS
+# ===========================================
+sentry.auth.token
+analytics-credentials.json
+monitoring-keys.json
+
+# ===========================================
+# SESSION & TEMPORARY AUTHENTICATION
+# ===========================================
+sessions/
+.sessions/
+tmp-auth/
+temp-tokens/
+
+# ===========================================
+# DEBUGGING & PROFILING FILES (MAY CONTAIN SENSITIVE DATA)
+# ===========================================
+*.profile
+*.heap
+heapdump-*.json
+*.trace
+profiling-data/
+
+# ===========================================
+# DOCKER & CONTAINER SECRETS
+# ===========================================
+.dockerignore-secrets
+docker-compose.override.yml
+
+# ===========================================
+# DEPENDENCY LOCK FILES (PLATFORM-SPECIFIC)
+# ===========================================
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+
+/path/to/directory/*.md
+*.md

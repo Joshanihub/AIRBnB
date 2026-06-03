@@ -48,7 +48,7 @@ const COLORS = {
   accent: '#EB5E28',
   dark: '#252422',
   glass: '#403D39',
-  primary: '#F97316',
+  primary: '#EB5E28',
   success: '#22C55E',
   error: '#EF4444',
   white: '#FFFFFF',

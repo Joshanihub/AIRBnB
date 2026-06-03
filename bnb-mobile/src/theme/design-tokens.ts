@@ -6,17 +6,17 @@
 export const colors = {
   // Primary brand colors
   primary: {
-    50: '#FFF7ED',
-    100: '#FFEDD5',
-    200: '#FED7AA',
-    300: '#FDBA74',
-    400: '#FB923C',
-    500: '#F97316', // Primary accent
-    600: '#EA580C',
-    700: '#C2410C',
-    800: '#9A3412',
-    900: '#7C2D12',
-    950: '#431407',
+    50: '#FFF7F2',
+    100: '#FFE6D6',
+    200: '#FFC49E',
+    300: '#FF9D66',
+    400: '#F77737',
+    500: '#EB5E28', // Primary accent
+    600: '#C94A1C',
+    700: '#9F3513',
+    800: '#7A290F',
+    900: '#5C1F0B',
+    950: '#351005',
   },
 
   // Secondary brand colors
@@ -306,14 +306,14 @@ export const shadows = {
     elevation: 16,
   },
   glow: {
-    shadowColor: '#F97316',
+    shadowColor: '#EB5E28',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
     elevation: 10,
   },
   'glow-lg': {
-    shadowColor: '#F97316',
+    shadowColor: '#EB5E28',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 40,

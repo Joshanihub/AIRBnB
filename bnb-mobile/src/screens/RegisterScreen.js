@@ -18,6 +18,7 @@ import {
   Image,
 } from 'react-native';
 import { Mail, Lock, User, Phone, ChevronRight, ArrowLeft } from 'lucide-react-native';
+import supabase from '../lib/supabase';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -44,13 +45,12 @@ const typography = {
 // =============================================================================
 let useAuth = null;
 let useTranslation = null;
-let apiClient = null;
 let WebBrowser = null;
 let AuthSession = null;
 let Constants = null;
 
 try {
-  useAuth = require('../hooks/useAuth.safe').useAuth;
+  useAuth = require('../hooks/useAuth').useAuth;
 } catch (e) {
   console.log('useAuth not available');
 }
@@ -59,12 +59,6 @@ try {
   useTranslation = require('../hooks/useTranslation').useTranslation;
 } catch (e) {
   console.log('useTranslation not available');
-}
-
-try {
-  apiClient = require('../config/api').apiClient;
-} catch (e) {
-  console.log('apiClient not available');
 }
 
 try {
@@ -114,6 +108,7 @@ export default function RegisterScreen({ navigation }) {
   }
 
   const login = authContext?.login;
+  const signUpWithEmail = authContext?.signUpWithEmail;
 
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -137,7 +132,7 @@ export default function RegisterScreen({ navigation }) {
 
   const handleLoginSuccess = async (data) => {
     if (login) {
-      await login(data.accessToken || data.token, data.refreshToken, data.user);
+      await login(data.accessToken || data.token, '', data.user);
     }
     if (navigation) {
       navigation.replace('MainApp');
@@ -145,10 +140,10 @@ export default function RegisterScreen({ navigation }) {
   };
 
   const handleGoogleLogin = async () => {
-    if (!AuthSession || !apiClient) {
+    if (!AuthSession || !supabase) {
       Alert.alert(
         'Google Sign-In Not Available', 
-        'Google Sign-In requires a development build and is not available in Expo Go. Please use email sign-in for testing.',
+        'Google Sign-In requires Supabase mobile auth and a development build. Please use email sign-up for testing.',
         [{ text: 'OK', style: 'default' }]
       );
       return;
@@ -184,14 +179,14 @@ export default function RegisterScreen({ navigation }) {
       const result = await request.promptAsync(discovery);
       
       if (result.type === 'success' && result.params.code) {
-        const res = await apiClient.post(`/auth/google/login`, {
-          code: result.params.code,
-          redirectUri: AuthSession.makeRedirectUri({
-            scheme: 'bnb-mobile',
-            path: 'auth',
-          })
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            queryParams: { access_type: 'offline', prompt: 'consent' },
+          },
         });
-        await handleLoginSuccess(res.data);
+        if (error) throw error;
+        if (data?.url) await WebBrowser.openAuthSessionAsync(data.url);
       } else if (result.type === 'cancel') {
         Alert.alert(t('auth.sign_in_cancelled'), t('auth.you_cancelled'));
       }
@@ -226,27 +221,20 @@ export default function RegisterScreen({ navigation }) {
 
     setLoading(true);
     try {
-      if (apiClient) {
-        const res = await apiClient.post('/auth/signup', {
-          name: `${formData.firstName} ${formData.lastName}`.trim(),
-          email: formData.email.toLowerCase(),
-          phone: formData.phone ? `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}` : null,
-          password: formData.password,
-          role: 'client',
-        });
-
-        if (res.status === 201) {
-          await handleLoginSuccess(res.data);
-        }
-      } else {
-        // Mock registration
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        Alert.alert('Success', 'Account created successfully!', [
-          { text: 'OK', onPress: () => navigation?.navigate('Login') }
-        ]);
+      if (!signUpWithEmail) {
+        throw new Error('Supabase mobile auth is not configured.');
       }
+      await signUpWithEmail({
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        email: formData.email.toLowerCase(),
+        password: formData.password,
+        role: 'CLIENT',
+      });
+      Alert.alert('Success', 'Account created successfully. Check your email if confirmation is required.', [
+        { text: 'OK', onPress: () => navigation?.navigate('Login') }
+      ]);
     } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Registration failed. Please try again.';
+      const errorMessage = error?.message || 'Registration failed. Please try again.';
       Alert.alert('Error', errorMessage);
     } finally {
       setLoading(false);

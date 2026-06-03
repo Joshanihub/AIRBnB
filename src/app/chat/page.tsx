@@ -210,7 +210,7 @@ function ChatPage() {
       setFilteredConversations(conversations);
       return;
     }
-    const filtered = conversations.filter(conv => 
+    const filtered = conversations.filter(conv =>
       conv.name.toLowerCase().includes(query.toLowerCase()) ||
       (conv.business_name && conv.business_name.toLowerCase().includes(query.toLowerCase()))
     );
@@ -263,6 +263,8 @@ function ChatPage() {
     }
   };
 
+  const assistantApiUrl = process.env.NEXT_PUBLIC_AI_ASSISTANT_URL || '/api/intelligence/assistant/chat';
+
   const handleAssistantSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !token) return;
@@ -291,12 +293,12 @@ function ChatPage() {
           // Extract price range if mentioned
           const priceMatch = outbound.match(/(?:under|below|less than)\s+(\d+)/i);
           const priceRange = priceMatch ? `0-${priceMatch[1]}` : undefined;
-          
+
           const recRes = await axios.get(`${apiBaseUrl}/chat/recommendations/properties`, {
             params: { limit: 3, price_range: priceRange },
             headers: { Authorization: `Bearer ${token}` }
           });
-          
+
           recommendations = recRes.data.map((prop: any) => ({
             id: prop.id,
             name: prop.name,
@@ -310,7 +312,7 @@ function ChatPage() {
       }
 
       const res = await axios.post(
-        `${apiBaseUrl}/intelligence/assistant/chat`,
+        assistantApiUrl,
         { message: outbound, sessionId },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -326,7 +328,8 @@ function ChatPage() {
           escalateToHuman: !!res.data?.escalateToHuman
         }
       ]);
-    } catch {
+    } catch (error) {
+      console.error('Assistant API error:', error);
       setAssistantMessages((prev) => [
         ...prev,
         {
@@ -397,8 +400,8 @@ function ChatPage() {
                       className="w-full p-3 flex items-center gap-3 hover:bg-white/5 rounded-lg transition-colors text-left"
                     >
                       <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 shrink-0">
-                        <Image 
-                          src={user.profile_picture_url || `https://ui-avatars.com/api/?name=${user.name}`} 
+                        <Image
+                          src={user.profile_picture_url || `https://ui-avatars.com/api/?name=${user.name}`}
                           alt={user.name}
                           width={32}
                           height={32}
@@ -467,8 +470,8 @@ function ChatPage() {
                   )}
                 >
                   <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white/5 shrink-0">
-                    <Image 
-                      src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`} 
+                    <Image
+                      src={conv.profile_picture_url || `https://ui-avatars.com/api/?name=${conv.name}`}
                       alt={conv.name}
                       width={48}
                       height={48}
@@ -496,7 +499,7 @@ function ChatPage() {
               <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
                 <button onClick={() => setAssistantMode(false)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
                 <h3 className="font-bold text-bnb-cream">Mira AI Assistant</h3>
-                <button 
+                <button
                   onClick={handleClearChat}
                   className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
                   title="Clear conversation"
@@ -583,8 +586,8 @@ function ChatPage() {
               <div className="p-6 border-b border-white/5 flex items-center gap-4 bg-bnb-dark/40">
                 <button onClick={() => setSelectedUser(null)} className="md:hidden p-2 text-bnb-silver"><ArrowLeft size={20} /></button>
                 <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10">
-                  <Image 
-                    src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`} 
+                  <Image
+                    src={selectedUser.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedUser.name}`}
                     alt={selectedUser.name}
                     width={40}
                     height={40}
@@ -592,7 +595,7 @@ function ChatPage() {
                   />
                 </div>
                 <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
-                <button 
+                <button
                   onClick={handleClearChat}
                   className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
                   title="Clear conversation"

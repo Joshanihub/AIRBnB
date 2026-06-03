@@ -1,29 +1,86 @@
-import { Router } from 'express';
-import * as roomsController from '../controllers/rooms.controller.js';
-import * as amenitiesController from '../controllers/amenities.controller.js';
-import { authenticate as authMiddleware } from '../middleware/auth.middleware.js';
-import { requireFeature } from '../middleware/subscription.middleware.js';
+import express, { Router } from 'express';
+import {
+  createRoom,
+  getRoom,
+  getHostRooms,
+  updateRoom,
+  deleteRoom,
+  publishRoom,
+  unpublishRoom,
+  searchRooms,
+  addRoomImage,
+  deleteRoomImage,
+} from '../controllers/rooms.controller.js';
+import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
 
-const router = Router();
+const router: Router = express.Router();
 
-router.get("/", roomsController.getAllRooms);
-router.get("/featured", roomsController.getFeaturedRooms);
-router.get("/popular", roomsController.getPopularStays);
-router.get("/saved", authMiddleware, roomsController.getSavedRooms);
+/**
+ * Public routes
+ */
 
-// Public amenities endpoint for filtering
-router.get("/amenities", amenitiesController.getAmenities);
+/**
+ * GET /api/v1/rooms/search
+ * Search all published rooms
+ */
+router.get('/search', optionalAuth, searchRooms);
 
-router.get("/:id", roomsController.getRoomById);
-router.get("/:id/booked-dates", roomsController.getRoomBookedDates);
+/**
+ * GET /api/v1/rooms/:id
+ * Get a specific room
+ */
+router.get('/:id', optionalAuth, getRoom);
 
-router.post("/", authMiddleware, requireFeature('properties_limit'), roomsController.createRoom);
-router.post("/:id/publish", authMiddleware, roomsController.publishRoom);
-router.post("/:id/save", authMiddleware, roomsController.toggleSaveRoom);
+/**
+ * Protected routes (require authentication)
+ */
 
-// Smart Hosting APIs - Gated
-router.get("/:id/smart-pricing", authMiddleware, requireFeature('SMART_PRICING'), roomsController.getSmartPricing);
+/**
+ * POST /api/v1/rooms
+ * Create a new room
+ */
+router.post('/', authenticate, createRoom);
 
-router.post("/become-owner", authMiddleware, roomsController.becomeOwner);
+/**
+ * GET /api/v1/rooms/host/my-rooms
+ * Get host's rooms
+ */
+router.get('/host/my-rooms', authenticate, getHostRooms);
+
+/**
+ * PATCH /api/v1/rooms/:id
+ * Update a room
+ */
+router.patch('/:id', authenticate, updateRoom);
+
+/**
+ * DELETE /api/v1/rooms/:id
+ * Delete a room
+ */
+router.delete('/:id', authenticate, deleteRoom);
+
+/**
+ * POST /api/v1/rooms/:id/publish
+ * Publish a room
+ */
+router.post('/:id/publish', authenticate, publishRoom);
+
+/**
+ * POST /api/v1/rooms/:id/unpublish
+ * Unpublish a room
+ */
+router.post('/:id/unpublish', authenticate, unpublishRoom);
+
+/**
+ * POST /api/v1/rooms/:id/images
+ * Add room image
+ */
+router.post('/:id/images', authenticate, addRoomImage);
+
+/**
+ * DELETE /api/v1/rooms/images/:imageId
+ * Delete room image
+ */
+router.delete('/images/:imageId', authenticate, deleteRoomImage);
 
 export default router;

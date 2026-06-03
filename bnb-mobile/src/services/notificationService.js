@@ -229,7 +229,6 @@ export const notificationService = {
       await AsyncStorage.setItem('notification_settings', JSON.stringify(settings));
       
       // Send settings to server
-      // const token = await AsyncStorage.getItem('authToken');
       // if (token) {
       //   await notificationService.sendNotification({
       //     type: 'settings_update',

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { roomsAPI } from '@/services/real-api';
 import api from '@/services/api';
 import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
+import { ListingStatus } from '@/types/shared-types';
 
 interface Experience {
   id: string;
@@ -343,7 +344,12 @@ export default function ExperiencesPage() {
                   key={experience.id}
                   experience={{
                     ...experience,
-                    images: experience.images || ['/api/placeholder/300/200', '/api/placeholder/300/201', '/api/placeholder/300/202']
+                    images: experience.images || ['/api/placeholder/300/200', '/api/placeholder/300/201', '/api/placeholder/300/202'],
+                    base_price: experience.price,
+                    pricing_type: experience.isFixedPrice ? 'fixed' : 'per_person',
+                    is_mobile_service: false,
+                    auto_confirm: true,
+                    status: ListingStatus.ACTIVE
                   }}
                   currentLanguage="en"
                   currentCurrency="USD"

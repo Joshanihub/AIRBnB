@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
+import { supabase } from '../lib/supabase';
 
 const COLORS = {
   cream: '#FFFCF2',
@@ -65,7 +66,8 @@ export default function SecurityCenterScreen({ navigation }) {
   const fetchSecurityData = async () => {
     try {
       setLoading(true);
-      const token = await AsyncStorage.getItem('authToken');
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
       
       if (!token) {
         setLoading(false);
@@ -129,7 +131,7 @@ export default function SecurityCenterScreen({ navigation }) {
   const getScoreColor = (score) => {
     if (score >= 80) return COLORS.success;
     if (score >= 60) return COLORS.warning;
-    if (score >= 40) return '#F97316';
+    if (score >= 40) return COLORS.accent;
     return COLORS.error;
   };
 
@@ -151,7 +153,8 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              const token = await AsyncStorage.getItem('authToken');
+              const { data } = await supabase.auth.getSession();
+              const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -177,7 +180,8 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              const token = await AsyncStorage.getItem('authToken');
+              const { data } = await supabase.auth.getSession();
+              const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/revoke-all`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` }

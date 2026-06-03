@@ -173,7 +173,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
         <Button
           variant="glass"
           size="sm"
-          icon={<Bug className="w-4 h-4" />}
+          leftIcon={Bug}
           onClick={() => setIsExpanded(true)}
           className="shadow-lg"
         >
@@ -192,9 +192,11 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
             <Button
               variant="ghost"
               size="xs"
-              icon={<EyeOff className="w-4 h-4" />}
               onClick={() => setIsExpanded(false)}
-            />
+              aria-label="Hide dev tools"
+            >
+              <EyeOff className="w-4 h-4" />
+            </Button>
           </div>
 
           <div className="flex border-b">
@@ -260,7 +262,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                     <Button
                       variant="outline"
                       size="xs"
-                      icon={<Zap className="w-3 h-3" />}
+                      leftIcon={Zap}
                       onClick={toggleMockData}
                     >
                       Toggle Mock Data
@@ -268,7 +270,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                     <Button
                       variant="outline"
                       size="xs"
-                      icon={<Trash2 className="w-3 h-3" />}
+                      leftIcon={Trash2}
                       onClick={clearStorage}
                     >
                       Clear Storage
@@ -276,7 +278,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                     <Button
                       variant="outline"
                       size="xs"
-                      icon={<RefreshCw className="w-3 h-3" />}
+                      leftIcon={RefreshCw}
                       onClick={() => window.location.reload()}
                     >
                       Reload
@@ -303,7 +305,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                     <Button
                       variant="ghost"
                       size="xs"
-                      icon={<Download className="w-3 h-3" />}
+                      leftIcon={Download}
                       onClick={exportLogs}
                     >
                       Export
@@ -311,7 +313,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                     <Button
                       variant="ghost"
                       size="xs"
-                      icon={<Trash2 className="w-3 h-3" />}
+                      leftIcon={Trash2}
                       onClick={clearLogs}
                     >
                       Clear

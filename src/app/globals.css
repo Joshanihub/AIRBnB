@@ -88,14 +88,14 @@
   /* ============================================
      MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
      ============================================ */
-  
+
   /* --- BRAND --- */
-  --color-brand: #FF385C;
-  --color-brand-dark: #D6002D;
-  --color-brand-deeper: #A80022;
-  --color-brand-light: #FFE4EA;
-  --color-brand-lighter: #FFF5F7;
-  
+  --color-brand: #EB5E28;
+  --color-brand-dark: #C94A1C;
+  --color-brand-deeper: #9F3513;
+  --color-brand-light: #FFE6D6;
+  --color-brand-lighter: #FFF7F2;
+
   /* --- NEUTRALS (THE BACKBONE) --- */
   --color-black: #111111;
   --color-gray-900: #222222;
@@ -107,7 +107,7 @@
   --color-gray-100: #F5F5F5;
   --color-gray-50: #FAFAFA;
   --color-white: #FFFFFF;
-  
+
   /* --- SEMANTIC COLORS (MEANING-LOCKED) --- */
   /* SUCCESS — only for: confirmed, paid, verified, complete, active */
   --color-success: #0A7B3E;
@@ -115,35 +115,35 @@
   --color-success-surface: #E6F5EC;
   --color-success-border: #A3D9B8;
   --color-success-icon: #0A7B3E;
-  
+
   /* WARNING — only for: pending, attention needed, action required, expiring */
   --color-warning: #92550A;
   --color-warning-dark: #6B3C07;
   --color-warning-surface: #FDF3E3;
   --color-warning-border: #F5C97A;
   --color-warning-icon: #C47D0E;
-  
+
   /* ERROR — only for: failed, declined, error, invalid, danger, cancelled */
   --color-error: #B91C1C;
   --color-error-dark: #991B1B;
   --color-error-surface: #FEF2F2;
   --color-error-border: #FCA5A5;
   --color-error-icon: #DC2626;
-  
+
   /* INFO — only for: informational, tips, neutral announcements, links */
   --color-info: #1D4ED8;
   --color-info-dark: #1E3A8A;
   --color-info-surface: #EFF6FF;
   --color-info-border: #BFDBFE;
   --color-info-icon: #2563EB;
-  
+
   /* --- SPECIAL PURPOSE --- */
   --color-rating: #E05C00;
   --color-verified: #0055CC;
   --color-premium: #92601A;
-  --color-superhost: #FF385C;
+  --color-superhost: #EB5E28;
   --color-eco: #166534;
-  
+
   /* --- OVERLAYS --- */
   --color-overlay-light: rgba(0, 0, 0, 0.04);
   --color-overlay-medium: rgba(0, 0, 0, 0.08);
@@ -155,18 +155,18 @@
     rgba(0,0,0,0) 40%,
     rgba(0,0,0,0.65) 100%
   );
-  
+
   /* --- SKELETON / LOADING --- */
   --color-skeleton-base: #E8E8E8;
   --color-skeleton-shine: #F5F5F5;
-  
+
   /* --- LEGACY BNB TOKENS (for backward compatibility) --- */
   --bnb-cream: var(--color-white);
   --bnb-silver: var(--color-gray-500);
   --bnb-accent: var(--color-brand);
   --bnb-dark: var(--color-gray-900);
   --bnb-glass: var(--color-gray-700);
-  
+
   /* High Contrast Text Colors for Accessibility */
   --bnb-text-primary: var(--color-white);
   --bnb-text-secondary: var(--color-gray-100);
@@ -178,7 +178,7 @@
 
 @layer base {
   body {
-    @apply bg-bnb-neutral-0 text-bnb-text-on-light antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
+    @apply bg-bnb-dark text-bnb-text-primary antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
 
@@ -193,11 +193,11 @@
   .google-signin-container {
     @apply w-full h-14 min-h-[56px] flex justify-center items-center bg-white rounded-2xl overflow-hidden shadow-xl relative;
   }
-  
+
   .google-signin-container iframe {
     @apply absolute inset-0 w-full h-full;
   }
-  
+
   .google-signin-container > div {
     @apply relative z-10;
   }
@@ -285,7 +285,7 @@
 
   /* Cards - Exact Mira Specifications */
   .mira-card {
-    @apply bg-white border border-bnb-neutral-200 rounded-2xl shadow-sm transition-all duration-200;
+    @apply bg-bnb-dark border border-white/5 rounded-2xl shadow-sm transition-all duration-200;
   }
 
   .mira-card:hover {
@@ -293,7 +293,7 @@
   }
 
   .mira-card-listing {
-    @apply bg-white border border-bnb-neutral-200 rounded-2xl shadow-sm overflow-hidden transition-all duration-200;
+    @apply bg-bnb-dark border border-white/5 rounded-2xl shadow-sm overflow-hidden transition-all duration-200;
   }
 
   .mira-card-listing:hover {
@@ -301,7 +301,7 @@
   }
 
   .mira-card-content {
-    @apply bg-white border border-bnb-neutral-200 rounded-xl shadow-sm transition-all duration-200;
+    @apply bg-bnb-dark border border-white/5 rounded-xl shadow-sm transition-all duration-200;
   }
 
   .mira-card-content:hover {
@@ -309,7 +309,7 @@
   }
 
   .mira-card-compact {
-    @apply bg-white border border-bnb-neutral-200 rounded-lg shadow-sm transition-all duration-200;
+    @apply bg-bnb-dark border border-white/5 rounded-lg shadow-sm transition-all duration-200;
   }
 
   .mira-card-compact:hover {
@@ -387,11 +387,11 @@ input[type="number"] {
   .btn-danger {
     transition: none;
   }
-  
+
   .glass-card-premium:hover {
     transform: none;
   }
-  
+
   .btn-primary:hover,
   .btn-glass:hover,
   .btn-secondary:hover,
@@ -510,11 +510,11 @@ input[type="number"] {
   .glass-panel {
     border-radius: 1.5rem;
   }
-  
+
   .glass-card-premium {
     border-radius: 1.5rem;
   }
-  
+
   .btn-primary,
   .btn-glass,
   .btn-secondary,
@@ -530,7 +530,7 @@ input[type="number"] {
   .mobile-header {
     @apply px-6;
   }
-  
+
   .mobile-bottom-nav-content {
     @apply px-4;
   }
@@ -542,11 +542,11 @@ input[type="number"] {
     width: 4px;
     height: 4px;
   }
-  
+
   ::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   ::-webkit-scrollbar-thumb {
     background: var(--bnb-glass);
     border-radius: 100px;
@@ -558,20 +558,20 @@ input[type="number"] {
   .mobile-header {
     padding-top: max(0.75rem, env(safe-area-inset-top));
   }
-  
+
   .mobile-bottom-nav {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
-  
+
   .mobile-drawer {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  
+
   .mobile-bottom-sheet {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
-  
+
   body {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -596,11 +596,11 @@ input[type="number"] {
   h1 {
     @apply text-3xl sm:text-4xl md:text-5xl;
   }
-  
+
   h2 {
     @apply text-2xl sm:text-3xl md:text-4xl;
   }
-  
+
   h3 {
     @apply text-xl sm:text-2xl md:text-3xl;
   }
@@ -621,7 +621,7 @@ input[type="number"] {
   .animate-fade-in {
     animation-duration: 200ms;
   }
-  
+
   .animate-slide-in-up {
     animation-duration: 250ms;
   }
@@ -632,11 +632,11 @@ input[type="number"] {
   .mobile-header {
     @apply py-2;
   }
-  
+
   .mobile-bottom-nav {
     @apply py-1;
   }
-  
+
   .mobile-bottom-nav-content {
     @apply py-1;
   }
@@ -653,11 +653,11 @@ input[type="number"] {
   .btn-danger {
     transition: none;
   }
-  
+
   .glass-card-premium:hover {
     transform: none;
   }
-  
+
   .btn-primary:hover,
   .btn-glass:hover,
   .btn-secondary:hover,
@@ -776,11 +776,11 @@ input[type="number"] {
   .glass-panel {
     border-radius: 1.5rem;
   }
-  
+
   .glass-card-premium {
     border-radius: 1.5rem;
   }
-  
+
   .btn-primary,
   .btn-glass,
   .btn-secondary,
@@ -796,7 +796,7 @@ input[type="number"] {
   .mobile-header {
     @apply px-6;
   }
-  
+
   .mobile-bottom-nav-content {
     @apply px-4;
   }
@@ -808,11 +808,11 @@ input[type="number"] {
     width: 4px;
     height: 4px;
   }
-  
+
   ::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   ::-webkit-scrollbar-thumb {
     background: var(--bnb-glass);
     border-radius: 100px;
@@ -824,20 +824,20 @@ input[type="number"] {
   .mobile-header {
     padding-top: max(0.75rem, env(safe-area-inset-top));
   }
-  
+
   .mobile-bottom-nav {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
-  
+
   .mobile-drawer {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  
+
   .mobile-bottom-sheet {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
-  
+
   body {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -862,11 +862,11 @@ input[type="number"] {
   h1 {
     @apply text-3xl sm:text-4xl md:text-5xl;
   }
-  
+
   h2 {
     @apply text-2xl sm:text-3xl md:text-4xl;
   }
-  
+
   h3 {
     @apply text-xl sm:text-2xl md:text-3xl;
   }
@@ -887,7 +887,7 @@ input[type="number"] {
   .animate-fade-in {
     animation-duration: 200ms;
   }
-  
+
   .animate-slide-in-up {
     animation-duration: 250ms;
   }
@@ -936,11 +936,11 @@ input[type="number"] {
   .mobile-header {
     @apply py-2;
   }
-  
+
   .mobile-bottom-nav {
     @apply py-1;
   }
-  
+
   .mobile-bottom-nav-content {
     @apply py-1;
   }

@@ -4,6 +4,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { queryClient } from './query-client';
 import { getEnvironmentConfig, logger } from './environment';
 import { ApiResponse, ApiError } from '@/types/shared-types';
+import { clearLegacyAuthStorage, getSupabaseAccessToken } from './supabase-session';
 
 // Enhanced error class for better error handling
 export class APIError extends Error {
@@ -52,10 +53,10 @@ class UnifiedAPIClient {
   private setupInterceptors() {
     // Request interceptor
     this.client.interceptors.request.use(
-      (config: any) => {
+      async (config: any) => {
         // Add auth token
         if (!config.skipAuth) {
-          const token = this.getAuthToken();
+          const token = await this.getAuthToken();
           if (token) {
             config.headers.Authorization = `Bearer ${token}`;
           }
@@ -119,7 +120,7 @@ class UnifiedAPIClient {
           originalRequest._retry = true;
 
           try {
-            const newToken = await this.refreshToken();
+            const newToken = await this.refreshSessionToken();
             if (newToken) {
               originalRequest.headers.Authorization = `Bearer ${newToken}`;
               return this.client(originalRequest);
@@ -178,48 +179,20 @@ class UnifiedAPIClient {
     );
   }
 
-  private getAuthToken(): string | null {
+  private async getAuthToken(): Promise<string | null> {
     if (typeof window === 'undefined') return null;
-    
-    // Try admin token first for admin routes, then regular token
-    const isAdminRoute = window.location.pathname.startsWith('/admin') || 
-                        window.location.pathname.startsWith('/super-admin');
-    
-    if (isAdminRoute) {
-      return localStorage.getItem('admin_token') || localStorage.getItem('bnb_token');
-    }
-    
-    return localStorage.getItem('bnb_token');
+    return getSupabaseAccessToken();
   }
 
-  private async refreshToken(): Promise<string | null> {
-    try {
-      const refreshToken = localStorage.getItem('bnb_refresh_token');
-      if (!refreshToken) return null;
-
-      const response = await axios.post(
-        `${this.baseURL}/auth/refresh-token`,
-        { refreshToken },
-        { withCredentials: true }
-      );
-
-      const { accessToken } = response.data;
-      localStorage.setItem('bnb_token', accessToken);
-      
-      return accessToken;
-    } catch (error) {
-      console.error('Token refresh failed:', error);
-      return null;
-    }
+  private async refreshSessionToken(): Promise<string | null> {
+    return getSupabaseAccessToken();
   }
 
   private clearAuth(): void {
     if (typeof window === 'undefined') return;
     
-    localStorage.removeItem('bnb_token');
-    localStorage.removeItem('bnb_refresh_token');
+    clearLegacyAuthStorage();
     localStorage.removeItem('bnb_user');
-    localStorage.removeItem('admin_token');
     
     // Clear related query cache
     queryClient.invalidateQueries({ queryKey: ['auth'] });

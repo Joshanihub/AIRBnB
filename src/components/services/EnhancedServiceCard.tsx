@@ -51,7 +51,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
 
   return (
     <div 
-      className={`group relative bg-bnb-glass/60 backdrop-blur-xl border border-bnb-silver/40 rounded-xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 motion-safe:transition-all motion-reduce:transition-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
+      className={`group relative mira-card-listing cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
       {/* Image Section - Airbnb Style with Mira Theme */}
@@ -71,10 +71,10 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         {/* Favorite Button - Airbnb Style */}
         <button
           onClick={handleFavoriteToggle}
-          className="absolute top-3 right-3 p-2.5 bg-bnb-glass/90 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-silver/30"
+          className="absolute top-3 right-3 p-2.5 bg-white/95 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-neutral-200"
           disabled={toggleFavorite.isPending}
         >
-          <Heart className={`w-5 h-5 transition-colors duration-200 ${service.isGuestFavorite ? 'fill-red-500 text-red-500' : 'text-bnb-text-secondary group-hover/favorite:text-red-500'} drop-shadow-lg`} />
+          <Heart className={`w-5 h-5 transition-colors duration-200 ${service.isGuestFavorite ? 'fill-bnb-error text-bnb-error' : 'text-bnb-neutral-600 group-hover/favorite:text-bnb-error'} drop-shadow-lg`} />
         </button>
         
         {/* Top Rated Badge */}
@@ -89,7 +89,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         {/* Guest Favorite Badge */}
         {service.isGuestFavorite && (
           <div className="absolute top-16 left-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-black/80 text-white">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-bnb-dark/85 text-white">
               Guest favorite
             </span>
           </div>
@@ -99,16 +99,16 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
       {/* Content Section - Airbnb Style with Mira Theme */}
       <div className="p-3 space-y-1">
         {/* Service Title */}
-        <h3 className="text-sm font-semibold text-bnb-text-primary line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
+        <h3 className="text-sm font-semibold text-bnb-text-on-light line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
           {service.title}
         </h3>
 
         {/* Provider and Duration */}
-        <div className="flex items-center gap-1 text-sm text-bnb-text-secondary">
+        <div className="flex items-center gap-1 text-sm text-bnb-text-muted-on-light">
           <span>{service.provider?.name || 'Professional Service'}</span>
           {service.duration_minutes && (
             <>
-              <span className="text-bnb-text-muted">•</span>
+              <span className="text-bnb-neutral-400">•</span>
               <span>{formatDuration(service.duration_minutes)}</span>
             </>
           )}
@@ -117,18 +117,18 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         {/* Rating */}
         {service.avg_rating && (
           <div className="flex items-center gap-1 text-sm">
-            <Star className="w-4 h-4 text-amber-500 fill-current" />
-            <span className="font-medium text-bnb-text-primary">{service.avg_rating.toFixed(1)}</span>
+            <Star className="w-4 h-4 text-bnb-rating fill-current" />
+            <span className="font-medium text-bnb-text-on-light">{service.avg_rating.toFixed(1)}</span>
             {service.review_count && (
-              <span className="text-bnb-text-secondary">({service.review_count})</span>
+              <span className="text-bnb-text-muted-on-light">({service.review_count})</span>
             )}
           </div>
         )}
 
         {/* Price - Airbnb Style with Mira Theme */}
-        <div className="text-sm font-semibold text-bnb-text-primary">
+        <div className="text-sm font-semibold text-bnb-text-on-light">
           <span className="text-bnb-accent">{formatCurrency(service.base_price, service.currency, currentLanguage)}</span>
-          <span className="font-normal text-bnb-text-secondary"> per service</span>
+          <span className="font-normal text-bnb-text-muted-on-light"> per service</span>
         </div>
 
         {/* Additional Badges */}
@@ -139,7 +139,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
             </span>
           )}
           {service.is_mobile_service && (
-            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-bnb-glass/50 text-bnb-text-primary border border-bnb-silver/30">
+            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-bnb-neutral-100 text-bnb-text-on-light border border-bnb-neutral-200">
               Mobile Service
             </span>
           )}

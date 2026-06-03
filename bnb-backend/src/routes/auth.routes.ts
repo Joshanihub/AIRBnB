@@ -6,11 +6,13 @@ import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-// Email/Password Authentication
-router.post('/login', authController.login);
-router.post('/signup', authController.signup);
-router.post('/google/login', authController.googleLogin);
-router.post('/refresh-token', authController.refreshToken);
+// Supabase Auth is now the primary session provider. These legacy JWT endpoints
+// remain as explicit tombstones so old clients fail loudly instead of creating
+// parallel sessions.
+router.post('/login', authController.deprecatedJwtAuth);
+router.post('/signup', authController.deprecatedJwtAuth);
+router.post('/google/login', authController.deprecatedJwtAuth);
+router.post('/refresh-token', authController.deprecatedJwtAuth);
 router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getMe);
 router.patch('/profile', authenticate, authController.updateProfile);

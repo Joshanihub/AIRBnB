@@ -1,21 +1,67 @@
-import { Router } from 'express';
-import * as bookingsController from '../controllers/bookings.controller.js';
-import { authenticate as authMiddleware, requireRole } from '../middleware/auth.middleware.js';
-import { Role } from '@prisma/client';
+import express, { Router } from 'express';
+import {
+  createBooking,
+  getBooking,
+  getUserBookings,
+  getHostBookings,
+  updateBookingStatus,
+  cancelBooking,
+  checkAvailability,
+  getBookingsByDateRange,
+} from '../controllers/bookings.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
-const router = Router();
+const router: Router = express.Router();
 
-// Guest Routes
-router.get("/", authMiddleware, bookingsController.getMyBookings);
-router.get("/my-bookings", authMiddleware, bookingsController.getMyBookings);
-router.get("/:id", authMiddleware, bookingsController.getBookingById);
-router.get("/:id/itinerary", authMiddleware, bookingsController.getItinerary);
-router.post("/", authMiddleware, bookingsController.createBooking);
-router.post("/:id/cancel", authMiddleware, bookingsController.cancelBooking);
+// All booking routes require authentication
+router.use(authenticate);
 
-// --- NEW CHECK-IN/OUT ENDPOINTS ---
-// Guest confirms their own check-in/out
-router.post("/:id/check-in", authMiddleware, requireRole([Role.CLIENT]), bookingsController.checkIn);
-router.post("/:id/check-out", authMiddleware, requireRole([Role.CLIENT]), bookingsController.checkOut);
+/**
+ * POST /api/v1/bookings
+ * Create a new booking
+ */
+router.post('/', createBooking);
+
+/**
+ * GET /api/v1/bookings/check-availability
+ * Check room availability for date range
+ */
+router.get('/check-availability', checkAvailability);
+
+/**
+ * GET /api/v1/bookings/user
+ * Get user's bookings
+ */
+router.get('/user', getUserBookings);
+
+/**
+ * GET /api/v1/bookings/host
+ * Get host's bookings (as property owner)
+ */
+router.get('/host', getHostBookings);
+
+/**
+ * GET /api/v1/bookings/admin/date-range
+ * Get bookings by date range (admin only)
+ */
+router.get('/admin/date-range', getBookingsByDateRange);
+
+/**
+ * GET /api/v1/bookings/:id
+ * Get a specific booking
+ */
+router.get('/:id', getBooking);
+
+/**
+ * PATCH /api/v1/bookings/:id/status
+ * Update booking status
+ */
+router.patch('/:id/status', updateBookingStatus);
+
+/**
+ * DELETE /api/v1/bookings/:id
+ * Cancel a booking
+ */
+router.delete('/:id', cancelBooking);
 
 export default router;

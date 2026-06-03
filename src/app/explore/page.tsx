@@ -417,9 +417,9 @@ export default function ExplorePage() {
     { name: 'Cleaning', icon: '🧹', color: 'bg-blue-500' },
     { name: 'Private Chef', icon: '👨‍🍳', color: 'bg-orange-500' },
     { name: 'Tour Guide', icon: '🗺', color: 'bg-green-500' },
-    { name: 'Airport Pickup', icon: '🚗', color: 'bg-purple-500' },
-    { name: 'Babysitting', icon: '👶', color: 'bg-pink-500' },
-    { name: 'Personal Training', icon: '💪', color: 'bg-red-500' }
+    { name: 'Airport Pickup', icon: '🚗', color: 'bg-bnb-primary-600' },
+    { name: 'Babysitting', icon: '👶', color: 'bg-bnb-accent' },
+    { name: 'Personal Training', icon: '💪', color: 'bg-bnb-primary-500' }
   ];
 
   const comprehensiveAmenities = [
@@ -703,6 +703,7 @@ export default function ExplorePage() {
       <AnimatePresence key="location-suggestions">
         {showLocationSuggestions && (
           <motion.div 
+            key="location-suggestions-dropdown"
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
@@ -794,7 +795,7 @@ export default function ExplorePage() {
               {/* Popular Categories */}
               <div>
                 <div className="flex items-center gap-3 mb-8">
-                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/10 rounded-xl flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-bnb-accent/20 to-bnb-primary-500/10 rounded-xl flex items-center justify-center">
                     <Compass className="w-4 h-4 text-purple-400" />
                   </div>
                   <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Popular Categories</h4>
@@ -822,10 +823,10 @@ export default function ExplorePage() {
           </motion.div>
         )}
 
-              {/* Suggested Destinations */}
-              <div>
+              {showLocationSuggestions && (
+              <div key="suggested-destinations">
                 <div className="flex items-center gap-3 mb-8">
-                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/10 rounded-xl flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-bnb-accent/20 to-bnb-primary-500/10 rounded-xl flex items-center justify-center">
                     <Compass className="w-4 h-4 text-purple-400" />
                   </div>
                   <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Suggested Destinations</h4>
@@ -919,6 +920,7 @@ export default function ExplorePage() {
                   ))}
                 </div>
               </div>
+              )}
       </AnimatePresence>
 
       {/* Advanced Filter Panel */}

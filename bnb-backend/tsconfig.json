@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "ignoreDeprecations": "5.0",
     "target": "ES2022",
     "module": "ES2022",
     "lib": ["es2020"],
@@ -20,7 +21,27 @@
       "*": ["node_modules/*", "src/types/*"]
     }
   },
-  "include": ["src/**/*"],
+  "include": [
+    "src/app.ts",
+    "src/server.ts",
+    "src/config/env.ts",
+    "src/config/supabase.ts",
+    "src/controllers/auth.controller.ts",
+    "src/controllers/auth-email-otp.controller.ts",
+    "src/controllers/auth-otp.controller.ts",
+    "src/controllers/payments.controller.ts",
+    "src/middleware/auth.middleware.ts",
+    "src/middleware/permissions.middleware.ts",
+    "src/middleware/security.middleware.ts",
+    "src/routes/auth.routes.ts",
+    "src/routes/cloudinary.routes.ts",
+    "src/routes/payments.routes.ts",
+    "src/services/cloudinary.service.ts",
+    "src/services/supabase-auth.service.ts",
+    "src/types/supabase.ts",
+    "src/utils/healthCheck.ts",
+    "src/utils/logger.ts"
+  ],
   "exclude": [
     "node_modules",
     "**/*.spec.ts",

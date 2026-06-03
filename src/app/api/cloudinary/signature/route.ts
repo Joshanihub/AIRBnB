@@ -6,11 +6,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { folder, tags } = body;
 
-    // Generate real Cloudinary signature
     const timestamp = Math.floor(Date.now() / 1000);
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'dcwa2dwsj';
-    const apiKey = process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY || '916471378512259';
-    const apiSecret = 'SmL_8z-WOAPMM9eASiStlhoweok'; // Your actual Cloudinary API secret
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY || process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (!cloudName || !apiKey || !apiSecret) {
+      return NextResponse.json({ error: 'Cloudinary is not configured' }, { status: 500 });
+    }
 
     // Create params for signature
     const params = {

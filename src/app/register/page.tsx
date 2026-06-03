@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
-import axios from 'axios';
+import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
 
 declare global {
   interface Window {
@@ -20,9 +20,23 @@ declare global {
   }
 }
 
+const formatGoogleAuthError = (error: unknown) => {
+  const message = error instanceof Error ? error.message : '';
+
+  if (
+    message.includes('accounts.google.com') ||
+    message.toLowerCase().includes('provider') ||
+    message.toLowerCase().includes('issuer')
+  ) {
+    return 'Google sign-in is not enabled in Supabase Auth. Enable Authentication > Providers > Google in Supabase and add the Google OAuth Client ID and Client Secret.';
+  }
+
+  return message || 'Google authentication failed.';
+};
+
 export default function RegisterPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { refreshUser } = useAuth();
   const { t } = useTranslation();
 
   const [isAdmin, setIsAdmin] = useState(false);
@@ -37,30 +51,23 @@ export default function RegisterPage() {
   });
 
   const googleButtonRef = useRef<HTMLDivElement>(null);
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  const handleLoginSuccess = useCallback(async (token: string, refreshToken: string, user: any) => {
-    const normalizedUser = {
-      ...user,
-      role: user.role.toLowerCase() as 'client' | 'super_admin' | 'host'
-    };
+  const completeSupabaseRegistration = useCallback(async () => {
+    const user = await refreshUser();
+    if (!user) {
+      router.push('/login?registered=check-email');
+      return;
+    }
 
-    // Login with email and password to set proper auth state
-    await login(formData.email, formData.password);
-
-    // Set cookies for middleware compatibility
-    document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-    document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-
-    if (normalizedUser.role === 'super_admin') {
+    if (user.role === 'super_admin') {
       router.push('/super-admin');
-    } else if (normalizedUser.role === 'host') {
+    } else if (user.role === 'host') {
       router.push('/admin');
     } else {
       router.push('/');
     }
-  }, [login, router, formData.email, formData.password]);
+  }, [refreshUser, router]);
 
   // Google Sign In Initialization
   useEffect(() => {
@@ -70,13 +77,20 @@ export default function RegisterPage() {
         callback: async (response: any) => {
           setLoading(true);
           try {
-            const res = await axios.post(`${apiBaseUrl}/auth/google/login`, {
-              id_token: response.credential
-            }, { withCredentials: true });
+            if (!isSupabaseConfigured()) {
+              throw new Error('Supabase Auth is not configured.');
+            }
 
-            handleLoginSuccess(res.data.accessToken || res.data.token, res.data.refreshToken, res.data.user);
+            const supabase = createSupabaseBrowserClient();
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: 'google',
+              token: response.credential,
+            });
+
+            if (error) throw error;
+            await completeSupabaseRegistration();
           } catch (error) {
-            alert("Google authentication failed.");
+            alert(formatGoogleAuthError(error));
           } finally {
             setLoading(false);
           }
@@ -96,7 +110,7 @@ export default function RegisterPage() {
         });
       }
     }
-  }, [googleClientId, apiBaseUrl, handleLoginSuccess]);
+  }, [googleClientId, completeSupabaseRegistration]);
 
   const handleRegister = async () => {
     if (!formData.email || !formData.phone || !formData.password) {
@@ -110,24 +124,36 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      const payload = {
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
+      if (!isSupabaseConfigured()) {
+        throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
+      }
+
+      const phone = formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`;
+      const name = `${formData.firstName} ${formData.lastName}`.trim();
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.auth.signUp({
         email: formData.email,
-        phone: formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`,
         password: formData.password,
-        role: isAdmin ? 'HOST' : 'CLIENT',
-        business_name: isAdmin ? formData.business_name : null,
-      };
+        options: {
+          data: {
+            name,
+            phone,
+            requested_role: isAdmin ? 'HOST' : 'CLIENT',
+            business_name: isAdmin ? formData.business_name : null,
+          },
+        },
+      });
 
-      const res = await axios.post(`${apiBase}/auth/signup`, payload);
+      if (error) throw error;
 
-      if (res.status === 201) {
-        const { accessToken, refreshToken, user } = res.data;
-        handleLoginSuccess(accessToken, refreshToken, user);
+      if (data.session) {
+        await completeSupabaseRegistration();
+      } else {
+        alert('Account created. Check your email to confirm your account, then sign in.');
+        router.push('/login?registered=check-email');
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || "Registration failed.");
+      alert(err.message || "Registration failed.");
     } finally {
       setLoading(false);
     }

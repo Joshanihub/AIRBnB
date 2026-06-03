@@ -141,7 +141,7 @@ export const usePerformanceOptimization = () => {
   // Calculate bundle size
   const calculateBundleSize = useCallback((): number => {
     // This would typically be calculated during build time
-    // For demo, we'll estimate based on loaded resources
+    // Estimate based on loaded resources when the browser does not expose richer metrics.
     const resources = performance.getEntriesByType('resource');
     return resources.reduce((total, resource) => total + ((resource as any).transferSize || 0), 0);
   }, []);

@@ -1,430 +1,740 @@
-# BNB SaaS Platform - Deployment Guide
+# 🚀 AIRBnB - Complete Deployment Guide
+## Frontend, Mobile, and Backend Deployment Instructions
 
-## Overview
+---
 
-This guide covers the deployment of the BNB SaaS platform with Super Admin functionality, promotions engine, and comprehensive admin tools.
+## 📋 Table of Contents
+1. [Backend Deployment](#backend-deployment)
+2. [Frontend Deployment](#frontend-deployment)
+3. [Mobile App Deployment](#mobile-app-deployment)
+4. [Production Checklist](#production-checklist)
 
-## Prerequisites
+---
 
-### System Requirements
-- **Node.js**: 18.x or higher
-- **PostgreSQL**: 14.x or higher
-- **Redis**: 6.x or higher (for caching and sessions)
-- **Nginx**: 1.20 or higher (reverse proxy)
-- **SSL Certificate**: For HTTPS
+# 🛠️ BACKEND DEPLOYMENT
 
-### Infrastructure
-- **Minimum RAM**: 4GB
-- **Recommended RAM**: 8GB+
-- **Storage**: 50GB+ SSD
-- **CPU**: 2+ cores recommended
+## Database Setup (Required First)
 
-## Environment Configuration
+Before deploying backend, ensure your Supabase database is set up with all required tables:
 
-### Production Environment Variables
-
-Create `.env.production` with the following variables:
-
+### Run Migrations
 ```bash
-# Database
-DATABASE_URL="postgresql://username:password@localhost:5432/bnb_db"
-DATABASE_SSL_MODE="require"
+# Go to your Supabase project dashboard
+# Click "SQL Editor" → "New Query"
+# Copy and run each migration file in order:
 
-# JWT Configuration
-JWT_SECRET="your-super-secure-jwt-secret-key-256-bits-minimum"
-JWT_REFRESH_SECRET="your-refresh-token-secret-key"
-JWT_EXPIRES_IN="15m"
-JWT_REFRESH_EXPIRES_IN="7d"
+# 1. 001_enforce_auth_constraints.sql
+# 2. 002_add_admin_features.sql
+# 3. 003_add_admin_approval_fields.sql
+# 4. 004_platform_features.sql
+# 5. 005_add_messaging_system.sql  <- NEW (for messaging)
 
-# Admin Security
-ADMIN_LOGIN_ENABLED="true"
-ADMIN_IP_ALLOWLIST="192.168.1.100,10.0.0.50,203.0.113.42"
-ADMIN_REQUIRE_2FA="true"
-ADMIN_SESSION_TIMEOUT="30"
-
-# Server Configuration
-NODE_ENV="production"
-PORT="3000"
-HOST="0.0.0.0"
-
-# CORS Configuration
-ALLOWED_ORIGINS="https://yourdomain.com,https://www.yourdomain.com"
-
-# Storage Configuration
-STORAGE_MODE="s3"  # or "local"
-AWS_ACCESS_KEY_ID="your-aws-access-key"
-AWS_SECRET_ACCESS_KEY="your-aws-secret-key"
-AWS_REGION="us-east-1"
-AWS_S3_BUCKET="your-bnb-bucket"
-
-# Email Configuration
-SENDGRID_API_KEY="your-sendgrid-api-key"
-FROM_EMAIL="noreply@yourdomain.com"
-
-# M-Pesa Configuration
-MPESA_CONSUMER_KEY="your-mpesa-consumer-key"
-MPESA_CONSUMER_SECRET="your-mpesa-consumer-secret"
-MPESA_PASSKEY="your-mpesa-passkey"
-MPESA_SHORTCODE="174379"
-MPESA_CALLBACK_URL="https://yourdomain.com/api/v1/payments/mpesa/callback"
-
-# Redis Configuration
-REDIS_URL="redis://localhost:6379"
-
-# Rate Limiting
-RATE_LIMIT_WINDOW_MS="900000"  # 15 minutes
-RATE_LIMIT_MAX_REQUESTS="100"
-
-# Security
-BCRYPT_ROUNDS="12"
-SESSION_SECRET="your-session-secret-key"
-
-# Monitoring
-LOG_LEVEL="info"
-SENTRY_DSN="your-sentry-dsn"  # Optional error tracking
+# Or run them all:
+cd bnb-backend
+cat migrations/*.sql | pbcopy  # macOS
+# paste into Supabase SQL editor
 ```
 
-## Database Setup
+### What's Created
+- ✅ Users table with roles
+- ✅ Rooms/listings table
+- ✅ Bookings table
+- ✅ Payments table
+- ✅ Reviews table
+- ✅ Admin tables
+- ✅ **Messages table** (NEW)
+- ✅ **Blocked users table** (NEW)
 
-### 1. Create Database
-```sql
-CREATE DATABASE bnb_db;
-CREATE USER bnb_app WITH PASSWORD 'secure_password';
-GRANT ALL PRIVILEGES ON DATABASE bnb_db TO bnb_app;
+---
+
+## Option 1: Railway.app (Recommended - Simplest)
+
+### Prerequisites
+- Railway account (free tier available)
+- GitHub repository connected
+
+### Step-by-Step
+
+1. **Connect GitHub to Railway**
+   ```bash
+   # Go to railway.app
+   # Click "New Project" → "Deploy from GitHub"
+   # Connect your GitHub account
+   # Select AIRBnB repository
+   ```
+
+2. **Set Environment Variables**
+   - In Railway dashboard, go to `Variables`
+   - Add these variables:
+   ```
+   DATABASE_URL=your_supabase_connection_string
+   SUPABASE_URL=https://tdinzhvuanppoitiweqt.supabase.co
+   SUPABASE_ANON_KEY=your_anon_key
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+   JWT_SECRET=your_jwt_secret
+   NODE_ENV=production
+   PORT=3000
+
+   # Payment Integration
+   MPESA_CONSUMER_KEY=your_key
+   MPESA_CONSUMER_SECRET=your_secret
+   MPESA_PASSKEY=your_passkey
+
+   # Image Storage
+   CLOUDINARY_CLOUD_NAME=your_cloud_name
+   CLOUDINARY_API_KEY=your_api_key
+   CLOUDINARY_API_SECRET=your_api_secret
+
+   # Monitoring
+   SENTRY_DSN=your_sentry_dsn
+
+   # Security
+   ALLOWED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+   FRONTEND_URL=https://yourdomain.com
+   ```
+
+3. **Deploy**
+   ```bash
+   # Push to main branch - Railway auto-deploys
+   git push origin main
+   ```
+
+4. **Verify Deployment**
+   ```bash
+   # Check logs in Railway dashboard
+   # Test health: https://your-railway-url/api/v1/auth/health
+   ```
+
+---
+
+## Option 2: Vercel with Serverless Functions
+
+### Prerequisites
+- Vercel account
+- Backend refactored for serverless (requires changes)
+
+### Limitation
+⚠️ Vercel is optimized for Next.js frontend. For backend, Railway is better.
+
+---
+
+## Option 3: Heroku (Free tier ended, paid only)
+
+### Prerequisites
+- Heroku account
+- Heroku CLI installed
+
+### Commands
+```bash
+# Install Heroku CLI
+# Login
+heroku login
+
+# Create app
+heroku create airbnb-backend
+
+# Set environment variables
+heroku config:set DATABASE_URL=...
+heroku config:set SUPABASE_URL=...
+heroku config:set SUPABASE_SERVICE_ROLE_KEY=...
+
+# Deploy
+git push heroku main
+
+# View logs
+heroku logs --tail
 ```
 
-### 2. Run Migrations
+---
+
+## Option 4: Docker + AWS/DigitalOcean (Advanced)
+
+### Build Docker Image
 ```bash
 cd bnb-backend
-npx prisma migrate deploy
-npx prisma db seed
+
+# Build image
+docker build -t airbnb-backend:latest .
+
+# Test locally
+docker run -p 3000:3000 \
+  -e DATABASE_URL="..." \
+  -e SUPABASE_URL="..." \
+  airbnb-backend:latest
+
+# Push to registry (AWS ECR or Docker Hub)
+docker tag airbnb-backend:latest your-registry/airbnb-backend:latest
+docker push your-registry/airbnb-backend:latest
 ```
 
-### 3. Create Super Admin User
+### Deploy to AWS ECS
 ```bash
-psql -d bnb_db -c "
-INSERT INTO users (
-  email, 
-  password_hash, 
-  role, 
-  name, 
-  is_verified,
-  is_active,
-  created_at,
-  updated_at
-) VALUES (
-  'admin@yourdomain.com',
-  crypt('SuperSecurePassword123!', gen_salt('bf')),
-  'SUPER_ADMIN',
-  'Platform Administrator',
-  true,
-  true,
-  NOW(),
-  NOW()
-);
-"
+# Create ECS cluster
+# Create task definition from Docker image
+# Create service and load balancer
+# Point domain to load balancer
 ```
 
-## Application Deployment
-
-### 1. Build Application
+### Deploy to DigitalOcean App Platform
 ```bash
-# Backend
-cd bnb-backend
-npm ci --production
+# Go to digitalocean.com
+# New App → GitHub → Select repo
+# Set build command: npm run build
+# Set run command: npm start
+# Set environment variables
+# Deploy
+```
+
+---
+
+## Verify Backend is Running
+
+```bash
+# Test health endpoint
+curl https://your-backend-url/api/v1/auth/health
+
+# Expected response:
+# {"status":"UP","mode":"production",...}
+
+# Test messaging endpoint (requires auth)
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  https://your-backend-url/api/v1/messages/conversations
+
+# Test rooms endpoint (no auth needed)
+curl https://your-backend-url/api/v1/rooms/search
+
+# Test payments endpoint (no auth needed)
+curl https://your-backend-url/api/v1/payments/validate-phone/254712345678
+```
+
+---
+
+# 🌐 FRONTEND DEPLOYMENT
+
+## Option 1: Vercel (Recommended for Next.js)
+
+### Prerequisites
+- Vercel account
+- GitHub repo connected
+
+### Step-by-Step
+
+1. **Connect to Vercel**
+   ```bash
+   # Go to vercel.com
+   # Click "New Project"
+   # Import from GitHub
+   # Select AIRBnB repository
+   ```
+
+2. **Set Environment Variables**
+   - In Vercel dashboard, go to Settings → Environment Variables
+   ```
+   NEXT_PUBLIC_API_URL=https://your-backend-url/api/v1
+   NEXT_PUBLIC_SUPABASE_URL=https://tdinzhvuanppoitiweqt.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+   NEXT_PUBLIC_SITE_URL=https://your-domain.com
+   ```
+
+3. **Deploy**
+   ```bash
+   # Push to main - auto deploys
+   git push origin main
+   ```
+
+4. **Custom Domain**
+   - Go to Vercel Settings → Domains
+   - Add your custom domain
+   - Update DNS records
+
+### Verification
+```bash
+# Test frontend
+curl https://your-domain.com
+
+# Check environment variables are loaded
+curl https://your-domain.com/api/health
+```
+
+---
+
+## Option 2: Netlify
+
+### Step-by-Step
+```bash
+# Install Netlify CLI
+npm install -g netlify-cli
+
+# Build
 npm run build
 
-# Frontend
-cd ../
-npm ci --production
-npm run build
+# Deploy
+netlify deploy --prod --dir=.next
+
+# Or connect GitHub for auto-deploy
+netlify init
 ```
 
-### 2. Setup Process Manager (PM2)
+---
+
+## Option 3: AWS Amplify
+
 ```bash
-# Install PM2 globally
+# Install AWS Amplify CLI
+npm install -g @aws-amplify/cli
+
+# Initialize
+amplify init
+
+# Add hosting
+amplify add hosting
+
+# Deploy
+amplify publish
+```
+
+---
+
+## Option 4: Self-Hosted (VPS)
+
+### Prerequisites
+- VPS with Ubuntu 20.04+
+- Node.js 18+ installed
+- Nginx installed
+
+### Commands
+```bash
+# SSH into server
+ssh root@your-vps-ip
+
+# Clone repo
+git clone https://github.com/Joshanihub/AIRBnB.git
+cd AIRBnB
+
+# Install dependencies
+npm install
+
+# Build Next.js
+npm run build
+
+# Install PM2 for process management
 npm install -g pm2
 
-# Create PM2 ecosystem file
-cat > ecosystem.config.js << EOF
-module.exports = {
-  apps: [
-    {
-      name: 'bnb-backend',
-      script: './dist/index.js',
-      cwd: './bnb-backend',
-      instances: 'max',
-      exec_mode: 'cluster',
-      env: {
-        NODE_ENV: 'production',
-        PORT: 3000
-      },
-      error_file: './logs/err.log',
-      out_file: './logs/out.log',
-      log_file: './logs/combined.log',
-      time: true
-    }
-  ]
-};
-EOF
+# Start with PM2
+pm2 start npm --name "airbnb-frontend" -- start
 
-# Start application
-pm2 start ecosystem.config.js
-pm2 save
-pm2 startup
-```
+# Setup Nginx reverse proxy
+sudo nano /etc/nginx/sites-available/default
 
-### 3. Nginx Configuration
-```nginx
-# /etc/nginx/sites-available/bnb
+# Add this:
 server {
     listen 80;
-    server_name yourdomain.com www.yourdomain.com;
-    return 301 https://$server_name$request_uri;
-}
+    server_name your-domain.com;
 
-server {
-    listen 443 ssl http2;
-    server_name yourdomain.com www.yourdomain.com;
-
-    ssl_certificate /path/to/ssl/cert.pem;
-    ssl_certificate_key /path/to/ssl/private.key;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512;
-
-    # Security Headers
-    add_header X-Frame-Options DENY;
-    add_header X-Content-Type-Options nosniff;
-    add_header X-XSS-Protection "1; mode=block";
-    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload";
-
-    # Frontend
     location / {
-        root /var/www/bnb/frontend;
-        try_files $uri $uri/ /index.html;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-
-    # Backend API
-    location /api/ {
         proxy_pass http://localhost:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
     }
-
-    # File uploads (large files)
-    client_max_body_size 50M;
 }
+
+# Enable SSL with Let's Encrypt
+sudo apt-get install certbot python3-certbot-nginx
+sudo certbot --nginx -d your-domain.com
+
+# Restart Nginx
+sudo systemctl restart nginx
 ```
-
-## Security Hardening
-
-### 1. Firewall Configuration
-```bash
-# UFW setup
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow ssh
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw enable
-```
-
-### 2. SSL Certificate (Let's Encrypt)
-```bash
-# Install Certbot
-sudo apt install certbot python3-certbot-nginx
-
-# Get certificate
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
-
-# Auto-renewal
-sudo crontab -e
-# Add: 0 12 * * * /usr/bin/certbot renew --quiet
-```
-
-### 3. Database Security
-```sql
--- Create read-only user for analytics
-CREATE USER bnb_readonly WITH PASSWORD 'readonly_password';
-GRANT CONNECT ON DATABASE bnb_db TO bnb_readonly;
-GRANT USAGE ON SCHEMA public TO bnb_readonly;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO bnb_readonly;
-
--- Enable row-level security
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
-```
-
-## Monitoring and Logging
-
-### 1. Application Monitoring
-```bash
-# PM2 Monitoring
-pm2 monit
-
-# Log rotation
-sudo nano /etc/logrotate.d/bnb
-```
-
-### 2. Database Monitoring
-```bash
-# Enable slow query log
-ALTER SYSTEM SET log_min_duration_statement = 1000;
-ALTER SYSTEM SET log_statement = 'all';
-SELECT pg_reload_conf();
-```
-
-### 3. Error Tracking (Sentry)
-```javascript
-// In backend/src/app.ts
-import * as Sentry from "@sentry/node";
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  environment: process.env.NODE_ENV,
-});
-```
-
-## Backup Strategy
-
-### 1. Database Backups
-```bash
-#!/bin/bash
-# backup.sh
-DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_DIR="/var/backups/bnb"
-mkdir -p $BACKUP_DIR
-
-pg_dump -h localhost -U bnb_app -d bnb_db | gzip > $BACKUP_DIR/bnb_$DATE.sql.gz
-
-# Keep last 30 days
-find $BACKUP_DIR -name "*.sql.gz" -mtime +30 -delete
-```
-
-### 2. File Backups
-```bash
-# S3 sync
-aws s3 sync s3://your-bnb-bucket /var/backups/s3 --delete
-```
-
-### 3. Automated Backups
-```bash
-# Add to crontab
-0 2 * * * /path/to/backup.sh
-```
-
-## Performance Optimization
-
-### 1. Database Indexes
-```sql
--- Critical indexes for performance
-CREATE INDEX CONCURRENTLY idx_users_email_active ON users(email, is_active);
-CREATE INDEX CONCURRENTLY idx_bookings_dates ON bookings(check_in, check_out);
-CREATE INDEX CONCURRENTLY idx_payments_status ON payments(status, created_at);
-CREATE INDEX CONCURRENTLY idx_rooms_location ON rooms USING GIST(location);
-```
-
-### 2. Redis Caching
-```javascript
-// Cache frequently accessed data
-const cacheKey = `user:${userId}`;
-const cached = await redis.get(cacheKey);
-if (cached) return JSON.parse(cached);
-
-await redis.setex(cacheKey, 300, JSON.stringify(userData));
-```
-
-### 3. CDN Configuration
-```nginx
-# Static assets via CDN
-location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-    add_header X-CDN-Cache "HIT";
-}
-```
-
-## Scaling Considerations
-
-### 1. Horizontal Scaling
-- Use load balancer for multiple app instances
-- Database read replicas for read-heavy operations
-- Redis cluster for session storage
-
-### 2. Vertical Scaling
-- Monitor CPU, memory, and disk usage
-- Scale based on metrics
-- Use auto-scaling groups in cloud environments
-
-## Health Checks
-
-### 1. Application Health
-```javascript
-// /api/v1/health
-app.get('/health', async (req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    await redis.ping();
-    res.json({ status: 'healthy', timestamp: new Date().toISOString() });
-  } catch (error) {
-    res.status(503).json({ status: 'unhealthy', error: error.message });
-  }
-});
-```
-
-### 2. Database Health
-```bash
-# Health check script
-pg_isready -h localhost -p 5432 -U bnb_app
-```
-
-## Troubleshooting
-
-### Common Issues
-1. **Database Connection**: Check DATABASE_URL and firewall
-2. **JWT Errors**: Verify JWT_SECRET is consistent
-3. **File Uploads**: Check S3 credentials and bucket permissions
-4. **M-Pesa**: Verify callback URL is accessible
-5. **Admin Access**: Check IP allowlist and 2FA setup
-
-### Log Locations
-- Application: `./logs/combined.log`
-- Nginx: `/var/log/nginx/error.log`
-- Database: `/var/log/postgresql/`
-- System: `/var/log/syslog`
-
-## Post-Deployment Checklist
-
-- [ ] SSL certificate installed and valid
-- [ ] Database migrations applied
-- [ ] Super admin user created
-- [ ] Admin IP allowlist configured
-- [ ] 2FA enabled for admin accounts
-- [ ] Backup scripts scheduled
-- [ ] Monitoring tools configured
-- [ ] Error tracking integrated
-- [ ] Performance benchmarks run
-- [ ] Security audit completed
-- [ ] Load testing performed
-- [ ] Documentation updated
-
-## Support
-
-For deployment issues:
-1. Check application logs
-2. Verify environment variables
-3. Test database connectivity
-4. Validate network configuration
-5. Review security settings
 
 ---
 
-**Note**: This deployment guide assumes a Linux-based production environment. Adjust paths and commands based on your specific infrastructure.
+# 📱 MOBILE APP DEPLOYMENT
+
+## iOS Deployment (App Store)
+
+### Prerequisites
+- Apple Developer Account ($99/year)
+- Mac with Xcode
+- iOS device for testing
+
+### Step-by-Step
+
+1. **Build for iOS**
+   ```bash
+   cd bnb-mobile
+
+   # Install EAS CLI
+   npm install -g eas-cli
+
+   # Login
+   eas login
+
+   # Build iOS
+   eas build --platform ios
+   ```
+
+2. **Create App Store Connect Record**
+   - Go to App Store Connect
+   - Create new app
+   - Fill in app details, screenshots, privacy policy
+   - Set pricing tier
+
+3. **Submit for Review**
+   - Upload build from EAS
+   - Fill in review information
+   - Submit for review
+
+4. **Wait for Approval**
+   - Apple reviews in 1-2 days
+   - Once approved, app appears on App Store
+
+### Manual Build (If using native Xcode)
+```bash
+cd bnb-mobile/ios
+open AIRBnB.xcworkspace
+# Set team ID, signing certificate
+# Product → Archive
+# Upload to App Store Connect
+```
+
+---
+
+## Android Deployment (Google Play Store)
+
+### Prerequisites
+- Google Play Developer Account ($25 one-time)
+- Android device or emulator
+
+### Step-by-Step
+
+1. **Build for Android**
+   ```bash
+   cd bnb-mobile
+
+   # Using Expo
+   eas build --platform android
+   ```
+
+2. **Create Google Play Console Record**
+   - Go to play.google.com/console
+   - Create new app
+   - Fill in app details
+   - Add screenshots, privacy policy, content rating
+
+3. **Generate Signed APK**
+   ```bash
+   # EAS will handle this automatically
+   # Or manually:
+   cd android
+   ./gradlew bundleRelease
+   ```
+
+4. **Upload to Google Play**
+   - Upload AAB (Android App Bundle) from EAS
+   - Set pricing tier
+   - Complete testing information
+
+5. **Roll Out**
+   - Start with 25% rollout
+   - Monitor crashes
+   - Expand to 100% after verification
+
+### APK Distribution (Sideload)
+```bash
+# For direct distribution without Play Store:
+eas build --platform android
+# Download APK from EAS
+# Share with users
+# Users install via: adb install app.apk
+```
+
+---
+
+## iOS and Android (Using EAS Managed Workflow)
+
+### Complete Flow
+```bash
+# Install EAS CLI
+npm install -g eas-cli
+
+cd bnb-mobile
+
+# Configure
+eas init
+
+# Build
+eas build --platform all  # Builds both iOS and Android
+
+# Preview on device
+eas build --platform ios --distribution simulator
+
+# Submit to stores
+eas submit --platform ios --latest
+eas submit --platform android --latest
+```
+
+---
+
+## Testing Before Submission
+
+```bash
+# Local testing
+npm start
+
+# Emulator testing (iOS)
+npx expo start --ios
+
+# Emulator testing (Android)
+npx expo start --android
+
+# Run tests
+npm test
+
+# Build APK for testing
+eas build --platform android --distribution internal
+```
+
+---
+
+# ✅ PRODUCTION CHECKLIST
+
+## Security
+
+- [ ] All API endpoints require authentication
+- [ ] HTTPS/SSL enabled on all domains
+- [ ] CORS properly configured (only allowed origins)
+- [ ] Rate limiting enabled on all endpoints
+- [ ] Input validation on all forms
+- [ ] SQL injection prevention (using parameterized queries)
+- [ ] XSS protection enabled
+- [ ] CSRF tokens implemented
+- [ ] Sensitive data not logged
+- [ ] API keys not exposed in frontend code
+
+## Performance
+
+- [ ] Database indexes created
+- [ ] Frontend assets minified and compressed
+- [ ] Images optimized and lazy-loaded
+- [ ] CDN configured for static assets
+- [ ] Caching headers set properly
+- [ ] Database connection pooling enabled
+- [ ] API response times < 500ms
+- [ ] Frontend page load time < 3s
+
+## Reliability
+
+- [ ] Error logging (Sentry/Rollbar)
+- [ ] Monitoring and alerting setup
+- [ ] Database backups automated (daily)
+- [ ] Health check endpoints configured
+- [ ] Load balancer with auto-scaling
+- [ ] Graceful shutdown handling
+- [ ] Retry logic for external APIs
+- [ ] Circuit breaker pattern implemented
+
+## Operations
+
+- [ ] SSL certificate auto-renewal
+- [ ] Database migration strategy
+- [ ] Deployment rollback plan
+- [ ] Emergency access procedures
+- [ ] Incident response plan
+- [ ] Runbooks for common issues
+- [ ] Log aggregation setup
+- [ ] Environment variable management
+
+## Testing
+
+- [ ] Unit tests passing (npm test)
+- [ ] Integration tests passing
+- [ ] E2E tests covering critical flows
+- [ ] Load testing done
+- [ ] Security testing done
+- [ ] Browser compatibility tested
+- [ ] Mobile responsiveness verified
+- [ ] Accessibility compliance checked
+
+## Monitoring
+
+```bash
+# Setup monitoring dashboard
+# Tools: Datadog, New Relic, CloudWatch
+
+# Key metrics to monitor:
+- API response times
+- Error rates (4xx, 5xx)
+- Database query performance
+- Memory usage
+- CPU usage
+- Request volume
+- User sessions
+- Conversion funnel
+```
+
+## Environment Variables Template
+
+**Backend (.env.production)**
+```
+DATABASE_URL=postgresql://user:pass@host/db
+SUPABASE_URL=https://xxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=xxx
+JWT_SECRET=xxx
+NODE_ENV=production
+PORT=3000
+MPESA_CONSUMER_KEY=xxx
+MPESA_CONSUMER_SECRET=xxx
+CLOUDINARY_CLOUD_NAME=xxx
+SENTRY_DSN=https://xxx@sentry.io/xxx
+ALLOWED_ORIGINS=https://yourdomain.com,https://app.yourdomain.com
+LOG_LEVEL=info
+```
+
+**Frontend (.env.production)**
+```
+NEXT_PUBLIC_API_URL=https://api.yourdomain.com/api/v1
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com
+```
+
+**Mobile (.env.production)**
+```
+EXPO_PUBLIC_API_URL=https://api.yourdomain.com/api/v1
+EXPO_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=xxx
+```
+
+---
+
+## Deployment Sequence (Recommended)
+
+1. **Week 1: Testing**
+   - Run full integration test suite
+   - Load test backend
+   - Manual QA on all flows
+
+2. **Week 2: Staging**
+   - Deploy to staging environment
+   - Test with real data volume
+   - Security audit
+   - Performance benchmarking
+
+3. **Week 3: Soft Launch**
+   - Deploy to production
+   - Beta test with small user group
+   - Monitor error rates and performance
+   - Collect user feedback
+
+4. **Week 4: Full Launch**
+   - Public announcement
+   - App Store submissions (iOS/Android)
+   - Marketing campaign
+   - Full production traffic
+
+---
+
+## Post-Launch Operations
+
+```bash
+# Daily checks
+- Monitor error rates
+- Check database performance
+- Review user feedback
+- Update status page
+
+# Weekly
+- Review security logs
+- Update dependencies (npm audit)
+- Analyze usage patterns
+- Plan improvements
+
+# Monthly
+- Full security audit
+- Database maintenance/optimization
+- Capacity planning
+- Performance review meeting
+```
+
+---
+
+## Useful Commands
+
+```bash
+# Backend
+cd bnb-backend
+npm run build      # Compile TypeScript
+npm start          # Start production server
+npm run dev        # Start development server
+npm run seed:dev   # Seed test data
+
+# Frontend
+cd ..
+npm run build      # Build Next.js
+npm start          # Start Next.js
+npm run dev        # Development with hot reload
+
+# Mobile
+cd bnb-mobile
+npm start          # Start Expo
+eas build          # Build for stores
+eas submit         # Submit to App Store/Play Store
+```
+
+---
+
+## Support & Troubleshooting
+
+### Backend Issues
+- **High response time**: Check database indexes, add caching
+- **Memory leak**: Monitor with `npm top`, profile with Node profiler
+- **Database connection errors**: Check connection pool size
+- **Payment failures**: Verify M-Pesa credentials, check network
+
+### Frontend Issues
+- **Slow page load**: Optimize images, lazy load components, enable CDN
+- **Blank page**: Check console errors, verify API URL
+- **Mobile responsiveness**: Test on actual devices
+- **Auth issues**: Verify Supabase configuration
+
+### Mobile Issues
+- **App crashes**: Check logs in Expo dashboard
+- **Build failures**: Clear cache (`eas build --clear-cache`)
+- **Store rejection**: Review store guidelines, add required permissions
+
+---
+
+## Next Steps After Deployment
+
+1. **Setup Analytics**
+   - Google Analytics for frontend
+   - Mixpanel for mobile
+   - Custom event tracking
+
+2. **Setup Customer Support**
+   - Email/chat support system
+   - FAQ page
+   - Feedback form
+
+3. **Implement Notifications**
+   - Booking confirmations
+   - Payment receipts
+   - Messages from hosts
+   - Promotions
+
+4. **Gather Feedback**
+   - User surveys
+   - App store reviews
+   - Direct user interviews
+
+5. **Plan Next Features**
+   - Based on user feedback
+   - Analytics insights
+   - Competitive analysis
+
+---
+
+**Good luck with your launch! 🚀**

@@ -148,27 +148,7 @@ export const Input: React.FC<InputProps> = ({
           aria-invalid={ariaInvalid ?? (error ? true : undefined)}
           aria-required={ariaRequired ?? required}
           onFocus={() => setIsFocused(true)}
-          onBlur={() => {
-            setIsFocused(false);
-            // #region agent log
-            fetch('http://127.0.0.1:7393/ingest/4dd6fa1e-477c-4eb9-9569-ff63dbe5b72c', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Debug-Session-Id': '6b68a9',
-              },
-              body: JSON.stringify({
-                sessionId: '6b68a9',
-                runId: 'initial',
-                hypothesisId: 'H3',
-                location: 'src/components/ui/Input.tsx:151',
-                message: 'Input blur',
-                data: { hasError: !!error, label },
-                timestamp: Date.now(),
-              }),
-            }).catch(() => {});
-            // #endregion agent log
-          }}
+          onBlur={() => setIsFocused(false)}
           className={cn(
             'w-full bg-transparent outline-none relative z-30',
             textColor || 'text-bnb-cream',

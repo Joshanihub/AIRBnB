@@ -5,11 +5,11 @@
 
 export const Colors = {
   // Brand
-  brand:          '#FF385C',
-  brandDark:      '#D6002D',
-  brandDeeper:    '#A80022',
-  brandLight:     '#FFE4EA',
-  brandLighter:   '#FFF5F7',
+  brand:          '#EB5E28',
+  brandDark:      '#C94A1C',
+  brandDeeper:    '#9F3513',
+  brandLight:     '#FFE6D6',
+  brandLighter:   '#FFF7F2',
   
   // Neutrals
   black:          '#111111',

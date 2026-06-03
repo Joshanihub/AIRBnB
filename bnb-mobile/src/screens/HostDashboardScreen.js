@@ -34,7 +34,7 @@ const COLORS = {
   accent: '#EB5E28',
   dark: '#252422',
   glass: '#403D39',
-  primary: '#F97316',
+  primary: '#EB5E28',
   success: '#22C55E',
   error: '#EF4444',
   warning: '#F59E0B',
@@ -307,24 +307,24 @@ export default function HostDashboardScreen({ navigation }) {
 
   const loadData = useCallback(async () => {
     try {
-      let api = null;
+      let hostAPI = null;
       try {
-        api = require('../services/api').api;
+        hostAPI = require('../services/api').hostAPI;
       } catch (e) {
         console.log('API not available, using mock data');
       }
 
-      if (api) {
+      if (hostAPI) {
         const [statsRes, propertiesRes] = await Promise.all([
-          api.get('/host/dashboard-stats').catch(() => null),
-          api.get('/host/properties').catch(() => null)
+          hostAPI.getDashboardStats().catch(() => null),
+          hostAPI.getProperties().catch(() => null)
         ]);
 
         if (statsRes?.data) {
           setStats({
-            totalRevenue: statsRes.data.totalRevenue || 0,
-            totalBookings: statsRes.data.totalBookings || 0,
-            activeListings: statsRes.data.activeListings || 0,
+            totalRevenue: statsRes.data.totalRevenue || statsRes.data.total_revenue || 0,
+            totalBookings: statsRes.data.totalBookings || statsRes.data.total_bookings || 0,
+            activeListings: statsRes.data.activeListings || statsRes.data.total_properties || 0,
             averageRating: statsRes.data.averageRating || 0,
             occupancyRate: statsRes.data.occupancyRate || 0,
             upcomingCheckins: statsRes.data.upcomingCheckins || 0,
@@ -418,16 +418,17 @@ export default function HostDashboardScreen({ navigation }) {
   const handleTogglePublish = async (property) => {
     setActionLoading(property.id);
     try {
-      let api = null;
+      let hostAPI = null;
       try {
-        api = require('../services/api').api;
+        hostAPI = require('../services/api').hostAPI;
       } catch (e) {}
 
-      if (api) {
-        const endpoint = property.is_published
-          ? `/host/properties/${property.id}/unpublish`
-          : `/host/properties/${property.id}/publish`;
-        await api.patch(endpoint);
+      if (hostAPI) {
+        if (property.is_published) {
+          await hostAPI.unpublishProperty(property.id);
+        } else {
+          await hostAPI.publishProperty(property.id);
+        }
       }
       
       setProperties(prev => prev.map(p =>
@@ -447,13 +448,13 @@ export default function HostDashboardScreen({ navigation }) {
   const handleDeleteProperty = async (property) => {
     setActionLoading(property.id);
     try {
-      let api = null;
+      let hostAPI = null;
       try {
-        api = require('../services/api').api;
+        hostAPI = require('../services/api').hostAPI;
       } catch (e) {}
 
-      if (api) {
-        await api.delete(`/host/properties/${property.id}`);
+      if (hostAPI) {
+        await hostAPI.deleteProperty(property.id);
       }
       
       setProperties(prev => prev.filter(p => p.id !== property.id));

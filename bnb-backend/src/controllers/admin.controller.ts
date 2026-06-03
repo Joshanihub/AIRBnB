@@ -1,744 +1,310 @@
-/**
- * Super Admin Controller
- * Comprehensive admin management endpoints
- */
-
-import { Request, Response } from 'express';
-import { PrismaClient, Role } from '@prisma/client';
-import prisma from '../config/db.js';
+import { Response } from 'express';
+import { AuthRequest } from '../middleware/auth.middleware.js';
+import adminService from '../services/admin.service.js';
 import logger from '../utils/logger.js';
-import { requireSuperAdmin } from '../middleware/super-admin.middleware.js';
 
 /**
- * Get comprehensive dashboard statistics
+ * Middleware to verify admin access
  */
-export const getDashboardStats = async (req: Request, res: Response) => {
-  try {
-    const [
-      totalUsers,
-      totalHosts,
-      totalProperties,
-      totalBookings,
-      activeSubscriptions,
-      pendingApprovals,
-      recentRevenue,
-      securityAlerts
-    ] = await Promise.all([
-      // Total users
-      prisma.user.count({
-        where: { role: Role.CLIENT }
-      }),
-      
-      // Total hosts
-      prisma.user.count({
-        where: { role: Role.HOST }
-      }),
-      
-      // Total properties
-      prisma.room.count(),
-      
-      // Total bookings
-      prisma.booking.count(),
-      
-      // Active subscriptions
-      prisma.subscription.count({
-        where: {
-          status: 'active',
-          current_period_end: { gte: new Date() }
-        }
-      }),
-      
-      // Pending host approvals
-      prisma.user.count({
-        where: {
-          role: Role.HOST,
-          host_approved: false
-        }
-      }),
-      
-      // Recent revenue (last 30 days)
-      prisma.payment.aggregate({
-        where: {
-          status: 'paid',
-          paid_at: {
-            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-          }
-        },
-        _sum: { amount: true }
-      }),
-      
-      // Recent security alerts (failed logins)
-      prisma.adminLoginAttempt.count({
-        where: {
-          success: false,
-          attempted_at: {
-            gte: new Date(Date.now() - 24 * 60 * 60 * 1000) // Last 24 hours
-          }
-        }
-      })
-    ]);
-
-    const stats = {
-      totalUsers,
-      totalHosts,
-      totalProperties,
-      totalBookings,
-      activeSubscriptions,
-      pendingApprovals,
-      revenue: recentRevenue._sum.amount || 0,
-      securityAlerts
-    };
-
-    res.json({
-      success: true,
-      data: stats
-    });
-
-  } catch (error) {
-    logger.error('Failed to fetch dashboard stats:', error);
-    res.status(500).json({ error: 'Failed to fetch dashboard statistics' });
+export async function verifyAdmin(req: AuthRequest, res: Response): Promise<boolean> {
+  if (!req.user?.id || req.user.role !== 'SUPER_ADMIN') {
+    res.status(403).json({ error: 'Admin access required' });
+    return false;
   }
-};
+  return true;
+}
 
 /**
- * Get recent admin activity
+ * GET /api/v1/admin/stats
+ * Get platform statistics
  */
-export const getRecentActivity = async (req: Request, res: Response) => {
+export async function getPlatformStats(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const limit = parseInt(req.query.limit as string) || 50;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const [recentLogins, recentBookings, recentRegistrations, recentSecurity] = await Promise.all([
-      // Recent admin logins
-      prisma.adminLoginAttempt.findMany({
-        where: {
-          attempted_at: {
-            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // Last 7 days
-          }
-        },
-        orderBy: { attempted_at: 'desc' },
-        take: 10
-      }),
-      
-      // Recent bookings
-      prisma.booking.findMany({
-        where: {
-          created_at: {
-            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-          }
-        },
-        include: {
-          users: { select: { name: true } },
-          Room: { select: { name: true } }
-        },
-        orderBy: { created_at: 'desc' },
-        take: 10
-      }),
-      
-      // Recent user registrations
-      prisma.user.findMany({
-        where: {
-          createdAt: {
-            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-          }
-        },
-        select: { id: true, name: true, email: true, role: true, createdAt: true },
-        orderBy: { createdAt: 'desc' },
-        take: 10
-      }),
-      
-      // Recent security events
-      prisma.auditLog.findMany({
-        where: {
-          created_at: {
-            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-          },
-          action: { in: ['LOGIN_FAILED', 'UNAUTHORIZED_ACCESS', 'SECURITY_VIOLATION'] }
-        },
-        include: {
-          users: { select: { email: true } }
-        },
-        orderBy: { created_at: 'desc' },
-        take: 10
-      })
-    ]);
+    const stats = await adminService.getPlatformStats();
 
-    // Combine and format activities
-    const activities = [
-      ...recentLogins.map(login => ({
-        id: `login-${login.id}`,
-        type: 'login' as const,
-        description: `${login.success ? 'Successful' : 'Failed'} admin login attempt from ${login.ip_address}`,
-        timestamp: login.attempted_at.toISOString(),
-        severity: login.success ? 'low' : 'high'
-      })),
-      
-      ...recentBookings.map(booking => ({
-        id: `booking-${booking.id}`,
-        type: 'booking' as const,
-        description: `New booking: ${booking.users.name} booked ${booking.Room?.name || 'Unknown Property'}`,
-        timestamp: booking.created_at.toISOString(),
-        severity: 'medium'
-      })),
-      
-      ...recentRegistrations.map(user => ({
-        id: `user-${user.id}`,
-        type: 'registration' as const,
-        description: `New ${user.role.toLowerCase()} registration: ${user.name || user.email}`,
-        timestamp: user.createdAt.toISOString(),
-        severity: 'low'
-      })),
-      
-      ...recentSecurity.map(log => ({
-        id: `audit-${log.id}`,
-        type: 'security' as const,
-        description: `Security event: ${log.action} by ${log.users?.email || 'Unknown'}`,
-        timestamp: log.created_at.toISOString(),
-        severity: 'high'
-      }))
-    ]
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, limit);
-
-    res.json({
-      success: true,
-      data: activities
-    });
-
+    res.status(200).json(stats);
   } catch (error) {
-    logger.error('Failed to fetch recent activity:', error);
-    res.status(500).json({ error: 'Failed to fetch recent activity' });
+    logger.error(`Error in getPlatformStats: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch stats' });
   }
-};
+}
 
 /**
- * Get all users with pagination and filtering
+ * GET /api/v1/admin/users
+ * Get all users
  */
-export const getAllUsers = async (req: Request, res: Response) => {
+export async function getAllUsers(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const {
-      page = 1,
-      limit = 20,
-      search = '',
-      role = '',
-      status = 'all'
-    } = req.query;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
-    const take = parseInt(limit as string);
+    const { limit = '50', offset = '0' } = req.query;
 
-    const where: any = {};
+    const users = await adminService.getAllUsers(
+      Math.min(parseInt(limit as string) || 50, 200),
+      parseInt(offset as string) || 0
+    );
 
-    // Role filter
-    if (role && role !== 'all') {
-      where.role = role;
-    }
-
-    // Status filter
-    if (status === 'active') {
-      where.is_active = true;
-    } else if (status === 'inactive') {
-      where.is_active = false;
-    }
-
-    // Search filter
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } }
-      ];
-    }
-
-    const [users, total] = await Promise.all([
-      prisma.user.findMany({
-        where,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          is_active: true,
-          is_verified: true,
-          host_approved: true,
-          createdAt: true,
-          lastLoginAt: true,
-          _count: {
-            select: {
-              Room: true,
-              Booking: true
-            }
-          }
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take
-      }),
-      
-      prisma.user.count({ where })
-    ]);
-
-    res.json({
-      success: true,
-      data: users,
-      pagination: {
-        page: parseInt(page as string),
-        limit: parseInt(limit as string),
-        total,
-        totalPages: Math.ceil(total / parseInt(limit as string))
-      }
-    });
-
+    res.status(200).json(users);
   } catch (error) {
-    logger.error('Failed to fetch users:', error);
+    logger.error(`Error in getAllUsers: ${error}`);
     res.status(500).json({ error: 'Failed to fetch users' });
   }
-};
+}
 
 /**
- * Get all properties with pagination and filtering
+ * GET /api/v1/admin/bookings
+ * Get all bookings
  */
-export const getAllProperties = async (req: Request, res: Response) => {
+export async function getAllBookings(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const {
-      page = 1,
-      limit = 20,
-      search = '',
-      status = 'all',
-      ownerId
-    } = req.query;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
-    const take = parseInt(limit as string);
+    const { limit = '50', offset = '0', status } = req.query;
 
-    const where: any = {};
+    const bookings = await adminService.getAllBookings(
+      Math.min(parseInt(limit as string) || 50, 200),
+      parseInt(offset as string) || 0,
+      status as string
+    );
 
-    // Status filter
-    if (status === 'published') {
-      where.is_published = true;
-    } else if (status === 'draft') {
-      where.is_published = false;
-    }
-
-    // Owner filter
-    if (ownerId) {
-      where.owner_id = parseInt(ownerId as string);
-    }
-
-    // Search filter
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-        { address: { contains: search, mode: 'insensitive' } }
-      ];
-    }
-
-    const [properties, total] = await Promise.all([
-      prisma.room.findMany({
-        where,
-        include: {
-          users: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              role: true
-            }
-          },
-          _count: {
-            select: {
-              Booking: true,
-              RoomImage: true
-            }
-          }
-        },
-        orderBy: { created_at: 'desc' },
-        skip,
-        take
-      }),
-      
-      prisma.room.count({ where })
-    ]);
-
-    res.json({
-      success: true,
-      data: properties,
-      pagination: {
-        page: parseInt(page as string),
-        limit: parseInt(limit as string),
-        total,
-        totalPages: Math.ceil(total / parseInt(limit as string))
-      }
-    });
-
+    res.status(200).json(bookings);
   } catch (error) {
-    logger.error('Failed to fetch properties:', error);
-    res.status(500).json({ error: 'Failed to fetch properties' });
+    logger.error(`Error in getAllBookings: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch bookings' });
   }
-};
+}
 
 /**
- * Update user status or role
+ * GET /api/v1/admin/payments
+ * Get all payments
  */
-export const updateUser = async (req: Request, res: Response) => {
+export async function getAllPayments(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
-    const { action, data } = req.body;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const user = await prisma.user.findUnique({
-      where: { id: parseInt(id) }
-    });
+    const { limit = '50', offset = '0', status } = req.query;
 
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
+    const payments = await adminService.getAllPayments(
+      Math.min(parseInt(limit as string) || 50, 200),
+      parseInt(offset as string) || 0,
+      status as string
+    );
 
-    let updatedUser;
-
-    switch (action) {
-      case 'activate':
-        updatedUser = await prisma.user.update({
-          where: { id: parseInt(id) },
-          data: { is_active: true }
-        });
-        break;
-
-      case 'deactivate':
-        updatedUser = await prisma.user.update({
-          where: { id: parseInt(id) },
-          data: { is_active: false }
-        });
-        break;
-
-      case 'approve_host':
-        if (user.role !== Role.HOST) {
-          return res.status(400).json({ error: 'User is not a host' });
-        }
-        updatedUser = await prisma.user.update({
-          where: { id: parseInt(id) },
-          data: {
-            host_approved: true,
-            host_approved_at: new Date(),
-            host_approved_by: (req as any).user.id
-          }
-        });
-        break;
-
-      case 'change_role':
-        if (!Object.values(Role).includes(data.role)) {
-          return res.status(400).json({ error: 'Invalid role' });
-        }
-        updatedUser = await prisma.user.update({
-          where: { id: parseInt(id) },
-          data: { role: data.role }
-        });
-        break;
-
-      default:
-        return res.status(400).json({ error: 'Invalid action' });
-    }
-
-    // Log the action
-    await prisma.auditLog.create({
-      data: {
-        user_id: (req as any).user.id,
-        action: 'ADMIN_UPDATE',
-        entity: 'USER',
-        entity_id: parseInt(id),
-        old_values: { [action]: (user as any)[action] },
-        new_values: { [action]: (updatedUser as any)[action] },
-        ip_address: req.ip,
-        user_agent: req.get('User-Agent')
-      }
-    });
-
-    res.json({
-      success: true,
-      data: updatedUser,
-      message: `User ${action} completed successfully`
-    });
-
+    res.status(200).json(payments);
   } catch (error) {
-    logger.error('Failed to update user:', error);
-    res.status(500).json({ error: 'Failed to update user' });
+    logger.error(`Error in getAllPayments: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch payments' });
   }
-};
+}
 
 /**
- * Update property status
+ * GET /api/v1/admin/rooms
+ * Get all rooms
  */
-export const updateProperty = async (req: Request, res: Response) => {
+export async function getAllRooms(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
-    const { action, data } = req.body;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const property = await prisma.room.findUnique({
-      where: { id: parseInt(id) }
-    });
+    const { limit = '50', offset = '0', published } = req.query;
+    const publishedFilter = published ? published === 'true' : undefined;
 
-    if (!property) {
-      return res.status(404).json({ error: 'Property not found' });
-    }
+    const rooms = await adminService.getAllRooms(
+      Math.min(parseInt(limit as string) || 50, 200),
+      parseInt(offset as string) || 0,
+      publishedFilter
+    );
 
-    let updatedProperty;
-
-    switch (action) {
-      case 'publish':
-        updatedProperty = await prisma.room.update({
-          where: { id: parseInt(id) },
-          data: {
-            is_published: true,
-            published_at: new Date()
-          }
-        });
-        break;
-
-      case 'unpublish':
-        updatedProperty = await prisma.room.update({
-          where: { id: parseInt(id) },
-          data: { is_published: false }
-        });
-        break;
-
-      case 'feature':
-        updatedProperty = await prisma.room.update({
-          where: { id: parseInt(id) },
-          data: { is_spotlight: true }
-        });
-        break;
-
-      case 'unfeature':
-        updatedProperty = await prisma.room.update({
-          where: { id: parseInt(id) },
-          data: { is_spotlight: false }
-        });
-        break;
-
-      default:
-        return res.status(400).json({ error: 'Invalid action' });
-    }
-
-    // Log the action
-    await prisma.auditLog.create({
-      data: {
-        user_id: (req as any).user.id,
-        action: 'ADMIN_UPDATE',
-        entity: 'PROPERTY',
-        entity_id: parseInt(id),
-        old_values: { [action]: (property as any)[action] },
-        new_values: { [action]: (updatedProperty as any)[action] },
-        ip_address: req.ip,
-        user_agent: req.get('User-Agent')
-      }
-    });
-
-    res.json({
-      success: true,
-      data: updatedProperty,
-      message: `Property ${action} completed successfully`
-    });
-
+    res.status(200).json(rooms);
   } catch (error) {
-    logger.error('Failed to update property:', error);
-    res.status(500).json({ error: 'Failed to update property' });
+    logger.error(`Error in getAllRooms: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch rooms' });
   }
-};
+}
 
 /**
- * Verify admin token
+ * POST /api/v1/admin/users/:userId/deactivate
+ * Deactivate user
  */
-export const verifyToken = async (req: Request, res: Response) => {
+export async function deactivateUser(req: AuthRequest, res: Response): Promise<void> {
   try {
-    // This is handled by the requireSuperAdmin middleware
-    // If we reach here, the token is valid
-    res.json({
-      success: true,
-      message: 'Token is valid'
-    });
+    if (!(await verifyAdmin(req, res))) return;
 
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    await adminService.deactivateUser(parseInt(userId));
+
+    logger.info(`User deactivated by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'User deactivated successfully' });
   } catch (error) {
-    logger.error('Token verification failed:', error);
-    res.status(500).json({ error: 'Token verification failed' });
+    logger.error(`Error in deactivateUser: ${error}`);
+    res.status(500).json({ error: 'Failed to deactivate user' });
   }
-};
+}
 
 /**
- * Get all clients (users with role=CLIENT) with pagination and filtering
+ * POST /api/v1/admin/users/:userId/activate
+ * Activate user
  */
-export const getAllClients = async (req: Request, res: Response) => {
+export async function activateUser(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const {
-      page = 1,
-      limit = 20,
-      search = '',
-      status = 'all'
-    } = req.query;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
-    const take = parseInt(limit as string);
+    const { userId } = req.params;
 
-    const where: any = {
-      role: Role.CLIENT
-    };
-
-    // Status filter
-    if (status === 'active') {
-      where.is_active = true;
-    } else if (status === 'inactive') {
-      where.is_active = false;
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
     }
 
-    // Search filter
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } }
-      ];
-    }
+    await adminService.activateUser(parseInt(userId));
 
-    const [clients, total] = await Promise.all([
-      prisma.user.findMany({
-        where,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          role: true,
-          is_active: true,
-          is_verified: true,
-          createdAt: true,
-          lastLoginAt: true,
-          _count: {
-            select: {
-              Booking: true
-            }
-          }
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take
-      }),
-      
-      prisma.user.count({ where })
-    ]);
-
-    res.json(clients);
-
+    logger.info(`User activated by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'User activated successfully' });
   } catch (error) {
-    logger.error('Failed to fetch clients:', error);
-    res.status(500).json({ error: 'Failed to fetch clients' });
+    logger.error(`Error in activateUser: ${error}`);
+    res.status(500).json({ error: 'Failed to activate user' });
   }
-};
+}
 
 /**
- * Get specific client details
+ * POST /api/v1/admin/rooms/:roomId/ban
+ * Ban room
  */
-export const getClientDetail = async (req: Request, res: Response) => {
+export async function banRoom(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
+    if (!(await verifyAdmin(req, res))) return;
 
-    const client = await prisma.user.findUnique({
-      where: { 
-        id: parseInt(id),
-        role: Role.CLIENT
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
-        is_active: true,
-        is_verified: true,
-        createdAt: true,
-        lastLoginAt: true,
-        Booking: {
-          include: {
-            Room: {
-              select: {
-                id: true,
-                name: true,
-                address: true
-              }
-            }
-          },
-          orderBy: { created_at: 'desc' }
-        }
-      }
-    });
+    const { roomId } = req.params;
+    const { reason } = req.body;
 
-    if (!client) {
-      return res.status(404).json({ error: 'Client not found' });
+    if (!roomId || isNaN(parseInt(roomId))) {
+      res.status(400).json({ error: 'Invalid room ID' });
+      return;
     }
 
-    res.json(client);
+    await adminService.banRoom(parseInt(roomId), reason || 'No reason provided');
 
+    logger.info(`Room banned by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'Room banned successfully' });
   } catch (error) {
-    logger.error('Failed to fetch client detail:', error);
-    res.status(500).json({ error: 'Failed to fetch client detail' });
+    logger.error(`Error in banRoom: ${error}`);
+    res.status(500).json({ error: 'Failed to ban room' });
   }
-};
+}
 
 /**
- * Create a new client
+ * POST /api/v1/admin/rooms/:roomId/unban
+ * Unban room
  */
-export const createClient = async (req: Request, res: Response) => {
+export async function unbanRoom(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { name, email, phone } = req.body;
+    if (!(await verifyAdmin(req, res))) return;
 
-    // Validate required fields
-    if (!name || !email) {
-      return res.status(400).json({ error: 'Name and email are required' });
+    const { roomId } = req.params;
+
+    if (!roomId || isNaN(parseInt(roomId))) {
+      res.status(400).json({ error: 'Invalid room ID' });
+      return;
     }
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email }
-    });
+    await adminService.unbanRoom(parseInt(roomId));
 
-    if (existingUser) {
-      return res.status(400).json({ error: 'User with this email already exists' });
-    }
-
-    const client = await prisma.user.create({
-      data: {
-        name,
-        email,
-        phone: phone || null,
-        role: Role.CLIENT,
-        is_active: true,
-        is_verified: false,
-        auth_provider: 'EMAIL'
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
-        is_active: true,
-        is_verified: true,
-        createdAt: true
-      }
-    });
-
-    // Log the action
-    await prisma.auditLog.create({
-      data: {
-        user_id: (req as any).user.id,
-        action: 'ADMIN_CREATE',
-        entity: 'USER',
-        entity_id: client.id,
-        new_values: { name, email, phone, role: Role.CLIENT },
-        ip_address: req.ip,
-        user_agent: req.get('User-Agent')
-      }
-    });
-
-    res.status(201).json(client);
-
+    logger.info(`Room unbanned by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'Room unbanned successfully' });
   } catch (error) {
-    logger.error('Failed to create client:', error);
-    res.status(500).json({ error: 'Failed to create client' });
+    logger.error(`Error in unbanRoom: ${error}`);
+    res.status(500).json({ error: 'Failed to unban room' });
   }
-};
+}
+
+/**
+ * POST /api/v1/admin/reviews/:reviewId/hide
+ * Hide review
+ */
+export async function hideReview(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const { reviewId } = req.params;
+    const { reason } = req.body;
+
+    if (!reviewId || isNaN(parseInt(reviewId))) {
+      res.status(400).json({ error: 'Invalid review ID' });
+      return;
+    }
+
+    await adminService.hideReview(parseInt(reviewId), reason || 'No reason provided');
+
+    logger.info(`Review hidden by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'Review hidden successfully' });
+  } catch (error) {
+    logger.error(`Error in hideReview: ${error}`);
+    res.status(500).json({ error: 'Failed to hide review' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/reviews/:reviewId/unhide
+ * Unhide review
+ */
+export async function unhideReview(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const { reviewId } = req.params;
+
+    if (!reviewId || isNaN(parseInt(reviewId))) {
+      res.status(400).json({ error: 'Invalid review ID' });
+      return;
+    }
+
+    await adminService.unhideReview(parseInt(reviewId));
+
+    logger.info(`Review unhidden by admin ${req.user?.id}`);
+    res.status(200).json({ message: 'Review unhidden successfully' });
+  } catch (error) {
+    logger.error(`Error in unhideReview: ${error}`);
+    res.status(500).json({ error: 'Failed to unhide review' });
+  }
+}
+
+/**
+ * GET /api/v1/admin/analytics/payments
+ * Get payment analytics
+ */
+export async function getPaymentAnalytics(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const analytics = await adminService.getPaymentAnalytics();
+
+    res.status(200).json(analytics);
+  } catch (error) {
+    logger.error(`Error in getPaymentAnalytics: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch analytics' });
+  }
+}
+
+/**
+ * GET /api/v1/admin/analytics/bookings
+ * Get booking analytics
+ */
+export async function getBookingAnalytics(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const analytics = await adminService.getBookingAnalytics();
+
+    res.status(200).json(analytics);
+  } catch (error) {
+    logger.error(`Error in getBookingAnalytics: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch analytics' });
+  }
+}

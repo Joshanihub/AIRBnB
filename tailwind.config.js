@@ -14,11 +14,11 @@ module.exports = {
         
         // BRAND
         brand: {
-          DEFAULT:  '#FF385C',
-          dark:     '#D6002D',
-          deeper:   '#A80022',
-          light:    '#FFE4EA',
-          lighter:  '#FFF5F7',
+          DEFAULT:  '#EB5E28',
+          dark:     '#C94A1C',
+          deeper:   '#9F3513',
+          light:    '#FFE6D6',
+          lighter:  '#FFF7F2',
         },
         
         // NEUTRALS (THE BACKBONE)
@@ -65,14 +65,14 @@ module.exports = {
         rating:   '#E05C00',
         verified: '#0055CC',
         premium:  '#92601A',
-        superhost: '#FF385C',
+        superhost: '#EB5E28',
         eco:      '#166534',
         
         // LEGACY BNB TOKENS (for backward compatibility)
         bnb: {
           cream: '#FFFFFF',
           silver: '#717171',
-          accent: '#FF385C',
+          accent: '#EB5E28',
           dark: '#222222',
           glass: '#484848',
           neutral: {
@@ -100,17 +100,17 @@ module.exports = {
         },
         // Standard Tailwind colors (aligned with BNB)
         primary: {
-          50: '#FFE4EA',
-          100: '#FFD0DB',
-          200: '#FFB3C7',
-          300: '#FF8DA8',
-          400: '#FF5C7A',
-          500: '#FF385C',
-          600: '#E00B41',
-          700: '#C50934',
-          800: '#9B0729',
-          900: '#72051F',
-          950: '#4B0315',
+          50: '#FFF7F2',
+          100: '#FFE6D6',
+          200: '#FFC49E',
+          300: '#FF9D66',
+          400: '#F77737',
+          500: '#EB5E28',
+          600: '#C94A1C',
+          700: '#9F3513',
+          800: '#7A290F',
+          900: '#5C1F0B',
+          950: '#351005',
         },
         neutral: {
           0: '#FFFFFF',

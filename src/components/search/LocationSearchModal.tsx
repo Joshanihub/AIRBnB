@@ -132,9 +132,9 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
         errorCode = 'STRING_ERROR';
       }
       
-      // Only log in development to avoid hydration issues
+      // Keep this as a warning so denied permissions do not trigger the Next.js error overlay.
       if (process.env.NODE_ENV === 'development') {
-        console.error('Location detection failed:', { error, errorMessage, errorCode });
+        console.warn('Location detection unavailable:', { errorMessage, errorCode });
       }
       
       // Set user-friendly message for UI display

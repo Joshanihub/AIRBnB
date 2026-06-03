@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from './useAuth';
+import { useAuth } from './useUnifiedAuth';
 import { io, Socket } from 'socket.io-client';
 
 interface UseSocketReturn {

@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { ArrowLeft, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react-native';
+import supabase from '../lib/supabase';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -39,22 +40,9 @@ const typography = {
 };
 
 // =============================================================================
-// SAFE IMPORTS
-// =============================================================================
-let apiClient = null;
-try {
-  apiClient = require('../config/api').apiClient;
-} catch (e) {
-  console.log('apiClient not available');
-}
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function ResetPasswordScreen({ navigation, route }) {
-  const token = route?.params?.token || 'demo-token';
-  const email = route?.params?.email || '';
-
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -94,19 +82,15 @@ export default function ResetPasswordScreen({ navigation, route }) {
     setError(null);
 
     try {
-      if (apiClient) {
-        await apiClient.post('/auth/reset-password', {
-          token,
-          password,
-          email: email.toLowerCase()
-        });
+      if (!supabase) {
+        throw new Error('Supabase Auth is not configured for this build.');
       }
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
       setPasswordReset(true);
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'Failed to reset password. Please try again.';
+      const errorMessage = err?.message || 'Failed to reset password. Please try again.';
       setError(errorMessage);
-      // For demo, show success anyway
-      setPasswordReset(true);
     } finally {
       setLoading(false);
     }

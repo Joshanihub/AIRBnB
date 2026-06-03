@@ -5,13 +5,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from './ui/Button';
-import { Card } from './ui/Card';
-import { Input } from './ui/Input';
-import { Badge } from './ui/Badge';
-import { Alert } from './ui/Alert';
-import { Progress } from './ui/Progress';
-import { cn } from '../lib/utils';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Badge } from '@/components/ui/Badge';
+import { Alert } from '@/components/ui/Alert';
+import { Progress } from '@/components/ui/Progress';
+import { cn } from '@/lib/utils';
 
 interface WizardStep {
   id: number;

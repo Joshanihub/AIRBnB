@@ -30,7 +30,7 @@ const hostNavItem: NavItem = {
   id: 'host',
   name: 'Host',
   icon: Plus,
-  href: '/host/listings',
+  href: '/host/homes',
   hostOnly: true,
 };
 
@@ -195,7 +195,7 @@ export function MobileFAB() {
   if (!pathname?.startsWith('/host') && !pathname?.startsWith('/admin')) return null;
   
   return (
-    <Link href="/host/listings/create">
+    <Link href="/host/homes/create">
       <motion.button
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}

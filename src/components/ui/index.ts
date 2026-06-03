@@ -7,6 +7,8 @@ export { Modal, ModalHeader, ModalContent, ModalFooter, ConfirmModal, AlertModal
 export { Avatar, AvatarGroup, UserAvatar } from './Avatar';
 export { Badge, StatusBadge, RatingBadge, PriceBadge, CategoryBadge, NotificationBadge } from './Badge';
 export { Toast, ToastProvider, useToast, showSuccessToast, showErrorToast, showInfoToast } from './Toast';
+export { Alert } from './Alert';
+export { Progress } from './Progress';
 
 // Mobile Components
 export { MobilePropertyCard, MobileServiceCard, MobileCardSkeleton } from './MobileCard';

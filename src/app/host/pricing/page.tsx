@@ -162,7 +162,7 @@ function HostPricingContent() {
   }
 
   return (
-    <div className="min-h-screen bg-bnb-dark pt-28 pb-16 px-4 sm:px-6">
+    <div className="min-h-screen bg-bnb-dark pt-32 md:pt-44 pb-16 px-4 sm:px-6">
       {toast && (
         <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-green-500' : 'bg-red-500'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}

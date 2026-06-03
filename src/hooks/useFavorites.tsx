@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from './useAuth';
+import { useAuth } from './useUnifiedAuth';
 import api from '@/services/api';
 
 export interface FavoriteItem {

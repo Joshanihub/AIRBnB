@@ -4,11 +4,8 @@
  */
 
 import { v2 as cloudinary } from 'cloudinary';
-import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger.js';
 import * as crypto from 'crypto';
-
-const prisma = new PrismaClient();
 
 // Configure Cloudinary
 cloudinary.config({
@@ -109,24 +106,8 @@ export class CloudinaryService {
         userId: options.userId
       });
 
-      // Save to database using Media model
-      const mediaRecord = await prisma.media.create({
-        data: {
-          url: (result as any).secure_url,
-          type: 'IMAGE',
-          entity_type: options.propertyId ? 'room' : (options.userId ? 'user' : 'general'),
-          entity_id: options.propertyId ? parseInt(options.propertyId) : (options.userId ? parseInt(options.userId) : 0),
-          alt_text: file.originalname,
-          file_size: file.size,
-          width: (result as any).width,
-          height: (result as any).height,
-          moderation_status: 'approved'
-        }
-      });
-
       return {
         success: true,
-        media: mediaRecord,
         url: (result as any).secure_url,
         publicId: (result as any).public_id
       };
@@ -142,30 +123,7 @@ export class CloudinaryService {
    */
   async deleteImage(publicId: string, userId?: string) {
     try {
-      // Find media record in database
-      const media = await prisma.media.findFirst({
-        where: { 
-          url: { contains: publicId },
-          type: 'IMAGE'
-        }
-      });
-
-      if (!media) {
-        throw new Error('Media not found');
-      }
-
-      // Check ownership if userId provided (for user-specific media)
-      if (userId && media.entity_type === 'user' && media.entity_id !== parseInt(userId)) {
-        throw new Error('Unauthorized to delete this media');
-      }
-
-      // Delete from Cloudinary
       await cloudinary.uploader.destroy(publicId);
-
-      // Delete from database
-      await prisma.media.delete({
-        where: { id: media.id }
-      });
 
       logger.info('Image deleted successfully', {
         publicId,

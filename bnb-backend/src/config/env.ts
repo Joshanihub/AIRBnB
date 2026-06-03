@@ -1,12 +1,20 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config();
+dotenv.config({ path: '.env' });
+dotenv.config({ path: '.env.local', override: true });
+
+const firstDefined = (...values: Array<string | undefined>) =>
+  values.find((value) => Boolean(value && value.trim()))?.trim();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.string().regex(/^\d+$/),
   DATABASE_URL: z.string().min(1),
+  DIRECT_URL: z.string().min(1),
+  SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   FRONTEND_URL: z.string().url(),
   BACKEND_URL: z.string().url(),
   APP_URL: z.string().url(),
@@ -38,6 +46,24 @@ if (!env.success) {
 if (env.data.DISABLE_REDIS === 'false' && !env.data.REDIS_URL) {
   throw new Error('Environment validation failed: REDIS_URL is required when DISABLE_REDIS=false');
 }
+
+const supabaseUrl = firstDefined(env.data.SUPABASE_URL, env.data.NEXT_PUBLIC_SUPABASE_URL);
+const supabaseServiceRoleKey = firstDefined(env.data.SUPABASE_SERVICE_ROLE_KEY);
+
+if (!supabaseUrl) {
+  throw new Error(
+    'Environment validation failed: SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL is required',
+  );
+}
+
+if (!supabaseServiceRoleKey) {
+  throw new Error(
+    'Environment validation failed: SUPABASE_SERVICE_ROLE_KEY is required',
+  );
+}
+
+env.data.SUPABASE_URL = supabaseUrl;
+env.data.SUPABASE_SERVICE_ROLE_KEY = supabaseServiceRoleKey;
 
 if (env.data.EXTERNAL_PROVIDER_MODE !== 'mock') {
   const missing = [

@@ -136,7 +136,7 @@ export default function HostHomesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-bnb-dark pt-28 px-6">
+      <div className="min-h-screen bg-bnb-dark pt-32 md:pt-44 px-6">
         <div className="max-w-5xl mx-auto animate-pulse space-y-4">
           <div className="h-8 w-64 bg-white/10 rounded" />
           <div className="h-24 bg-white/5 rounded-2xl" />
@@ -147,7 +147,7 @@ export default function HostHomesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bnb-dark pt-28 pb-12 px-6">
+    <div className="min-h-screen bg-bnb-dark pt-32 md:pt-44 pb-12 px-6">
       {/* Toast */}
       {toast && (
         <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-xl transition-all ${

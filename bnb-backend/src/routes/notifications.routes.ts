@@ -1,15 +1,35 @@
 import { Router } from 'express';
-import * as notificationsController from '../controllers/notifications.controller.js';
-import { authenticate as auth } from '../middleware/auth.middleware.js';
+import {
+  getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
+  deleteNotification,
+} from '../controllers/notifications.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-router.use(auth);
+// All routes require authentication
+router.use(authenticate);
 
-router.get("/", notificationsController.getMyNotifications);
-router.patch("/:id/read", notificationsController.markAsRead);
-router.post("/mark-all-read", notificationsController.markAllAsRead);
-router.delete("/:id", notificationsController.deleteNotification);
-router.post("/clear-old", notificationsController.clearOldNotifications);
+/**
+ * Notification endpoints
+ */
+
+// Get user notifications
+router.get('/', getNotifications);
+
+// Get unread count
+router.get('/unread-count', getUnreadCount);
+
+// Mark notification as read
+router.patch('/:notificationId/read', markAsRead);
+
+// Mark all as read
+router.patch('/read-all', markAllAsRead);
+
+// Delete notification
+router.delete('/:notificationId', deleteNotification);
 
 export default router;

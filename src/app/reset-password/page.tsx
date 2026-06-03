@@ -1,16 +1,17 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Lock, ChevronLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
+import { createSupabaseBrowserClient } from '@/utils/supabase/client';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams?.get('token');
+  const code = searchParams?.get('code');
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,7 +19,7 @@ function ResetPasswordForm() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
-  if (!token) {
+  if (!code) {
     return (
       <div className="text-center">
         <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-6" />
@@ -42,21 +43,17 @@ function ResetPasswordForm() {
     setError('');
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, newPassword: password })
-      });
+      const supabase = createSupabaseBrowserClient();
+      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      if (exchangeError) throw exchangeError;
 
-      if (res.ok) {
-        setSuccess(true);
-        setTimeout(() => router.push('/login'), 3000);
-      } else {
-        const data = await res.json();
-        setError(data.message || 'Failed to reset password');
-      }
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+
+      setSuccess(true);
+      setTimeout(() => router.push('/login'), 3000);
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err instanceof Error ? err.message : 'Failed to reset password');
     } finally {
       setLoading(false);
     }
@@ -74,36 +71,32 @@ function ResetPasswordForm() {
           </div>
 
           <form onSubmit={handleReset} className="space-y-6">
-            <Input 
+            <Input
               label="New Password"
               type="password"
-              placeholder="••••••••"
+              placeholder="********"
               leftIcon={Lock}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <Input 
+            <Input
               label="Confirm New Password"
               type="password"
-              placeholder="••••••••"
+              placeholder="********"
               leftIcon={Lock}
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
-            
+
             {error && (
               <p className="text-red-400 text-xs font-bold text-center bg-red-400/5 py-2 rounded-lg border border-red-400/10">
                 {error}
               </p>
             )}
 
-            <Button 
-              type="submit" 
-              isLoading={loading}
-              className="w-full py-4 btn-primary"
-            >
+            <Button type="submit" isLoading={loading} className="w-full py-4 btn-primary">
               Reset Password
             </Button>
           </form>
@@ -115,7 +108,7 @@ function ResetPasswordForm() {
           </div>
           <h2 className="text-3xl font-bold text-bnb-cream tracking-tight mb-4">Password Updated</h2>
           <p className="text-bnb-silver/60 leading-relaxed mb-8">
-            Your security has been hardened. Redirecting you to login...
+            Redirecting you to login...
           </p>
           <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
             <div className="h-full bg-bnb-accent animate-[shrink_3s_linear]" style={{ width: '100%' }}></div>

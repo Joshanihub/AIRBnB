@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { cloudinaryService } from '../services/cloudinary.service.js';
 import { authenticate as auth, requireRole } from '../middleware/auth.middleware.js';
 import logger from '../utils/logger.js';
-import { Role } from '@prisma/client';
+import { Role } from '../types/supabase.js';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
+import type { UploadApiResponse } from 'cloudinary';
 
 const router = Router();
 
@@ -73,7 +74,7 @@ router.post('/upload', auth, requireRole([Role.ADMIN, Role.SUPER_ADMIN, Role.HOS
     const uploadPromises = files.map(async (file) => {
       try {
         // Upload to Cloudinary using buffer
-        const result = await new Promise((resolve, reject) => {
+        const result = await new Promise<UploadApiResponse>((resolve, reject) => {
           cloudinary.uploader.upload_stream(
             {
               resource_type: 'image',
@@ -85,7 +86,8 @@ router.post('/upload', auth, requireRole([Role.ADMIN, Role.SUPER_ADMIN, Role.HOS
             },
             (error, result) => {
               if (error) reject(error);
-              else resolve(result);
+              else if (result) resolve(result);
+              else reject(new Error('Cloudinary upload returned no result'));
             }
           ).end(file.buffer);
         });

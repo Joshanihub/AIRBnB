@@ -49,7 +49,7 @@ const notificationColors = {
   security: 'text-red-400 bg-red-500/10',
   review: 'text-yellow-400 bg-yellow-500/10',
   system: 'text-purple-400 bg-purple-500/10',
-  marketing: 'text-pink-400 bg-pink-500/10'
+  marketing: 'text-bnb-accent bg-bnb-accent/10'
 };
 
 interface NotificationCenterProps {

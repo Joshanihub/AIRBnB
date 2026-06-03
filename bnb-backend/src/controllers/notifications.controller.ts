@@ -1,75 +1,146 @@
-import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import prisma from '../config/db.js';
+import { Response } from 'express';
+import notificationsService from '../services/notifications.service.js';
+import logger from '../utils/logger.js';
+import { AuthRequest } from '../middleware/auth.middleware.js';
 
-export const getMyNotifications = async (req: Request, res: Response) => {
-  const user_id = (req as any).user.id;
+/**
+ * Get user notifications
+ */
+export async function getNotifications(
+  req: AuthRequest,
+  res: Response
+): Promise<void> {
   try {
-    const notifications = await prisma.notification.findMany({
-      where: { user_id },
-      orderBy: { created_at: 'desc' },
-      take: 50
-    });
-    res.json(notifications);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-};
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
 
-export const markAsRead = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const user_id = (req as any).user.id;
-  try {
-    const notification = await prisma.notification.updateMany({
-      where: { id: parseInt(id), user_id },
-      data: { is_read: true }
-    });
-    res.json({ message: "Marked as read" });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-};
+    const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
+    const offset = parseInt(req.query.offset as string) || 0;
 
-export const markAllAsRead = async (req: Request, res: Response) => {
-  const user_id = (req as any).user.id;
-  try {
-    await prisma.notification.updateMany({
-      where: { user_id, is_read: false },
-      data: { is_read: true }
-    });
-    res.json({ message: "All notifications marked as read" });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-};
+    const result = await notificationsService.getUserNotifications(
+      userId,
+      limit,
+      offset
+    );
 
-export const deleteNotification = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const user_id = (req as any).user.id;
-  try {
-    await prisma.notification.deleteMany({
-      where: { id: parseInt(id), user_id }
+    res.status(200).json({
+      success: true,
+      notifications: result.notifications,
+      total: result.total,
+      limit,
+      offset,
     });
-    res.json({ message: "Notification deleted" });
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    logger.error('Error in getNotifications:', error);
+    res.status(500).json({ error: 'Failed to fetch notifications' });
   }
-};
+}
 
-export const clearOldNotifications = async (req: Request, res: Response) => {
-  const user_id = (req as any).user.id;
+/**
+ * Get unread notification count
+ */
+export async function getUnreadCount(
+  req: AuthRequest,
+  res: Response
+): Promise<void> {
   try {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const result = await prisma.notification.deleteMany({
-      where: {
-        user_id,
-        is_read: true,
-        created_at: { lt: thirtyDaysAgo }
-      }
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const count = await notificationsService.getUnreadCount(userId);
+
+    res.status(200).json({
+      success: true,
+      unread_count: count,
     });
-    res.json({ message: `Cleared ${result.count} old notifications` });
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    logger.error('Error in getUnreadCount:', error);
+    res.status(500).json({ error: 'Failed to fetch unread count' });
   }
-};
+}
+
+/**
+ * Mark notification as read
+ */
+export async function markAsRead(
+  req: AuthRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const { notificationId } = req.params;
+
+    if (!notificationId) {
+      res.status(400).json({ error: 'notificationId is required' });
+      return;
+    }
+
+    await notificationsService.markAsRead(parseInt(notificationId));
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification marked as read',
+    });
+  } catch (error: any) {
+    logger.error('Error in markAsRead:', error);
+    res.status(500).json({ error: 'Failed to mark notification as read' });
+  }
+}
+
+/**
+ * Mark all notifications as read
+ */
+export async function markAllAsRead(
+  req: AuthRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    await notificationsService.markAllAsRead(userId);
+
+    res.status(200).json({
+      success: true,
+      message: 'All notifications marked as read',
+    });
+  } catch (error: any) {
+    logger.error('Error in markAllAsRead:', error);
+    res.status(500).json({ error: 'Failed to mark notifications as read' });
+  }
+}
+
+/**
+ * Delete a notification
+ */
+export async function deleteNotification(
+  req: AuthRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const { notificationId } = req.params;
+
+    if (!notificationId) {
+      res.status(400).json({ error: 'notificationId is required' });
+      return;
+    }
+
+    await notificationsService.deleteNotification(parseInt(notificationId));
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification deleted',
+    });
+  } catch (error: any) {
+    logger.error('Error in deleteNotification:', error);
+    res.status(500).json({ error: 'Failed to delete notification' });
+  }
+}

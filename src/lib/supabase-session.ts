@@ -1,0 +1,27 @@
+import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+
+export const getSupabaseAccessToken = async (): Promise<string | null> => {
+  if (typeof window === 'undefined' || !isSupabaseConfigured()) return null;
+
+  const supabase = createSupabaseBrowserClient();
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+};
+
+export const clearLegacyAuthStorage = () => {
+  if (typeof window === 'undefined') return;
+
+  localStorage.removeItem('bnb_token');
+  localStorage.removeItem('bnb_refresh_token');
+  localStorage.removeItem('admin_token');
+  localStorage.removeItem('bnb_recognized_user');
+  document.cookie = 'bnb_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+};
+
+export const persistUserCompatibilityState = (token: string, user: unknown) => {
+  if (typeof window === 'undefined') return;
+
+  localStorage.setItem('bnb_token', token);
+  localStorage.setItem('bnb_user', encodeURIComponent(JSON.stringify(user)));
+  document.cookie = `bnb_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=lax`;
+};

@@ -58,7 +58,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
     return colorMap[category] || 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
-  const filteredTags = filter 
+  const filteredTags = filter
     ? tags.filter(tag => tag.category === filter)
     : tags;
 
@@ -93,14 +93,14 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
   }
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 p-6 ${className}`}>
+    <div className={`bg-bnb-dark rounded-lg border border-white/5 p-6 ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Leaf className="w-5 h-5 text-green-600" />
-          <h3 className="text-lg font-semibold text-gray-900">Sustainability Features</h3>
+          <Leaf className="w-5 h-5 text-green-400" />
+          <h3 className="text-lg font-semibold text-bnb-cream">Sustainability Features</h3>
         </div>
         {filterable && (
-          <div className="flex items-center space-x-2 text-sm text-gray-500">
+          <div className="flex items-center space-x-2 text-sm text-bnb-silver/40">
             <Filter className="w-4 h-4" />
             <span>Filter by category</span>
           </div>
@@ -138,28 +138,28 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filteredTags.map((tag) => (
-          <div
-            key={tag.id}
-            className={`flex items-start space-x-3 p-3 rounded-lg border transition-all ${
-              filterable && selectedTags.includes(tag.id)
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 hover:border-gray-300'
-            } ${filterable ? 'cursor-pointer' : ''}`}
-            onClick={() => handleTagClick(tag.id)}
-          >
+            <div
+              key={tag.id}
+              className={`flex items-start space-x-3 p-3 rounded-lg border transition-all ${
+                filterable && selectedTags.includes(tag.id)
+                  ? 'border-blue-500 bg-blue-900/40'
+                  : 'border-white/5 hover:border-white/10'
+              } ${filterable ? 'cursor-pointer' : ''}`}
+              onClick={() => handleTagClick(tag.id)}
+            >
             <div className={`p-2 rounded-full ${getCategoryColor(tag.category)}`}>
               {getIconComponent(tag.icon)}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center space-x-2">
-                <h4 className="text-sm font-medium text-gray-900 truncate">
+                  <h4 className="text-sm font-medium text-bnb-cream truncate">
                   {tag.displayName}
                 </h4>
                 {tag.verified && (
                   <CheckCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-gray-600 mt-1 line-clamp-2">
+                <p className="text-xs text-bnb-silver/40 mt-1 line-clamp-2">
                 {tag.description}
               </p>
             </div>
@@ -186,7 +186,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
         <div className="flex items-start space-x-2 text-xs text-gray-500">
           <Leaf className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p>
-            Sustainability features are verified by property owners and may be subject to 
+            Sustainability features are verified by property owners and may be subject to
             third-party certification. Look for the verified checkmark for confirmed features.
           </p>
         </div>
