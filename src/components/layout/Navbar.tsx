@@ -258,7 +258,7 @@ export const Navbar = () => {
                 </button>
               </div>
             ) : (
-              <Link href="/login">
+              <Link href="/auth">
                 <Button variant="primary" size="sm">
                   {t('common.sign_in')}
                 </Button>
@@ -531,7 +531,7 @@ export const Navbar = () => {
                     </>
                   ) : (
                     <Link
-                      href="/login"
+                      href="/auth"
                       onClick={() => setIsOpen(false)}
                       className="block w-full py-3 text-center bg-bnb-accent text-white font-bold rounded-xl"
                     >

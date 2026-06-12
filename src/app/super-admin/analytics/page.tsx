@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const response = await api.get('/auth/super-admin/overview');
+      const response = await api.get('/super-admin/overview');
       setOverview(response.data?.data || response.data);
       setError('');
     } catch (err: any) {

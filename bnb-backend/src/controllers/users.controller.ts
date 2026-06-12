@@ -235,3 +235,263 @@ export async function searchUsers(req: AuthRequest, res: Response): Promise<void
     res.status(500).json({ error: 'Failed to search users' });
   }
 }
+
+/**
+ * GET /api/v1/admin/users
+ * [ADMIN] List all users with pagination
+ */
+export async function adminListUsers(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { role, status, search, limit = '20', offset = '0' } = req.query;
+
+    const result = await usersService.adminListUsers(
+      {
+        role: role as string | undefined,
+        status: (status as 'active' | 'inactive') || undefined,
+        search: search as string | undefined,
+      },
+      Math.min(parseInt(limit as string) || 20, 100),
+      Math.max(parseInt(offset as string) || 0, 0)
+    );
+
+    res.status(200).json(result);
+  } catch (error) {
+    logger.error(`Error in adminListUsers: ${error}`);
+    res.status(500).json({ error: 'Failed to list users' });
+  }
+}
+
+/**
+ * GET /api/v1/admin/users/:userId
+ * [ADMIN] Get single user details
+ */
+export async function adminGetUser(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    const profile = await usersService.getUserProfile(parseInt(userId));
+
+    if (!profile) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    res.status(200).json(profile);
+  } catch (error) {
+    logger.error(`Error in adminGetUser: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch user' });
+  }
+}
+
+/**
+ * PATCH /api/v1/admin/users/:userId
+ * [ADMIN] Update user (role, status, etc.)
+ */
+export async function adminUpdateUser(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+    const { role, is_active, name, email, phone } = req.body;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    // Validate role if provided
+    if (role && !['CLIENT', 'HOST', 'ADMIN', 'STAFF', 'GATEKEEPER', 'SUPER_ADMIN'].includes(role)) {
+      res.status(400).json({ error: 'Invalid role' });
+      return;
+    }
+
+    const updated = await usersService.adminUpdateUser(parseInt(userId), {
+      role,
+      is_active,
+      name,
+      email,
+      phone,
+    });
+
+    if (!updated) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    logger.info(`[ADMIN] User updated: ${userId}`);
+    res.status(200).json(updated);
+  } catch (error) {
+    logger.error(`Error in adminUpdateUser: ${error}`);
+    res.status(500).json({ error: 'Failed to update user' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/users/:userId/reset-password
+ * [ADMIN] Send password reset email to user
+ */
+export async function adminResetUserPassword(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    // Get user to find email
+    const user = await usersService.getUserProfile(parseInt(userId));
+
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    const result = await usersService.adminResetUserPassword(parseInt(userId), user.email);
+
+    logger.info(`[ADMIN] Password reset triggered for user: ${userId}`);
+    res.status(200).json(result);
+  } catch (error) {
+    logger.error(`Error in adminResetUserPassword: ${error}`);
+    res.status(500).json({ error: 'Failed to reset password' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/users/:userId/set-temporary-password
+ * [ADMIN] Generate and set a temporary password
+ */
+export async function adminSetTemporaryPassword(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    // Get user to find Supabase auth ID
+    const { data: user, error: getError } = await (await import('../config/supabase.js')).default.auth.admin.listUsers();
+
+    if (getError) {
+      throw new Error(getError.message);
+    }
+
+    // This is a simplified approach - in production, you'd link users.id with auth user IDs
+    // For now, we'll use the pattern from the seed script
+    const profile = await usersService.getUserProfile(parseInt(userId));
+
+    if (!profile) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    // Find matching auth user by email
+    const authUser = user?.users.find((u) => u.email === profile.email);
+
+    if (!authUser) {
+      res.status(404).json({ error: 'Auth user not found' });
+      return;
+    }
+
+    const result = await usersService.adminSetTemporaryPassword(parseInt(userId), authUser.id);
+
+    logger.info(`[ADMIN] Temporary password set for user: ${userId}`);
+    res.status(200).json({
+      message: 'Temporary password generated. Share this securely with the user.',
+      ...result,
+    });
+  } catch (error) {
+    logger.error(`Error in adminSetTemporaryPassword: ${error}`);
+    res.status(500).json({ error: 'Failed to set temporary password' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/users/:userId/deactivate
+ * [ADMIN] Deactivate a user account
+ */
+export async function adminDeactivateUser(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    const result = await usersService.adminDeactivateUser(parseInt(userId));
+
+    logger.info(`[ADMIN] User deactivated: ${userId}`);
+    res.status(200).json(result);
+  } catch (error) {
+    logger.error(`Error in adminDeactivateUser: ${error}`);
+    res.status(500).json({ error: 'Failed to deactivate user' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/users/:userId/reactivate
+ * [ADMIN] Reactivate a deactivated user account
+ */
+export async function adminReactivateUser(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user?.id) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { userId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    const result = await usersService.adminReactivateUser(parseInt(userId));
+
+    if (!result) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    logger.info(`[ADMIN] User reactivated: ${userId}`);
+    res.status(200).json(result);
+  } catch (error) {
+    logger.error(`Error in adminReactivateUser: ${error}`);
+    res.status(500).json({ error: 'Failed to reactivate user' });
+  }
+}

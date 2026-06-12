@@ -30,20 +30,20 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
 
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
-          resolve, 
+          resolve,
           reject,
           {
             enableHighAccuracy: false,
-            timeout: 15000,
+            timeout: 5000, // Reduced from 15s to 5s
             maximumAge: 300000 // 5 minutes
           }
         );
       });
-      
+
       // Use a more reliable reverse geocoding service with multiple fallbacks
       const { latitude, longitude } = position.coords;
       let locationData: string | null = null;
-      
+
       // Try OpenStreetMap Nominatim first
       try {
         const response = await fetch(
@@ -54,13 +54,13 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
             }
           }
         );
-        
+
         if (response.ok) {
           const data = await response.json();
           if (data && data.address) {
             const city = data.address.city || data.address.town || data.address.village;
             const country = data.address.country;
-            
+
             if (city && country) {
               locationData = `${city}, ${country}`;
             } else if (country) {
@@ -71,14 +71,14 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
       } catch (nominatimError) {
         console.warn('Nominatim failed, trying fallback:', nominatimError);
       }
-      
+
       // Fallback to BigDataCloud if Nominatim failed
       if (!locationData) {
         try {
           const response = await fetch(
             `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
           );
-          
+
           if (response.ok) {
             const data = await response.json();
             if (data.city) {
@@ -89,19 +89,19 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
           console.warn('BigDataCloud failed:', bigdataError);
         }
       }
-      
+
       // Final fallback to coordinates
       if (!locationData) {
         locationData = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
       }
-      
+
       setUserLocation(locationData);
-      
+
     } catch (error) {
       // Improve error handling for empty error objects
       let errorMessage = 'Location detection failed';
       let errorCode = 'UNKNOWN';
-      
+
       if (error && typeof error === 'object') {
         if ('code' in error) {
           const geoError = error as { code: number; message: string };
@@ -131,12 +131,12 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
         errorMessage = `Location error: ${error}`;
         errorCode = 'STRING_ERROR';
       }
-      
+
       // Keep this as a warning so denied permissions do not trigger the Next.js error overlay.
       if (process.env.NODE_ENV === 'development') {
         console.warn('Location detection unavailable:', { errorMessage, errorCode });
       }
-      
+
       // Set user-friendly message for UI display
       setUserLocation(`Location unavailable: ${errorMessage.split('.')[0]}`);
     } finally {
@@ -240,7 +240,7 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
                 >
                   Use this location
                 </button>
-                
+
                 {/* Popular Locations */}
                 <div className="mt-4 pt-4 border-t border-white/5">
                   <p className="text-xs text-bnb-silver/40 mb-2">Popular locations:</p>

@@ -132,6 +132,14 @@ android/build/
 android/captures/
 android/.idea/
 
+# Android keystores (DO NOT COMMIT)
+bnb-mobile/android/app/debug.keystore
+bnb-mobile/android/app/release.keystore
+bnb-mobile/android/app/*.keystore
+android/app/debug.keystore
+android/app/release.keystore
+android/app/*.keystore
+
 # iOS build directories
 *.xcworkspace
 *.xcuserdata
@@ -330,5 +338,3 @@ yarn.lock
 pnpm-lock.yaml
 
 
-/path/to/directory/*.md
-*.md

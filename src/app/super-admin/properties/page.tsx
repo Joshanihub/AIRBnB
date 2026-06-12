@@ -25,7 +25,7 @@ export default function SuperAdminPropertiesPage() {
   const load = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/auth/super-admin/properties?limit=100');
+      const response = await api.get('/super-admin/properties?limit=100');
       const payload = response.data?.data || response.data;
       setItems(payload?.properties || []);
       setError('');
@@ -41,7 +41,7 @@ export default function SuperAdminPropertiesPage() {
   const runAction = async (id: number, action: 'approve' | 'suspend' | 'feature') => {
     try {
       setActionLoading(id);
-      await api.post(`/auth/super-admin/properties/${id}/${action}`);
+      await api.post(`/super-admin/properties/${id}/${action}`);
       await load();
     } catch {
       alert(`Failed to ${action} property`);

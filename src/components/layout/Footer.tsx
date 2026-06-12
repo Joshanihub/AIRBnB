@@ -82,29 +82,34 @@ export const Footer = () => {
     {
       title: t('footer.support_legal'),
       links: [
-        { name: t('footer.help_center'), href: "/support" },
+        { name: t('footer.help_center'), href: "/faq" },
+        { name: "How It Works", href: "/how-it-works" },
+        { name: "Getting Started", href: "/help/getting-started" },
+        { name: "Safety & Security", href: "/help/safety-security" },
+        { name: "Cancellation Policy", href: "/help/cancellation-policy" },
+        { name: "Reviews Guide", href: "/help/reviews-guide" },
         { name: t('footer.safety_issue'), href: "/support/emergency" },
         { name: t('footer.aircover'), href: "/aircover" },
-        { name: t('footer.travel_insurance'), href: "/support" },
         { name: t('footer.anti_discrimination'), href: "/anti-discrimination" },
         { name: t('footer.disability_support'), href: "/accessibility" },
-        { name: t('footer.cancellation_options'), href: "/legal/terms" },
+        { name: "Terms & Conditions", href: "/legal/terms" },
+        { name: "Privacy Policy", href: "/legal/privacy" },
         { name: t('footer.report_concern'), href: "/support" },
       ]
     },
     {
       title: t('footer.company'),
       links: [
-        { name: t('footer.vision'), href: "/about" },
-        { name: t('footer.summer_release'), href: "/newsroom" },
-        { name: t('footer.newsroom'), href: "/newsroom" },
-        { name: t('footer.careers'), href: "/careers" },
-        { name: t('footer.investors'), href: "/about" },
+        { name: "About Us", href: "/about" },
+        { name: "Newsroom", href: "/newsroom" },
+        { name: "Careers", href: "/careers" },
+        { name: "Press", href: "/press" },
+        { name: "Investors", href: "/about" },
         { name: t('footer.gift_cards'), href: "/gift-cards" },
         { name: t('footer.emergency_stays'), href: "/support/emergency" },
-        { name: t('footer.sustainability'), href: "/eco" },
-        { name: t('footer.trust_safety'), href: "/security" },
-        { name: t('footer.press'), href: "/press" },
+        { name: "Sustainability", href: "/eco" },
+        { name: "Trust & Safety", href: "/security" },
+        { name: "Disputes & Resolutions", href: "/disputes" },
       ]
     }
   ];
@@ -160,7 +165,7 @@ export const Footer = () => {
                     aria-label={t('login.email_address')}
                     required
                   />
-                  <button 
+                  <button
                     type="submit"
                     disabled={isSubscribing}
                     className="bg-bnb-accent hover:bg-bnb-accent/90 text-white px-3 py-2 rounded-[12px] font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 shadow-lg shadow-bnb-accent/20 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap mr-2 ml-2"

@@ -43,9 +43,13 @@ export function MobileFooter() {
     {
       title: t('footer.support_legal'),
       links: [
-        { name: t('footer.help_center'), href: '/support' },
+        { name: t('footer.help_center'), href: '/faq' },
+        { name: 'How It Works', href: '/how-it-works' },
+        { name: 'Getting Started', href: '/help/getting-started' },
+        { name: 'Safety & Security', href: '/help/safety-security' },
+        { name: 'Cancellation Policy', href: '/help/cancellation-policy' },
+        { name: 'Reviews Guide', href: '/help/reviews-guide' },
         { name: t('footer.safety_issue'), href: '/support/emergency' },
-        { name: t('footer.aircover'), href: '/aircover' },
         { name: t('footer.anti_discrimination'), href: '/anti-discrimination' },
       ]
     },
@@ -227,7 +231,7 @@ export function MobileFooter() {
             <span>·</span>
             <Link href="/legal/terms">{t('footer.cancellation')}</Link>
           </div>
-          
+
           <button
             onClick={scrollToTop}
             className="w-10 h-10 rounded-xl bg-bnb-accent/10 border border-bnb-accent/20 flex items-center justify-center text-bnb-accent"

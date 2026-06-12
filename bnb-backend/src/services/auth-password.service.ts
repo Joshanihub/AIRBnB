@@ -1,0 +1,267 @@
+/**
+ * Auth Service - Password Management
+ * Handles password changes, resets, and verification
+ */
+
+import supabaseAdmin from '../config/supabase.js';
+import { validatePassword } from '../utils/password-validator.js';
+import logger from '../utils/logger.js';
+
+interface ChangePasswordResult {
+  success: boolean;
+  message: string;
+  error?: string;
+}
+
+/**
+ * Change current user's password
+ * Requires verification of current password
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+  userEmail: string
+): Promise<ChangePasswordResult> {
+  try {
+    logger.info(`[PASSWORD_CHANGE] Attempt for user ${userId}`);
+
+    // Validate new password strength
+    const validation = validatePassword(newPassword);
+    if (!validation.isValid) {
+      logger.warn(`[PASSWORD_CHANGE] Weak password for ${userId}: ${validation.error}`);
+      return {
+        success: false,
+        message: validation.error || 'Password does not meet strength requirements',
+      };
+    }
+
+    // Verify current password by attempting to sign in
+    const { data: verifyData, error: verifyError } = await supabaseAdmin.auth.signInWithPassword({
+      email: userEmail,
+      password: currentPassword,
+    });
+
+    if (verifyError || !verifyData.user) {
+      logger.warn(`[PASSWORD_CHANGE] Current password verification failed for ${userId}`);
+      return {
+        success: false,
+        message: 'Current password is incorrect',
+      };
+    }
+
+    // Update password in Supabase Auth
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: newPassword,
+    });
+
+    if (updateError) {
+      logger.error(`[PASSWORD_CHANGE] Failed to update password for ${userId}:`, updateError);
+      return {
+        success: false,
+        message: 'Failed to update password. Please try again.',
+      };
+    }
+
+    // Log the password change action
+    await logPasswordChange(userId, 'password_changed', userEmail);
+
+    // Send notification email
+    await sendPasswordChangeEmail(userEmail);
+
+    logger.info(`[PASSWORD_CHANGE] ✓ Password successfully changed for user ${userId}`);
+
+    return {
+      success: true,
+      message: 'Password changed successfully. Please log in again.',
+    };
+  } catch (error) {
+    logger.error(`[PASSWORD_CHANGE] Unexpected error for ${userId}:`, error);
+    return {
+      success: false,
+      message: 'An unexpected error occurred. Please try again.',
+    };
+  }
+}
+
+/**
+ * Initiate password reset via email
+ * Sends reset link to user's email
+ */
+export async function requestPasswordReset(email: string): Promise<ChangePasswordResult> {
+  try {
+    logger.info(`[PASSWORD_RESET_REQUEST] Initiated for email: ${email}`);
+
+    const { error } = await supabaseAdmin.auth.resetPasswordForEmail(email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?type=recovery`,
+    });
+
+    if (error) {
+      logger.warn(`[PASSWORD_RESET_REQUEST] Failed for ${email}:`, error);
+      // Don't reveal whether email exists (security best practice)
+      return {
+        success: true,
+        message: 'If an account exists with this email, you will receive a password reset link.',
+      };
+    }
+
+    logger.info(`[PASSWORD_RESET_REQUEST] ✓ Email sent to ${email}`);
+
+    return {
+      success: true,
+      message: 'Password reset link sent to your email',
+    };
+  } catch (error) {
+    logger.error(`[PASSWORD_RESET_REQUEST] Error for ${email}:`, error);
+    return {
+      success: true, // Still success for security
+      message: 'If an account exists with this email, you will receive a password reset link.',
+    };
+  }
+}
+
+/**
+ * Verify and apply password reset token
+ * Called after user clicks link in email
+ */
+export async function resetPasswordWithToken(
+  token: string,
+  newPassword: string
+): Promise<ChangePasswordResult> {
+  try {
+    logger.info('[PASSWORD_RESET_TOKEN] Attempting token verification');
+
+    // Validate new password
+    const validation = validatePassword(newPassword);
+    if (!validation.isValid) {
+      return {
+        success: false,
+        message: validation.error || 'Password does not meet strength requirements',
+      };
+    }
+
+    // Verify the recovery token and update password
+    const { data, error } = await supabaseAdmin.auth.verifyOtp({
+      email: '',
+      token: token,
+      type: 'recovery',
+    });
+
+    if (error) {
+      logger.warn('[PASSWORD_RESET_TOKEN] Token verification failed:', error);
+      return {
+        success: false,
+        message: 'Reset link is invalid or expired. Please request a new one.',
+      };
+    }
+
+    // Update password
+    const { error: updateError } = await supabaseAdmin.auth.updateUser(
+      { password: newPassword },
+      { accessToken: data.session?.access_token || '' }
+    );
+
+    if (updateError) {
+      logger.error('[PASSWORD_RESET_TOKEN] Password update failed:', updateError);
+      return {
+        success: false,
+        message: 'Failed to reset password. Please try again.',
+      };
+    }
+
+    logger.info(`[PASSWORD_RESET_TOKEN] ✓ Password reset successful`);
+
+    return {
+      success: true,
+      message: 'Password reset successful. You can now log in with your new password.',
+    };
+  } catch (error) {
+    logger.error('[PASSWORD_RESET_TOKEN] Unexpected error:', error);
+    return {
+      success: false,
+      message: 'An unexpected error occurred. Please try again.',
+    };
+  }
+}
+
+/**
+ * Admin forces password reset for a user
+ * User will receive email with reset link
+ */
+export async function adminResetUserPassword(
+  userId: string,
+  userEmail: string,
+  adminId: string
+): Promise<ChangePasswordResult> {
+  try {
+    logger.info(`[ADMIN_PASSWORD_RESET] Initiated by admin ${adminId} for user ${userId}`);
+
+    // Send password reset email
+    const { error } = await supabaseAdmin.auth.resetPasswordForEmail(userEmail, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?type=recovery`,
+    });
+
+    if (error) {
+      logger.error(`[ADMIN_PASSWORD_RESET] Failed for ${userId}:`, error);
+      return {
+        success: false,
+        message: 'Failed to send password reset email',
+      };
+    }
+
+    // Log the admin action
+    await logPasswordChange(userId, 'admin_reset_requested', userEmail, adminId);
+
+    logger.info(`[ADMIN_PASSWORD_RESET] ✓ Reset email sent to ${userEmail}`);
+
+    return {
+      success: true,
+      message: 'Password reset email sent to user',
+    };
+  } catch (error) {
+    logger.error(`[ADMIN_PASSWORD_RESET] Error for ${userId}:`, error);
+    return {
+      success: false,
+      message: 'An unexpected error occurred',
+    };
+  }
+}
+
+/**
+ * Log password change action to audit log
+ */
+async function logPasswordChange(
+  userId: string,
+  action: 'password_changed' | 'admin_reset_requested' | 'password_reset_completed',
+  userEmail: string,
+  performedBy?: string
+) {
+  try {
+    await supabaseAdmin.from('audit_logs').insert({
+      user_id: userId,
+      action,
+      performed_by: performedBy || userId,
+      details: {
+        email: userEmail,
+        timestamp: new Date().toISOString(),
+      },
+      created_at: new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error(`[AUDIT_LOG] Failed to log password change:`, error);
+    // Don't fail the operation if audit log fails
+  }
+}
+
+/**
+ * Send password change confirmation email
+ */
+async function sendPasswordChangeEmail(email: string) {
+  try {
+    // TODO: Integrate with email service (SendGrid, Resend, etc.)
+    logger.info(`[EMAIL] Would send password change confirmation to ${email}`);
+  } catch (error) {
+    logger.error(`[EMAIL] Failed to send confirmation email:`, error);
+    // Don't fail the operation if email fails
+  }
+}

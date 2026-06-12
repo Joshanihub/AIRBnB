@@ -6,6 +6,7 @@ import { NotificationDropdown } from '../common/NotificationDropdown';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
+import SwitchUserMenu from '@/components/admin/SwitchUserMenu';
 
 interface AdminTopbarProps {
   onMenuClick: () => void;
@@ -82,8 +83,13 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
 
         <CurrencySelector variant="admin" isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
 
+        {/* Switch User Menu for Super Admin */}
+        {user?.role === 'super_admin' && (
+          <SwitchUserMenu />
+        )}
+
         <div className="relative" ref={dropdownRef}>
-          <button 
+          <button
             onClick={() => setShowNotifications(!showNotifications)}
             className="relative text-bnb-silver/60 hover:text-bnb-accent transition-colors p-2 rounded-xl hover:bg-white/5"
           >
@@ -95,16 +101,16 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
             )}
           </button>
           {showNotifications && (
-            <NotificationDropdown 
-              role="admin" 
+            <NotificationDropdown
+              role="admin"
               onClose={() => {
                 setShowNotifications(false);
                 fetchUnreadCount();
-              }} 
+              }}
             />
           )}
         </div>
-        
+
         <div className="flex items-center gap-3 sm:pl-6 sm:border-l border-bnb-silver/10">
           <div className="text-right hidden md:block">
             <p className="text-sm font-bold text-bnb-cream truncate max-w-[150px]">{user?.name || 'Josh Admin'}</p>

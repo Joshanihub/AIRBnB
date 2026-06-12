@@ -15,6 +15,8 @@ import reviewsRoutes from './routes/reviews.routes.js';
 import messagesRoutes from './routes/messages.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import superAdminRoutes from './routes/super-admin.routes.js';
+import hostRoutes from './routes/host.js';
 
 const app: Application = express();
 
@@ -59,6 +61,8 @@ app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/messages', messagesRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/super-admin', superAdminRoutes);
+app.use('/api/v1/host', hostRoutes);
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({

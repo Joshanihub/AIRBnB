@@ -54,12 +54,12 @@ export default function SuperAdminLoginPage() {
       localStorage.setItem('admin_token', data.session.access_token);
       localStorage.setItem('admin_user', JSON.stringify(normalizedUser));
       localStorage.setItem('bnb_token', data.session.access_token);
-      localStorage.setItem('bnb_user', encodeURIComponent(JSON.stringify(normalizedUser)));
+      localStorage.setItem('bnb_user', JSON.stringify(normalizedUser));
 
       document.cookie = `admin_token=${data.session.access_token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-      document.cookie = `admin_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      document.cookie = `admin_user=${JSON.stringify(normalizedUser)}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
       document.cookie = `bnb_token=${data.session.access_token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-      document.cookie = `bnb_user=${encodeURIComponent(JSON.stringify(normalizedUser))}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      document.cookie = `bnb_user=${JSON.stringify(normalizedUser)}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
 
       window.location.href = '/super-admin';
     } catch (err) {

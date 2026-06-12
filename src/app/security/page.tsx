@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { 
-  Shield, ShieldCheck, ShieldAlert, Lock, Key, Smartphone, 
+import {
+  Shield, ShieldCheck, ShieldAlert, Lock, Key, Smartphone,
   Eye, EyeOff, AlertTriangle, Check, X, RefreshCw, History,
   MapPin, Clock, Monitor, Trash2, LogOut, Bell, BellOff,
   Fingerprint, KeyRound, FileText, Download, ChevronRight
@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { Button } from '@/components/ui/Button';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import api from '@/services/api';
 
 interface Session {
@@ -42,41 +43,41 @@ export default function SecurityCenterPage() {
 
   const calculateSecurityScore = useCallback(() => {
     let score = 0;
-    
+
     // Base score for having an account
     score += 20;
-    
+
     // Email verified
     if (user?.is_verified) score += 20;
-    
+
     // 2FA enabled
     if (twoFAEnabled) score += 30;
-    
+
     // Strong password (assume yes for now)
     score += 15;
-    
+
     // Recent activity check
     if (sessions.length < 5) score += 15;
-    
+
     setSecurityScore(Math.min(100, score));
   }, [user?.is_verified, twoFAEnabled, sessions.length]);
 
   const fetchSecurityData = useCallback(async () => {
     try {
       setLoading(true);
-      
+
       // Fetch sessions
       const sessionsRes = await api.get('/auth/sessions');
       setSessions(sessionsRes.data.sessions || []);
-      
+
       // Fetch activity log
       const activityRes = await api.get('/auth/activity');
       setActivityLog(activityRes.data.activities || []);
-      
+
       // Check 2FA status
       const twoFARes = await api.get('/auth/2fa/status');
       setTwoFAEnabled(twoFARes.data.enabled || false);
-      
+
       // Calculate security score
       calculateSecurityScore();
     } catch (error) {
@@ -90,7 +91,7 @@ export default function SecurityCenterPage() {
     fetchSecurityData();
   }, [fetchSecurityData]);
 
-  
+
   const handleRevokeSession = async (sessionId: number) => {
     try {
       await api.delete(`/auth/sessions/${sessionId}`);
@@ -179,19 +180,19 @@ export default function SecurityCenterPage() {
               </span>
             </div>
           </div>
-          
+
           <div className="flex-1 text-center md:text-left">
             <h2 className="text-2xl font-bold text-bnb-cream mb-2">
               Your security is {getSecurityScoreLabel(securityScore)}
             </h2>
             <p className="text-bnb-silver/60 mb-4">
-              {securityScore >= 80 
+              {securityScore >= 80
                 ? 'Your account is well protected. Keep up the good work!'
                 : securityScore >= 60
                 ? 'Your account is moderately protected. Consider enabling 2FA for better security.'
                 : 'Your account needs attention. Review the recommendations below.'}
             </p>
-            
+
             <div className="flex flex-wrap gap-3">
               {!twoFAEnabled && (
                 <Button
@@ -255,7 +256,7 @@ export default function SecurityCenterPage() {
             {/* Security Checklist */}
             <div className="glass-panel rounded-[32px] p-8 border border-white/5">
               <h3 className="text-lg font-bold text-bnb-cream mb-6">Security Checklist</h3>
-              
+
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                   <div className="flex items-center gap-4">
@@ -263,7 +264,7 @@ export default function SecurityCenterPage() {
                       'w-10 h-10 rounded-xl flex items-center justify-center',
                       user?.is_verified ? 'bg-green-500/10' : 'bg-red-500/10'
                     )}>
-                      {user?.is_verified 
+                      {user?.is_verified
                         ? <Check className="w-5 h-5 text-green-400" />
                         : <X className="w-5 h-5 text-red-400" />
                       }
@@ -274,14 +275,14 @@ export default function SecurityCenterPage() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                   <div className="flex items-center gap-4">
                     <div className={clsx(
                       'w-10 h-10 rounded-xl flex items-center justify-center',
                       twoFAEnabled ? 'bg-green-500/10' : 'bg-yellow-500/10'
                     )}>
-                      {twoFAEnabled 
+                      {twoFAEnabled
                         ? <Check className="w-5 h-5 text-green-400" />
                         : <AlertTriangle className="w-5 h-5 text-yellow-400" />
                       }
@@ -302,7 +303,7 @@ export default function SecurityCenterPage() {
                     {twoFAEnabled ? 'Manage' : 'Enable'}
                   </Button>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
@@ -322,7 +323,7 @@ export default function SecurityCenterPage() {
                     Change
                   </Button>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                   <div className="flex items-center gap-4">
                     <div className={clsx(
@@ -352,11 +353,11 @@ export default function SecurityCenterPage() {
                 </div>
               </div>
             </div>
-            
+
             {/* Quick Actions */}
             <div className="glass-panel rounded-[32px] p-8 border border-white/5">
               <h3 className="text-lg font-bold text-bnb-cream mb-6">Quick Actions</h3>
-              
+
               <div className="grid md:grid-cols-2 gap-4">
                 <button
                   onClick={() => setActiveTab('sessions')}
@@ -371,7 +372,7 @@ export default function SecurityCenterPage() {
                     <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
                   </div>
                 </button>
-                
+
                 <button
                   onClick={() => setActiveTab('activity')}
                   className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all text-left group"
@@ -385,7 +386,7 @@ export default function SecurityCenterPage() {
                     <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
                   </div>
                 </button>
-                
+
                 <button
                   className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all text-left group"
                 >
@@ -398,7 +399,7 @@ export default function SecurityCenterPage() {
                     <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
                   </div>
                 </button>
-                
+
                 <button
                   onClick={() => setActiveTab('privacy')}
                   className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all text-left group"
@@ -437,7 +438,7 @@ export default function SecurityCenterPage() {
                 Sign Out All Other Sessions
               </Button>
             </div>
-            
+
             {loading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
@@ -499,7 +500,7 @@ export default function SecurityCenterPage() {
                           </div>
                         </div>
                       </div>
-                      
+
                       {!session.is_current && (
                         <Button
                           onClick={() => handleRevokeSession(session.id)}
@@ -527,7 +528,7 @@ export default function SecurityCenterPage() {
             className="space-y-6"
           >
             <h3 className="text-lg font-bold text-bnb-cream">Recent Activity</h3>
-            
+
             {loading ? (
               <div className="space-y-4">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -602,7 +603,7 @@ export default function SecurityCenterPage() {
             className="space-y-6"
           >
             <h3 className="text-lg font-bold text-bnb-cream">Privacy Settings</h3>
-            
+
             <div className="glass-panel rounded-[32px] p-8 border border-white/5 space-y-6">
               <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                 <div className="flex items-center gap-4">
@@ -618,7 +619,7 @@ export default function SecurityCenterPage() {
                   <option value="private">Private</option>
                 </select>
               </div>
-              
+
               <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                 <div className="flex items-center gap-4">
                   <Bell className="w-5 h-5 text-bnb-accent" />
@@ -632,7 +633,7 @@ export default function SecurityCenterPage() {
                   <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-bnb-accent"></div>
                 </label>
               </div>
-              
+
               <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                 <div className="flex items-center gap-4">
                   <MapPin className="w-5 h-5 text-bnb-accent" />
@@ -647,11 +648,11 @@ export default function SecurityCenterPage() {
                 </label>
               </div>
             </div>
-            
+
             {/* Data Management */}
             <div className="glass-panel rounded-[32px] p-8 border border-white/5">
               <h4 className="text-lg font-bold text-bnb-cream mb-6">Data Management</h4>
-              
+
               <div className="space-y-4">
                 <button className="w-full p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all text-left flex items-center justify-between group">
                   <div className="flex items-center gap-4">
@@ -663,7 +664,7 @@ export default function SecurityCenterPage() {
                   </div>
                   <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
                 </button>
-                
+
                 <button className="w-full p-4 rounded-2xl bg-red-500/5 border border-red-500/20 hover:bg-red-500/10 transition-all text-left flex items-center justify-between group">
                   <div className="flex items-center gap-4">
                     <Trash2 className="w-5 h-5 text-red-400" />
@@ -679,6 +680,13 @@ export default function SecurityCenterPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={showChangePasswordModal}
+        onClose={() => setShowChangePasswordModal(false)}
+        email={user?.email}
+      />
     </div>
   );
 }

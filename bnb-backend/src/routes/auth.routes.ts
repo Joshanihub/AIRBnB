@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
 import * as authOtpController from '../controllers/auth-otp.controller.js';
 import * as authEmailOtpController from '../controllers/auth-email-otp.controller.js';
+import * as authPasswordController from '../controllers/auth-password.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
@@ -37,5 +38,15 @@ router.post('/verify-phone-otp', authenticate, authOtpController.verifyOtp);
 
 // Identity Verification
 router.post('/verify-identity', authenticate, authController.submitIdentityVerification);
+
+// Change Password (for authenticated users)
+router.post('/change-password', authenticate, authPasswordController.handleChangePassword);
+
+// Admin force password reset
+router.post(
+  '/admin/users/:userId/force-password-reset',
+  authenticate,
+  authPasswordController.handleAdminForcePasswordReset
+);
 
 export default router;

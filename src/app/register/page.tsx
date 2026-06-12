@@ -39,7 +39,6 @@ export default function RegisterPage() {
   const { refreshUser } = useAuth();
   const { t } = useTranslation();
 
-  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
@@ -47,7 +46,6 @@ export default function RegisterPage() {
     email: '',
     phone: '',
     password: '',
-    business_name: ''
   });
 
   const googleButtonRef = useRef<HTMLDivElement>(null);
@@ -100,7 +98,7 @@ export default function RegisterPage() {
       if (googleButtonRef.current) {
         // Clear any existing content
         googleButtonRef.current.innerHTML = '';
-        
+
         window.google.accounts.id.renderButton(googleButtonRef.current, {
           theme: "outline",
           size: "large",
@@ -138,8 +136,7 @@ export default function RegisterPage() {
           data: {
             name,
             phone,
-            requested_role: isAdmin ? 'HOST' : 'CLIENT',
-            business_name: isAdmin ? formData.business_name : null,
+            requested_role: 'CLIENT',
           },
         },
       });
@@ -168,7 +165,7 @@ export default function RegisterPage() {
         className="w-full max-w-2xl"
       >
         <Card variant="glass" className="p-10 md:p-14 border border-bnb-silver/10 relative overflow-hidden">
-          
+
           {/* Content */}
           <div className="relative z-10">
 
@@ -177,38 +174,15 @@ export default function RegisterPage() {
             <p className="text-bnb-silver/60 text-sm">Start your journey into premium comfort.</p>
           </div>
 
-          {/* Master Registration Credentials Alert */}
-          <div className="mb-8 p-4 bg-bnb-accent/10 border border-bnb-accent/20 rounded-2xl">
-            <Badge variant="primary" className="w-full justify-center">
-              <ShieldCheck className="w-4 h-4 mr-2" />
-              Master Registration Access Enabled
-            </Badge>
-          </div>
-
-          <div className="flex p-1 bg-bnb-glass rounded-2xl mb-10 border border-bnb-silver/10">
-            <button
-              onClick={() => setIsAdmin(false)}
-              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", !isAdmin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/60 hover:text-bnb-cream")}
-            >
-              Guest
-            </button>
-            <button
-              onClick={() => setIsAdmin(true)}
-              className={clsx("flex-1 py-3 text-sm font-bold rounded-xl transition-all", isAdmin ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/60 hover:text-bnb-cream")}
-            >
-              Manager
-            </button>
-          </div>
-
           {/* Google Sign In Button */}
           <div className="mb-6 relative">
             {/* Google's rendered button container - hidden until Google script loads */}
-            <div 
-              ref={googleButtonRef} 
-              className="w-full flex justify-center absolute inset-0 z-10" 
+            <div
+              ref={googleButtonRef}
+              className="w-full flex justify-center absolute inset-0 z-10"
               style={{ opacity: 0 }}
             />
-            
+
             {/* Always-visible Google button */}
             <button
               type="button"
@@ -229,7 +203,7 @@ export default function RegisterPage() {
               </svg>
               Continue with Google
             </button>
-            
+
             {loading && (
               <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-full z-50">
                 <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary border-t-transparent"></div>
@@ -268,20 +242,6 @@ export default function RegisterPage() {
             />
           </div>
 
-          {isAdmin && (
-            <div className="mb-6">
-              <Input
-                label="Business Name"
-                placeholder="e.g. Serengeti Villas"
-                leftIcon={Building2}
-                value={formData.business_name}
-                onChange={(e) => setFormData({...formData, business_name: e.target.value})}
-                className="relative z-20"
-                type="text"
-              />
-            </div>
-          )}
-
           <div className="space-y-6">
             <Input
               label="Email Address"
@@ -292,7 +252,7 @@ export default function RegisterPage() {
               onChange={(e) => setFormData({...formData, email: e.target.value})}
               className="relative z-20"
             />
-            
+
             <div className="space-y-2">
               <label className="block text-xs font-bold text-bnb-silver/60 uppercase tracking-[0.2em] ml-1">Phone number</label>
               <div className="flex gap-3">
@@ -332,9 +292,12 @@ export default function RegisterPage() {
             </Button>
           </div>
 
-          <div className="mt-10 pt-8 border-t border-bnb-silver/20 text-center">
+          <div className="mt-10 pt-8 border-t border-bnb-silver/20 text-center space-y-3">
             <p className="text-sm text-bnb-silver/60">
               Already a member? <Link href="/login" className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors">Sign in</Link>
+            </p>
+            <p className="text-xs text-bnb-silver/50">
+              Are you a property manager? <Link href="/admin/register" className="text-bnb-accent/60 hover:text-bnb-accent font-semibold transition-colors">Register here</Link>
             </p>
           </div>
           </div>

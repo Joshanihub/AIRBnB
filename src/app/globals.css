@@ -945,3 +945,42 @@ input[type="number"] {
     @apply py-1;
   }
 }
+
+/* ===== GLOBAL MODAL OVERLAY STYLES ===== */
+
+/* Modal overlay backdrop - managed by ModalOverlayProvider */
+.modal-overlay {
+  @apply fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-200;
+}
+
+/* All modals and dialogs should sit above the overlay */
+.modal,
+[role="dialog"],
+.popover,
+.dropdown-menu {
+  @apply relative z-50;
+}
+
+/* Ensure modals have solid backgrounds for visibility */
+.modal-content,
+[role="dialog"] > div,
+.glass-modal {
+  @apply relative bg-bnb-dark border border-white/10;
+}
+
+/* Dropdown/Popover visibility enhancement */
+.dropdown-menu,
+[role="menu"],
+.notification-dropdown {
+  @apply z-50 shadow-2xl;
+}
+
+/* Ensure navbar and fixed elements are properly layered */
+.navbar,
+.topbar {
+  @apply relative z-30;
+}
+
+.sidebar {
+  @apply relative z-20;
+}

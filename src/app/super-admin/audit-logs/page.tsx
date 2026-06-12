@@ -33,7 +33,7 @@ export default function SuperAdminAuditLogsPage() {
   const load = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/auth/super-admin/audit-logs?limit=200');
+      const response = await api.get('/super-admin/audit-logs?limit=200');
       const payload = response.data?.data || response.data;
       setLogs(payload?.logs || []);
       setError('');

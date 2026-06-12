@@ -110,6 +110,12 @@ export function useUnifiedAuth() {
       throw new Error(authError?.message || 'Supabase session is not available');
     }
 
+    console.log('[AUTH DEBUG] Step 1: Auth user retrieved', {
+      email: authUser.email,
+      id: authUser.id,
+      metadata: authUser.user_metadata,
+    });
+
     const { data: existingProfile, error: profileError } = await supabase
       .from('users')
       .select('*')
@@ -118,11 +124,22 @@ export function useUnifiedAuth() {
 
     if (profileError) throw profileError;
 
+    console.log('[AUTH DEBUG] Step 2: Fetched profile from database', {
+      profileExists: !!existingProfile,
+      profileRole: existingProfile?.role,
+      fullProfile: existingProfile,
+    });
+
     let profile = existingProfile;
 
     if (!profile) {
       const metadata = authUser.user_metadata || {};
       const requestedRole = String(metadata.requested_role || 'CLIENT').toUpperCase();
+
+      console.log('[AUTH DEBUG] Step 3: Creating new profile with role', {
+        requestedRole,
+        metadata,
+      });
 
       const { data: createdProfile, error: createError } = await supabase
         .from('users')
@@ -131,7 +148,7 @@ export function useUnifiedAuth() {
           email: authUser.email || null,
           phone: authUser.phone || metadata.phone || null,
           name: metadata.name || metadata.full_name || authUser.email || authUser.phone || 'Guest',
-          role: ['CLIENT', 'HOST'].includes(requestedRole) ? requestedRole : 'CLIENT',
+          role: ['CLIENT', 'HOST', 'ADMIN', 'STAFF', 'GATEKEEPER', 'SUPER_ADMIN'].includes(requestedRole) ? requestedRole : 'CLIENT',
           auth_provider: metadata.provider === 'google' ? 'GOOGLE' : authUser.phone && !authUser.email ? 'PHONE' : 'EMAIL',
           profile_picture_url: metadata.avatar_url || metadata.picture || null,
           is_verified: Boolean(authUser.email_confirmed_at || authUser.phone_confirmed_at),
@@ -142,10 +159,26 @@ export function useUnifiedAuth() {
 
       if (createError) throw createError;
       profile = createdProfile;
+
+      console.log('[AUTH DEBUG] Step 3b: Profile created', {
+        role: profile?.role,
+        email: profile?.email,
+      });
     }
 
     const user = normalizeUser(profile);
+    console.log('[AUTH DEBUG] Step 4: User normalized', {
+      originalRole: profile?.role,
+      normalizedRole: user.role,
+      normalizedUser: user,
+    });
+
     persistUserCompatibilityState(accessToken, user);
+    console.log('[AUTH DEBUG] Step 5: User stored to localStorage', {
+      storedRole: user.role,
+      stored: localStorage.getItem('bnb_user'),
+    });
+
     setState({ user, token: accessToken, isLoading: false });
     return user;
   }, []);

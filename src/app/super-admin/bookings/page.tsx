@@ -42,7 +42,7 @@ export default function SuperAdminBookingsPage() {
   const load = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/auth/super-admin/bookings?limit=100');
+      const response = await api.get('/super-admin/bookings?limit=100');
       const payload = response.data?.data || response.data;
       setItems(payload?.bookings || []);
       setError('');
@@ -58,7 +58,7 @@ export default function SuperAdminBookingsPage() {
   const runAction = async (id: number, action: 'approve' | 'refund') => {
     try {
       setActionLoading(id);
-      await api.post(`/auth/super-admin/bookings/${id}/${action}`, action === 'refund' ? { reason: 'Admin initiated' } : {});
+      await api.post(`/super-admin/bookings/${id}/${action}`, action === 'refund' ? { reason: 'Admin initiated' } : {});
       await load();
     } catch {
       alert(`Failed to ${action} booking`);

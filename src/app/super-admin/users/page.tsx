@@ -65,7 +65,7 @@ export default function UserManagement() {
       if (roleFilter !== 'all') params.append('role', roleFilter.toUpperCase());
       if (searchTerm) params.append('search', searchTerm);
 
-      const response = await api.get(`/auth/super-admin/users?${params.toString()}`);
+      const response = await api.get(`/super-admin/users?${params.toString()}`);
       const payload: PaginatedResponse = response.data?.data || response.data;
       setUsers(payload?.users || []);
       setPagination(payload?.pagination || null);
@@ -85,7 +85,7 @@ export default function UserManagement() {
     if (!confirm('Suspend this user account?')) return;
     try {
       setActionLoading(userId);
-      await api.post(`/auth/super-admin/users/${userId}/suspend`, { reason: 'Suspended by super admin' });
+      await api.post(`/super-admin/users/${userId}/suspend`, { reason: 'Suspended by super admin' });
       await fetchUsers();
     } catch {
       alert('Failed to suspend user.');

@@ -48,7 +48,7 @@ export default function SuperAdminPaymentsPage() {
   const load = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/auth/super-admin/payments?limit=100');
+      const response = await api.get('/super-admin/payments?limit=100');
       const payload = response.data?.data || response.data;
       setItems(payload?.payments || []);
       setError('');

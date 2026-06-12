@@ -46,7 +46,7 @@ export default function HostManagement() {
       const params = new URLSearchParams({ page: String(currentPage), limit: '20' });
       if (statusFilter !== 'all') params.append('status', statusFilter);
       if (searchTerm) params.append('search', searchTerm);
-      const response = await api.get(`/auth/super-admin/hosts?${params.toString()}`);
+      const response = await api.get(`/super-admin/hosts?${params.toString()}`);
       const payload: PaginatedResponse = response.data?.data || response.data;
       setHosts(payload?.hosts || []);
       setPagination(payload?.pagination || null);
@@ -64,7 +64,7 @@ export default function HostManagement() {
     try {
       setActionLoading(hostId);
       const path = action === 'approve' ? 'approve' : 'suspend';
-      await api.post(`/auth/super-admin/hosts/${hostId}/${path}`, reason ? { reason } : {});
+      await api.post(`/super-admin/hosts/${hostId}/${path}`, reason ? { reason } : {});
       await fetchHosts();
     } catch {
       alert(`Failed to ${action} host. Please try again.`);

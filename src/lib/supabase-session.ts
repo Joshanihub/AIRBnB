@@ -22,6 +22,6 @@ export const persistUserCompatibilityState = (token: string, user: unknown) => {
   if (typeof window === 'undefined') return;
 
   localStorage.setItem('bnb_token', token);
-  localStorage.setItem('bnb_user', encodeURIComponent(JSON.stringify(user)));
+  localStorage.setItem('bnb_user', JSON.stringify(user));
   document.cookie = `bnb_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=lax`;
 };

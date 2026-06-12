@@ -23,6 +23,8 @@ export const PERMISSIONS = [
   'users_assign_role',
   'users_impersonate',
   'users_view_any',
+  'users_reset_password',
+  'users_manage',
   'payments_process',
   'payments_view_any',
   'subscriptions_manage',

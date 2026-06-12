@@ -70,8 +70,8 @@ export default function SystemHealthPage() {
     else setLoading(true);
     try {
       const [overviewRes, paymentsRes] = await Promise.all([
-        api.get('/auth/super-admin/overview'),
-        api.get('/auth/super-admin/payments?limit=100'),
+        api.get('/super-admin/overview'),
+        api.get('/super-admin/payments?limit=100'),
       ]);
       setOverview(overviewRes.data?.data || overviewRes.data);
       setPayments((paymentsRes.data?.data || paymentsRes.data)?.payments || []);

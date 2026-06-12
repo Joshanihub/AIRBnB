@@ -317,6 +317,227 @@ class UsersService {
       throw error;
     }
   }
+
+  /**
+   * [ADMIN] List all users with pagination and filtering
+   */
+  async adminListUsers(
+    filters?: { role?: string; status?: 'active' | 'inactive'; search?: string },
+    limit: number = 20,
+    offset: number = 0,
+  ): Promise<{ users: UserProfile[]; total: number }> {
+    try {
+      // Build count query
+      let countQuery = supabaseAdmin.from('users').select('id', { count: 'exact', head: true });
+      if (filters?.role) {
+        countQuery = countQuery.eq('role', filters.role);
+      }
+      if (filters?.status === 'active') {
+        countQuery = countQuery.eq('is_active', true);
+      } else if (filters?.status === 'inactive') {
+        countQuery = countQuery.eq('is_active', false);
+      }
+      if (filters?.search) {
+        countQuery = countQuery.or(
+          `name.ilike.%${filters.search}%,email.ilike.%${filters.search}%,phone.ilike.%${filters.search}%`,
+        );
+      }
+
+      const { count } = await countQuery;
+
+      // Build data query
+      let dataQuery = supabaseAdmin
+        .from('users')
+        .select(`
+          id, name, email, phone, profile_picture_url, role, is_active,
+          business_name, business_phone, payout_preference, preferred_language,
+          two_factor_enabled, referral_credits, last_login, created_at
+        `)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (filters?.role) {
+        dataQuery = dataQuery.eq('role', filters.role);
+      }
+      if (filters?.status === 'active') {
+        dataQuery = dataQuery.eq('is_active', true);
+      } else if (filters?.status === 'inactive') {
+        dataQuery = dataQuery.eq('is_active', false);
+      }
+      if (filters?.search) {
+        dataQuery = dataQuery.or(
+          `name.ilike.%${filters.search}%,email.ilike.%${filters.search}%,phone.ilike.%${filters.search}%`,
+        );
+      }
+
+      const { data, error } = await dataQuery;
+
+      if (error) {
+        logger.error(`Error listing users: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      return {
+        users: data as UserProfile[],
+        total: count || 0,
+      };
+    } catch (error) {
+      logger.error(`Exception in adminListUsers: ${error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * [ADMIN] Update user (role, status, etc.)
+   */
+  async adminUpdateUser(
+    userId: number,
+    updates: {
+      role?: string;
+      is_active?: boolean;
+      name?: string;
+      email?: string;
+      phone?: string;
+    },
+  ): Promise<UserProfile | null> {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('users')
+        .update({
+          ...(updates.role && { role: updates.role }),
+          ...(updates.is_active !== undefined && { is_active: updates.is_active }),
+          ...(updates.name && { name: updates.name }),
+          ...(updates.email && { email: updates.email }),
+          ...(updates.phone && { phone: updates.phone }),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId)
+        .select(`
+          id, name, email, phone, profile_picture_url, role, is_active,
+          business_name, business_phone, payout_preference, preferred_language,
+          two_factor_enabled, referral_credits, last_login, created_at
+        `)
+        .single();
+
+      if (error) {
+        logger.error(`Error updating user: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      logger.info(`User updated: user_id=${userId}, updates=${JSON.stringify(updates)}`);
+      return data as UserProfile;
+    } catch (error) {
+      logger.error(`Exception in adminUpdateUser: ${error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * [ADMIN] Trigger password reset email for user
+   * Returns temporary reset token/link sent to email
+   */
+  async adminResetUserPassword(userId: number, userEmail: string): Promise<{ success: boolean; message: string }> {
+    try {
+      // Use Supabase admin API to send password reset email
+      const { error } = await supabaseAdmin.auth.admin.resetPasswordForEmail(userEmail);
+
+      if (error) {
+        logger.error(`Error resetting password: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      logger.info(`Password reset email sent: user_id=${userId}, email=${userEmail}`);
+      return {
+        success: true,
+        message: `Password reset email sent to ${userEmail}. User has 1 hour to click the link and set a new password.`,
+      };
+    } catch (error) {
+      logger.error(`Exception in adminResetUserPassword: ${error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * [ADMIN] Set a temporary password for user (generates random 12-char password)
+   * Returns the temporary password (admin should share with user out-of-band)
+   */
+  async adminSetTemporaryPassword(userId: number, userAuthId: string): Promise<{ temporary_password: string }> {
+    try {
+      // Generate random temporary password
+      const tempPassword = Math.random().toString(36).slice(-12).toUpperCase() + '123!';
+
+      // Update Supabase auth user password
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(userAuthId, {
+        password: tempPassword,
+      });
+
+      if (error) {
+        logger.error(`Error setting temporary password: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      logger.info(`Temporary password set for user: user_id=${userId}`);
+      return { temporary_password: tempPassword };
+    } catch (error) {
+      logger.error(`Exception in adminSetTemporaryPassword: ${error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * [ADMIN] Soft-delete user (mark as inactive, preserve data)
+   */
+  async adminDeactivateUser(userId: number): Promise<{ success: boolean; message: string }> {
+    try {
+      const { error } = await supabaseAdmin
+        .from('users')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('id', userId);
+
+      if (error) {
+        logger.error(`Error deactivating user: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      logger.info(`User deactivated: user_id=${userId}`);
+      return {
+        success: true,
+        message: `User ${userId} has been deactivated.`,
+      };
+    } catch (error) {
+      logger.error(`Exception in adminDeactivateUser: ${error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * [ADMIN] Restore a deactivated user
+   */
+  async adminReactivateUser(userId: number): Promise<UserProfile | null> {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('users')
+        .update({ is_active: true, updated_at: new Date().toISOString() })
+        .eq('id', userId)
+        .select(`
+          id, name, email, phone, profile_picture_url, role, is_active,
+          business_name, business_phone, payout_preference, preferred_language,
+          two_factor_enabled, referral_credits, last_login, created_at
+        `)
+        .single();
+
+      if (error) {
+        logger.error(`Error reactivating user: ${error.message}`);
+        throw new Error(error.message);
+      }
+
+      logger.info(`User reactivated: user_id=${userId}`);
+      return data as UserProfile;
+    } catch (error) {
+      logger.error(`Exception in adminReactivateUser: ${error}`);
+      throw error;
+    }
+  }
 }
 
 export default new UsersService();
