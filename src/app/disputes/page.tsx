@@ -38,9 +38,9 @@ const DISPUTE_TYPES = [
 ];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
-  open: { label: 'Open', color: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', icon: Clock },
+  open: { label: 'Open', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
   under_review: { label: 'Under Review', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', icon: Shield },
-  resolved: { label: 'Resolved', color: 'text-green-400 bg-green-500/10 border-green-500/20', icon: CheckCircle },
+  resolved: { label: 'Resolved', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
   closed: { label: 'Closed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: XCircle },
 };
 
@@ -136,10 +136,10 @@ export default function DisputesPage() {
 
         {/* Success message */}
         {successMsg && (
-          <div className="mb-6 flex items-center gap-3 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 text-sm">
+          <div className="mb-6 flex items-center gap-3 p-4 rounded-xl bg-success/10 border border-success/20 text-success text-sm">
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
             {successMsg}
-            <button onClick={() => setSuccessMsg('')} className="ml-auto text-green-400/60 hover:text-green-400">×</button>
+            <button onClick={() => setSuccessMsg('')} className="ml-auto text-success/60 hover:text-success">×</button>
           </div>
         )}
 
@@ -206,7 +206,7 @@ export default function DisputesPage() {
                 className={`${inputClass} resize-none`}
               />
               <div className="flex justify-between mt-1">
-                <span className={`text-xs ${form.description.length < 20 ? 'text-red-400/70' : 'text-bnb-silver/40'}`}>
+                <span className={`text-xs ${form.description.length < 20 ? 'text-error/70' : 'text-bnb-silver/40'}`}>
                   {form.description.length}/20 min
                 </span>
               </div>
@@ -322,9 +322,9 @@ export default function DisputesPage() {
         )}
 
         {/* Emergency Contact */}
-        <div className="mt-8 glass-panel rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+        <div className="mt-8 glass-panel rounded-2xl border border-error/20 bg-error/5 p-5">
           <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-error/10 flex items-center justify-center text-error flex-shrink-0">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div className="flex-1">
@@ -334,7 +334,7 @@ export default function DisputesPage() {
                 Then report to our 24/7 safety team.
               </p>
               <div className="flex flex-wrap gap-3">
-                <a href="tel:+254700000000" className="flex items-center gap-2 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors">
+                <a href="tel:+254700000000" className="flex items-center gap-2 px-3 py-2 bg-error/10 border border-error/20 rounded-xl text-error text-xs font-semibold hover:bg-error/20 transition-colors">
                   <Phone className="w-3.5 h-3.5" />
                   Emergency Hotline
                 </a>

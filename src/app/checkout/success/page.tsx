@@ -83,8 +83,8 @@ function BookingSuccessContent() {
     <div className="min-h-screen bg-bnb-dark pt-40 pb-20 px-6 flex items-center justify-center">
       <div className="max-w-2xl w-full text-center">
         <div className="mb-10 animate-in zoom-in duration-700">
-          <div className="w-24 h-24 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-500/20">
-            <CheckCircle2 className="text-green-400 w-12 h-12" />
+          <div className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-success/20">
+            <CheckCircle2 className="text-success w-12 h-12" />
           </div>
           <h1 className="text-5xl font-bold text-bnb-cream tracking-tighter mb-4">Stay Confirmed!</h1>
           <p className="text-bnb-silver/60 text-lg">We&apos;ve sent your confirmation details to your email.</p>
@@ -98,7 +98,7 @@ function BookingSuccessContent() {
             </div>
             <div className="text-right">
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Payment Status</p>
-              <div className="flex items-center gap-2 text-green-400 font-bold">
+              <div className="flex items-center gap-2 text-success font-bold">
                 <ShieldCheck size={14} />
                 <span>Paid</span>
               </div>

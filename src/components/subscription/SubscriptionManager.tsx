@@ -209,8 +209,8 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
                 </span>
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                   subscription.status === 'active' 
-                    ? 'bg-green-500/20 text-green-400' 
-                    : 'bg-yellow-500/20 text-yellow-400'
+                    ? 'bg-success/20 text-success' 
+                    : 'bg-warning/20 text-brand-accent'
                 }`}>
                   {subscription.status}
                 </span>
@@ -224,7 +224,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
               {new Date(subscription.current_period_end).toLocaleDateString()}
             </div>
             {subscription.cancel_at_period_end && (
-              <div className="text-xs text-red-400 mt-1">Cancels on this date</div>
+              <div className="text-xs text-error mt-1">Cancels on this date</div>
             )}
           </div>
         </div>
@@ -246,7 +246,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
               variant="glass"
               onClick={handleCancel}
               disabled={actionLoading === 'cancel'}
-              className="flex items-center gap-2 text-red-400 hover:text-red-300"
+              className="flex items-center gap-2 text-error hover:text-red-300"
             >
               {actionLoading === 'cancel' ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
               Cancel Subscription
@@ -259,7 +259,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
       {availableUpgrades.length > 0 && (
         <div className="glass-panel rounded-2xl p-6">
           <h4 className="text-xl font-bold text-bnb-cream mb-4 flex items-center gap-2">
-            <ArrowUp className="w-5 h-5 text-green-400" />
+            <ArrowUp className="w-5 h-5 text-success" />
             Available Upgrades
           </h4>
           <div className="grid md:grid-cols-2 gap-4">
@@ -287,7 +287,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
                 <div className="space-y-2 mb-4">
                   {plan.PlanFeature.slice(0, 3).map((feature, index) => (
                     <div key={index} className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-green-400 flex-shrink-0" />
+                      <Check className="w-4 h-4 text-success flex-shrink-0" />
                       <span className="text-bnb-silver/80">
                         {feature.Feature.name}
                         {feature.limit && ` (${feature.limit})`}
@@ -320,7 +320,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
       {availableDowngrades.length > 0 && (
         <div className="glass-panel rounded-2xl p-6">
           <h4 className="text-xl font-bold text-bnb-cream mb-4 flex items-center gap-2">
-            <ArrowDown className="w-5 h-5 text-yellow-400" />
+            <ArrowDown className="w-5 h-5 text-brand-accent" />
             Available Downgrades
           </h4>
           <div className="grid md:grid-cols-2 gap-4">
@@ -332,14 +332,14 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
                 <div key={plan.id} className={`border rounded-xl p-4 transition-colors ${
                   canDowngrade 
                     ? 'border-white/10 hover:border-yellow-400/30' 
-                    : 'border-red-400/20 bg-red-400/5'
+                    : 'border-error/20 bg-error/5'
                 }`}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <div className={`p-2 rounded-lg ${
                         canDowngrade 
-                          ? 'bg-yellow-400/20 text-yellow-400' 
-                          : 'bg-red-400/20 text-red-400'
+                          ? 'bg-warning/20 text-brand-accent' 
+                          : 'bg-error/20 text-error'
                       }`}>
                         {getPlanIcon(plan.name)}
                       </div>
@@ -357,10 +357,10 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
                   </div>
 
                   {restriction && (
-                    <div className="mb-3 p-2 rounded-lg bg-red-400/10 border border-red-400/20">
+                    <div className="mb-3 p-2 rounded-lg bg-error/10 border border-error/20">
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-xs text-red-400">{restriction}</p>
+                        <AlertTriangle className="w-4 h-4 text-error flex-shrink-0 mt-0.5" />
+                        <p className="text-xs text-error">{restriction}</p>
                       </div>
                     </div>
                   )}
@@ -369,7 +369,7 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
                   <div className="space-y-2 mb-4">
                     {plan.PlanFeature.slice(0, 3).map((feature, index) => (
                       <div key={index} className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-green-400 flex-shrink-0" />
+                        <Check className="w-4 h-4 text-success flex-shrink-0" />
                         <span className="text-bnb-silver/80">
                           {feature.Feature.name}
                           {feature.limit && ` (${feature.limit})`}
@@ -401,19 +401,19 @@ export default function SubscriptionManager({ className = '' }: SubscriptionMana
 
       {/* Alerts */}
       {error && (
-        <div className="glass-panel rounded-xl p-4 border border-red-400/20 bg-red-400/5">
+        <div className="glass-panel rounded-xl p-4 border border-error/20 bg-error/5">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-red-400 text-sm">{error}</p>
+            <AlertTriangle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" />
+            <p className="text-error text-sm">{error}</p>
           </div>
         </div>
       )}
 
       {success && (
-        <div className="glass-panel rounded-xl p-4 border border-green-400/20 bg-green-400/5">
+        <div className="glass-panel rounded-xl p-4 border border-success/20 bg-success/5">
           <div className="flex items-start gap-3">
-            <Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-            <p className="text-green-400 text-sm">{success}</p>
+            <Check className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
+            <p className="text-success text-sm">{success}</p>
           </div>
         </div>
       )}

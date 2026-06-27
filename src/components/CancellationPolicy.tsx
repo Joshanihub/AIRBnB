@@ -41,28 +41,28 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
 
   const policyDetails = {
     flexible: {
-      icon: <CheckCircle className="w-5 h-5 text-green-500" />,
-      color: 'text-green-500',
-      bgColor: 'bg-green-500/10',
-      borderColor: 'border-green-500/20'
+      icon: <CheckCircle className="w-5 h-5 text-success" />,
+      color: 'text-success',
+      bgColor: 'bg-success/10',
+      borderColor: 'border-success/20'
     },
     moderate: {
-      icon: <Clock className="w-5 h-5 text-yellow-500" />,
-      color: 'text-yellow-500',
-      bgColor: 'bg-yellow-500/10',
-      borderColor: 'border-yellow-500/20'
+      icon: <Clock className="w-5 h-5 text-brand-accent" />,
+      color: 'text-brand-accent',
+      bgColor: 'bg-warning/10',
+      borderColor: 'border-warning/20'
     },
     strict: {
-      icon: <AlertCircle className="w-5 h-5 text-orange-500" />,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-500/10',
-      borderColor: 'border-orange-500/20'
+      icon: <AlertCircle className="w-5 h-5 text-bnb-accent" />,
+      color: 'text-bnb-accent',
+      bgColor: 'bg-bnb-accent/10',
+      borderColor: 'border-bnb-accent/20'
     },
     super_strict: {
-      icon: <XCircle className="w-5 h-5 text-red-500" />,
-      color: 'text-red-500',
-      bgColor: 'bg-red-500/10',
-      borderColor: 'border-red-500/20'
+      icon: <XCircle className="w-5 h-5 text-error" />,
+      color: 'text-error',
+      bgColor: 'bg-error/10',
+      borderColor: 'border-error/20'
     }
   };
 
@@ -146,7 +146,7 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
           {activeTab === 'policy' && (
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-green-500 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-success mt-0.5" />
                 <div>
                   <p className="font-medium text-bnb-cream">Full Refund</p>
                   <p className="text-sm text-bnb-silver/60">
@@ -156,7 +156,7 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
               </div>
 
               <div className="flex items-start gap-3">
-                <Clock className="w-5 h-5 text-yellow-500 mt-0.5" />
+                <Clock className="w-5 h-5 text-brand-accent mt-0.5" />
                 <div>
                   <p className="font-medium text-bnb-cream">Partial Refund</p>
                   <p className="text-sm text-bnb-silver/60">
@@ -166,7 +166,7 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
               </div>
 
               <div className="flex items-start gap-3">
-                <XCircle className="w-5 h-5 text-red-500 mt-0.5" />
+                <XCircle className="w-5 h-5 text-error mt-0.5" />
                 <div>
                   <p className="font-medium text-bnb-cream">No Refund</p>
                   <p className="text-sm text-bnb-silver/60">
@@ -200,19 +200,19 @@ export const CancellationPolicy: React.FC<CancellationPolicyProps> = ({
                     <span className="text-sm text-bnb-silver/60">
                       {policy.fullRefundDays}+ days before check-in
                     </span>
-                    <span className="font-medium text-green-500">100% refund</span>
+                    <span className="font-medium text-success">100% refund</span>
                   </div>
                   <div className="flex justify-between items-center pb-3 border-b border-white/10">
                     <span className="text-sm text-bnb-silver/60">
                       {policy.partialRefundDays}-{policy.fullRefundDays - 1} days before
                     </span>
-                    <span className="font-medium text-yellow-500">{policy.partialRefundPercent}% refund</span>
+                    <span className="font-medium text-brand-accent">{policy.partialRefundPercent}% refund</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-bnb-silver/60">
                       Less than {policy.partialRefundDays} days before
                     </span>
-                    <span className="font-medium text-red-500">No refund</span>
+                    <span className="font-medium text-error">No refund</span>
                   </div>
                 </div>
               </div>

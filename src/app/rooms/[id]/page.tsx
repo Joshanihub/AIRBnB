@@ -326,7 +326,7 @@ export default function RoomDetailsPage() {
              </div>
              {room.owner?.is_verified && (
                 <div className="flex items-center gap-3">
-                   <div className="w-12 h-12 rounded-2xl bg-green-400/10 flex items-center justify-center text-green-400">
+                   <div className="w-12 h-12 rounded-2xl bg-success/10 flex items-center justify-center text-success">
                       <Verified size={24} />
                    </div>
                    <div>
@@ -403,11 +403,11 @@ export default function RoomDetailsPage() {
                 <div className="space-y-6">
                   {room.house_rules?.positive?.map((rule: string, i: number) => (
                     <div key={i} className="flex items-center gap-4 text-bnb-silver/60 text-base">
-                      <Check className="text-green-400" size={20} /> <span className="font-medium">{rule}</span>
+                      <Check className="text-success" size={20} /> <span className="font-medium">{rule}</span>
                     </div>
                   ))}
                   {room.house_rules?.negative?.map((rule: string, i: number) => (
-                    <div key={i} className="flex items-center gap-4 text-red-400/80 text-base">
+                    <div key={i} className="flex items-center gap-4 text-error/80 text-base">
                       <Ban size={20} /> <span className="font-medium">{rule}</span>
                     </div>
                   ))}
@@ -555,9 +555,9 @@ export default function RoomDetailsPage() {
 
             {/* Show booked dates warning */}
             {bookedDates.length > 0 && (
-              <div className="p-4 rounded-[24px] bg-yellow-400/10 border border-yellow-400/20 flex gap-3">
-                <Info size={16} className="text-yellow-400 shrink-0" />
-                <p className="text-xs text-yellow-400/80 leading-relaxed font-medium">
+              <div className="p-4 rounded-[24px] bg-warning/10 border border-warning/20 flex gap-3">
+                <Info size={16} className="text-brand-accent shrink-0" />
+                <p className="text-xs text-brand-accent/80 leading-relaxed font-medium">
                   Some dates are already booked. Unavailable dates are disabled for selection.
                 </p>
               </div>
@@ -599,7 +599,7 @@ export default function RoomDetailsPage() {
             </Button>
 
             <div className="mt-8 flex items-center justify-center gap-2">
-               <ShieldCheck size={14} className="text-green-400" />
+               <ShieldCheck size={14} className="text-success" />
                <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Global Trust Protection</p>
             </div>
           </div>

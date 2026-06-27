@@ -285,7 +285,7 @@ export default function CreateHomeListing() {
                       <button
                         type="button"
                         onClick={() => removeImage(idx)}
-                        className="absolute top-1.5 right-1.5 w-6 h-6 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
+                        className="absolute top-1.5 right-1.5 w-6 h-6 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-error transition-colors"
                       >
                         <X className="w-3 h-3" />
                       </button>

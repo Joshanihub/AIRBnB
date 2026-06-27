@@ -14,10 +14,10 @@ type AuditLog = {
 };
 
 const ACTION_COLORS: Record<string, string> = {
-  'HOST_APPROVED': 'bg-green-500/15 text-green-400 border-green-500/20',
-  'HOST_SUSPENDED': 'bg-red-500/15 text-red-400 border-red-500/20',
-  'USER_SUSPENDED': 'bg-red-500/15 text-red-400 border-red-500/20',
-  'PROPERTY_APPROVED': 'bg-green-500/15 text-green-400 border-green-500/20',
+  'HOST_APPROVED': 'bg-success/15 text-success border-success/20',
+  'HOST_SUSPENDED': 'bg-error/15 text-error border-error/20',
+  'USER_SUSPENDED': 'bg-error/15 text-error border-error/20',
+  'PROPERTY_APPROVED': 'bg-success/15 text-success border-success/20',
   'PROPERTY_FEATURED': 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20',
   'BOOKING_REFUNDED': 'bg-blue-500/15 text-blue-400 border-blue-500/20',
   'PAYMENT_REVIEWED': 'bg-purple-500/15 text-purple-400 border-purple-500/20',
@@ -123,7 +123,7 @@ export default function SuperAdminAuditLogsPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>

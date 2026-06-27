@@ -264,10 +264,10 @@ export const Footer = () => {
             <div className="h-8 w-[1px] bg-white/5 hidden md:block" aria-hidden="true" />
 
             <div className="flex items-center gap-6 opacity-40 hover:opacity-100 transition-opacity">
-               <ShieldCheck size={20} className="text-green-400" aria-hidden="true" />
+               <ShieldCheck size={20} className="text-success" aria-hidden="true" />
                <div className="text-[10px] font-black text-bnb-silver/60 uppercase tracking-[0.2em] flex flex-col">
                   <span>{t('landing.pci_compliant')}</span>
-                  <span className="text-green-400/60 font-bold">{t('landing.encrypted')}</span>
+                  <span className="text-success/60 font-bold">{t('landing.encrypted')}</span>
                </div>
             </div>
           </div>

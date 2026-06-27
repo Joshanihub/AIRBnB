@@ -60,9 +60,9 @@ export default function SubscriptionPage() {
   };
 
   const getUsageColor = (percentage: number) => {
-    if (percentage >= 90) return 'text-red-400 bg-red-400/10';
-    if (percentage >= 70) return 'text-yellow-400 bg-yellow-400/10';
-    return 'text-green-400 bg-green-400/10';
+    if (percentage >= 90) return 'text-error bg-error/10';
+    if (percentage >= 70) return 'text-brand-accent bg-warning/10';
+    return 'text-success bg-success/10';
   };
 
   return (

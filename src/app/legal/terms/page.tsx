@@ -34,11 +34,11 @@ export default function TermsPage() {
                 <p>By accessing AIRBnb Global OS, you agree to adhere to our standards of high-end hospitality, transparency, and trust. Our platform acts as a bridge between verified hosts and travelers.</p>
                 <div className="space-y-4">
                     <div className="flex gap-4">
-                        <CheckCircle2 size={20} className="text-green-400 shrink-0" />
+                        <CheckCircle2 size={20} className="text-success shrink-0" />
                         <p><span className="text-bnb-cream font-bold">Accuracy:</span> All listings must represent the physical reality of the asset with 98% accuracy.</p>
                     </div>
                     <div className="flex gap-4">
-                        <CheckCircle2 size={20} className="text-green-400 shrink-0" />
+                        <CheckCircle2 size={20} className="text-success shrink-0" />
                         <p><span className="text-bnb-cream font-bold">Trust Score:</span> Use of the platform is contingent on maintaining a Trust Score above 60%.</p>
                     </div>
                 </div>

@@ -173,9 +173,9 @@ export default function SecurityMonitoring() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'text-red-400 bg-red-500/10 border-red-500/20';
-      case 'high': return 'text-orange-400 bg-orange-500/10 border-orange-500/20';
-      case 'medium': return 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20';
+      case 'critical': return 'text-error bg-error/10 border-error/20';
+      case 'high': return 'text-orange-400 bg-bnb-accent/10 border-bnb-accent/20';
+      case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
       case 'low': return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
       default: return 'text-gray-400 bg-gray-500/10 border-gray-500/20';
     }
@@ -183,8 +183,8 @@ export default function SecurityMonitoring() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'online': return 'text-green-400';
-      case 'recording': return 'text-red-400';
+      case 'online': return 'text-success';
+      case 'recording': return 'text-error';
       case 'offline': return 'text-gray-400';
       default: return 'text-gray-400';
     }
@@ -211,7 +211,7 @@ export default function SecurityMonitoring() {
         
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-sm">
-            <div className={clsx('w-2 h-2 rounded-full', isMonitoring ? 'bg-green-400' : 'bg-red-400')} />
+            <div className={clsx('w-2 h-2 rounded-full', isMonitoring ? 'bg-success' : 'bg-error')} />
             <span className="text-bnb-silver/60">
               {isMonitoring ? 'Monitoring Active' : 'Monitoring Paused'}
             </span>
@@ -243,8 +243,8 @@ export default function SecurityMonitoring() {
 
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
-              <Eye className="w-6 h-6 text-green-400" />
+            <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+              <Eye className="w-6 h-6 text-success" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">
@@ -257,7 +257,7 @@ export default function SecurityMonitoring() {
 
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-bnb-accent/10 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6 text-orange-400" />
             </div>
             <div>

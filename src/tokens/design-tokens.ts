@@ -12,9 +12,9 @@ export const colors = {
     200: '#FFC49E',
     300: '#FF9D66',
     400: '#F77737',
-    500: '#EB5E28', // Main brand color
-    600: '#C94A1C',
-    700: '#9F3513',
+    500: '#FF5A1F', // Main brand color
+    600: '#E04A0F',
+    700: '#B83500',
     800: '#7A290F',
     900: '#5C1F0B',
     950: '#351005',
@@ -94,10 +94,10 @@ export const colors = {
 
   // Special Mira colors (exact specifications)
   mira: {
-    mapAccent: '#EB5E28', // Map Accent
+    mapAccent: '#FF5A1F', // Map Accent
     ratingGold: '#E05C00', // Rating Gold
     verifiedBlue: '#0066FF', // Verified Blue
-    superhost: '#EB5E28', // Superhost
+    superhost: '#FF5A1F', // Superhost
     premiumGold: '#B7924C', // Premium Gold
     overlay: 'rgba(0,0,0,0.5)', // Overlay
   },

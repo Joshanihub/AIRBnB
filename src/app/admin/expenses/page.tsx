@@ -155,7 +155,7 @@ export default function ExpensesPage() {
     {
       header: 'Amount',
       accessor: (item: Expense) => (
-        <span className="font-bold text-red-400 text-sm">
+        <span className="font-bold text-error text-sm">
           -${Number(item.amount).toLocaleString()}
         </span>
       )
@@ -165,7 +165,7 @@ export default function ExpensesPage() {
       accessor: (item: Expense) => (
         <button 
           onClick={() => handleDeleteRequest(item)}
-          className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-red-500 transition-all"
+          className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-error transition-all"
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -184,9 +184,9 @@ export default function ExpensesPage() {
           <div className="glass-panel px-6 py-3 rounded-2xl flex items-center gap-4 border-red-500/10">
             <div>
               <p className="text-[10px] uppercase font-bold text-bnb-silver/40 tracking-widest">Effective Balance</p>
-              <p className="text-xl font-bold text-red-400">-${totalExpenses.toLocaleString()}</p>
+              <p className="text-xl font-bold text-error">-${totalExpenses.toLocaleString()}</p>
             </div>
-            <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center text-red-400">
+            <div className="w-10 h-10 bg-error/10 rounded-xl flex items-center justify-center text-error">
               <DollarSign className="w-5 h-5" />
             </div>
           </div>
@@ -300,8 +300,8 @@ export default function ExpensesPage() {
 function Badge({ children, variant = 'neutral', className }: any) {
   const variants = {
     neutral: 'bg-white/5 text-bnb-silver border-white/10',
-    success: 'bg-green-500/10 text-green-400 border-green-500/20',
-    error: 'bg-red-500/10 text-red-400 border-red-500/20',
+    success: 'bg-success/10 text-success border-success/20',
+    error: 'bg-error/10 text-error border-error/20',
   };
   return (
     <span className={clsx("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border", variants[variant as keyof typeof variants], className)}>

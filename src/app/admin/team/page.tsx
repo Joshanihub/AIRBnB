@@ -69,7 +69,7 @@ export default function TeamManagementPage() {
       header: 'Status',
       accessor: (item: any) => (
         <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
             <span className="text-[10px] font-black text-bnb-silver/60 uppercase tracking-widest">Active</span>
         </div>
       )
@@ -77,7 +77,7 @@ export default function TeamManagementPage() {
     {
       header: 'Actions',
       accessor: (item: any) => (
-        <button className="h-10 w-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-red-400 transition-all">
+        <button className="h-10 w-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-error transition-all">
           <Trash2 size={18} />
         </button>
       )

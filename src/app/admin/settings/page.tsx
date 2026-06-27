@@ -234,7 +234,7 @@ export default function SettingsPage() {
         {/* Footer Actions */}
         <div className="flex flex-col md:flex-row items-center justify-between p-8 glass-panel rounded-[32px] border-bnb-accent/10 bg-bnb-accent/[0.02]">
           <div className="flex items-center gap-4 mb-6 md:mb-0">
-            <ShieldCheck className="w-10 h-10 text-green-400 opacity-50" />
+            <ShieldCheck className="w-10 h-10 text-success opacity-50" />
             <div>
                 <p className="text-bnb-cream font-bold text-sm tracking-tight">Security Protocol Active</p>
                 <p className="text-[10px] text-bnb-silver/40 uppercase tracking-widest">End-to-end encryption for all config data</p>
@@ -271,8 +271,8 @@ export default function SettingsPage() {
 function Badge({ children, variant = 'neutral', className }: any) {
   const variants = {
     neutral: 'bg-white/5 text-bnb-silver border-white/10',
-    success: 'bg-green-500/10 text-green-400 border-green-500/20',
-    error: 'bg-red-500/10 text-red-400 border-red-500/20',
+    success: 'bg-success/10 text-success border-success/20',
+    error: 'bg-error/10 text-error border-error/20',
   };
   return (
     <span className={clsx("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border", variants[variant as keyof typeof variants], className)}>

@@ -97,8 +97,8 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-bnb-dark px-6">
-        <div className="glass-panel max-w-lg w-full p-12 text-center rounded-[40px] border-green-500/20 animate-in zoom-in-95 duration-500">
-          <div className="w-24 h-24 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-8 text-green-400">
+        <div className="glass-panel max-w-lg w-full p-12 text-center rounded-[40px] border-success/20 animate-in zoom-in-95 duration-500">
+          <div className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-8 text-success">
             <CheckCircle2 className="w-12 h-12" />
           </div>
           <h1 className="text-4xl font-bold text-bnb-cream tracking-tight mb-4">Payment Confirmed</h1>
@@ -145,7 +145,7 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
             <div className="glass-panel p-8 rounded-[32px] border-bnb-accent/10 bg-bnb-accent/[0.02] animate-in slide-in-from-bottom-4 duration-500">
               {error ? (
                 <div className="text-center py-6">
-                  <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 text-red-400">
+                  <div className="w-16 h-16 bg-error/10 rounded-full flex items-center justify-center mx-auto mb-6 text-error">
                     <XCircle className="w-8 h-8" />
                   </div>
                   <p className="text-bnb-cream font-bold mb-2">{error}</p>
@@ -177,7 +177,7 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
           {/* Card Flow */}
           {method === 'card' && (
             <div className="glass-panel p-8 rounded-[32px] border-white/5 bg-white/[0.01] animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-2 mb-8 text-green-400">
+              <div className="flex items-center gap-2 mb-8 text-success">
                 <ShieldCheck className="w-5 h-5" />
                 <span className="text-[10px] font-bold uppercase tracking-widest">PCI-DSS Compliant Secure Entry</span>
               </div>
@@ -210,10 +210,10 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
                 <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-1">Total Payable</p>
                 <p className="text-3xl font-bold text-bnb-accent">${totalAmount}</p>
               </div>
-              <ShieldCheck className="text-green-400 w-8 h-8 opacity-50" />
+              <ShieldCheck className="text-success w-8 h-8 opacity-50" />
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-3">
-               <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
+               <div className="w-8 h-8 rounded-lg bg-success/10 flex items-center justify-center text-success">
                   <Lock className="w-4 h-4" />
                </div>
                <p className="text-[10px] text-bnb-silver/40 leading-tight">Payments are routed directly to the property owner&apos;s verified business account.</p>

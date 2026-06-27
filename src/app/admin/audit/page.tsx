@@ -80,16 +80,16 @@ export default function AuditPage() {
   }, [loadAuditLogs]);
 
   const getActionIcon = (action: string) => {
-    if (action.includes('CREATE') || action.includes('ADD')) return <Database className="w-4 h-4 text-green-400" />;
+    if (action.includes('CREATE') || action.includes('ADD')) return <Database className="w-4 h-4 text-success" />;
     if (action.includes('UPDATE') || action.includes('EDIT')) return <Settings className="w-4 h-4 text-blue-400" />;
-    if (action.includes('DELETE') || action.includes('REMOVE')) return <Shield className="w-4 h-4 text-red-400" />;
+    if (action.includes('DELETE') || action.includes('REMOVE')) return <Shield className="w-4 h-4 text-error" />;
     return <Activity className="w-4 h-4 text-bnb-silver" />;
   };
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'high': return 'text-red-400 bg-red-500/10 border-red-500/20';
-      case 'medium': return 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20';
+      case 'high': return 'text-error bg-error/10 border-error/20';
+      case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
       default: return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
     }
   };

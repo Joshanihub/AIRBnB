@@ -45,9 +45,9 @@ const notificationIcons = {
 
 const notificationColors = {
   booking: 'text-blue-400 bg-blue-500/10',
-  payment: 'text-green-400 bg-green-500/10',
-  security: 'text-red-400 bg-red-500/10',
-  review: 'text-yellow-400 bg-yellow-500/10',
+  payment: 'text-success bg-success/10',
+  security: 'text-error bg-error/10',
+  review: 'text-brand-accent bg-warning/10',
   system: 'text-purple-400 bg-purple-500/10',
   marketing: 'text-bnb-accent bg-bnb-accent/10'
 };

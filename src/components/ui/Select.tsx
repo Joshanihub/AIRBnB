@@ -185,7 +185,7 @@ export const Select: React.FC<SelectProps> = ({
       {label && (
         <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider ml-1 mb-2">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-error ml-1">*</span>}
         </label>
       )}
 
@@ -345,7 +345,7 @@ export const Select: React.FC<SelectProps> = ({
       
       {error && (
         <p className="mt-1.5 text-xs font-medium text-red-600 ml-1 flex items-center gap-1.5">
-          <span className="w-1 h-1 bg-red-500 rounded-full" />
+          <span className="w-1 h-1 bg-error rounded-full" />
           {error}
         </p>
       )}

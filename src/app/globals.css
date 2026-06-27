@@ -90,11 +90,11 @@
      ============================================ */
 
   /* --- BRAND --- */
-  --color-brand: #EB5E28;
-  --color-brand-dark: #C94A1C;
-  --color-brand-deeper: #9F3513;
-  --color-brand-light: #FFE6D6;
-  --color-brand-lighter: #FFF7F2;
+  --color-brand: #FF5A1F;
+  --color-brand-dark: #E04A0F;
+  --color-brand-deeper: #B83500;
+  --color-brand-light: #FF7A45;
+  --color-brand-lighter: #FFF8F5;
 
   /* --- NEUTRALS (THE BACKBONE) --- */
   --color-black: #111111;
@@ -138,10 +138,10 @@
   --color-info-icon: #2563EB;
 
   /* --- SPECIAL PURPOSE --- */
-  --color-rating: #E05C00;
+  --color-rating: #FFD700;
   --color-verified: #0055CC;
   --color-premium: #92601A;
-  --color-superhost: #EB5E28;
+  --color-superhost: #FF5A1F;
   --color-eco: #166534;
 
   /* --- OVERLAYS --- */
@@ -164,7 +164,7 @@
   --bnb-cream: var(--color-white);
   --bnb-silver: var(--color-gray-500);
   --bnb-accent: var(--color-brand);
-  --bnb-dark: var(--color-gray-900);
+  --bnb-dark: #1A1A2E;
   --bnb-glass: var(--color-gray-700);
 
   /* High Contrast Text Colors for Accessibility */

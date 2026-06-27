@@ -284,7 +284,7 @@ export default function ContentManagementPage() {
                   </td>
                   <td className="p-6">
                     <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                      <Star className="w-4 h-4 text-brand-accent fill-brand-accent" />
                       <span className="text-bnb-cream font-bold">{experience.rating}</span>
                     </div>
                   </td>
@@ -295,7 +295,7 @@ export default function ContentManagementPage() {
                         className={clsx(
                           "px-2 py-1 rounded-lg text-xs font-bold transition-all",
                           experience.is_featured 
-                            ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20" 
+                            ? "bg-warning/10 text-brand-accent border border-warning/20" 
                             : "bg-white/5 text-bnb-silver/40 border border-white/10"
                         )}
                       >
@@ -306,8 +306,8 @@ export default function ContentManagementPage() {
                         className={clsx(
                           "p-1.5 rounded-lg transition-all",
                           experience.is_active 
-                            ? "text-green-400 hover:bg-green-400/10" 
-                            : "text-red-400 hover:bg-red-400/10"
+                            ? "text-success hover:bg-success/10" 
+                            : "text-error hover:bg-error/10"
                         )}
                       >
                         {experience.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -324,7 +324,7 @@ export default function ContentManagementPage() {
                       </button>
                       <button 
                         onClick={() => { setSelectedExperience(experience); setIsDeleteModalOpen(true); }}
-                        className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-red-500 transition-all"
+                        className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-error transition-all"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

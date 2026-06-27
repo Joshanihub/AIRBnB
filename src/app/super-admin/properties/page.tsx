@@ -93,7 +93,7 @@ export default function SuperAdminPropertiesPage() {
         </div>
         <div className="glass-panel rounded-xl p-4 border border-green-500/10">
           <div className="text-xs text-bnb-silver/50 uppercase tracking-widest mb-1">Published</div>
-          <div className="text-xl font-bold text-green-400">{items.filter(p => p.is_published).length}</div>
+          <div className="text-xl font-bold text-success">{items.filter(p => p.is_published).length}</div>
         </div>
         <div className="glass-panel rounded-xl p-4 border border-bnb-accent/10">
           <div className="text-xs text-bnb-silver/50 uppercase tracking-widest mb-1">Featured</div>
@@ -124,7 +124,7 @@ export default function SuperAdminPropertiesPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -169,7 +169,7 @@ export default function SuperAdminPropertiesPage() {
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         property.is_published
-                          ? 'bg-green-500/15 text-green-400 border-green-500/20'
+                          ? 'bg-success/15 text-success border-success/20'
                           : 'bg-bnb-silver/10 text-bnb-silver/60 border-bnb-silver/20'
                       }`}>
                         {property.is_published ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -185,7 +185,7 @@ export default function SuperAdminPropertiesPage() {
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5">
                       <button onClick={() => runAction(property.id, 'approve')} disabled={actionLoading === property.id}
-                        className="px-2.5 py-1 text-xs rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20 transition-colors disabled:opacity-40">
+                        className="px-2.5 py-1 text-xs rounded-lg bg-success/10 text-success hover:bg-success/20 border border-success/20 transition-colors disabled:opacity-40">
                         Approve
                       </button>
                       <button onClick={() => runAction(property.id, 'feature')} disabled={actionLoading === property.id}
@@ -193,7 +193,7 @@ export default function SuperAdminPropertiesPage() {
                         {property.is_spotlight ? 'Unfeature' : 'Feature'}
                       </button>
                       <button onClick={() => runAction(property.id, 'suspend')} disabled={actionLoading === property.id}
-                        className="px-2.5 py-1 text-xs rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-colors disabled:opacity-40">
+                        className="px-2.5 py-1 text-xs rounded-lg bg-error/10 text-error hover:bg-error/20 border border-error/20 transition-colors disabled:opacity-40">
                         Suspend
                       </button>
                     </div>

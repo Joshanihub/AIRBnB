@@ -13,7 +13,7 @@ export const listPayments = async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const bookingId = req.query.booking_id ? Number(req.query.booking_id) : null;
+    const bookingId = req.query.booking_id ? String(req.query.booking_id) : null;
 
     if (bookingId) {
       const payments = await paymentsService.getPaymentsByBooking(bookingId);
@@ -93,7 +93,7 @@ export const initiateMpesaPayment = async (req: AuthRequest, res: Response) => {
     }
 
     const paymentInput: InitiateMpesaPaymentInput = {
-      booking_id: Number(booking_id),
+      booking_id: String(booking_id),
       phone,
       amount: amount ? Number(amount) : undefined,
     };
@@ -159,9 +159,9 @@ export const mpesaCallback = async (req: Request, res: Response) => {
  */
 export const getInvoice = async (req: AuthRequest, res: Response) => {
   try {
-    const paymentId = Number(req.params.paymentId);
+    const paymentId = req.params.paymentId;
 
-    if (!Number.isFinite(paymentId)) {
+    if (!paymentId) {
       return res.status(400).json({ message: 'Invalid payment ID' });
     }
 

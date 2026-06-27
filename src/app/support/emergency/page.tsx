@@ -127,10 +127,10 @@ export default function EmergencySupportPage() {
 
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
-      case 'critical': return 'bg-red-500 text-white';
-      case 'high': return 'bg-orange-500 text-white';
-      case 'medium': return 'bg-yellow-500 text-black';
-      case 'low': return 'bg-green-500 text-white';
+      case 'critical': return 'bg-error text-white';
+      case 'high': return 'bg-bnb-accent text-white';
+      case 'medium': return 'bg-warning text-black';
+      case 'low': return 'bg-success text-white';
       default: return 'bg-gray-500 text-white';
     }
   };
@@ -152,8 +152,8 @@ export default function EmergencySupportPage() {
 
         {/* Header */}
         <div className="text-center mb-12">
-          <div className="w-20 h-20 rounded-3xl bg-red-500/15 flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-10 h-10 text-red-500" />
+          <div className="w-20 h-20 rounded-3xl bg-error/15 flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-10 h-10 text-error" />
           </div>
           <h1 className="text-4xl md:text-5xl font-black text-bnb-cream tracking-tighter mb-4">
             Emergency Support
@@ -170,8 +170,8 @@ export default function EmergencySupportPage() {
             className="glass-panel border border-red-500/30 rounded-2xl p-6 text-left hover:border-red-500 transition-colors group"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-red-500/15 flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-red-500" />
+              <div className="w-12 h-12 rounded-xl bg-error/15 flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-error" />
               </div>
               <div>
                 <h3 className="font-bold text-bnb-cream text-lg">Report Emergency</h3>
@@ -202,8 +202,8 @@ export default function EmergencySupportPage() {
             <h2 className="text-xl font-bold text-bnb-cream mb-6">24/7 Helpline</h2>
             <div className="grid md:grid-cols-2 gap-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-green-500/15 flex items-center justify-center">
-                  <Phone className="w-6 h-6 text-green-500" />
+                <div className="w-12 h-12 rounded-xl bg-success/15 flex items-center justify-center">
+                  <Phone className="w-6 h-6 text-success" />
                 </div>
                 <div>
                   <p className="text-sm text-bnb-silver/60">Global Hotline</p>
@@ -278,11 +278,11 @@ export default function EmergencySupportPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {contact.is_primary && (
-                      <span className="px-2 py-1 bg-green-500/15 text-green-400 text-xs rounded-full">Primary</span>
+                      <span className="px-2 py-1 bg-success/15 text-success text-xs rounded-full">Primary</span>
                     )}
                     <button
                       onClick={() => handleDeleteContact(contact.id)}
-                      className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      className="p-2 text-error hover:bg-error/10 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -438,7 +438,7 @@ export default function EmergencySupportPage() {
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold"
+                    className="flex-1 py-3 bg-error text-white rounded-xl font-bold"
                   >
                     {loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Submit Report'}
                   </Button>

@@ -46,7 +46,7 @@ export default function ArchivesPage() {
           <button className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-bnb-accent/30 text-bnb-silver hover:text-bnb-accent transition-all" title="Restore Record">
             <RotateCcw className="w-4 h-4" />
           </button>
-          <button className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-red-500 transition-all" title="Permanent Delete">
+          <button className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-error transition-all" title="Permanent Delete">
             <Trash2 className="w-4 h-4" />
           </button>
         </div>

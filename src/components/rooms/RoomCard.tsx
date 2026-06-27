@@ -135,7 +135,7 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
               aria-label={isSaved ? t('common.removed') : t('common.save')}
               className={clsx(
                 "w-10 h-10 bg-bnb-dark/80 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center transition-all",
-                isSaved ? 'bg-red-500 border-red-500 shadow-lg shadow-red-500/20' : 'hover:bg-bnb-accent'
+                isSaved ? 'bg-error border-red-500 shadow-lg shadow-red-500/20' : 'hover:bg-bnb-accent'
               )}
             >
               <Heart className={clsx("w-4 h-4", isSaved ? "fill-white text-white" : "text-bnb-cream")} />

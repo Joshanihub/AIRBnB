@@ -124,7 +124,7 @@ function BasicInfoStep({ data, onChange, errors }) {
           placeholder="Describe your property..."
         />
         {errors.description && (
-          <p className="text-red-500 text-sm mt-1">{errors.description}</p>
+          <p className="text-error text-sm mt-1">{errors.description}</p>
         )}
       </div>
 
@@ -920,7 +920,7 @@ function ReviewStep({ data, onChange, errors }) {
             <div className="mt-2 text-sm">
               <p>{(data.images || []).length} photos uploaded</p>
               {(data.images || []).length < 5 && (
-                <p className="text-red-500">At least 5 photos are required</p>
+                <p className="text-error">At least 5 photos are required</p>
               )}
             </div>
           </div>

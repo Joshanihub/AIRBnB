@@ -3,11 +3,11 @@ import supabaseAdmin from '../config/supabase.js';
 import { Permission, Role, normalizeRole } from '../types/supabase.js';
 import logger from '../utils/logger.js';
 
-const permissionCache = new Map<number, { permissions: Set<Permission>; timestamp: number }>();
-const roleCache = new Map<number, { roles: Set<Role>; timestamp: number }>();
+const permissionCache = new Map<string, { permissions: Set<Permission>; timestamp: number }>();
+const roleCache = new Map<string, { roles: Set<Role>; timestamp: number }>();
 const CACHE_TTL = 5 * 60 * 1000;
 
-export async function getUserPermissions(userId: number, bustCache = false): Promise<Set<Permission>> {
+export async function getUserPermissions(userId: string, bustCache = false): Promise<Set<Permission>> {
   const now = Date.now();
   const cached = permissionCache.get(userId);
 
@@ -28,7 +28,7 @@ export async function getUserPermissions(userId: number, bustCache = false): Pro
   }
 }
 
-export async function getUserRoles(userId: number, bustCache = false): Promise<Set<Role>> {
+export async function getUserRoles(userId: string, bustCache = false): Promise<Set<Role>> {
   const now = Date.now();
   const cached = roleCache.get(userId);
 
@@ -49,16 +49,16 @@ export async function getUserRoles(userId: number, bustCache = false): Promise<S
   }
 }
 
-export async function hasPermission(userId: number, permission: Permission): Promise<boolean> {
+export async function hasPermission(userId: string, permission: Permission): Promise<boolean> {
   return (await getUserPermissions(userId)).has(permission);
 }
 
-export async function hasAnyRole(userId: number, roles: Role[]): Promise<boolean> {
+export async function hasAnyRole(userId: string, roles: Role[]): Promise<boolean> {
   const userRoles = await getUserRoles(userId);
   return roles.some((role) => userRoles.has(normalizeRole(role)));
 }
 
-export async function hasAllRoles(userId: number, roles: Role[]): Promise<boolean> {
+export async function hasAllRoles(userId: string, roles: Role[]): Promise<boolean> {
   const userRoles = await getUserRoles(userId);
   return roles.every((role) => userRoles.has(normalizeRole(role)));
 }
@@ -136,12 +136,12 @@ export function requireAllRoles(roles: Role[]) {
   };
 }
 
-export function clearPermissionCache(userId: number): void {
+export function clearPermissionCache(userId: string): void {
   permissionCache.delete(userId);
   roleCache.delete(userId);
 }
 
-export async function getUserPermissionInfo(userId: number) {
+export async function getUserPermissionInfo(userId: string) {
   const [roles, permissions] = await Promise.all([getUserRoles(userId), getUserPermissions(userId)]);
 
   return {

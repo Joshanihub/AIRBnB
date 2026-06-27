@@ -22,7 +22,7 @@ function ResetPasswordForm() {
   if (!code) {
     return (
       <div className="text-center">
-        <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-6" />
+        <AlertCircle className="w-16 h-16 text-error mx-auto mb-6" />
         <h1 className="text-2xl font-bold text-bnb-cream mb-4">Invalid Link</h1>
         <p className="text-bnb-silver/60 mb-8">This reset link is invalid or has expired.</p>
         <Link href="/forgot-password">
@@ -91,7 +91,7 @@ function ResetPasswordForm() {
             />
 
             {error && (
-              <p className="text-red-400 text-xs font-bold text-center bg-red-400/5 py-2 rounded-lg border border-red-400/10">
+              <p className="text-error text-xs font-bold text-center bg-error/5 py-2 rounded-lg border border-red-400/10">
                 {error}
               </p>
             )}
@@ -103,7 +103,7 @@ function ResetPasswordForm() {
         </>
       ) : (
         <div className="text-center py-10">
-          <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-8 text-green-400">
+          <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-8 text-success">
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <h2 className="text-3xl font-bold text-bnb-cream tracking-tight mb-4">Password Updated</h2>

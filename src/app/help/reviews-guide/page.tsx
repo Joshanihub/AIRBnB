@@ -55,7 +55,7 @@ export default function ReviewsGuidePage() {
               stars: 5,
               title: 'Excellent',
               description: 'Exceeded expectations. Everything was perfect, hosts were responsive, and you\'d definitely stay again.',
-              color: 'text-green-400'
+              color: 'text-success'
             },
             {
               stars: 4,
@@ -67,7 +67,7 @@ export default function ReviewsGuidePage() {
               stars: 3,
               title: 'Average',
               description: 'Adequate but had some notable issues. Some things didn\'t match the listing or there were cleanliness concerns.',
-              color: 'text-yellow-400'
+              color: 'text-brand-accent'
             },
             {
               stars: 2,
@@ -79,7 +79,7 @@ export default function ReviewsGuidePage() {
               stars: 1,
               title: 'Unacceptable',
               description: 'Serious problems that made the stay unsafe or uninhabitable. You\'d strongly warn others.',
-              color: 'text-red-400'
+              color: 'text-error'
             }
           ].map((rating, idx) => (
             <div key={idx} className="glass-panel rounded-2xl p-6 border border-white/10">
@@ -163,7 +163,7 @@ export default function ReviewsGuidePage() {
               'Respect privacy - don\'t share personal information about the host or other guests'
             ].map((tip, idx) => (
               <div key={idx} className="flex gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
-                <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
                 <p className="text-bnb-silver/80">{tip}</p>
               </div>
             ))}

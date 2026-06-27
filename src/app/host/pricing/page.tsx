@@ -164,7 +164,7 @@ function HostPricingContent() {
   return (
     <div className="min-h-screen bg-bnb-dark pt-32 md:pt-44 pb-16 px-4 sm:px-6">
       {toast && (
-        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-green-500' : 'bg-red-500'}`}>
+        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-success' : 'bg-error'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {toast.msg}
         </div>
@@ -215,7 +215,7 @@ function HostPricingContent() {
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
             {[
-              { label: 'Avg Booking', value: `$${stats.avg_booking_value}`, icon: DollarSign, color: 'text-green-400' },
+              { label: 'Avg Booking', value: `$${stats.avg_booking_value}`, icon: DollarSign, color: 'text-success' },
               { label: 'Total Bookings', value: stats.total_bookings, icon: Calendar, color: 'text-blue-400' },
               { label: 'Occupancy', value: `${stats.occupancy_rate}%`, icon: BarChart3, color: 'text-purple-400' },
               { label: 'Daily Rate', value: `$${stats.avg_daily_rate}`, icon: TrendingUp, color: 'text-bnb-accent' },
@@ -361,9 +361,9 @@ function HostPricingContent() {
               </div>
             </div>
 
-            <div className="glass-panel rounded-2xl p-5 border border-green-500/20 bg-green-500/[0.03]">
+            <div className="glass-panel rounded-2xl p-5 border border-success/20 bg-success/[0.03]">
               <h3 className="font-bold text-bnb-cream text-sm mb-3">You Earn</h3>
-              <p className="text-3xl font-bold text-green-400">{form.currency} {hostEarning}</p>
+              <p className="text-3xl font-bold text-success">{form.currency} {hostEarning}</p>
               <p className="text-xs text-bnb-silver/40 mt-1">Per night after 3% platform fee</p>
             </div>
 

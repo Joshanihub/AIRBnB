@@ -24,7 +24,7 @@ export default function StatusPage() {
               <Globe size={14} /> Global Infrastructure Monitoring
             </p>
           </div>
-          <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-green-500/10 border border-green-500/20 text-green-400">
+          <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-success/10 border border-success/20 text-success">
             <CheckCircle2 size={20} />
             <span className="text-sm font-black uppercase tracking-widest">All Systems Normal</span>
           </div>
@@ -44,7 +44,7 @@ export default function StatusPage() {
                     <p className="text-sm font-black text-bnb-silver/60">{service.uptime}</p>
                 </div>
                 <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${
-                    service.status === 'Operational' ? 'bg-green-500/10 text-green-400' : 'bg-bnb-accent/10 text-bnb-accent'
+                    service.status === 'Operational' ? 'bg-success/10 text-success' : 'bg-bnb-accent/10 text-bnb-accent'
                 }`}>
                     {service.status}
                 </div>

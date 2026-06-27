@@ -181,8 +181,8 @@ export default function ReportsPage() {
               <AreaChart data={reportData}>
                 <defs>
                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#EB5E28" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#EB5E28" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#FF5A1F" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#FF5A1F" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(204, 197, 185, 0.05)" />
@@ -197,7 +197,7 @@ export default function ReportsPage() {
                     color: '#FFFCF2'
                   }}
                 />
-                <Area type="monotone" dataKey="revenue" stroke="#EB5E28" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />
+                <Area type="monotone" dataKey="revenue" stroke="#FF5A1F" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />
                 <Area type="monotone" dataKey="expenses" stroke="rgba(204, 197, 185, 0.2)" strokeWidth={2} fill="transparent" />
               </AreaChart>
             </ResponsiveContainer>
@@ -218,7 +218,7 @@ export default function ReportsPage() {
                       <span className="text-bnb-silver/40 text-[10px] font-bold uppercase tracking-widest block mb-1">{stat.label}</span>
                       <span className="font-bold text-bnb-cream text-lg">{stat.value}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold ${stat.up ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                    <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold ${stat.up ? 'bg-success/10 text-success' : 'bg-error/10 text-error'}`}>
                       {stat.up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
                       {stat.trend}
                     </div>
@@ -293,7 +293,7 @@ export default function ReportsPage() {
                </div>
                <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
                  <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Net Growth</p>
-                 <p className="text-xl font-bold text-green-400">+12%</p>
+                 <p className="text-xl font-bold text-success">+12%</p>
                </div>
              </div>
 

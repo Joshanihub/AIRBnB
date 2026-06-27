@@ -114,7 +114,7 @@ export default function RoomReviewsPage() {
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">{label.replace(/([A-Z])/g, ' $1')}</p>
               <div className="flex items-end justify-between">
                 <p className="text-xl font-bold text-bnb-cream">{value.toFixed(1)}</p>
-                <TrendingUp className="w-4 h-4 text-green-400 mb-1" />
+                <TrendingUp className="w-4 h-4 text-success mb-1" />
               </div>
               <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
                 <div className="h-full bg-bnb-accent rounded-full" style={{ width: `${(value / 5) * 100}%` }} />
@@ -160,7 +160,7 @@ export default function RoomReviewsPage() {
                     </div>
                   </div>
                   <p className="text-bnb-silver/80 leading-relaxed text-lg italic">&quot;{review.comment}&quot;</p>
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-green-400/60 uppercase tracking-widest">
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-success/60 uppercase tracking-widest">
                     <CheckCircle2 size={12} /> Verified Residency
                   </div>
                 </div>

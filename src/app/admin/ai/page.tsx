@@ -556,7 +556,7 @@ export default function AIAdminPage() {
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-bnb-silver">Revenue Impact</span>
-                        <span className="text-green-400">+{feature.impact.revenueIncrease}%</span>
+                        <span className="text-success">+{feature.impact.revenueIncrease}%</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-bnb-silver">Efficiency Gain</span>
@@ -609,9 +609,9 @@ export default function AIAdminPage() {
                         transition={{ delay: 0.3 + index * 0.05 }}
                         className={`
                           p-4 rounded-lg border cursor-pointer transition-all
-                          ${alert.status === 'pending' ? 'bg-yellow-500/10 border-yellow-500/20' : ''}
-                          ${alert.status === 'investigating' ? 'bg-orange-500/10 border-orange-500/20' : ''}
-                          ${alert.status === 'resolved' ? 'bg-green-500/10 border-green-500/20 opacity-60' : ''}
+                          ${alert.status === 'pending' ? 'bg-warning/10 border-warning/20' : ''}
+                          ${alert.status === 'investigating' ? 'bg-bnb-accent/10 border-bnb-accent/20' : ''}
+                          ${alert.status === 'resolved' ? 'bg-success/10 border-success/20 opacity-60' : ''}
                           ${alert.status === 'false_positive' ? 'bg-blue-500/10 border-blue-500/20 opacity-60' : ''}
                           hover:bg-bnb-glass/50
                         `}
@@ -665,13 +665,13 @@ export default function AIAdminPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">Pending Review</span>
-                      <span className="text-sm text-yellow-400">
+                      <span className="text-sm text-brand-accent">
                         {fraudAlerts.filter(alert => alert.status === 'pending').length}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">Resolved</span>
-                      <span className="text-sm text-green-400">
+                      <span className="text-sm text-success">
                         {fraudAlerts.filter(alert => alert.status === 'resolved').length}
                       </span>
                     </div>
@@ -733,8 +733,8 @@ export default function AIAdminPage() {
                         className={`
                           p-4 rounded-lg border cursor-pointer transition-all
                           ${insight.status === 'pending' ? 'bg-blue-500/10 border-blue-500/20' : ''}
-                          ${insight.status === 'applied' ? 'bg-green-500/10 border-green-500/20' : ''}
-                          ${insight.status === 'rejected' ? 'bg-red-500/10 border-red-500/20' : ''}
+                          ${insight.status === 'applied' ? 'bg-success/10 border-success/20' : ''}
+                          ${insight.status === 'rejected' ? 'bg-error/10 border-error/20' : ''}
                           hover:bg-bnb-glass/50
                         `}
                         onClick={() => {
@@ -761,14 +761,14 @@ export default function AIAdminPage() {
                           </div>
                           <div>
                             <p className="text-xs text-bnb-silver mb-1">Suggested Price</p>
-                            <p className="text-lg font-semibold text-green-400">${insight.suggestedPrice}</p>
+                            <p className="text-lg font-semibold text-success">${insight.suggestedPrice}</p>
                           </div>
                         </div>
                         
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-bnb-silver">Potential Revenue:</span>
-                            <span className="text-sm text-green-400">+${insight.potentialRevenue}</span>
+                            <span className="text-sm text-success">+${insight.potentialRevenue}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-bnb-silver">Confidence:</span>
@@ -814,13 +814,13 @@ export default function AIAdminPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">Applied</span>
-                      <span className="text-sm text-green-400">
+                      <span className="text-sm text-success">
                         {pricingInsights.filter(insight => insight.status === 'applied').length}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">Rejected</span>
-                      <span className="text-sm text-red-400">
+                      <span className="text-sm text-error">
                         {pricingInsights.filter(insight => insight.status === 'rejected').length}
                       </span>
                     </div>
@@ -838,7 +838,7 @@ export default function AIAdminPage() {
                   <div className="space-y-3">
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">Potential Increase</span>
-                      <span className="text-sm text-green-400">
+                      <span className="text-sm text-success">
                         +${pricingInsights.reduce((sum, insight) => sum + insight.potentialRevenue, 0)}
                       </span>
                     </div>

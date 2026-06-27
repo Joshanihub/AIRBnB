@@ -6,7 +6,7 @@ import api from '@/services/api';
 import { Search, Shield, BookOpen, HelpCircle, Settings, AlertTriangle, Send, ChevronRight } from 'lucide-react';
 
 const SUPPORT_CATEGORIES = [
-  { id: 'safety', title: 'Safety & Security', icon: Shield, description: 'Report urgent safety concerns or incidents.', color: 'text-red-400 bg-red-500/10 border-red-500/20' },
+  { id: 'safety', title: 'Safety & Security', icon: Shield, description: 'Report urgent safety concerns or incidents.', color: 'text-error bg-error/10 border-error/20' },
   { id: 'booking', title: 'Cancellations & Refunds', icon: BookOpen, description: 'Manage reservations and refund status.', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
   { id: 'hosting', title: 'Hosting Support', icon: HelpCircle, description: 'Help with listing operations and earnings.', color: 'text-bnb-accent bg-bnb-accent/10 border-bnb-accent/20' },
   { id: 'tech', title: 'Account & Technical', icon: Settings, description: 'Troubleshoot login or app functionality issues.', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
@@ -176,10 +176,10 @@ export default function SupportCenter() {
         </div>
 
         {/* Safety Report */}
-        <div className="glass-panel border border-red-500/20 bg-red-500/5 rounded-2xl p-6 space-y-4">
+        <div className="glass-panel border border-error/20 bg-error/5 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/20 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4 text-red-400" />
+            <div className="w-8 h-8 rounded-xl bg-error/15 border border-error/20 flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4 text-error" />
             </div>
             <h3 className="text-base font-bold text-bnb-cream">Report Safety Concern</h3>
           </div>
@@ -198,7 +198,7 @@ export default function SupportCenter() {
           <button
             onClick={submitSafetyReport}
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+            className="w-full py-3 rounded-xl bg-error hover:bg-red-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
           >
             {loading ? 'Submitting…' : 'Submit Safety Report'}
           </button>

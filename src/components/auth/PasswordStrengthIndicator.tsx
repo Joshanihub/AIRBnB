@@ -44,24 +44,24 @@ export function PasswordStrengthIndicator({
 
   const strengthColor = {
     none: 'bg-bnb-silver/20',
-    weak: 'bg-red-500/20',
-    fair: 'bg-orange-500/20',
-    good: 'bg-yellow-500/20',
-    strong: 'bg-green-500/20',
+    weak: 'bg-error/20',
+    fair: 'bg-bnb-accent/20',
+    good: 'bg-warning/20',
+    strong: 'bg-success/20',
   };
 
   const strengthTextColor = {
     none: 'text-bnb-silver/60',
-    weak: 'text-red-400',
+    weak: 'text-error',
     fair: 'text-orange-400',
-    good: 'text-yellow-400',
-    strong: 'text-green-400',
+    good: 'text-brand-accent',
+    strong: 'text-success',
   };
 
   const strengthBorder = {
     none: 'border-bnb-silver/20',
     weak: 'border-red-500/30',
-    fair: 'border-orange-500/30',
+    fair: 'border-bnb-accent/30',
     good: 'border-yellow-500/30',
     strong: 'border-green-500/30',
   };
@@ -86,23 +86,23 @@ export function PasswordStrengthIndicator({
 
       {showDetails && strength.checks && (
         <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-          <div className={`flex items-center gap-1.5 ${strength.checks.length ? 'text-green-400' : 'text-bnb-silver/50'}`}>
+          <div className={`flex items-center gap-1.5 ${strength.checks.length ? 'text-success' : 'text-bnb-silver/50'}`}>
             {strength.checks.length ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
             <span>Min 8 characters</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${strength.checks.uppercase ? 'text-green-400' : 'text-bnb-silver/50'}`}>
+          <div className={`flex items-center gap-1.5 ${strength.checks.uppercase ? 'text-success' : 'text-bnb-silver/50'}`}>
             {strength.checks.uppercase ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
             <span>Uppercase (A-Z)</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${strength.checks.lowercase ? 'text-green-400' : 'text-bnb-silver/50'}`}>
+          <div className={`flex items-center gap-1.5 ${strength.checks.lowercase ? 'text-success' : 'text-bnb-silver/50'}`}>
             {strength.checks.lowercase ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
             <span>Lowercase (a-z)</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${strength.checks.number ? 'text-green-400' : 'text-bnb-silver/50'}`}>
+          <div className={`flex items-center gap-1.5 ${strength.checks.number ? 'text-success' : 'text-bnb-silver/50'}`}>
             {strength.checks.number ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
             <span>Number (0-9)</span>
           </div>
-          <div className={`flex items-center gap-1.5 col-span-2 ${strength.checks.special ? 'text-green-400' : 'text-bnb-silver/50'}`}>
+          <div className={`flex items-center gap-1.5 col-span-2 ${strength.checks.special ? 'text-success' : 'text-bnb-silver/50'}`}>
             {strength.checks.special ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
             <span>Special char (!@#$%^&*)</span>
           </div>

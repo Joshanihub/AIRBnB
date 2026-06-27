@@ -204,7 +204,7 @@ export default function VerifyProfilePage() {
         </button>
 
         {message && (
-          <div className={`mb-6 flex items-center gap-3 p-4 rounded-xl text-sm font-medium border ${message.ok ? 'bg-green-500/10 border-green-500/20 text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
+          <div className={`mb-6 flex items-center gap-3 p-4 rounded-xl text-sm font-medium border ${message.ok ? 'bg-success/10 border-success/20 text-success' : 'bg-error/10 border-error/20 text-error'}`}>
             {message.ok ? <CheckCircle className="w-4 h-4 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 flex-shrink-0" />}
             {message.text}
             <button onClick={() => setMessage(null)} className="ml-auto opacity-60 hover:opacity-100">×</button>
@@ -214,15 +214,15 @@ export default function VerifyProfilePage() {
         {step === 'overview' && (
           <>
             <div className="text-center mb-8">
-              <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 ${allDone ? 'bg-green-500/10' : 'bg-bnb-accent/10'}`}>
-                <Shield className={`w-10 h-10 ${allDone ? 'text-green-400' : 'text-bnb-accent'}`} />
+              <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 ${allDone ? 'bg-success/10' : 'bg-bnb-accent/10'}`}>
+                <Shield className={`w-10 h-10 ${allDone ? 'text-success' : 'text-bnb-accent'}`} />
               </div>
               <h1 className="text-3xl font-bold text-bnb-cream">Verify Your Identity</h1>
               <p className="text-bnb-silver/50 text-sm mt-2">
                 Trust score: <span className="text-bnb-accent font-bold">{status?.trust_score}%</span>
               </p>
               {allDone && (
-                <div className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-sm font-semibold">
+                <div className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-semibold">
                   <CheckCircle className="w-4 h-4" />
                   Fully Verified
                 </div>
@@ -234,14 +234,14 @@ export default function VerifyProfilePage() {
               {steps.map(s => {
                 const Icon = s.icon;
                 return (
-                  <div key={s.key} className={`glass-panel rounded-2xl p-5 border flex items-center justify-between transition-all ${s.done ? 'border-green-500/20 bg-green-500/[0.02]' : 'border-white/5 hover:border-white/10'}`}>
+                  <div key={s.key} className={`glass-panel rounded-2xl p-5 border flex items-center justify-between transition-all ${s.done ? 'border-success/20 bg-success/[0.02]' : 'border-white/5 hover:border-white/10'}`}>
                     <div className="flex items-center gap-4">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${s.done ? 'bg-green-500/10 text-green-400' : 'bg-white/5 text-bnb-silver/50'}`}>
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${s.done ? 'bg-success/10 text-success' : 'bg-white/5 text-bnb-silver/50'}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
                         <p className="font-semibold text-bnb-cream text-sm">{s.label} Verification</p>
-                        <p className={`text-xs mt-0.5 ${s.done ? 'text-green-400' : 'text-bnb-silver/40'}`}>
+                        <p className={`text-xs mt-0.5 ${s.done ? 'text-success' : 'text-bnb-silver/40'}`}>
                           {s.done ? 'Verified ✓' : 'Not verified'}
                         </p>
                       </div>
@@ -254,7 +254,7 @@ export default function VerifyProfilePage() {
                         Verify
                       </button>
                     )}
-                    {s.done && <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />}
+                    {s.done && <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />}
                   </div>
                 );
               })}
@@ -312,7 +312,7 @@ export default function VerifyProfilePage() {
         {step === 'phone' && (
           <div className="glass-panel rounded-2xl p-6 border border-white/5">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-400"><Phone className="w-5 h-5" /></div>
+              <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center text-success"><Phone className="w-5 h-5" /></div>
               <div>
                 <h2 className="font-bold text-bnb-cream">Phone Verification</h2>
                 <p className="text-bnb-silver/40 text-xs">We'll send an SMS code</p>
@@ -327,7 +327,7 @@ export default function VerifyProfilePage() {
                   placeholder="+254 700 000 000"
                   className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors text-sm"
                 />
-                <button onClick={handleSendPhoneOtp} disabled={submitting} className="w-full py-3.5 bg-green-500 hover:bg-green-600 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-colors">
+                <button onClick={handleSendPhoneOtp} disabled={submitting} className="w-full py-3.5 bg-success hover:bg-green-600 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-colors">
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
                   Send SMS Code
                 </button>
@@ -386,12 +386,12 @@ export default function VerifyProfilePage() {
                       <button
                         type="button"
                         onClick={() => { setUploadTarget(side); fileRef.current?.click(); }}
-                        className={`w-full border-2 border-dashed rounded-xl p-5 flex flex-col items-center gap-2 transition-all ${currentUrl ? 'border-green-500/30 bg-green-500/5' : 'border-white/10 hover:border-bnb-accent/30 hover:bg-bnb-accent/5'}`}
+                        className={`w-full border-2 border-dashed rounded-xl p-5 flex flex-col items-center gap-2 transition-all ${currentUrl ? 'border-green-500/30 bg-success/5' : 'border-white/10 hover:border-bnb-accent/30 hover:bg-bnb-accent/5'}`}
                       >
                         {currentUrl ? (
                           <>
-                            <CheckCircle className="w-6 h-6 text-green-400" />
-                            <span className="text-green-400 text-xs font-semibold">Uploaded ✓</span>
+                            <CheckCircle className="w-6 h-6 text-success" />
+                            <span className="text-success text-xs font-semibold">Uploaded ✓</span>
                           </>
                         ) : (
                           <>

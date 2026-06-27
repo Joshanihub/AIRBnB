@@ -609,7 +609,7 @@ function ServicesPageContent() {
           </div>
           <div className="flex items-center gap-3">
             {error && (
-              <div className="text-red-400 text-sm">
+              <div className="text-error text-sm">
                 {error}
               </div>
             )}
@@ -646,8 +646,8 @@ function ServicesPageContent() {
         ) : error ? (
           <div className="text-center py-20">
             <div className="max-w-md mx-auto">
-              <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <X className="w-8 h-8 text-red-400" />
+              <div className="w-16 h-16 bg-error/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <X className="w-8 h-8 text-error" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">Something went wrong</h3>
               <p className="text-bnb-silver/70 mb-6 text-sm">{error}</p>

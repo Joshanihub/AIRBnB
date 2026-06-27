@@ -174,7 +174,7 @@ class AdminService {
   /**
    * Deactivate user (admin)
    */
-  async deactivateUser(userId: number): Promise<boolean> {
+  async deactivateUser(userId: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -197,7 +197,7 @@ class AdminService {
   /**
    * Activate user (admin)
    */
-  async activateUser(userId: number): Promise<boolean> {
+  async activateUser(userId: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -220,7 +220,7 @@ class AdminService {
   /**
    * Ban room (admin)
    */
-  async banRoom(roomId: number, reason: string): Promise<boolean> {
+  async banRoom(roomId: string, reason: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('rooms')
@@ -247,7 +247,7 @@ class AdminService {
   /**
    * Unban room (admin)
    */
-  async unbanRoom(roomId: number): Promise<boolean> {
+  async unbanRoom(roomId: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('rooms')
@@ -270,7 +270,7 @@ class AdminService {
   /**
    * Hide review (admin)
    */
-  async hideReview(reviewId: number, reason: string): Promise<boolean> {
+  async hideReview(reviewId: string, reason: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('reviews')
@@ -293,7 +293,7 @@ class AdminService {
   /**
    * Unhide review (admin)
    */
-  async unhideReview(reviewId: number): Promise<boolean> {
+  async unhideReview(reviewId: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('reviews')

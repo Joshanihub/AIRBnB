@@ -127,7 +127,7 @@ export default function HostManagement() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -172,7 +172,7 @@ export default function HostManagement() {
                   </td>
                   <td className="px-5 py-4">
                     {host.host_approved ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-500/15 text-green-400 border border-green-500/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-success/15 text-success border border-success/20">
                         <Check className="w-3 h-3" /> Approved
                       </span>
                     ) : (
@@ -194,13 +194,13 @@ export default function HostManagement() {
                         <>
                           <button onClick={() => runHostAction(host.id, 'approve')}
                             disabled={actionLoading === host.id}
-                            className="p-1.5 rounded-lg text-green-500/70 hover:text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-30"
+                            className="p-1.5 rounded-lg text-success/70 hover:text-success hover:bg-success/10 transition-colors disabled:opacity-30"
                             title="Approve">
                             <UserCheck className="w-4 h-4" />
                           </button>
                           <button onClick={() => runHostAction(host.id, 'suspend', 'Rejected during review')}
                             disabled={actionLoading === host.id}
-                            className="p-1.5 rounded-lg text-red-500/70 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
+                            className="p-1.5 rounded-lg text-error/70 hover:text-error hover:bg-error/10 transition-colors disabled:opacity-30"
                             title="Reject">
                             <UserX className="w-4 h-4" />
                           </button>

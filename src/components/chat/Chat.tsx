@@ -69,7 +69,7 @@ export function Chat({ className, onConversationSelect }: ChatProps) {
   const [isLoading, setIsLoading] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const typingTimeoutRef = useRef<number | undefined>(undefined);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Initialize Socket.io connection (moved after function declarations)
 

@@ -18,10 +18,10 @@ function MetricCard({ label, value, icon: Icon, sub, color = 'default' }: {
 }) {
   const colors = {
     default: 'bg-bnb-silver/10 text-bnb-silver border-bnb-silver/20',
-    green: 'bg-green-500/10 text-green-400 border-green-500/20',
+    green: 'bg-success/10 text-success border-success/20',
     blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
     purple: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-    orange: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+    orange: 'bg-bnb-accent/10 text-orange-400 border-bnb-accent/20',
     accent: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
   };
   return (
@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>

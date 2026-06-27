@@ -100,7 +100,7 @@ export const SmartStayIntelligence: React.FC<SmartStayIntelligenceProps> = ({ ro
                     <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">{data?.riskAssessment?.label}</p>
                     <div className={clsx(
                         "text-xs font-bold px-2 py-1 rounded-full w-fit",
-                        data?.riskAssessment?.maintenanceRisk === 'High' ? "bg-red-500/10 text-red-400" : "bg-green-500/10 text-green-400"
+                        data?.riskAssessment?.maintenanceRisk === 'High' ? "bg-error/10 text-error" : "bg-success/10 text-success"
                     )}>
                         Risk: {data?.riskAssessment?.maintenanceRisk}
                     </div>

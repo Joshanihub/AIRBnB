@@ -19,7 +19,7 @@ export const KPIStatCard = ({ title, value, icon: Icon, trend, trendType }: KPIS
       {trend && (
         <span className={clsx(
           'text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1',
-          trendType === 'up' ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
+          trendType === 'up' ? 'bg-success/10 text-green-600' : 'bg-error/10 text-red-600'
         )}>
           {trendType === 'up' ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
           {trend}

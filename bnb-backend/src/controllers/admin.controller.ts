@@ -133,12 +133,12 @@ export async function deactivateUser(req: AuthRequest, res: Response): Promise<v
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    await adminService.deactivateUser(parseInt(userId));
+    await adminService.deactivateUser(userId);
 
     logger.info(`User deactivated by admin ${req.user?.id}`);
     res.status(200).json({ message: 'User deactivated successfully' });
@@ -158,12 +158,12 @@ export async function activateUser(req: AuthRequest, res: Response): Promise<voi
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    await adminService.activateUser(parseInt(userId));
+    await adminService.activateUser(userId);
 
     logger.info(`User activated by admin ${req.user?.id}`);
     res.status(200).json({ message: 'User activated successfully' });
@@ -184,12 +184,12 @@ export async function banRoom(req: AuthRequest, res: Response): Promise<void> {
     const { roomId } = req.params;
     const { reason } = req.body;
 
-    if (!roomId || isNaN(parseInt(roomId))) {
+    if (!roomId || !roomId) {
       res.status(400).json({ error: 'Invalid room ID' });
       return;
     }
 
-    await adminService.banRoom(parseInt(roomId), reason || 'No reason provided');
+    await adminService.banRoom(roomId, reason || 'No reason provided');
 
     logger.info(`Room banned by admin ${req.user?.id}`);
     res.status(200).json({ message: 'Room banned successfully' });
@@ -209,12 +209,12 @@ export async function unbanRoom(req: AuthRequest, res: Response): Promise<void> 
 
     const { roomId } = req.params;
 
-    if (!roomId || isNaN(parseInt(roomId))) {
+    if (!roomId || !roomId) {
       res.status(400).json({ error: 'Invalid room ID' });
       return;
     }
 
-    await adminService.unbanRoom(parseInt(roomId));
+    await adminService.unbanRoom(roomId);
 
     logger.info(`Room unbanned by admin ${req.user?.id}`);
     res.status(200).json({ message: 'Room unbanned successfully' });
@@ -235,12 +235,12 @@ export async function hideReview(req: AuthRequest, res: Response): Promise<void>
     const { reviewId } = req.params;
     const { reason } = req.body;
 
-    if (!reviewId || isNaN(parseInt(reviewId))) {
+    if (!reviewId || !reviewId) {
       res.status(400).json({ error: 'Invalid review ID' });
       return;
     }
 
-    await adminService.hideReview(parseInt(reviewId), reason || 'No reason provided');
+    await adminService.hideReview(reviewId, reason || 'No reason provided');
 
     logger.info(`Review hidden by admin ${req.user?.id}`);
     res.status(200).json({ message: 'Review hidden successfully' });
@@ -260,12 +260,12 @@ export async function unhideReview(req: AuthRequest, res: Response): Promise<voi
 
     const { reviewId } = req.params;
 
-    if (!reviewId || isNaN(parseInt(reviewId))) {
+    if (!reviewId || !reviewId) {
       res.status(400).json({ error: 'Invalid review ID' });
       return;
     }
 
-    await adminService.unhideReview(parseInt(reviewId));
+    await adminService.unhideReview(reviewId);
 
     logger.info(`Review unhidden by admin ${req.user?.id}`);
     res.status(200).json({ message: 'Review unhidden successfully' });

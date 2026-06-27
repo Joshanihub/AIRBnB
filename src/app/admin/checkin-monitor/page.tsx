@@ -163,9 +163,9 @@ export default function CheckInMonitorPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'completed': return 'text-green-400 bg-green-400/10';
-      case 'pending': return 'text-yellow-400 bg-yellow-400/10';
-      case 'failed': return 'text-red-400 bg-red-400/10';
+      case 'completed': return 'text-success bg-success/10';
+      case 'pending': return 'text-brand-accent bg-warning/10';
+      case 'failed': return 'text-error bg-error/10';
       case 'overdue': return 'text-orange-400 bg-orange-400/10';
       default: return 'text-bnb-silver bg-bnb-silver/10';
     }
@@ -215,7 +215,7 @@ export default function CheckInMonitorPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-yellow-400/10 flex items-center justify-center text-yellow-400">
+            <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center text-brand-accent">
               <Clock className="w-6 h-6" />
             </div>
             <div>
@@ -229,7 +229,7 @@ export default function CheckInMonitorPage() {
 
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-green-400/10 flex items-center justify-center text-green-400">
+            <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center text-success">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
@@ -257,7 +257,7 @@ export default function CheckInMonitorPage() {
 
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-red-400/10 flex items-center justify-center text-red-400">
+            <div className="w-12 h-12 rounded-xl bg-error/10 flex items-center justify-center text-error">
               <XCircle className="w-6 h-6" />
             </div>
             <div>
@@ -344,15 +344,15 @@ export default function CheckInMonitorPage() {
                     {event.alerts.map((alert) => (
                       <div key={alert.id} className={clsx(
                         "p-3 rounded-lg border flex items-center gap-3",
-                        alert.severity === 'high' ? 'bg-red-500/10 border-red-500/20' :
-                        alert.severity === 'medium' ? 'bg-orange-500/10 border-orange-500/20' :
-                        'bg-yellow-500/10 border-yellow-500/20'
+                        alert.severity === 'high' ? 'bg-error/10 border-error/20' :
+                        alert.severity === 'medium' ? 'bg-bnb-accent/10 border-bnb-accent/20' :
+                        'bg-warning/10 border-warning/20'
                       )}>
                         <AlertCircle className={clsx(
                           "w-4 h-4",
-                          alert.severity === 'high' ? 'text-red-400' :
+                          alert.severity === 'high' ? 'text-error' :
                           alert.severity === 'medium' ? 'text-orange-400' :
-                          'text-yellow-400'
+                          'text-brand-accent'
                         )} />
                         <div className="flex-1">
                           <p className="text-sm font-medium text-bnb-cream">{alert.message}</p>
@@ -374,9 +374,9 @@ export default function CheckInMonitorPage() {
                   <p className="text-sm text-bnb-silver/60">Payment Status</p>
                   <span className={clsx(
                     "inline-flex items-center gap-1 text-xs font-bold",
-                    event.payment_status === 'paid' ? 'text-green-400' :
-                    event.payment_status === 'failed' ? 'text-red-400' :
-                    'text-yellow-400'
+                    event.payment_status === 'paid' ? 'text-success' :
+                    event.payment_status === 'failed' ? 'text-error' :
+                    'text-brand-accent'
                   )}>
                     {event.payment_status === 'paid' && <CreditCard className="w-3 h-3" />}
                     {event.payment_status === 'failed' && <XCircle className="w-3 h-3" />}

@@ -56,7 +56,7 @@ const DefaultErrorFallback: React.FC<{ error?: Error; resetErrorBoundary: () => 
 }) => {
   return (
     <div className="min-h-[200px] flex flex-col items-center justify-center p-6 bg-bnb-glass/60 backdrop-blur-sm border border-bnb-silver/40 rounded-xl">
-      <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
+      <AlertTriangle className="w-12 h-12 text-error mb-4" />
       <h2 className="text-lg font-semibold text-bnb-text-primary mb-2">
         Something went wrong
       </h2>
@@ -95,7 +95,7 @@ export const ApiErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ chil
       fallback={({ error, resetErrorBoundary }) => (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-error mt-0.5 flex-shrink-0" />
             <div className="flex-1">
               <h3 className="font-semibold text-red-800 mb-1">API Error</h3>
               <p className="text-sm text-red-600 mb-3">

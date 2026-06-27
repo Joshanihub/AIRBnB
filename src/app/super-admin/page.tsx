@@ -29,10 +29,10 @@ function StatCard({
 }) {
   const colorMap = {
     accent: { bg: 'bg-bnb-accent/15', text: 'text-bnb-accent', border: 'border-bnb-accent/20' },
-    green: { bg: 'bg-green-500/15', text: 'text-green-400', border: 'border-green-500/20' },
+    green: { bg: 'bg-success/15', text: 'text-success', border: 'border-success/20' },
     blue: { bg: 'bg-blue-500/15', text: 'text-blue-400', border: 'border-blue-500/20' },
     purple: { bg: 'bg-purple-500/15', text: 'text-purple-400', border: 'border-purple-500/20' },
-    orange: { bg: 'bg-orange-500/15', text: 'text-orange-400', border: 'border-orange-500/20' },
+    orange: { bg: 'bg-bnb-accent/15', text: 'text-orange-400', border: 'border-bnb-accent/20' },
   };
   const c = colorMap[color];
 
@@ -44,7 +44,7 @@ function StatCard({
         </div>
         {trend && trendValue && (
           <div className={`flex items-center gap-1 text-xs font-semibold ${
-            trend === 'up' ? 'text-green-400' : trend === 'down' ? 'text-red-400' : 'text-bnb-silver/60'
+            trend === 'up' ? 'text-success' : trend === 'down' ? 'text-error' : 'text-bnb-silver/60'
           }`}>
             {trend === 'up' ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
             {trendValue}
@@ -112,7 +112,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -178,14 +178,14 @@ export default function SuperAdminDashboard() {
           </Link>
           <Link
             href="/super-admin/payments?status=failed"
-            className="flex items-center gap-3 p-4 rounded-xl border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 transition-all group"
+            className="flex items-center gap-3 p-4 rounded-xl border border-error/20 bg-error/5 hover:bg-error/10 transition-all group"
           >
-            <CreditCard className="w-4 h-4 text-red-400 shrink-0" />
+            <CreditCard className="w-4 h-4 text-error shrink-0" />
             <div>
               <div className="text-sm font-semibold text-bnb-cream">Failed Payments</div>
               <div className="text-xs text-bnb-silver/60">Investigate failed transactions</div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-red-400 transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-error transition-colors" />
           </Link>
           <Link
             href="/super-admin/audit-logs"
@@ -200,14 +200,14 @@ export default function SuperAdminDashboard() {
           </Link>
           <Link
             href="/super-admin/users"
-            className="flex items-center gap-3 p-4 rounded-xl border border-green-500/20 bg-green-500/5 hover:bg-green-500/10 transition-all group"
+            className="flex items-center gap-3 p-4 rounded-xl border border-success/20 bg-success/5 hover:bg-success/10 transition-all group"
           >
-            <Users className="w-4 h-4 text-green-400 shrink-0" />
+            <Users className="w-4 h-4 text-success shrink-0" />
             <div>
               <div className="text-sm font-semibold text-bnb-cream">Manage Users</div>
               <div className="text-xs text-bnb-silver/60">View, suspend or verify users</div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-green-400 transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-success transition-colors" />
           </Link>
           <Link
             href="/super-admin/health"
@@ -237,10 +237,10 @@ export default function SuperAdminDashboard() {
       {/* Platform Status */}
       <div className="glass-panel rounded-2xl p-6 border border-bnb-silver/10">
         <div className="flex items-center gap-2 mb-5">
-          <CheckCircle className="w-4 h-4 text-green-400" />
+          <CheckCircle className="w-4 h-4 text-success" />
           <h2 className="text-base font-bold text-bnb-cream uppercase tracking-widest text-sm">Platform Status</h2>
-          <span className="ml-auto flex items-center gap-1.5 text-xs text-green-400 font-semibold">
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+          <span className="ml-auto flex items-center gap-1.5 text-xs text-success font-semibold">
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
             All Systems Operational
           </span>
         </div>
@@ -252,7 +252,7 @@ export default function SuperAdminDashboard() {
           ].map(({ name, status, color }) => (
             <div key={name} className="flex items-center justify-between p-3 rounded-xl bg-bnb-silver/5 border border-bnb-silver/10">
               <span className="text-sm text-bnb-silver">{name}</span>
-              <span className={`text-xs font-bold ${color === 'green' ? 'text-green-400' : 'text-bnb-accent'}`}>
+              <span className={`text-xs font-bold ${color === 'green' ? 'text-success' : 'text-bnb-accent'}`}>
                 {status}
               </span>
             </div>

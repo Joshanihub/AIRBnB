@@ -96,7 +96,7 @@ export default function ReviewsModerationPage() {
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-8 w-8 p-0 text-bnb-silver hover:text-red-500"
+            className="h-8 w-8 p-0 text-bnb-silver hover:text-error"
             onClick={() => handleAction(item, 'delete')}
           >
             <Trash2 className="w-4 h-4" />
@@ -113,7 +113,7 @@ export default function ReviewsModerationPage() {
           <h1 className="text-2xl font-bold text-bnb-cream">Reviews Moderation</h1>
           <p className="text-sm text-bnb-silver/60">Manage guest feedback and platform reputation.</p>
         </div>
-        <div className="flex items-center gap-2 text-green-400 text-sm font-bold bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
+        <div className="flex items-center gap-2 text-success text-sm font-bold bg-success/10 px-3 py-1 rounded-full border border-success/20">
           <ShieldCheck className="w-4 h-4" /> Trusted Platform
         </div>
       </div>

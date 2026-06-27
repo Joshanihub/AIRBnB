@@ -14,11 +14,11 @@ module.exports = {
         
         // BRAND
         brand: {
-          DEFAULT:  '#EB5E28',
-          dark:     '#C94A1C',
-          deeper:   '#9F3513',
-          light:    '#FFE6D6',
-          lighter:  '#FFF7F2',
+          DEFAULT:  '#FF5A1F',
+          dark:     '#E04A0F',
+          light:    '#FF7A45',
+          secondary: '#1A1A2E',
+          accent:   '#FFD700',
         },
         
         // NEUTRALS (THE BACKBONE)
@@ -72,8 +72,8 @@ module.exports = {
         bnb: {
           cream: '#FFFFFF',
           silver: '#717171',
-          accent: '#EB5E28',
-          dark: '#222222',
+          accent: '#FF5A1F',
+          dark: '#1A1A2E',
           glass: '#484848',
           neutral: {
             0: '#FFFFFF',
@@ -100,17 +100,17 @@ module.exports = {
         },
         // Standard Tailwind colors (aligned with BNB)
         primary: {
-          50: '#FFF7F2',
-          100: '#FFE6D6',
-          200: '#FFC49E',
-          300: '#FF9D66',
-          400: '#F77737',
-          500: '#EB5E28',
-          600: '#C94A1C',
-          700: '#9F3513',
-          800: '#7A290F',
-          900: '#5C1F0B',
-          950: '#351005',
+          50: '#FFF8F5',
+          100: '#FFECE5',
+          200: '#FFD1BF',
+          300: '#FFB193',
+          400: '#FF8A5E',
+          500: '#FF5A1F',
+          600: '#E04A0F',
+          700: '#B83500',
+          800: '#8F2700',
+          900: '#661A00',
+          950: '#3D0D00',
         },
         neutral: {
           0: '#FFFFFF',

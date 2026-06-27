@@ -2,7 +2,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 interface NotificationInput {
-  user_id: number;
+  user_id: string;
   type: 'booking' | 'payment' | 'message' | 'review' | 'cancellation' | 'reminder';
   title: string;
   message: string;
@@ -11,7 +11,7 @@ interface NotificationInput {
 
 interface Notification {
   id: number;
-  user_id: number;
+  user_id: string;
   type: string;
   title: string;
   message: string;
@@ -64,7 +64,7 @@ class NotificationsService {
    * Get notifications for a user
    */
   async getUserNotifications(
-    userId: number,
+    userId: string,
     limit: number = 50,
     offset: number = 0
   ): Promise<{ notifications: Notification[]; total: number }> {
@@ -99,7 +99,7 @@ class NotificationsService {
   /**
    * Get unread notification count
    */
-  async getUnreadCount(userId: number): Promise<number> {
+  async getUnreadCount(userId: string): Promise<number> {
     try {
       const { count, error } = await supabaseAdmin
         .from('notifications')
@@ -122,7 +122,7 @@ class NotificationsService {
   /**
    * Mark notification as read
    */
-  async markAsRead(notificationId: number): Promise<void> {
+  async markAsRead(notificationId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('notifications')
@@ -144,7 +144,7 @@ class NotificationsService {
   /**
    * Mark all notifications as read for a user
    */
-  async markAllAsRead(userId: number): Promise<void> {
+  async markAllAsRead(userId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('notifications')
@@ -167,7 +167,7 @@ class NotificationsService {
   /**
    * Delete a notification
    */
-  async deleteNotification(notificationId: number): Promise<void> {
+  async deleteNotification(notificationId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('notifications')
@@ -231,7 +231,7 @@ class NotificationsService {
    * Send SMS notification (background task)
    */
   private async sendSmsNotification(
-    userId: number,
+    userId: string,
     phone: string,
     message: string
   ): Promise<void> {
@@ -252,7 +252,7 @@ class NotificationsService {
   /**
    * Send booking confirmation notifications
    */
-  async notifyBookingConfirmed(bookingId: number): Promise<void> {
+  async notifyBookingConfirmed(bookingId: string): Promise<void> {
     try {
       const { data: booking } = await supabaseAdmin
         .from('bookings')
@@ -295,7 +295,7 @@ class NotificationsService {
   /**
    * Send payment received notifications
    */
-  async notifyPaymentReceived(paymentId: number): Promise<void> {
+  async notifyPaymentReceived(paymentId: string): Promise<void> {
     try {
       const { data: payment } = await supabaseAdmin
         .from('payments')
@@ -320,7 +320,7 @@ class NotificationsService {
   /**
    * Send new message notifications
    */
-  async notifyNewMessage(messageId: number): Promise<void> {
+  async notifyNewMessage(messageId: string): Promise<void> {
     try {
       const { data: message } = await supabaseAdmin
         .from('messages')
@@ -353,7 +353,7 @@ class NotificationsService {
   /**
    * Send review received notifications
    */
-  async notifyReviewReceived(reviewId: number): Promise<void> {
+  async notifyReviewReceived(reviewId: string): Promise<void> {
     try {
       const { data: review } = await supabaseAdmin
         .from('reviews')

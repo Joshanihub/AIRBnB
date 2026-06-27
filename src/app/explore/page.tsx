@@ -415,8 +415,8 @@ export default function ExplorePage() {
 
   const popularCategories = [
     { name: 'Cleaning', icon: '🧹', color: 'bg-blue-500' },
-    { name: 'Private Chef', icon: '👨‍🍳', color: 'bg-orange-500' },
-    { name: 'Tour Guide', icon: '🗺', color: 'bg-green-500' },
+    { name: 'Private Chef', icon: '👨‍🍳', color: 'bg-bnb-accent' },
+    { name: 'Tour Guide', icon: '🗺', color: 'bg-success' },
     { name: 'Airport Pickup', icon: '🚗', color: 'bg-bnb-primary-600' },
     { name: 'Babysitting', icon: '👶', color: 'bg-bnb-accent' },
     { name: 'Personal Training', icon: '💪', color: 'bg-bnb-primary-500' }
@@ -485,7 +485,7 @@ export default function ExplorePage() {
               transition={{ delay: 0.3 }}
               className="inline-flex items-center gap-2 px-4 py-2 glass-panel rounded-full border border-white/10"
             >
-              <TrendingUp className="w-4 h-4 text-green-400" />
+              <TrendingUp className="w-4 h-4 text-success" />
               <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Trending Destinations</span>
             </motion.div>
           </div>
@@ -602,7 +602,7 @@ export default function ExplorePage() {
                       className={clsx(
                         'p-2.5 rounded-xl transition-all duration-300',
                         locationPermission === 'granted' 
-                          ? 'text-green-500 bg-green-500/10 shadow-lg shadow-green-500/20' 
+                          ? 'text-success bg-success/10 shadow-lg shadow-green-500/20' 
                           : 'text-bnb-silver/60 hover:text-bnb-accent hover:bg-bnb-accent/10'
                       )}
                       disabled={locationLoading}
@@ -761,7 +761,7 @@ export default function ExplorePage() {
               <div className="mb-10">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/10 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4 text-green-400" />
+                    <TrendingUp className="w-4 h-4 text-success" />
                   </div>
                   <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Trending Destinations</h4>
                 </div>
@@ -875,8 +875,8 @@ export default function ExplorePage() {
                         </div>
                         <div className="ml-3">
                           {location.type === 'nearby' && (
-                            <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                              <MapPin className="w-4 h-4 text-green-400" />
+                            <div className="w-8 h-8 bg-success/20 rounded-lg flex items-center justify-center">
+                              <MapPin className="w-4 h-4 text-success" />
                             </div>
                           )}
                           {location.type === 'recent' && (
@@ -890,7 +890,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'nature' && (
-                            <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-success/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">🌿</span>
                             </div>
                           )}
@@ -900,7 +900,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'sights' && (
-                            <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-bnb-accent/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">🏛️</span>
                             </div>
                           )}
@@ -910,7 +910,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'hidden' && (
-                            <div className="w-8 h-8 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-warning/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">💎</span>
                             </div>
                           )}
@@ -1526,7 +1526,7 @@ export default function ExplorePage() {
                           </div>
                         )}
                         {item.rating && item.rating >= 4.5 && (
-                          <div className="px-2 py-1 bg-green-500 text-white text-xs font-bold rounded-full flex items-center gap-1">
+                          <div className="px-2 py-1 bg-success text-white text-xs font-bold rounded-full flex items-center gap-1">
                             <Star className="w-3 h-3" />
                             {Number(item.rating || 0).toFixed(1)}+
                           </div>

@@ -83,7 +83,7 @@ const ServiceCard = ({ service, onBookNow, onClick, onSave, isSaved }: {
               Top Rated
             </div>
           )}
-          <div className="px-2 py-0.5 bg-green-500 text-white text-[10px] font-bold rounded-full flex items-center gap-1">
+          <div className="px-2 py-0.5 bg-success text-white text-[10px] font-bold rounded-full flex items-center gap-1">
             <Shield className="w-2.5 h-2.5" />
             Verified
           </div>

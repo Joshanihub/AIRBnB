@@ -85,7 +85,7 @@ const getWeatherIcon = (condition: string, size: number = 24) => {
   const iconClass = `w-${size} h-${size}`;
   switch (condition.toLowerCase()) {
     case 'clear':
-      return <Sun className="text-yellow-400" size={size} />;
+      return <Sun className="text-brand-accent" size={size} />;
     case 'clouds':
       return <Cloud className="text-gray-400" size={size} />;
     case 'cloud':
@@ -105,16 +105,16 @@ const getWeatherIcon = (condition: string, size: number = 24) => {
     case 'partly cloudy':
       return <CloudSun className="text-yellow-300" size={size} />;
     default:
-      return <Sun className="text-yellow-400" size={size} />;
+      return <Sun className="text-brand-accent" size={size} />;
   }
 };
 
 // Score color mapping
 const getScoreColor = (score: number) => {
-  if (score >= 8) return 'text-green-400 bg-green-400/10';
-  if (score >= 6) return 'text-yellow-400 bg-yellow-400/10';
+  if (score >= 8) return 'text-success bg-success/10';
+  if (score >= 6) return 'text-brand-accent bg-warning/10';
   if (score >= 4) return 'text-orange-400 bg-orange-400/10';
-  return 'text-red-400 bg-red-400/10';
+  return 'text-error bg-error/10';
 };
 
 // Format time from unix timestamp
@@ -368,7 +368,7 @@ export default function WeatherWidget({
           <div className="h-8 w-px bg-white/10" />
           
           <div className="flex items-center gap-3">
-            <Sun className="w-5 h-5 text-yellow-400" />
+            <Sun className="w-5 h-5 text-brand-accent" />
             <div>
               <p className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">UV Index</p>
               <p className="text-sm font-bold text-bnb-cream">{current.uvi} {current.uvi > 5 ? '(High)' : current.uvi > 2 ? '(Moderate)' : '(Low)'}</p>
@@ -466,11 +466,11 @@ export default function WeatherWidget({
           
           {/* Warnings */}
           {travel_recommendation.warnings.length > 0 && (
-            <div className="mb-6 p-4 rounded-2xl bg-yellow-500/5 border border-yellow-500/20">
+            <div className="mb-6 p-4 rounded-2xl bg-warning/5 border border-warning/20">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-brand-accent shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs text-yellow-400 uppercase tracking-wider font-bold mb-2">Travel Tips</p>
+                  <p className="text-xs text-brand-accent uppercase tracking-wider font-bold mb-2">Travel Tips</p>
                   <ul className="space-y-1">
                     {travel_recommendation.warnings.map((warning, i) => (
                       <li key={i} className="text-sm text-bnb-text-secondary">• {warning}</li>
@@ -510,7 +510,7 @@ export default function WeatherWidget({
                 <div className="space-y-2">
                   {travel_recommendation.best_activities.map((activity, i) => (
                     <div key={i} className="flex items-center gap-2 text-sm text-bnb-text-secondary">
-                      <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-success" />
                       {activity}
                     </div>
                   ))}

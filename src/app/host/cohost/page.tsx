@@ -132,7 +132,7 @@ export default function CoHostPage() {
   return (
     <div className="min-h-screen bg-bnb-dark pt-28 pb-16 px-4 sm:px-6">
       {toast && (
-        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-green-500' : 'bg-red-500'}`}>
+        <div className={`fixed top-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${toast.ok ? 'bg-success' : 'bg-error'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
           {toast.msg}
         </div>
@@ -263,7 +263,7 @@ export default function CoHostPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
                         <p className="font-semibold text-bnb-cream text-sm truncate">{cohost.user?.name || 'Co-host'}</p>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${cohost.status === 'active' ? 'bg-green-500/10 text-green-400' : 'bg-yellow-500/10 text-yellow-400'}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${cohost.status === 'active' ? 'bg-success/10 text-success' : 'bg-warning/10 text-brand-accent'}`}>
                           {cohost.status}
                         </span>
                       </div>
@@ -289,7 +289,7 @@ export default function CoHostPage() {
 
                   <button
                     onClick={() => handleRemove(cohost.id, cohost.user?.name || 'co-host')}
-                    className="p-2.5 text-red-400/60 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-all flex-shrink-0"
+                    className="p-2.5 text-error/60 hover:text-error hover:bg-error/10 rounded-xl transition-all flex-shrink-0"
                     title="Remove co-host"
                   >
                     <Trash2 className="w-4 h-4" />

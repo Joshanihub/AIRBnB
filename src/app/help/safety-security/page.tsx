@@ -91,7 +91,7 @@ export default function SafetySecurityPage() {
                 <ul className="space-y-2 ml-4">
                   {section.items.map((item, itemIdx) => (
                     <li key={itemIdx} className="flex gap-3 text-bnb-silver/70">
-                      <CheckCircle className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                      <CheckCircle className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
                       {item}
                     </li>
                   ))}
@@ -104,7 +104,7 @@ export default function SafetySecurityPage() {
 
       {/* Emergency */}
       <div className="max-w-4xl mx-auto px-4">
-        <div className="glass-panel rounded-3xl p-8 border border-red-500/20 bg-red-500/[0.02]">
+        <div className="glass-panel rounded-3xl p-8 border border-error/20 bg-error/[0.02]">
           <h2 className="text-2xl font-bold text-bnb-cream mb-4">Emergency Situations</h2>
           <p className="text-bnb-silver/80 mb-6">
             If you\'re in immediate danger, contact local emergency services first (911 in the US). Then contact us:

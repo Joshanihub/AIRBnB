@@ -201,7 +201,7 @@ export default function AddAssetPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => removeImage(index)}
-                      className="absolute top-2 right-2 h-8 w-8 p-0 rounded-full bg-red-500/20 text-red-400 hover:bg-red-500/30 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-2 right-2 h-8 w-8 p-0 rounded-full bg-error/20 text-error hover:bg-error/30 opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <X className="w-4 h-4" />
                     </Button>

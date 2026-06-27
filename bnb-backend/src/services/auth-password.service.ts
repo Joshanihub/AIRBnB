@@ -155,10 +155,10 @@ export async function resetPasswordWithToken(
       };
     }
 
-    // Update password
-    const { error: updateError } = await supabaseAdmin.auth.updateUser(
-      { password: newPassword },
-      { accessToken: data.session?.access_token || '' }
+    // Update password — use updateUserById with the resolved userId
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      data.user?.id || '',
+      { password: newPassword }
     );
 
     if (updateError) {

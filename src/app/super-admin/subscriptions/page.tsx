@@ -75,7 +75,7 @@ export default function SuperAdminSubscriptionsPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -89,7 +89,7 @@ export default function SuperAdminSubscriptionsPage() {
         </div>
         <div className="glass-panel rounded-xl p-4 border border-green-500/10">
           <div className="text-xs text-bnb-silver/50 uppercase tracking-widest mb-1">Active Plans</div>
-          <div className="text-xl font-bold text-green-400">{plans.filter(p => p.is_active).length}</div>
+          <div className="text-xl font-bold text-success">{plans.filter(p => p.is_active).length}</div>
         </div>
         <div className="glass-panel rounded-xl p-4 border border-bnb-silver/10">
           <div className="text-xs text-bnb-silver/50 uppercase tracking-widest mb-1">Inactive Plans</div>
@@ -110,7 +110,7 @@ export default function SuperAdminSubscriptionsPage() {
                 </div>
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                   plan.is_active
-                    ? 'bg-green-500/15 text-green-400 border-green-500/20'
+                    ? 'bg-success/15 text-success border-success/20'
                     : 'bg-bnb-silver/10 text-bnb-silver/50 border-bnb-silver/20'
                 }`}>
                   {plan.is_active ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -132,7 +132,7 @@ export default function SuperAdminSubscriptionsPage() {
                 <ul className="space-y-1.5">
                   {plan.features.slice(0, 5).map((feature, i) => (
                     <li key={i} className="flex items-center gap-2 text-xs text-bnb-silver/70">
-                      <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                      <CheckCircle className="w-3.5 h-3.5 text-success shrink-0" />
                       {feature}
                     </li>
                   ))}

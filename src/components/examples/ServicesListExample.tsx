@@ -54,7 +54,7 @@ const ServicesListExample: React.FC = () => {
   if (error) {
     return (
       <div className="text-center py-8">
-        <p className="text-red-500 mb-4">Error loading services: {(error as any).message}</p>
+        <p className="text-error mb-4">Error loading services: {(error as any).message}</p>
         <Button onClick={() => refetch()} variant="outline">
           Try Again
         </Button>
@@ -94,7 +94,7 @@ const ServicesListExample: React.FC = () => {
                 className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:shadow-lg transition-all duration-200 group/favorite"
                 disabled={toggleFavorite.isPending}
               >
-                <Heart className="w-4 h-4 text-bnb-neutral-600 group-hover/favorite:text-red-500 transition-colors" />
+                <Heart className="w-4 h-4 text-bnb-neutral-600 group-hover/favorite:text-error transition-colors" />
               </button>
 
               {/* Rating Badge */}

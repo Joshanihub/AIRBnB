@@ -501,7 +501,7 @@ function ChatPage() {
                 <h3 className="font-bold text-bnb-cream">Mira AI Assistant</h3>
                 <button
                   onClick={handleClearChat}
-                  className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
+                  className="ml-auto p-2 text-bnb-silver hover:text-error transition-colors"
                   title="Clear conversation"
                 >
                   <Trash2 size={16} />
@@ -597,7 +597,7 @@ function ChatPage() {
                 <h3 className="font-bold text-bnb-cream">{selectedUser.name}</h3>
                 <button
                   onClick={handleClearChat}
-                  className="ml-auto p-2 text-bnb-silver hover:text-red-400 transition-colors"
+                  className="ml-auto p-2 text-bnb-silver hover:text-error transition-colors"
                   title="Clear conversation"
                 >
                   <Trash2 size={16} />

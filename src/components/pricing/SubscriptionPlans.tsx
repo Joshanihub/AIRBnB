@@ -167,7 +167,7 @@ export default function SubscriptionPlans() {
           </button>
           <span className={`text-sm font-medium ${billingCycle === 'yearly' ? 'text-bnb-cream' : 'text-bnb-silver/60'}`}>
             Yearly
-            <span className="ml-1 text-xs text-green-400 font-bold">Save 20%</span>
+            <span className="ml-1 text-xs text-success font-bold">Save 20%</span>
           </span>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function SubscriptionPlans() {
 
               {isCurrentPlan && (
                 <div className="absolute -top-4 right-4">
-                  <div className="bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold">
+                  <div className="bg-success text-white px-3 py-1 rounded-full text-xs font-bold">
                     Current Plan
                   </div>
                 </div>
@@ -223,7 +223,7 @@ export default function SubscriptionPlans() {
               <ul className="space-y-4 mb-8">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
                     <span className="text-bnb-silver/80 text-sm">{feature}</span>
                   </li>
                 ))}

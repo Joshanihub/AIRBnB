@@ -30,7 +30,7 @@ const getIcon = (type: string) => {
 const getIconStyle = (type: string) => {
   switch (type) {
     case 'info': return "bg-blue-500/10 text-blue-400";
-    case 'success': return "bg-green-500/10 text-green-400";
+    case 'success': return "bg-success/10 text-success";
     case 'warning': return "bg-bnb-accent/10 text-bnb-accent";
     case 'offer': return "bg-purple-500/10 text-purple-400 shadow-purple-500/5";
     default: return "bg-white/5 text-bnb-silver";

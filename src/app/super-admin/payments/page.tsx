@@ -22,9 +22,9 @@ type Payment = {
 function StatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
   const map: Record<string, { cls: string; icon: any }> = {
-    completed: { cls: 'bg-green-500/15 text-green-400 border-green-500/20', icon: CheckCircle },
-    success: { cls: 'bg-green-500/15 text-green-400 border-green-500/20', icon: CheckCircle },
-    failed: { cls: 'bg-red-500/15 text-red-400 border-red-500/20', icon: XCircle },
+    completed: { cls: 'bg-success/15 text-success border-success/20', icon: CheckCircle },
+    success: { cls: 'bg-success/15 text-success border-success/20', icon: CheckCircle },
+    failed: { cls: 'bg-error/15 text-error border-error/20', icon: XCircle },
     pending: { cls: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20', icon: Clock },
     refunded: { cls: 'bg-blue-500/15 text-blue-400 border-blue-500/20', icon: RefreshCw },
   };
@@ -109,7 +109,7 @@ export default function SuperAdminPaymentsPage() {
         </div>
         <div className="glass-panel rounded-2xl p-4 border border-red-500/10">
           <div className="text-xs text-bnb-silver/50 uppercase tracking-widest mb-2">Failed</div>
-          <div className={`text-2xl font-bold ${failedCount > 0 ? 'text-red-400' : 'text-bnb-cream'}`}>{failedCount}</div>
+          <div className={`text-2xl font-bold ${failedCount > 0 ? 'text-error' : 'text-bnb-cream'}`}>{failedCount}</div>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ export default function SuperAdminPaymentsPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>

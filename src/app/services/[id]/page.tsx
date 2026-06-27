@@ -440,7 +440,7 @@ function ServiceDetailPage() {
                 Top Rated Provider
               </div>
             )}
-            <div className="px-3 py-1.5 bg-green-500 text-white text-sm font-bold rounded-full flex items-center gap-2">
+            <div className="px-3 py-1.5 bg-success text-white text-sm font-bold rounded-full flex items-center gap-2">
               <Shield className="w-4 h-4" />
               Verified Provider
             </div>
@@ -518,7 +518,7 @@ function ServiceDetailPage() {
                   <ul className="space-y-2">
                     {service.what_to_include.map((item, index) => (
                       <li key={index} className="flex items-start gap-3">
-                        <Check className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                        <Check className="w-4 h-4 text-success mt-0.5 flex-shrink-0" />
                         <span className="text-bnb-silver/80">{item}</span>
                       </li>
                     ))}
@@ -532,7 +532,7 @@ function ServiceDetailPage() {
                   <ul className="space-y-2">
                     {service.what_to_exclude.map((item, index) => (
                       <li key={index} className="flex items-start gap-3">
-                        <X className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <X className="w-4 h-4 text-error mt-0.5 flex-shrink-0" />
                         <span className="text-bnb-silver/80">{item}</span>
                       </li>
                     ))}
@@ -561,8 +561,8 @@ function ServiceDetailPage() {
                       key={index}
                       className={`p-3 rounded-lg border ${
                         avail.is_available 
-                          ? 'bg-green-500/10 border-green-500/30' 
-                          : 'bg-red-500/10 border-red-500/30'
+                          ? 'bg-success/10 border-green-500/30' 
+                          : 'bg-error/10 border-red-500/30'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-2">
@@ -570,7 +570,7 @@ function ServiceDetailPage() {
                           {getDayName(avail.day_of_week)}
                         </span>
                         <span className={`text-sm font-medium ${
-                          avail.is_available ? 'text-green-400' : 'text-red-400'
+                          avail.is_available ? 'text-success' : 'text-error'
                         }`}>
                           {avail.is_available ? 'Available' : 'Unavailable'}
                         </span>

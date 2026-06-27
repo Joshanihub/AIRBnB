@@ -2,9 +2,9 @@ import { supabaseAdmin } from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 interface Message {
-  id: number;
-  sender_id: number;
-  recipient_id: number;
+  id: string;
+  sender_id: string;
+  recipient_id: string;
   conversation_id: string;
   content: string;
   is_read: boolean;
@@ -13,8 +13,8 @@ interface Message {
 
 interface Conversation {
   id: string;
-  user_1_id: number;
-  user_2_id: number;
+  user_1_id: string;
+  user_2_id: string;
   last_message: string | null;
   last_message_at: string | null;
   unread_count: number;
@@ -22,7 +22,7 @@ interface Conversation {
 }
 
 interface MessageInput {
-  recipient_id: number;
+  recipient_id: string;
   content: string;
 }
 
@@ -33,7 +33,7 @@ class MessagesService {
   /**
    * Generate conversation ID from two user IDs (order-independent)
    */
-  private generateConversationId(userId1: number, userId2: number): string {
+  private generateConversationId(userId1: string, userId2: string): string {
     const ids = [userId1, userId2].sort();
     return `${ids[0]}-${ids[1]}`;
   }
@@ -42,7 +42,7 @@ class MessagesService {
    * Send a message to another user
    */
   async sendMessage(
-    senderId: number,
+    senderId: string,
     input: MessageInput
   ): Promise<Message> {
     try {
@@ -118,7 +118,7 @@ class MessagesService {
   /**
    * Get all conversations for a user
    */
-  async getUserConversations(userId: number): Promise<Conversation[]> {
+  async getUserConversations(userId: string): Promise<Conversation[]> {
     try {
       // Get all unique conversations for the user
       const { data: messages, error } = await supabaseAdmin
@@ -153,8 +153,8 @@ class MessagesService {
 
           conversationMap.set(convId, {
             id: convId,
-            user_1_id: Math.min(userId, otherUserId),
-            user_2_id: Math.max(userId, otherUserId),
+            user_1_id: [userId, otherUserId].sort()[0],
+            user_2_id: [userId, otherUserId].sort()[1],
             last_message: msg.content,
             last_message_at: msg.created_at,
             other_user_id: otherUserId,
@@ -201,8 +201,8 @@ class MessagesService {
    * Get messages in a specific conversation
    */
   async getConversationMessages(
-    userId: number,
-    otherUserId: number,
+    userId: string,
+    otherUserId: string,
     limit: number = 50,
     offset: number = 0
   ): Promise<{ messages: Message[]; total: number }> {
@@ -248,7 +248,7 @@ class MessagesService {
   /**
    * Mark messages as read
    */
-  async markAsRead(userId: number, conversationId: string): Promise<void> {
+  async markAsRead(userId: string, conversationId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('messages')
@@ -271,7 +271,7 @@ class MessagesService {
   /**
    * Delete a message (soft delete)
    */
-  async deleteMessage(messageId: number, userId: number): Promise<void> {
+  async deleteMessage(messageId: string, userId: string): Promise<void> {
     try {
       // Verify message belongs to user (sender)
       const { data: message, error: fetchError } = await supabaseAdmin
@@ -309,7 +309,7 @@ class MessagesService {
   /**
    * Get unread message count for user
    */
-  async getUnreadCount(userId: number): Promise<number> {
+  async getUnreadCount(userId: string): Promise<number> {
     try {
       const { count, error } = await supabaseAdmin
         .from('messages')
@@ -333,8 +333,8 @@ class MessagesService {
    * Search messages in a conversation
    */
   async searchMessages(
-    userId: number,
-    otherUserId: number,
+    userId: string,
+    otherUserId: string,
     query: string
   ): Promise<Message[]> {
     try {
@@ -366,7 +366,7 @@ class MessagesService {
   /**
    * Get message by ID
    */
-  async getMessageById(messageId: number): Promise<Message> {
+  async getMessageById(messageId: string): Promise<Message> {
     try {
       const { data: message, error } = await supabaseAdmin
         .from('messages')
@@ -388,7 +388,7 @@ class MessagesService {
   /**
    * Block a user from sending messages
    */
-  async blockUser(userId: number, blockedUserId: number): Promise<void> {
+  async blockUser(userId: string, blockedUserId: string): Promise<void> {
     try {
       // Prevent self-block
       if (userId === blockedUserId) {
@@ -420,7 +420,7 @@ class MessagesService {
   /**
    * Unblock a user
    */
-  async unblockUser(userId: number, unblockedUserId: number): Promise<void> {
+  async unblockUser(userId: string, unblockedUserId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('blocked_users')
@@ -443,7 +443,7 @@ class MessagesService {
   /**
    * Get blocked users list
    */
-  async getBlockedUsers(userId: number): Promise<any[]> {
+  async getBlockedUsers(userId: string): Promise<any[]> {
     try {
       const { data: blockedUsers, error } = await supabaseAdmin
         .from('blocked_users')

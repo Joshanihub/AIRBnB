@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -16,7 +17,8 @@ import {
   TrendingUp,
   Settings,
   Download,
-  Filter
+  Filter,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -33,30 +35,27 @@ interface CalendarDay {
   notes?: string;
 }
 
-const mockCalendarData: CalendarDay[] = Array.from({ length: 90 }, (_, i) => {
-  const date = new Date();
-  date.setDate(date.getDate() + i);
-  
-  // Simulate some bookings
-  const isBooked = Math.random() > 0.7;
-  const isBlocked = Math.random() > 0.95;
-  
-  return {
-    date,
-    isAvailable: !isBooked && !isBlocked,
-    price: Math.floor(Math.random() * 200) + 100,
-    bookingId: isBooked ? `booking-${i}` : undefined,
-    guestName: isBooked ? `Guest ${Math.floor(Math.random() * 100)}` : undefined,
-    minStay: Math.random() > 0.8 ? 2 : 1,
-    notes: isBlocked ? 'Maintenance' : undefined
-  };
-});
+// Fetch calendar availability from the backend
+async function fetchCalendarData(): Promise<CalendarDay[]> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/host/calendar`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return (json.data || []).map((d: any) => ({ ...d, date: new Date(d.date) }));
+}
 
 export default function HostCalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
-  const [calendarData] = useState(mockCalendarData);
+
+  const { data: calendarData = [], isLoading: calendarLoading, error: calendarError } = useQuery({
+    queryKey: ['host-calendar'],
+    queryFn: fetchCalendarData,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -129,12 +128,12 @@ export default function HostCalendarPage() {
               </div>
             )}
             {dayData?.bookingId && (
-              <div className="text-red-400 text-xs truncate">
+              <div className="text-error text-xs truncate">
                 {dayData.guestName}
               </div>
             )}
             {dayData?.notes && !dayData.bookingId && (
-              <div className="text-yellow-400 text-xs truncate">
+              <div className="text-brand-accent text-xs truncate">
                 {dayData.notes}
               </div>
             )}
@@ -294,11 +293,11 @@ export default function HostCalendarPage() {
                 <span className="text-sm text-bnb-silver">Available</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-red-900/20 border border-red-400/20 rounded"></div>
+                <div className="w-4 h-4 bg-red-900/20 border border-error/20 rounded"></div>
                 <span className="text-sm text-bnb-silver">Booked</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-yellow-900/20 border border-yellow-400/20 rounded"></div>
+                <div className="w-4 h-4 bg-yellow-900/20 border border-warning/20 rounded"></div>
                 <span className="text-sm text-bnb-silver">Blocked</span>
               </div>
               <div className="flex items-center gap-2">

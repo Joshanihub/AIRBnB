@@ -256,9 +256,9 @@ export default function SubscriptionPage() {
                     
                     {subscription.cancel_at_period_end && (
                       <div className="flex items-center gap-3">
-                        <AlertCircle className="w-5 h-5 text-red-400" />
+                        <AlertCircle className="w-5 h-5 text-error" />
                         <div>
-                          <p className="text-red-400 text-sm">Cancels On</p>
+                          <p className="text-error text-sm">Cancels On</p>
                           <p className="text-bnb-cream font-medium">
                             {new Date(subscription.current_period_end).toLocaleDateString()}
                           </p>
@@ -312,8 +312,8 @@ export default function SubscriptionPage() {
                       <div className="w-full bg-bnb-silver/20 rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full transition-all ${
-                            stat.percentage > 90 ? 'bg-red-500' : 
-                            stat.percentage > 70 ? 'bg-yellow-500' : 'bg-green-500'
+                            stat.percentage > 90 ? 'bg-error' : 
+                            stat.percentage > 70 ? 'bg-warning' : 'bg-success'
                           }`}
                           style={{ width: `${Math.min(stat.percentage, 100)}%` }}
                         />
@@ -322,7 +322,7 @@ export default function SubscriptionPage() {
                     
                     <div className="text-right">
                       <span className={`text-sm font-medium ${
-                        stat.remaining <= 0 ? 'text-red-400' : 'text-green-400'
+                        stat.remaining <= 0 ? 'text-error' : 'text-success'
                       }`}>
                         {stat.remaining} remaining
                       </span>
@@ -395,7 +395,7 @@ export default function SubscriptionPage() {
                   <div className="space-y-3 mb-8">
                     {plan.PlanFeature.map(({ Feature, limit }) => (
                       <div key={Feature.id} className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                        <Check className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
                         <div>
                           <p className="text-bnb-cream text-sm">
                             {limit ? `${limit} ` : ''}{Feature.name}

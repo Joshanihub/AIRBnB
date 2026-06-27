@@ -376,7 +376,7 @@ export default function ProfilePage() {
                       <p className="text-xs text-bnb-silver/40">Export your data or request account deletion per GDPR/CCPA.</p>
                   </div>
               </div>
-              <Button variant="ghost" className="text-bnb-silver/40 hover:text-red-400">Manage Data</Button>
+              <Button variant="ghost" className="text-bnb-silver/40 hover:text-error">Manage Data</Button>
           </div>
         </div>
       </div>

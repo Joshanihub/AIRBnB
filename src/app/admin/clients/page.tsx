@@ -176,7 +176,7 @@ export default function ClientsManagementPage() {
           Newly Joined
         </button>
         <div className="ml-auto flex items-center gap-2 px-4 border-l border-white/5">
-          <UserCheck size={16} className="text-green-400" />
+          <UserCheck size={16} className="text-success" />
           <span className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Real-time Sync Active</span>
         </div>
       </div>

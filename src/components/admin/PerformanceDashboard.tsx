@@ -65,9 +65,9 @@ export const PerformanceDashboard: React.FC = () => {
 
   const getPerformanceGrade = (value: number, type: string) => {
     if (type === 'render') {
-      if (value < 16.67) return { grade: 'A', color: 'text-green-500' };
-      if (value < 33.34) return { grade: 'B', color: 'text-yellow-500' };
-      return { grade: 'C', color: 'text-red-500' };
+      if (value < 16.67) return { grade: 'A', color: 'text-success' };
+      if (value < 33.34) return { grade: 'B', color: 'text-brand-accent' };
+      return { grade: 'C', color: 'text-error' };
     }
     return { grade: 'N/A', color: 'text-gray-500' };
   };
@@ -112,8 +112,8 @@ export const PerformanceDashboard: React.FC = () => {
             </div>
             <div className="text-center">
               <div className={`text-2xl font-bold ${
-                memoryInfo.percentage > 80 ? 'text-red-500' :
-                memoryInfo.percentage > 60 ? 'text-yellow-500' : 'text-green-500'
+                memoryInfo.percentage > 80 ? 'text-error' :
+                memoryInfo.percentage > 60 ? 'text-brand-accent' : 'text-success'
               }`}>
                 {memoryInfo.percentage}%
               </div>
@@ -160,21 +160,21 @@ export const PerformanceDashboard: React.FC = () => {
         <h3 className="text-lg font-semibold mb-4">Optimization Tips</h3>
         <div className="space-y-3 text-sm">
           <div className="flex items-start gap-2">
-            <div className="w-2 h-2 bg-green-500 rounded-full mt-1"></div>
+            <div className="w-2 h-2 bg-success rounded-full mt-1"></div>
             <div>
               <div className="font-medium">Good Performance</div>
               <div className="text-muted-foreground">Render times under 16.67ms (60fps)</div>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1"></div>
+            <div className="w-2 h-2 bg-warning rounded-full mt-1"></div>
             <div>
               <div className="font-medium">Needs Attention</div>
               <div className="text-muted-foreground">Render times between 16.67ms - 33.34ms</div>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <div className="w-2 h-2 bg-red-500 rounded-full mt-1"></div>
+            <div className="w-2 h-2 bg-error rounded-full mt-1"></div>
             <div>
               <div className="font-medium">Poor Performance</div>
               <div className="text-muted-foreground">Render times over 33.34ms</div>

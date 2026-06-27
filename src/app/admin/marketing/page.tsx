@@ -94,7 +94,7 @@ export default function MarketingManagementPage() {
                     <div className="flex -space-x-2">
                        {[1,2,3].map(i => <div key={i} className="w-6 h-6 rounded-full border-2 border-bnb-dark bg-bnb-silver/20" />)}
                     </div>
-                    <button className="text-red-400/40 hover:text-red-400 p-2"><Trash2 className="w-4 h-4" /></button>
+                    <button className="text-error/40 hover:text-error p-2"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}

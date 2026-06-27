@@ -22,15 +22,15 @@ function HealthMetric({
   return (
     <div className={`glass-panel rounded-2xl p-5 border transition-all duration-300 ${
       highlight
-        ? 'border-red-500/30 bg-red-500/5 hover:border-red-500/50'
+        ? 'border-red-500/30 bg-error/5 hover:border-red-500/50'
         : 'border-bnb-silver/10 hover:border-bnb-accent/20'
     }`}>
       <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${
-        highlight ? 'bg-red-500/15' : 'bg-bnb-silver/10'
+        highlight ? 'bg-error/15' : 'bg-bnb-silver/10'
       }`}>
-        <Icon className={`w-4 h-4 ${highlight ? 'text-red-400' : 'text-bnb-silver/60'}`} />
+        <Icon className={`w-4 h-4 ${highlight ? 'text-error' : 'text-bnb-silver/60'}`} />
       </div>
-      <div className={`text-2xl font-bold mb-1 ${highlight ? 'text-red-400' : 'text-bnb-cream'}`}>{value}</div>
+      <div className={`text-2xl font-bold mb-1 ${highlight ? 'text-error' : 'text-bnb-cream'}`}>{value}</div>
       <div className="text-xs text-bnb-silver/50 uppercase tracking-widest font-medium">{label}</div>
     </div>
   );
@@ -38,9 +38,9 @@ function HealthMetric({
 
 function ServiceStatus({ name, status, latency }: { name: string; status: 'ok' | 'degraded' | 'down'; latency?: string }) {
   const styles = {
-    ok: { dot: 'bg-green-400', text: 'text-green-400', label: 'Operational' },
+    ok: { dot: 'bg-success', text: 'text-success', label: 'Operational' },
     degraded: { dot: 'bg-bnb-accent animate-pulse', text: 'text-bnb-accent', label: 'Degraded' },
-    down: { dot: 'bg-red-400', text: 'text-red-400', label: 'Down' },
+    down: { dot: 'bg-error', text: 'text-error', label: 'Down' },
   };
   const s = styles[status];
   return (
@@ -130,7 +130,7 @@ export default function SystemHealthPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -139,22 +139,22 @@ export default function SystemHealthPage() {
       {/* Overall Status Banner */}
       <div className={`flex items-center gap-3 p-4 rounded-xl border ${
         failedPayments > 0
-          ? 'bg-red-500/5 border-red-500/20'
-          : 'bg-green-500/5 border-green-500/20'
+          ? 'bg-error/5 border-error/20'
+          : 'bg-success/5 border-success/20'
       }`}>
         {failedPayments > 0
-          ? <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
-          : <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />
+          ? <AlertTriangle className="w-5 h-5 text-error shrink-0" />
+          : <CheckCircle className="w-5 h-5 text-success shrink-0" />
         }
         <div>
-          <p className={`text-sm font-bold ${failedPayments > 0 ? 'text-red-400' : 'text-green-400'}`}>
+          <p className={`text-sm font-bold ${failedPayments > 0 ? 'text-error' : 'text-success'}`}>
             {failedPayments > 0 ? `${failedPayments} failed payment(s) detected` : 'All systems operational'}
           </p>
           <p className="text-xs text-bnb-silver/50">Auto-refreshes every 30 seconds</p>
         </div>
         {failedPayments > 0 && (
-          <span className="ml-auto flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 text-red-400 text-xs font-bold border border-red-500/20">
-            <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
+          <span className="ml-auto flex items-center gap-1.5 px-3 py-1 rounded-full bg-error/15 text-error text-xs font-bold border border-error/20">
+            <span className="w-2 h-2 rounded-full bg-error animate-pulse" />
             Action Required
           </span>
         )}

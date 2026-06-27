@@ -57,13 +57,13 @@ export default function GatekeeperModal({ isOpen, onClose }: GatekeeperModalProp
       <div className="bg-gray-900 border border-gray-700 rounded-lg p-8 max-w-md w-full mx-4">
         <div className="flex items-center justify-center mb-6">
           <div className="flex items-center gap-2">
-            <Shield className="w-6 h-6 text-red-500" />
+            <Shield className="w-6 h-6 text-error" />
             <h2 className="text-xl font-bold text-white">Gatekeeper Access</h2>
           </div>
         </div>
 
         <div className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700 rounded-lg">
-          <div className="flex items-center gap-2 text-yellow-400">
+          <div className="flex items-center gap-2 text-brand-accent">
             <AlertCircle className="w-4 h-4" />
             <span className="text-sm">First layer of security. Sign in with a gatekeeper Supabase account.</span>
           </div>
@@ -102,7 +102,7 @@ export default function GatekeeperModal({ isOpen, onClose }: GatekeeperModalProp
 
           {error && (
             <div className="p-3 bg-red-900/20 border border-red-700 rounded-lg">
-              <p className="text-sm text-red-400">{error}</p>
+              <p className="text-sm text-error">{error}</p>
             </div>
           )}
 

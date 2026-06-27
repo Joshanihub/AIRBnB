@@ -171,8 +171,8 @@ export const Navbar = () => {
                       {user.role === 'host' ? (
                         user.is_verified ? (
                           <>
-                            <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
-                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-green-400/80">Verified Host</span>
+                            <ShieldCheck className="w-2.5 h-2.5 text-success" />
+                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-success/80">Verified Host</span>
                           </>
                         ) : (
                           <>
@@ -188,8 +188,8 @@ export const Navbar = () => {
                   </div>
                 ) : (
                   <div className="flex items-center gap-1">
-                    <XCircle className="w-2.5 h-2.5 text-red-400" />
-                    <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-red-400/80">Guest Access</span>
+                    <XCircle className="w-2.5 h-2.5 text-error" />
+                    <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-error/80">Guest Access</span>
                   </div>
                 )}
               </div>
@@ -339,7 +339,7 @@ export const Navbar = () => {
               </Link>
               <Link
                 href="/support/emergency"
-                className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-400 hover:bg-red-500/10 transition-all"
+                className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-error hover:bg-error/10 transition-all"
                 onClick={() => setShowUserDropdown(false)}
               >
                 <AlertTriangle className="w-4 h-4" /> Emergency
@@ -354,7 +354,7 @@ export const Navbar = () => {
               </Link>
               <button
                 onClick={() => { logout(); setShowUserDropdown(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5"
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-error hover:bg-error/10 transition-all border-t border-white/5"
               >
                 <LogOut className="w-4 h-4" /> {t('common.sign_out')}
               </button>
@@ -523,7 +523,7 @@ export const Navbar = () => {
                       </Link>
                       <button
                         onClick={() => { logout(); setIsOpen(false); }}
-                        className="w-full py-3 text-center text-red-400 font-medium border border-red-400/30 rounded-xl hover:bg-red-500/10 transition-colors"
+                        className="w-full py-3 text-center text-error font-medium border border-red-400/30 rounded-xl hover:bg-error/10 transition-colors"
                       >
                         <LogOut className="w-4 h-4 inline mr-2" />
                         Sign Out

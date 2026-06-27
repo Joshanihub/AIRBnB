@@ -37,7 +37,7 @@ function ConfirmModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-bnb-dark border border-bnb-silver/20 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
         <div className="flex items-center gap-3 mb-3">
-          {danger && <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />}
+          {danger && <AlertTriangle className="w-5 h-5 text-error flex-shrink-0" />}
           <h3 className="text-bnb-cream font-bold text-lg">{title}</h3>
         </div>
         <p className="text-bnb-silver/70 text-sm mb-6">{message}</p>
@@ -51,7 +51,7 @@ function ConfirmModal({
           <button
             onClick={onConfirm}
             className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-              danger ? 'bg-red-500 hover:bg-red-600 text-white' : 'bg-bnb-accent hover:bg-bnb-accent/90 text-white'
+              danger ? 'bg-error hover:bg-red-600 text-white' : 'bg-bnb-accent hover:bg-bnb-accent/90 text-white'
             }`}
           >
             {danger ? 'Yes, remove' : 'Confirm'}
@@ -151,7 +151,7 @@ export default function HostHomesPage() {
       {/* Toast */}
       {toast && (
         <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-xl transition-all ${
-          toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+          toast.type === 'success' ? 'bg-success' : 'bg-error'
         }`}>
           {toast.message}
         </div>
@@ -207,7 +207,7 @@ export default function HostHomesPage() {
         </div>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-300 text-sm">{error}</div>
+          <div className="mb-6 rounded-xl border border-red-500/40 bg-error/10 p-4 text-red-300 text-sm">{error}</div>
         )}
 
         {/* Tabs */}
@@ -268,8 +268,8 @@ export default function HostHomesPage() {
                     {/* Status badge on image */}
                     <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
                       property.is_published
-                        ? 'bg-green-500/90 text-white'
-                        : 'bg-yellow-500/90 text-white'
+                        ? 'bg-success/90 text-white'
+                        : 'bg-warning/90 text-white'
                     }`}>
                       {property.is_published ? 'Published' : 'In progress'}
                     </div>
@@ -387,7 +387,7 @@ export default function HostHomesPage() {
                                 setOpenMenuId(null);
                                 setConfirmModal({ open: true, type: 'remove', propertyId: property.id });
                               }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/5 transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-error hover:text-red-300 hover:bg-error/5 transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
                               Remove listing

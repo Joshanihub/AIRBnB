@@ -40,7 +40,7 @@ export default function AntiDiscriminationPage() {
                 'Pricing and availability must be consistent and non-discriminatory',
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <Check className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
                   <p className="text-bnb-silver/70 text-sm">{item}</p>
                 </div>
               ))}
@@ -48,9 +48,9 @@ export default function AntiDiscriminationPage() {
           </div>
 
           {/* What's not allowed */}
-          <div className="glass-panel border border-red-500/20 rounded-2xl p-6 bg-red-500/[0.02]">
+          <div className="glass-panel border border-error/20 rounded-2xl p-6 bg-error/[0.02]">
             <div className="flex items-center gap-3 mb-4">
-              <AlertTriangle className="w-5 h-5 text-red-400" />
+              <AlertTriangle className="w-5 h-5 text-error" />
               <h2 className="text-xl font-bold text-bnb-cream">What&apos;s not allowed</h2>
             </div>
             <ul className="space-y-3">
@@ -61,8 +61,8 @@ export default function AntiDiscriminationPage() {
                 'Making guests feel unwelcome due to their identity or background',
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-red-400 text-xs font-bold">×</span>
+                  <div className="w-5 h-5 rounded-full bg-error/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-error text-xs font-bold">×</span>
                   </div>
                   <p className="text-bnb-silver/70 text-sm">{item}</p>
                 </li>

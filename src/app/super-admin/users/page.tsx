@@ -153,7 +153,7 @@ export default function UserManagement() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-error/10 border border-error/20 text-error">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
@@ -200,17 +200,17 @@ export default function UserManagement() {
                   <td className="px-5 py-4">
                     <div className="flex flex-col gap-1">
                       {user.is_verified && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-green-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-success">
                           <Check className="w-3 h-3" /> Verified
                         </span>
                       )}
                       {user.is_active === false && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-error">
                           <X className="w-3 h-3" /> Suspended
                         </span>
                       )}
                       {user.is_active !== false && user.is_verified && (
-                        <span className="text-[10px] text-green-400 font-semibold">Active</span>
+                        <span className="text-[10px] text-success font-semibold">Active</span>
                       )}
                     </div>
                   </td>
@@ -233,7 +233,7 @@ export default function UserManagement() {
                       <button
                         onClick={() => handleSuspendUser(user.id)}
                         disabled={actionLoading === user.id || user.is_active === false}
-                        className="p-1.5 rounded-lg text-red-500/60 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
+                        className="p-1.5 rounded-lg text-error/60 hover:text-error hover:bg-error/10 transition-colors disabled:opacity-30"
                         title="Suspend user"
                       >
                         <UserX className="w-4 h-4" />

@@ -43,8 +43,8 @@ const PRESS_RELEASES = [
 
 const TAG_COLORS: Record<string, string> = {
   Product: 'bg-blue-500/20 text-blue-300',
-  Community: 'bg-green-500/20 text-green-300',
-  Safety: 'bg-red-500/20 text-red-300',
+  Community: 'bg-success/20 text-green-300',
+  Safety: 'bg-error/20 text-red-300',
   Sustainability: 'bg-emerald-500/20 text-emerald-300',
   Company: 'bg-purple-500/20 text-purple-300',
 };

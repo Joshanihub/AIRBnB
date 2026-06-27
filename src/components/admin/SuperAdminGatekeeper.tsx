@@ -63,8 +63,8 @@ export function SuperAdminGatekeeper() {
 
         <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
           {error && (
-            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-lg flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400" />
+            <div className="mb-6 p-4 bg-error/20 border border-red-500/50 rounded-lg flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-error" />
               <span className="text-red-200 text-sm">{error}</span>
             </div>
           )}
@@ -73,7 +73,7 @@ export function SuperAdminGatekeeper() {
             <div>
               <label className="block text-red-200 text-sm font-medium mb-2">Gatekeeper Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-red-400" />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-error" />
                 <Input
                   type="email"
                   value={email}
@@ -88,7 +88,7 @@ export function SuperAdminGatekeeper() {
             <div>
               <label className="block text-red-200 text-sm font-medium mb-2">Gatekeeper Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-red-400" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-error" />
                 <Input
                   type="password"
                   value={password}

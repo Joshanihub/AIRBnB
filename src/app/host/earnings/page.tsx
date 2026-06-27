@@ -54,10 +54,10 @@ interface RevenueDataPoint {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  paid: 'text-green-400 bg-green-500/10 border-green-500/20',
-  completed: 'text-green-400 bg-green-500/10 border-green-500/20',
-  pending: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
-  failed: 'text-red-400 bg-red-500/10 border-red-500/20',
+  paid: 'text-success bg-success/10 border-success/20',
+  completed: 'text-success bg-success/10 border-success/20',
+  pending: 'text-brand-accent bg-warning/10 border-warning/20',
+  failed: 'text-error bg-error/10 border-error/20',
   refunded: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
 };
 
@@ -73,7 +73,7 @@ function StatCard({
           <Icon className="w-5 h-5" />
         </div>
         {trend !== undefined && (
-          <div className={`flex items-center gap-1 text-xs font-bold ${trend >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+          <div className={`flex items-center gap-1 text-xs font-bold ${trend >= 0 ? 'text-success' : 'text-error'}`}>
             {trend >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
             {Math.abs(trend).toFixed(1)}%
           </div>
@@ -100,7 +100,7 @@ function SimpleBarChart({ data }: { data: RevenueDataPoint[] }) {
               title={`Revenue: $${d.revenue}`}
             />
             <div
-              className="flex-1 bg-red-500/40 rounded-t-sm transition-all"
+              className="flex-1 bg-error/40 rounded-t-sm transition-all"
               style={{ height: `${(d.expenses / maxVal) * 100}%` }}
               title={`Expenses: $${d.expenses}`}
             />
@@ -266,7 +266,7 @@ export default function HostEarningsPage() {
               label="Total Revenue"
               value={`$${(summary.totalRevenue / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
               icon={DollarSign}
-              color="text-green-400"
+              color="text-success"
               sub="All time earnings"
             />
             <StatCard
@@ -305,7 +305,7 @@ export default function HostEarningsPage() {
                   <span>Revenue</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-sm bg-red-500/40" />
+                  <div className="w-3 h-3 rounded-sm bg-error/40" />
                   <span>Expenses</span>
                 </div>
               </div>
@@ -322,7 +322,7 @@ export default function HostEarningsPage() {
           {/* Payout Request */}
           <div className="glass-panel rounded-2xl p-6 border border-white/5">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-400">
+              <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center text-success">
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
@@ -350,14 +350,14 @@ export default function HostEarningsPage() {
               <button
                 onClick={handleRequestPayout}
                 disabled={payoutLoading || !payoutAmount}
-                className="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3 bg-success hover:bg-green-600 text-white rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {payoutLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
                 {payoutLoading ? 'Processing...' : 'Request Payout'}
               </button>
 
               {payoutMsg && (
-                <div className={`flex items-center gap-2 p-3 rounded-xl text-xs font-medium ${payoutMsg.ok ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                <div className={`flex items-center gap-2 p-3 rounded-xl text-xs font-medium ${payoutMsg.ok ? 'bg-success/10 text-success border border-success/20' : 'bg-error/10 text-error border border-error/20'}`}>
                   {payoutMsg.ok ? <CheckCircle className="w-4 h-4 flex-shrink-0" /> : <AlertCircle className="w-4 h-4 flex-shrink-0" />}
                   {payoutMsg.text}
                 </div>

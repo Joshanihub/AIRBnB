@@ -88,9 +88,9 @@ export default function SecurityPage() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'text-red-400 bg-red-500/10 border-red-500/20';
-      case 'high': return 'text-orange-400 bg-orange-500/10 border-orange-500/20';
-      case 'medium': return 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20';
+      case 'critical': return 'text-error bg-error/10 border-error/20';
+      case 'high': return 'text-orange-400 bg-bnb-accent/10 border-bnb-accent/20';
+      case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
       default: return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
     }
   };
@@ -194,10 +194,10 @@ export default function SecurityPage() {
       {/* Security Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Active Threats', value: events.filter(e => !e.resolved && e.severity === 'critical').length, icon: <AlertTriangle className="w-5 h-5 text-red-400" />, trend: '+2' },
+          { label: 'Active Threats', value: events.filter(e => !e.resolved && e.severity === 'critical').length, icon: <AlertTriangle className="w-5 h-5 text-error" />, trend: '+2' },
           { label: 'Failed Logins', value: events.filter(e => e.type === 'failed_login').length, icon: <Ban className="w-5 h-5 text-orange-400" />, trend: '-12%' },
-          { label: 'Suspicious IP', value: events.filter(e => e.type === 'suspicious_activity').length, icon: <Globe className="w-5 h-5 text-yellow-400" />, trend: '+5' },
-          { label: 'Resolved Today', value: events.filter(e => e.resolved).length, icon: <CheckCircle className="w-5 h-5 text-green-400" />, trend: '+18%' }
+          { label: 'Suspicious IP', value: events.filter(e => e.type === 'suspicious_activity').length, icon: <Globe className="w-5 h-5 text-brand-accent" />, trend: '+5' },
+          { label: 'Resolved Today', value: events.filter(e => e.resolved).length, icon: <CheckCircle className="w-5 h-5 text-success" />, trend: '+18%' }
         ].map((stat, index) => (
           <div key={index} className="glass-panel p-6 rounded-2xl border-white/5">
             <div className="flex items-center justify-between mb-4">
@@ -210,7 +210,7 @@ export default function SecurityPage() {
                   <p className="text-2xl font-bold text-bnb-cream">{stat.value}</p>
                 </div>
               </div>
-              <div className="text-xs font-bold text-green-400">{stat.trend}</div>
+              <div className="text-xs font-bold text-success">{stat.trend}</div>
             </div>
           </div>
         ))}
@@ -269,7 +269,7 @@ export default function SecurityPage() {
               filteredEvents.map((event) => (
                 <div key={event.id} className={clsx(
                   "p-4 rounded-xl border transition-all cursor-pointer hover:border-bnb-accent/30",
-                  event.resolved ? "opacity-60 border-white/5" : "border-red-500/20"
+                  event.resolved ? "opacity-60 border-white/5" : "border-error/20"
                 )} onClick={() => setShowDetails(showDetails === event.id ? null : event.id)}>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
@@ -340,7 +340,7 @@ export default function SecurityPage() {
                     onClick={() => handleTogglePolicy(policy.id)}
                     className={clsx(
                       "h-8 px-3 text-xs",
-                      policy.enabled ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-white/5 text-bnb-silver border-white/10"
+                      policy.enabled ? "bg-success/10 text-success border-success/20" : "bg-white/5 text-bnb-silver border-white/10"
                     )}
                   >
                     {policy.enabled ? 'Enabled' : 'Disabled'}

@@ -79,8 +79,8 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#EB5E28" />
-        <meta name="msapplication-TileColor" content="#EB5E28" />
+        <meta name="theme-color" content="#FF5A1F" />
+        <meta name="msapplication-TileColor" content="#FF5A1F" />
         <link rel="icon" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
         

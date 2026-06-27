@@ -39,7 +39,7 @@ function StarRating({ value, onChange, size = 'md' }: { value: number; onChange:
           <Star
             className={`${sz} transition-colors ${
               star <= (hovered || value)
-                ? 'fill-yellow-400 text-yellow-400'
+                ? 'fill-brand-accent text-brand-accent'
                 : 'text-bnb-silver/20 fill-transparent'
             }`}
           />
@@ -147,9 +147,9 @@ function SubmitReviewContent() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-bnb-dark flex items-center justify-center px-6">
-        <div className="glass-panel rounded-2xl p-10 max-w-md w-full text-center border border-green-500/20">
-          <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="w-10 h-10 text-green-400" />
+        <div className="glass-panel rounded-2xl p-10 max-w-md w-full text-center border border-success/20">
+          <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-10 h-10 text-success" />
           </div>
           <h2 className="text-2xl font-bold text-bnb-cream mb-3">Thank you!</h2>
           <p className="text-bnb-silver/60 text-sm mb-6 leading-relaxed">
@@ -266,13 +266,13 @@ function SubmitReviewContent() {
               className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors text-sm resize-none"
             />
             <div className="flex justify-between mt-2 text-xs">
-              <span className={comment.length < 10 ? 'text-red-400/60' : 'text-bnb-silver/40'}>{comment.length} chars (min 10)</span>
+              <span className={comment.length < 10 ? 'text-error/60' : 'text-bnb-silver/40'}>{comment.length} chars (min 10)</span>
               <span className="text-bnb-silver/30">Reviews are public</span>
             </div>
           </div>
 
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm">
               {error}
             </div>
           )}

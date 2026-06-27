@@ -7,7 +7,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: {
-        id: number;
+        id: string;
         role: Role;
         email?: string;
         name?: string;
@@ -21,7 +21,7 @@ declare global {
 
 export interface AuthRequest extends Request {
   user?: {
-    id: number;
+    id: string;
     role: Role;
     email?: string;
     name?: string;
@@ -34,7 +34,7 @@ export interface AuthRequest extends Request {
 const attachUser = async (req: AuthRequest, token: string) => {
   const supabaseUser = await verifySupabaseAccessToken(token);
   const syncedUser = await findOrCreateLocalUserForSupabaseUser(supabaseUser);
-  const permissions = await getUserPermissions(Number(syncedUser.id));
+  const permissions = await getUserPermissions(String(syncedUser.id));
   const primaryRole = normalizeRole(syncedUser.role);
   const roles = new Set<Role>([primaryRole]);
 
@@ -43,7 +43,7 @@ const attachUser = async (req: AuthRequest, token: string) => {
   }
 
   req.user = {
-    id: Number(syncedUser.id),
+    id: String(syncedUser.id),
     email: syncedUser.email || '',
     role: primaryRole,
     name: syncedUser.name || '',
@@ -112,7 +112,7 @@ export const requireSuperAdmin = requireRole([Role.SUPER_ADMIN]);
 
 export const refreshPermissions = async (req: AuthRequest, _res: Response, next: NextFunction) => {
   if (req.user?.id) {
-    req.user.permissions = Array.from(await getUserPermissions(req.user.id, true));
+    req.user.permissions = Array.from(await getUserPermissions(req.user.id));
   }
   next();
 };

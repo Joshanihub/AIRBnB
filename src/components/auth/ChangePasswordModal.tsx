@@ -114,7 +114,7 @@ export function ChangePasswordModal({ isOpen, onClose, email }: ChangePasswordMo
               animate={{ opacity: 1, y: 0 }}
               className="text-center py-8"
             >
-              <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
+              <CheckCircle className="w-16 h-16 text-success mx-auto mb-4" />
               <p className="text-bnb-cream font-medium mb-2">Password Changed!</p>
               <p className="text-bnb-silver/60 text-sm">{successMessage}</p>
               <p className="text-bnb-silver/50 text-xs mt-4">Redirecting to login...</p>
@@ -127,10 +127,10 @@ export function ChangePasswordModal({ isOpen, onClose, email }: ChangePasswordMo
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex gap-3">
-                <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <div className="mb-6 p-4 rounded-lg bg-error/10 border border-error/20 flex gap-3">
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-red-400 text-sm">{errorMessage}</p>
+                  <p className="font-medium text-error text-sm">{errorMessage}</p>
                 </div>
               </div>
               <Button
@@ -225,7 +225,7 @@ export function ChangePasswordModal({ isOpen, onClose, email }: ChangePasswordMo
                   </button>
                 </div>
                 {confirmPassword && confirmPassword !== newPassword && (
-                  <p className="text-xs text-red-400 mt-1">Passwords do not match</p>
+                  <p className="text-xs text-error mt-1">Passwords do not match</p>
                 )}
               </div>
 

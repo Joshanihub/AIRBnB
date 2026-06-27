@@ -9,9 +9,9 @@ interface BadgeProps {
 
 export const Badge = ({ children, variant = 'neutral', className }: BadgeProps) => {
   const variants = {
-    success: 'bg-green-500/10 text-green-400 border-green-500/20',
+    success: 'bg-success/10 text-success border-success/20',
     warning: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
-    error: 'bg-red-500/10 text-red-400 border-red-500/20',
+    error: 'bg-error/10 text-error border-error/20',
     info: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
     neutral: 'bg-white/5 text-bnb-silver border-white/10',
   };

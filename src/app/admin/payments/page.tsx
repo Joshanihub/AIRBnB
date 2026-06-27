@@ -174,7 +174,7 @@ export default function PaymentsManagementPage() {
           {item.status.toLowerCase() === 'pending' && (
             <button 
               onClick={() => handleConfirm(item)}
-              className="h-9 px-4 flex items-center justify-center gap-2 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500 hover:text-white text-xs font-bold transition-all"
+              className="h-9 px-4 flex items-center justify-center gap-2 rounded-xl bg-success/10 border border-success/20 text-success hover:bg-success hover:text-white text-xs font-bold transition-all"
             >
               <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
             </button>
@@ -194,7 +194,7 @@ export default function PaymentsManagementPage() {
                 <button onClick={() => handleAction('Generate PDF', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-bnb-silver hover:bg-white/5 hover:text-bnb-cream transition-all border-t border-white/5">
                   <FileText className="w-4 h-4" /> Export PDF
                 </button>
-                <button onClick={() => handleAction('Flag Transaction', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all border-t border-white/5">
+                <button onClick={() => handleAction('Flag Transaction', item)} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-error hover:bg-error/10 transition-all border-t border-white/5">
                   <AlertTriangle className="w-4 h-4" /> Flag Fraud
                 </button>
               </div>

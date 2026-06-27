@@ -63,7 +63,7 @@ const MetricCard = ({
         {icon}
       </div>
       {change !== undefined && (
-        <div className={`flex items-center gap-1 ${change >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+        <div className={`flex items-center gap-1 ${change >= 0 ? 'text-success' : 'text-error'}`}>
           {change >= 0 ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
           <span className="text-sm">{Math.abs(change)}%</span>
         </div>
@@ -242,8 +242,8 @@ export default function AdminAnalyticsPage() {
     return (
       <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
         <Card className="p-8 text-center max-w-md">
-          <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
-            <Shield className="w-8 h-8 text-red-400" />
+          <div className="w-16 h-16 rounded-full bg-error/20 flex items-center justify-center mx-auto mb-4">
+            <Shield className="w-8 h-8 text-error" />
           </div>
           <h3 className="text-xl font-bold text-bnb-cream mb-2">Access Restricted</h3>
           <p className="text-bnb-silver/60 mb-6">
@@ -378,14 +378,14 @@ export default function AdminAnalyticsPage() {
               title="Active Properties"
               value={formatNumber(data.overview.activeProperties)}
               change={8}
-              icon={<Home className="w-6 h-6 text-green-400" />}
+              icon={<Home className="w-6 h-6 text-success" />}
               color="green"
             />
             <MetricCard
               title="Total Revenue"
               value={formatCurrency(data.overview.revenue)}
               change={23}
-              icon={<DollarSign className="w-6 h-6 text-yellow-400" />}
+              icon={<DollarSign className="w-6 h-6 text-brand-accent" />}
               color="yellow"
             />
             <MetricCard

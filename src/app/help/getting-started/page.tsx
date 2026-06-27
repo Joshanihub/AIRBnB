@@ -88,7 +88,7 @@ export default function GettingStartedPage() {
                   <div className="space-y-2">
                     {item.features.map((feature, fIdx) => (
                       <div key={fIdx} className="flex items-start gap-2 text-sm text-bnb-silver/80">
-                        <CheckCircle className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                        <CheckCircle className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
                         {feature}
                       </div>
                     ))}

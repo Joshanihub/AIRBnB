@@ -2,7 +2,7 @@ import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 export interface InitiateMpesaPaymentInput {
-  booking_id: number;
+  booking_id: string;
   phone: string;
   amount?: number;
 }
@@ -18,7 +18,7 @@ class PaymentsService {
   /**
    * Get payment by ID
    */
-  async getPayment(paymentId: number): Promise<any> {
+  async getPayment(paymentId: string): Promise<any> {
     try {
       const { data: payment, error } = await supabaseAdmin
         .from('payments')
@@ -71,7 +71,7 @@ class PaymentsService {
   /**
    * Get payments for a booking
    */
-  async getPaymentsByBooking(bookingId: number): Promise<any[]> {
+  async getPaymentsByBooking(bookingId: string): Promise<any[]> {
     try {
       const { data: payments, error } = await supabaseAdmin
         .from('payments')
@@ -122,7 +122,7 @@ class PaymentsService {
   /**
    * Initiate M-Pesa payment
    */
-  async initiateMpesaPayment(input: InitiateMpesaPaymentInput, userId: number): Promise<any> {
+  async initiateMpesaPayment(input: InitiateMpesaPaymentInput, userId: string): Promise<any> {
     try {
       // Validate phone number
       if (!this.validatePhoneNumber(input.phone)) {
@@ -291,7 +291,7 @@ class PaymentsService {
   /**
    * Check if booking has been paid
    */
-  async isBookingPaid(bookingId: number): Promise<boolean> {
+  async isBookingPaid(bookingId: string): Promise<boolean> {
     try {
       const { data: payment, error } = await supabaseAdmin
         .from('payments')
@@ -310,7 +310,7 @@ class PaymentsService {
   /**
    * Generate invoice data
    */
-  async generateInvoice(paymentId: number): Promise<any> {
+  async generateInvoice(paymentId: string): Promise<any> {
     try {
       const { data: payment, error: paymentError } = await supabaseAdmin
         .from('payments')

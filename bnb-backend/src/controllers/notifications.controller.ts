@@ -80,7 +80,7 @@ export async function markAsRead(
       return;
     }
 
-    await notificationsService.markAsRead(parseInt(notificationId));
+    await notificationsService.markAsRead(notificationId);
 
     res.status(200).json({
       success: true,
@@ -133,7 +133,7 @@ export async function deleteNotification(
       return;
     }
 
-    await notificationsService.deleteNotification(parseInt(notificationId));
+    await notificationsService.deleteNotification(notificationId);
 
     res.status(200).json({
       success: true,

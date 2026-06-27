@@ -101,7 +101,7 @@ export const Input: React.FC<InputProps> = ({
           className="block text-xs font-bold text-bnb-text-secondary uppercase tracking-[0.2em] mb-2 ml-1"
         >
           {label}
-          {required && <span className="text-red-400 ml-1" aria-hidden="true">*</span>}
+          {required && <span className="text-error ml-1" aria-hidden="true">*</span>}
         </label>
       )}
 
@@ -189,14 +189,14 @@ export const Input: React.FC<InputProps> = ({
 
         {/* Error icon */}
         {error && !RightIcon && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-red-400" aria-hidden="true">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-error" aria-hidden="true">
             <AlertCircle size={18} />
           </div>
         )}
 
         {/* Success icon */}
         {success && !error && !RightIcon && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-green-400" aria-hidden="true">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-success" aria-hidden="true">
             <CheckCircle size={18} />
           </div>
         )}
@@ -206,7 +206,7 @@ export const Input: React.FC<InputProps> = ({
       {error && (
         <p
           id={errorId}
-          className="mt-1.5 text-xs font-medium text-red-400 ml-1 flex items-center gap-1"
+          className="mt-1.5 text-xs font-medium text-error ml-1 flex items-center gap-1"
           role="alert"
         >
           <AlertCircle size={12} aria-hidden="true" />
@@ -218,7 +218,7 @@ export const Input: React.FC<InputProps> = ({
       {success && (
         <p
           id={successId}
-          className="mt-1.5 text-xs font-medium text-green-400 ml-1 flex items-center gap-1"
+          className="mt-1.5 text-xs font-medium text-success ml-1 flex items-center gap-1"
         >
           <CheckCircle size={12} aria-hidden="true" />
           {success}

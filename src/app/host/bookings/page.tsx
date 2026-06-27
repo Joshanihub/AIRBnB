@@ -29,11 +29,11 @@ interface HostBooking {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
-  pending: { label: 'Pending', color: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', icon: Clock },
-  confirmed: { label: 'Confirmed', color: 'text-green-400 bg-green-500/10 border-green-500/20', icon: CheckCircle },
+  pending: { label: 'Pending', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
+  confirmed: { label: 'Confirmed', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
   checked_in: { label: 'Active Stay', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', icon: Users },
   checked_out: { label: 'Completed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: CheckCircle },
-  cancelled: { label: 'Cancelled', color: 'text-red-400 bg-red-500/10 border-red-500/20', icon: XCircle },
+  cancelled: { label: 'Cancelled', color: 'text-error bg-error/10 border-error/20', icon: XCircle },
 };
 
 export default function HostBookingsPage() {
@@ -231,7 +231,7 @@ export default function HostBookingsPage() {
                         <div className="flex items-center gap-1">
                           <DollarSign className="w-3 h-3" />
                           <span className="font-semibold text-bnb-cream">${(booking.total_amount / 100).toFixed(0)}</span>
-                          <span className={`text-xs ${booking.Payment?.status === 'paid' ? 'text-green-400' : 'text-yellow-400'}`}>
+                          <span className={`text-xs ${booking.Payment?.status === 'paid' ? 'text-success' : 'text-brand-accent'}`}>
                             ({booking.Payment?.status || 'unpaid'})
                           </span>
                         </div>

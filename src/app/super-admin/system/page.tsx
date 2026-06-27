@@ -145,7 +145,7 @@ export default function SystemSettings() {
             variant="outline"
             onClick={handleReset}
             disabled={saving}
-            className="h-10 px-6 border-red-500/20 text-red-400 hover:bg-red-500/10"
+            className="h-10 px-6 border-error/20 text-error hover:bg-error/10"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
             Reset to Defaults
@@ -172,14 +172,14 @@ export default function SystemSettings() {
 
       {/* Status Message */}
       {message && (
-        <Card className={message.type === 'success' ? 'border-green-500/20 bg-green-500/5' : 'border-red-500/20 bg-red-500/5'}>
+        <Card className={message.type === 'success' ? 'border-success/20 bg-success/5' : 'border-error/20 bg-error/5'}>
           <div className="flex items-center gap-3 p-4">
             {message.type === 'success' ? (
-              <CheckCircle className="w-5 h-5 text-green-400" />
+              <CheckCircle className="w-5 h-5 text-success" />
             ) : (
-              <AlertTriangle className="w-5 h-5 text-red-400" />
+              <AlertTriangle className="w-5 h-5 text-error" />
             )}
-            <span className={message.type === 'success' ? 'text-green-400' : 'text-red-400'}>
+            <span className={message.type === 'success' ? 'text-success' : 'text-error'}>
               {message.text}
             </span>
           </div>
@@ -216,7 +216,7 @@ export default function SystemSettings() {
               <button
                 onClick={() => setSettings(prev => ({ ...prev, maintenanceMode: !prev.maintenanceMode }))}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  settings.maintenanceMode ? 'bg-red-500' : 'bg-bnb-silver/20'
+                  settings.maintenanceMode ? 'bg-error' : 'bg-bnb-silver/20'
                 }`}
               >
                 <span
@@ -232,7 +232,7 @@ export default function SystemSettings() {
               <button
                 onClick={() => setSettings(prev => ({ ...prev, emergencyMode: !prev.emergencyMode }))}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  settings.emergencyMode ? 'bg-orange-500' : 'bg-bnb-silver/20'
+                  settings.emergencyMode ? 'bg-bnb-accent' : 'bg-bnb-silver/20'
                 }`}
               >
                 <span
@@ -336,7 +336,7 @@ export default function SystemSettings() {
       </div>
 
       {/* Warning Section */}
-      <Card variant="glass" className="p-6 border-orange-500/20 bg-orange-500/5">
+      <Card variant="glass" className="p-6 border-bnb-accent/20 bg-bnb-accent/5">
         <div className="flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-orange-400 mt-0.5" />
           <div>

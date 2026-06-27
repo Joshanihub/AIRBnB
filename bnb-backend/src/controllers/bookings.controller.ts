@@ -26,7 +26,7 @@ export const createBooking = async (req: AuthRequest, res: Response, next: NextF
 
     const bookingInput: CreateBookingInput = {
       user_id: req.user.id,
-      room_id: Number(room_id),
+      room_id: String(room_id),
       check_in,
       check_out,
       total_amount: Number(total_amount),
@@ -63,9 +63,9 @@ export const createBooking = async (req: AuthRequest, res: Response, next: NextF
  */
 export const getBooking = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const bookingId = Number(req.params.id);
+    const bookingId = req.params.id;
 
-    if (!Number.isFinite(bookingId)) {
+    if (!bookingId) {
       res.status(400).json({ message: 'Invalid booking ID' });
       return;
     }
@@ -147,10 +147,10 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response, next:
       return;
     }
 
-    const bookingId = Number(req.params.id);
+    const bookingId = req.params.id;
     const { status } = req.body;
 
-    if (!Number.isFinite(bookingId)) {
+    if (!bookingId) {
       res.status(400).json({ message: 'Invalid booking ID' });
       return;
     }
@@ -193,9 +193,9 @@ export const cancelBooking = async (req: AuthRequest, res: Response, next: NextF
       return;
     }
 
-    const bookingId = Number(req.params.id);
+    const bookingId = req.params.id;
 
-    if (!Number.isFinite(bookingId)) {
+    if (!bookingId) {
       res.status(400).json({ message: 'Invalid booking ID' });
       return;
     }
@@ -238,7 +238,7 @@ export const checkAvailability = async (req: AuthRequest, res: Response, next: N
     }
 
     const isAvailable = await bookingsService.checkAvailability(
-      Number(room_id),
+      String(room_id),
       String(check_in),
       String(check_out)
     );

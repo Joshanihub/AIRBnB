@@ -96,7 +96,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
     <div className={`bg-bnb-dark rounded-lg border border-white/5 p-6 ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Leaf className="w-5 h-5 text-green-400" />
+          <Leaf className="w-5 h-5 text-success" />
           <h3 className="text-lg font-semibold text-bnb-cream">Sustainability Features</h3>
         </div>
         {filterable && (

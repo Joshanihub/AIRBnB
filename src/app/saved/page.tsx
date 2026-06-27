@@ -92,9 +92,9 @@ export default function SavedPage() {
 
   const categories: Category[] = [
     { id: 'all', name: 'All Items', count: savedItems.length, color: 'bg-bnb-accent' },
-    { id: 'favorite', name: 'Favorites', count: savedItems.filter(i => i.category === 'favorite').length, color: 'bg-red-500' },
+    { id: 'favorite', name: 'Favorites', count: savedItems.filter(i => i.category === 'favorite').length, color: 'bg-error' },
     { id: 'wishlist', name: 'Wishlist', count: savedItems.filter(i => i.category === 'wishlist').length, color: 'bg-blue-500' },
-    { id: 'trip-planning', name: 'Trip Planning', count: savedItems.filter(i => i.category === 'trip-planning').length, color: 'bg-green-500' },
+    { id: 'trip-planning', name: 'Trip Planning', count: savedItems.filter(i => i.category === 'trip-planning').length, color: 'bg-success' },
   ];
 
   const toggleItemSelection = (itemId: number) => {
@@ -255,7 +255,7 @@ export default function SavedPage() {
                   </Button>
                   <Button
                     variant="danger"
-                    className="bg-red-500 hover:bg-red-600 px-4 py-2"
+                    className="bg-error hover:bg-red-600 px-4 py-2"
                     onClick={removeSelectedItems}
                   >
                     Remove Selected

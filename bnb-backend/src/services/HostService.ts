@@ -1,7 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { Database } from '@/types/database';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import type { Database } from '../types/database.js';
 
-const supabase = createClient<Database>(
+// Use untyped client: co_host_permissions/payouts/co_host_invitations tables
+// are in the DB but not yet in the generated Database type.
+// Run `npx supabase gen types typescript` to regenerate and restore generic.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const supabase = createClient(
   process.env.SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
@@ -124,8 +129,8 @@ export class HostService {
 
     return data?.map(perm => ({
       id: perm.co_host_id,
-      name: perm.users?.user_metadata?.name || 'Unknown',
-      email: perm.users?.email,
+      name: (perm.users as any)?.[0]?.user_metadata?.name || 'Unknown',
+      email: (perm.users as any)?.[0]?.email,
       joinDate: perm.joined_at || perm.created_at,
       status: perm.status,
       permissions: {

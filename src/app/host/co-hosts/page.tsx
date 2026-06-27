@@ -158,8 +158,8 @@ export default function CoHostsPage() {
                   <div className="flex items-center gap-3 mb-2">
                     <h3 className="text-lg font-bold text-bnb-cream">{coHost.name}</h3>
                     <span className={`px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1 ${
-                      coHost.status === 'active' ? 'bg-green-500/20 text-green-400' :
-                      coHost.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
+                      coHost.status === 'active' ? 'bg-success/20 text-success' :
+                      coHost.status === 'pending' ? 'bg-warning/20 text-brand-accent' :
                       'bg-gray-500/20 text-gray-400'
                     }`}>
                       {coHost.status === 'active' && <CheckCircle size={12} />}
@@ -191,7 +191,7 @@ export default function CoHostsPage() {
                     e.stopPropagation();
                     // TODO: Handle remove co-host
                   }}
-                  className="p-2 text-bnb-silver/40 hover:text-red-400 transition-colors"
+                  className="p-2 text-bnb-silver/40 hover:text-error transition-colors"
                 >
                   <Trash2 size={20} />
                 </button>

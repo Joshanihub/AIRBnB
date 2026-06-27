@@ -36,12 +36,12 @@ export async function getPublicUserProfile(req: AuthRequest, res: Response): Pro
   try {
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    const profile = await usersService.getUserProfile(parseInt(userId));
+    const profile = await usersService.getUserProfile(userId);
 
     if (!profile) {
       res.status(404).json({ error: 'User not found' });
@@ -279,12 +279,12 @@ export async function adminGetUser(req: AuthRequest, res: Response): Promise<voi
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    const profile = await usersService.getUserProfile(parseInt(userId));
+    const profile = await usersService.getUserProfile(userId);
 
     if (!profile) {
       res.status(404).json({ error: 'User not found' });
@@ -312,7 +312,7 @@ export async function adminUpdateUser(req: AuthRequest, res: Response): Promise<
     const { userId } = req.params;
     const { role, is_active, name, email, phone } = req.body;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
@@ -323,7 +323,7 @@ export async function adminUpdateUser(req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    const updated = await usersService.adminUpdateUser(parseInt(userId), {
+    const updated = await usersService.adminUpdateUser(userId, {
       role,
       is_active,
       name,
@@ -357,20 +357,20 @@ export async function adminResetUserPassword(req: AuthRequest, res: Response): P
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
     // Get user to find email
-    const user = await usersService.getUserProfile(parseInt(userId));
+    const user = await usersService.getUserProfile(userId);
 
     if (!user) {
       res.status(404).json({ error: 'User not found' });
       return;
     }
 
-    const result = await usersService.adminResetUserPassword(parseInt(userId), user.email);
+    const result = await usersService.adminResetUserPassword(userId, user.email);
 
     logger.info(`[ADMIN] Password reset triggered for user: ${userId}`);
     res.status(200).json(result);
@@ -393,7 +393,7 @@ export async function adminSetTemporaryPassword(req: AuthRequest, res: Response)
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
@@ -407,7 +407,7 @@ export async function adminSetTemporaryPassword(req: AuthRequest, res: Response)
 
     // This is a simplified approach - in production, you'd link users.id with auth user IDs
     // For now, we'll use the pattern from the seed script
-    const profile = await usersService.getUserProfile(parseInt(userId));
+    const profile = await usersService.getUserProfile(userId);
 
     if (!profile) {
       res.status(404).json({ error: 'User not found' });
@@ -422,7 +422,7 @@ export async function adminSetTemporaryPassword(req: AuthRequest, res: Response)
       return;
     }
 
-    const result = await usersService.adminSetTemporaryPassword(parseInt(userId), authUser.id);
+    const result = await usersService.adminSetTemporaryPassword(userId, authUser.id);
 
     logger.info(`[ADMIN] Temporary password set for user: ${userId}`);
     res.status(200).json({
@@ -448,12 +448,12 @@ export async function adminDeactivateUser(req: AuthRequest, res: Response): Prom
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    const result = await usersService.adminDeactivateUser(parseInt(userId));
+    const result = await usersService.adminDeactivateUser(userId);
 
     logger.info(`[ADMIN] User deactivated: ${userId}`);
     res.status(200).json(result);
@@ -476,12 +476,12 @@ export async function adminReactivateUser(req: AuthRequest, res: Response): Prom
 
     const { userId } = req.params;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
-    const result = await usersService.adminReactivateUser(parseInt(userId));
+    const result = await usersService.adminReactivateUser(userId);
 
     if (!result) {
       res.status(404).json({ error: 'User not found' });

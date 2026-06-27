@@ -180,7 +180,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             className="w-full btn-glass justify-start gap-3"
             onClick={handleCopyLink}
           >
-            {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
             {copied ? 'Link copied!' : 'Copy link'}
           </Button>
 

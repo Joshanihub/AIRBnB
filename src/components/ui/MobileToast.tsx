@@ -84,16 +84,16 @@ function MobileToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => 
   }, [toast.duration, onDismiss]);
 
   const icons = {
-    success: <CheckCircle className="w-5 h-5 text-green-400" />,
-    error: <AlertCircle className="w-5 h-5 text-red-400" />,
-    warning: <AlertTriangle className="w-5 h-5 text-yellow-400" />,
+    success: <CheckCircle className="w-5 h-5 text-success" />,
+    error: <AlertCircle className="w-5 h-5 text-error" />,
+    warning: <AlertTriangle className="w-5 h-5 text-brand-accent" />,
     info: <Info className="w-5 h-5 text-blue-400" />,
   };
 
   const bgColors = {
-    success: 'bg-green-500/10 border-green-500/20',
-    error: 'bg-red-500/10 border-red-500/20',
-    warning: 'bg-yellow-500/10 border-yellow-500/20',
+    success: 'bg-success/10 border-success/20',
+    error: 'bg-error/10 border-error/20',
+    warning: 'bg-warning/10 border-warning/20',
     info: 'bg-blue-500/10 border-blue-500/20',
   };
 
@@ -166,9 +166,9 @@ export function showMobileToast(message: string, type: ToastType = 'info', durat
   };
 
   const colors = {
-    success: 'border-green-500/20',
-    error: 'border-red-500/20',
-    warning: 'border-yellow-500/20',
+    success: 'border-success/20',
+    error: 'border-error/20',
+    warning: 'border-warning/20',
     info: 'border-blue-500/20',
   };
 

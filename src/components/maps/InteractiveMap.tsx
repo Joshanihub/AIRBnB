@@ -299,7 +299,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           }}
         >
           <div className="relative">
-            <MapPin className="w-8 h-8 text-red-500 drop-shadow-lg" />
+            <MapPin className="w-8 h-8 text-error drop-shadow-lg" />
             {marker.price && (
               <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-white px-2 py-1 rounded text-xs font-bold shadow-md whitespace-nowrap">
                 ${marker.price}
@@ -321,7 +321,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <div className="flex items-center gap-4 mt-2">
                 {selectedMarker.rating && (
                   <div className="flex items-center gap-1">
-                    <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                    <Star className="w-4 h-4 text-brand-accent fill-current" />
                     <span className="text-sm text-gray-700">{selectedMarker.rating}</span>
                   </div>
                 )}

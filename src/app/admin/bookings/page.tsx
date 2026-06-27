@@ -143,7 +143,7 @@ export default function BookingsManagementPage() {
           {viewMode === 'active' && item.status === 'pending' && (
             <button 
               onClick={() => handleStatusUpdate(item, 'confirmed')}
-              className="h-9 px-3 flex items-center justify-center gap-2 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500 hover:text-white transition-all text-[10px] font-bold uppercase tracking-widest"
+              className="h-9 px-3 flex items-center justify-center gap-2 rounded-xl bg-success/10 border border-success/20 text-success hover:bg-success hover:text-white transition-all text-[10px] font-bold uppercase tracking-widest"
               title="Confirm Payment & Booking"
             >
               <CheckCircle2 className="w-3.5 h-3.5" /> Confirm

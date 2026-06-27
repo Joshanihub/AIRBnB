@@ -164,7 +164,7 @@ function SidebarContent({ pathname, expandedCategories, toggleCategory, handleLo
         </div>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-sm text-bnb-silver hover:bg-red-500/10 hover:text-red-400 transition-all duration-200"
+          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-sm text-bnb-silver hover:bg-error/10 hover:text-error transition-all duration-200"
         >
           <LogOut className="w-4 h-4" />
           Sign Out

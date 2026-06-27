@@ -26,7 +26,7 @@ export default function AIToolsPage() {
             onClick={() => setIsAiActive(!isAiActive)}
             className={clsx(
               "px-6 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2",
-              isAiActive ? "bg-green-500 text-white shadow-lg shadow-green-500/20" : "bg-white/10 text-bnb-silver"
+              isAiActive ? "bg-success text-white shadow-lg shadow-green-500/20" : "bg-white/10 text-bnb-silver"
             )}
            >
              <div className={clsx("w-2 h-2 rounded-full animate-pulse", isAiActive ? "bg-white" : "bg-bnb-silver/40")} />
@@ -42,7 +42,7 @@ export default function AIToolsPage() {
             <div className="glass-panel p-6 rounded-3xl border-white/5">
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">{t('host.inquiries_handled')}</p>
               <p className="text-3xl font-bold text-bnb-cream">1,284</p>
-              <p className="text-[10px] text-green-400 font-bold mt-2">+92% {t('host.auto_resolved')}</p>
+              <p className="text-[10px] text-success font-bold mt-2">+92% {t('host.auto_resolved')}</p>
             </div>
             <div className="glass-panel p-6 rounded-3xl border-white/5">
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">{t('host.avg_response_time')}</p>
@@ -51,7 +51,7 @@ export default function AIToolsPage() {
             </div>
             <div className="glass-panel p-6 rounded-3xl border-white/5">
               <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">{t('host.guest_sentiment')}</p>
-              <p className="text-3xl font-bold text-green-400">9.8/10</p>
+              <p className="text-3xl font-bold text-success">9.8/10</p>
               <p className="text-[10px] text-bnb-silver/40 font-bold mt-2">{t('host.based_on_ai_feedback')}</p>
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function AIToolsPage() {
                       <Languages className="w-4 h-4 text-bnb-accent" />
                       <span className="text-xs font-bold">{t('host.languages_supported')}</span>
                    </div>
-                   <ShieldCheck className="w-4 h-4 text-green-400" />
+                   <ShieldCheck className="w-4 h-4 text-success" />
                 </div>
               </div>
               <div className="space-y-2">

@@ -39,9 +39,9 @@ export const createRoom = async (req: AuthRequest, res: Response, next: NextFunc
  */
 export const getRoom = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -99,9 +99,9 @@ export const updateRoom = async (req: AuthRequest, res: Response, next: NextFunc
       return;
     }
 
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -140,9 +140,9 @@ export const deleteRoom = async (req: AuthRequest, res: Response, next: NextFunc
       return;
     }
 
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -179,9 +179,9 @@ export const publishRoom = async (req: AuthRequest, res: Response, next: NextFun
       return;
     }
 
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -217,9 +217,9 @@ export const unpublishRoom = async (req: AuthRequest, res: Response, next: NextF
       return;
     }
 
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -285,10 +285,10 @@ export const addRoomImage = async (req: AuthRequest, res: Response, next: NextFu
       return;
     }
 
-    const roomId = Number(req.params.id);
+    const roomId = req.params.id;
     const { image_url, is_primary } = req.body;
 
-    if (!Number.isFinite(roomId)) {
+    if (!roomId) {
       res.status(400).json({ message: 'Invalid room ID' });
       return;
     }
@@ -329,7 +329,7 @@ export const deleteRoomImage = async (req: AuthRequest, res: Response, next: Nex
       return;
     }
 
-    const imageId = Number(req.params.imageId);
+    const imageId = req.params.imageId;
 
     if (!Number.isFinite(imageId)) {
       res.status(400).json({ message: 'Invalid image ID' });

@@ -125,7 +125,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   "w-full h-full flex items-center justify-center text-sm font-bold rounded-xl transition-all",
                   {
                     "text-bnb-silver/20 cursor-not-allowed": isDateDisabled(date) && !isDateBooked(date),
-                    "bg-red-500/20 text-red-400 cursor-not-allowed border border-red-500/30": isDateBooked(date),
+                    "bg-error/20 text-error cursor-not-allowed border border-red-500/30": isDateBooked(date),
                     "bg-bnb-accent text-bnb-cream hover:bg-bnb-accent/80": isDateSelected(date) && !isDateDisabled(date),
                     "hover:bg-white/5 text-bnb-cream": !isDateDisabled(date) && !isDateSelected(date),
                     "text-bnb-silver/60": !isDateDisabled(date) && !isDateSelected(date)
@@ -144,7 +144,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {/* Legend */}
       <div className="mt-6 flex items-center justify-center gap-6 text-xs text-bnb-silver/40">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-red-500/20 border border-red-500/30 rounded-md"></div>
+          <div className="w-3 h-3 bg-error/20 border border-red-500/30 rounded-md"></div>
           <span className="font-medium">Booked</span>
         </div>
         <div className="flex items-center gap-2">

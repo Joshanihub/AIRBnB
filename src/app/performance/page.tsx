@@ -80,7 +80,7 @@ const OverviewTab = ({ performanceScore, scoreColor, metrics, formatTime }: {
           <div className="text-sm text-bnb-silver">Overall Score</div>
         </div>
         <div className="text-center">
-          <div className="text-2xl font-bold text-green-400 mb-2">
+          <div className="text-2xl font-bold text-success mb-2">
             {Math.round((100 - metrics.pageLoadTime / 50) * 100) / 100}%
           </div>
           <div className="text-sm text-bnb-silver">Page Load</div>
@@ -212,7 +212,7 @@ const MetricsTab = ({ metrics, formatTime }: {
 
       <div className="mt-6 p-4 bg-bnb-glass/50 rounded-lg">
         <div className="flex items-center gap-2 mb-2">
-          <TrendingUp className="w-4 h-4 text-green-400" />
+          <TrendingUp className="w-4 h-4 text-success" />
           <span className="text-sm font-medium text-bnb-cream">Performance Trend</span>
         </div>
         <p className="text-sm text-bnb-silver">
@@ -289,12 +289,12 @@ const OptimizationTab = ({ settings, updateSettings }: {
       <h3 className="text-lg font-semibold text-bnb-cream mb-4">Optimization Results</h3>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
+        <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingDown className="w-4 h-4 text-green-400" />
+            <TrendingDown className="w-4 h-4 text-success" />
             <span className="text-sm font-medium text-bnb-cream">Page Load Improvement</span>
           </div>
-          <div className="text-2xl font-bold text-green-400 mb-1">-23%</div>
+          <div className="text-2xl font-bold text-success mb-1">-23%</div>
           <p className="text-xs text-bnb-silver">Compared to last week</p>
         </div>
 
@@ -325,7 +325,7 @@ const AlertsTab = ({ alerts }: {
       
       {alerts.length === 0 ? (
         <div className="text-center py-8">
-          <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-4" />
+          <CheckCircle className="w-12 h-12 text-success mx-auto mb-4" />
           <p className="text-bnb-silver">No performance alerts</p>
         </div>
       ) : (
@@ -335,9 +335,9 @@ const AlertsTab = ({ alerts }: {
               key={alert.id}
               className={`
                 p-4 rounded-lg border
-                ${alert.severity === 'critical' ? 'bg-red-500/10 border-red-500/20' : ''}
-                ${alert.severity === 'high' ? 'bg-orange-500/10 border-orange-500/20' : ''}
-                ${alert.severity === 'medium' ? 'bg-yellow-500/10 border-yellow-500/20' : ''}
+                ${alert.severity === 'critical' ? 'bg-error/10 border-error/20' : ''}
+                ${alert.severity === 'high' ? 'bg-bnb-accent/10 border-bnb-accent/20' : ''}
+                ${alert.severity === 'medium' ? 'bg-warning/10 border-warning/20' : ''}
                 ${alert.severity === 'low' ? 'bg-blue-500/10 border-blue-500/20' : ''}
               `}
             >
@@ -345,9 +345,9 @@ const AlertsTab = ({ alerts }: {
                 <div className="flex items-center gap-2">
                   <div className={`
                     w-2 h-2 rounded-full
-                    ${alert.severity === 'critical' ? 'bg-red-400' : ''}
+                    ${alert.severity === 'critical' ? 'bg-error' : ''}
                     ${alert.severity === 'high' ? 'bg-orange-400' : ''}
-                    ${alert.severity === 'medium' ? 'bg-yellow-400' : ''}
+                    ${alert.severity === 'medium' ? 'bg-warning' : ''}
                     ${alert.severity === 'low' ? 'bg-blue-400' : ''}
                   `} />
                   <span className="text-sm font-medium text-bnb-cream capitalize">

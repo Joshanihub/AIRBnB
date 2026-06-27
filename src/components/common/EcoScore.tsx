@@ -123,7 +123,7 @@ const EcoScore: React.FC<EcoScoreProps> = ({
                 key={i}
                 className={`w-4 h-4 ${
                   i < Math.ceil(score / 20)
-                    ? 'text-yellow-500 fill-current'
+                    ? 'text-brand-accent fill-current'
                     : 'text-gray-300'
                 }`}
               />
@@ -151,7 +151,7 @@ const EcoScore: React.FC<EcoScoreProps> = ({
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div
-                  className="bg-green-500 h-2 rounded-full transition-all duration-300"
+                  className="bg-success h-2 rounded-full transition-all duration-300"
                   style={{ width: `${(category.score / category.maxScore) * 100}%` }}
                 />
               </div>

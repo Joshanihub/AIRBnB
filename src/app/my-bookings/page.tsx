@@ -107,7 +107,7 @@ export default function MyBookingsPage() {
                 </div>
             </div>
             <div className="glass-panel p-6 rounded-3xl border-white/5 bg-white/[0.02] flex items-center gap-6">
-                <div className="w-12 h-12 rounded-2xl bg-green-400/10 flex items-center justify-center text-green-400">
+                <div className="w-12 h-12 rounded-2xl bg-success/10 flex items-center justify-center text-success">
                     <ShieldCheck size={24} />
                 </div>
                 <div>
@@ -164,7 +164,7 @@ export default function MyBookingsPage() {
                   <div className="lg:col-span-2 flex flex-col justify-center space-y-4">
                     <div className="flex items-center gap-3">
                       <span className={clsx("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
-                        booking.status === 'confirmed' ? "bg-green-500/10 text-green-400" : "bg-bnb-accent/10 text-bnb-accent")}>
+                        booking.status === 'confirmed' ? "bg-success/10 text-success" : "bg-bnb-accent/10 text-bnb-accent")}>
                         {booking.status}
                       </span>
                       <span className="text-[10px] text-bnb-silver/40 font-bold uppercase tracking-widest">#{booking.id}</span>
@@ -226,7 +226,7 @@ export default function MyBookingsPage() {
                     {/* Dispute — for cancelled or problematic bookings */}
                     {(booking.status === 'cancelled' || booking.status === 'checked_out') && (
                       <Link href={`/disputes/new?booking=${booking.id}`} className="w-full">
-                        <Button variant="ghost" className="w-full border-red-500/20 text-red-400/60 hover:text-red-400 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                        <Button variant="ghost" className="w-full border-error/20 text-error/60 hover:text-error text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5">
                           <Flag size={12} />
                           Dispute
                         </Button>

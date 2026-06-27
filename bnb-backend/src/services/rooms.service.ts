@@ -86,7 +86,7 @@ class RoomsService {
   /**
    * Create a new room
    */
-  async createRoom(input: CreateRoomInput, ownerId: number): Promise<any> {
+  async createRoom(input: CreateRoomInput, ownerId: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
@@ -139,7 +139,7 @@ class RoomsService {
   /**
    * Get room by ID
    */
-  async getRoom(roomId: number, includeImages: boolean = true): Promise<any> {
+  async getRoom(roomId: string, includeImages: boolean = true): Promise<any> {
     try {
       let query = supabaseAdmin
         .from('rooms')
@@ -179,7 +179,7 @@ class RoomsService {
   /**
    * Get host's rooms
    */
-  async getHostRooms(hostId: number, published?: boolean): Promise<any[]> {
+  async getHostRooms(hostId: string, published?: boolean): Promise<any[]> {
     try {
       let query = supabaseAdmin
         .from('rooms')
@@ -211,7 +211,7 @@ class RoomsService {
   /**
    * Update room
    */
-  async updateRoom(roomId: number, input: UpdateRoomInput, ownerId: number): Promise<any> {
+  async updateRoom(roomId: string, input: UpdateRoomInput, ownerId: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
@@ -253,7 +253,7 @@ class RoomsService {
   /**
    * Delete room
    */
-  async deleteRoom(roomId: number, ownerId: number): Promise<void> {
+  async deleteRoom(roomId: string, ownerId: string): Promise<void> {
     try {
       // Verify ownership
       const { data: room, error: getError } = await supabaseAdmin
@@ -301,7 +301,7 @@ class RoomsService {
   /**
    * Publish/unpublish a room
    */
-  async publishRoom(roomId: number, publish: boolean, ownerId: number): Promise<any> {
+  async publishRoom(roomId: string, publish: boolean, ownerId: string): Promise<any> {
     try {
       // Verify ownership
       const { data: room, error: getError } = await supabaseAdmin
@@ -412,7 +412,7 @@ class RoomsService {
   /**
    * Add room images
    */
-  async addRoomImage(roomId: number, imageUrl: string, isPrimary: boolean = false, ownerId?: number): Promise<any> {
+  async addRoomImage(roomId: string, imageUrl: string, isPrimary: boolean = false, ownerId?: string): Promise<any> {
     try {
       // Verify room exists and ownership if ownerId is provided
       if (ownerId) {
@@ -465,7 +465,7 @@ class RoomsService {
   /**
    * Delete room image
    */
-  async deleteRoomImage(imageId: number, ownerId: number): Promise<void> {
+  async deleteRoomImage(imageId: string, ownerId: string): Promise<void> {
     try {
       // Verify ownership through room relationship
       const { data: image, error: getError } = await supabaseAdmin

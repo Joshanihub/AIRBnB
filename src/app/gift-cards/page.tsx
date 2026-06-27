@@ -137,9 +137,9 @@ export default function GiftCardsPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="glass-panel border border-green-500/20 bg-green-500/5 rounded-2xl p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
-                <Check className="w-8 h-8 text-green-400" />
+            <div className="glass-panel border border-success/20 bg-success/5 rounded-2xl p-8 text-center">
+              <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center mx-auto mb-4">
+                <Check className="w-8 h-8 text-success" />
               </div>
               <h2 className="text-2xl font-bold text-bnb-cream mb-2">Gift card order placed!</h2>
               <p className="text-bnb-silver/60 text-sm mb-1">

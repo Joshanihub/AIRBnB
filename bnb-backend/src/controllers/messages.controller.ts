@@ -105,7 +105,7 @@ export async function getConversationMessages(
 
     const result = await messagesService.getConversationMessages(
       userId,
-      parseInt(otherUserId),
+      otherUserId,
       limit,
       offset
     );
@@ -177,7 +177,7 @@ export async function deleteMessage(
       return;
     }
 
-    await messagesService.deleteMessage(parseInt(messageId), userId);
+    await messagesService.deleteMessage(messageId, userId);
 
     res.status(200).json({
       success: true,
@@ -248,7 +248,7 @@ export async function searchMessages(
 
     const messages = await messagesService.searchMessages(
       userId,
-      parseInt(otherUserId),
+      otherUserId,
       query as string
     );
 
@@ -283,7 +283,7 @@ export async function getMessageById(
       return;
     }
 
-    const message = await messagesService.getMessageById(parseInt(messageId));
+    const message = await messagesService.getMessageById(messageId);
 
     res.status(200).json({
       success: true,

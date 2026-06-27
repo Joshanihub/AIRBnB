@@ -2,8 +2,8 @@ import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 export interface CreateBookingInput {
-  user_id: number;
-  room_id: number;
+  user_id: string;
+  room_id: string;
   check_in: string; // ISO date string
   check_out: string; // ISO date string
   total_amount: number;
@@ -30,7 +30,7 @@ class BookingsService {
    * Check if room is available for the given dates
    */
   async checkAvailability(
-    roomId: number,
+    roomId: string,
     checkIn: string,
     checkOut: string,
     excludeBookingId?: number
@@ -87,7 +87,7 @@ class BookingsService {
   /**
    * Validate room and user existence
    */
-  async validateBookingPrerequisites(roomId: number, userId: number): Promise<void> {
+  async validateBookingPrerequisites(roomId: string, userId: string): Promise<void> {
     try {
       // Check if room exists and is published
       const { data: room, error: roomError } = await supabaseAdmin
@@ -222,7 +222,7 @@ class BookingsService {
   /**
    * Get booking by ID
    */
-  async getBooking(bookingId: number): Promise<any> {
+  async getBooking(bookingId: string): Promise<any> {
     try {
       const { data: booking, error } = await supabaseAdmin
         .from('bookings')
@@ -248,7 +248,7 @@ class BookingsService {
   /**
    * Get bookings for a user
    */
-  async getUserBookings(userId: number, status?: string): Promise<any[]> {
+  async getUserBookings(userId: string, status?: string): Promise<any[]> {
     try {
       let query = supabaseAdmin
         .from('bookings')
@@ -280,7 +280,7 @@ class BookingsService {
   /**
    * Get bookings for a host (as room owner)
    */
-  async getHostBookings(hostId: number, status?: string): Promise<any[]> {
+  async getHostBookings(hostId: string, status?: string): Promise<any[]> {
     try {
       let query = supabaseAdmin
         .from('bookings')
@@ -313,7 +313,7 @@ class BookingsService {
   /**
    * Update booking status
    */
-  async updateBookingStatus(bookingId: number, status: string, userId?: number): Promise<any> {
+  async updateBookingStatus(bookingId: string, status: string, userId?: string): Promise<any> {
     try {
       const validStatuses = ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'];
 
@@ -375,7 +375,7 @@ class BookingsService {
   /**
    * Cancel booking (refund logic handled separately)
    */
-  async cancelBooking(bookingId: number, userId?: number): Promise<any> {
+  async cancelBooking(bookingId: string, userId?: string): Promise<any> {
     try {
       // Get current booking
       const { data: booking } = await supabaseAdmin

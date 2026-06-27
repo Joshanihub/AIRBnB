@@ -83,7 +83,7 @@ const UnifiedMessagingExample: React.FC = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bnb-accent mx-auto"></div>
             </div>
           ) : conversationsError ? (
-            <div className="p-4 text-center text-red-500">
+            <div className="p-4 text-center text-error">
               Error loading conversations: {(conversationsError as ApiError).message}
             </div>
           ) : (
@@ -124,7 +124,7 @@ const UnifiedMessagingExample: React.FC = () => {
                         
                         <div className="flex items-center justify-between">
                           <span className={`text-xs ${
-                            conversation.participants[0]?.isOnline ? 'text-green-500' : 'text-bnb-neutral-400'
+                            conversation.participants[0]?.isOnline ? 'text-success' : 'text-bnb-neutral-400'
                           }`}>
                             {conversation.participants[0]?.isOnline ? 'Active now' : 'Offline'}
                           </span>
@@ -255,7 +255,7 @@ const UnifiedMessagingExample: React.FC = () => {
                 </div>
                 
                 {sendMessage.isError && (
-                  <div className="mt-2 text-sm text-red-500">
+                  <div className="mt-2 text-sm text-error">
                     Failed to send message. Please try again.
                   </div>
                 )}

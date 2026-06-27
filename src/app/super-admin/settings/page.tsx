@@ -51,9 +51,9 @@ const cards = [
 const colorMap: Record<string, string> = {
   purple: 'bg-purple-500/10 text-purple-400 border-purple-500/20 group-hover:border-purple-500/40',
   blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20 group-hover:border-blue-500/40',
-  green: 'bg-green-500/10 text-green-400 border-green-500/20 group-hover:border-green-500/40',
+  green: 'bg-success/10 text-success border-success/20 group-hover:border-green-500/40',
   accent: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20 group-hover:border-bnb-accent/40',
-  orange: 'bg-orange-500/10 text-orange-400 border-orange-500/20 group-hover:border-orange-500/40',
+  orange: 'bg-bnb-accent/10 text-orange-400 border-bnb-accent/20 group-hover:border-bnb-accent/40',
   default: 'bg-bnb-silver/10 text-bnb-silver border-bnb-silver/20 group-hover:border-bnb-silver/40',
 };
 

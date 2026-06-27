@@ -233,7 +233,7 @@ export default function AssetsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => handleDeleteAsset(asset.id)}
-                  className="h-10 border border-red-500/20 text-red-400 hover:bg-red-500/10"
+                  className="h-10 border border-error/20 text-error hover:bg-error/10"
                 >
                   <Trash2 className="w-4 h-4" />
                 </Button>
@@ -274,8 +274,8 @@ export default function AssetsPage() {
         </Card>
         <Card variant="glass" className="p-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-green-400/10 flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-green-400" />
+            <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+              <TrendingUp className="w-6 h-6 text-success" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">

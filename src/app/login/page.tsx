@@ -93,7 +93,7 @@ function LoginPageContent() {
               )}
             >
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center bg-red-500">
+                <div className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center bg-error">
                   <AlertCircle className="w-3 h-3 text-white" />
                 </div>
                 <p className="text-sm text-slate-800">{authError.message}</p>

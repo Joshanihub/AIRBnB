@@ -105,10 +105,10 @@ export default function AirCoverPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'submitted': return 'text-yellow-400 bg-yellow-400/10';
+      case 'submitted': return 'text-brand-accent bg-warning/10';
       case 'under_review': return 'text-blue-400 bg-blue-400/10';
-      case 'approved': return 'text-green-400 bg-green-400/10';
-      case 'rejected': return 'text-red-400 bg-red-400/10';
+      case 'approved': return 'text-success bg-success/10';
+      case 'rejected': return 'text-error bg-error/10';
       case 'paid': return 'text-bnb-accent bg-bnb-accent/10';
       default: return 'text-bnb-silver bg-bnb-silver/10';
     }

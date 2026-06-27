@@ -9,6 +9,7 @@ export { Badge, StatusBadge, RatingBadge, PriceBadge, CategoryBadge, Notificatio
 export { Toast, ToastProvider, useToast, showSuccessToast, showErrorToast, showInfoToast } from './Toast';
 export { Alert } from './Alert';
 export { Progress } from './Progress';
+export { Spinner } from './Spinner';
 
 // Mobile Components
 export { MobilePropertyCard, MobileServiceCard, MobileCardSkeleton } from './MobileCard';

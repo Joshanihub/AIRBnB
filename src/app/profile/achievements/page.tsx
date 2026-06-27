@@ -21,9 +21,9 @@ const categoryIcons: Record<string, any> = {
 };
 
 const categoryColors: Record<string, string> = {
-  hosting: 'text-yellow-400',
+  hosting: 'text-brand-accent',
   reviews: 'text-blue-400',
-  reliability: 'text-green-400',
+  reliability: 'text-success',
   hospitality: 'text-purple-400',
   business: 'text-bnb-accent',
 };
@@ -123,8 +123,8 @@ export default function AchievementsPage() {
 
         {/* Header */}
         <div className="text-center mb-12">
-          <div className="w-20 h-20 rounded-3xl bg-yellow-500/15 flex items-center justify-center mx-auto mb-6">
-            <Award className="w-10 h-10 text-yellow-400" />
+          <div className="w-20 h-20 rounded-3xl bg-warning/15 flex items-center justify-center mx-auto mb-6">
+            <Award className="w-10 h-10 text-brand-accent" />
           </div>
           <h1 className="text-4xl md:text-5xl font-black text-bnb-cream tracking-tighter mb-4">
             Achievements
@@ -146,7 +146,7 @@ export default function AchievementsPage() {
             </div>
             <div className="w-px h-12 bg-white/10" />
             <div className="text-center">
-              <p className="text-4xl font-black text-yellow-400">{Math.round((earnedCount / totalCount) * 100)}%</p>
+              <p className="text-4xl font-black text-brand-accent">{Math.round((earnedCount / totalCount) * 100)}%</p>
               <p className="text-sm text-bnb-silver/60 uppercase tracking-wider">Complete</p>
             </div>
           </div>
@@ -214,7 +214,7 @@ export default function AchievementsPage() {
                   key={achievement.code}
                   className={`glass-panel rounded-2xl p-6 transition-all ${
                     achievement.earned
-                      ? 'border border-yellow-500/30 bg-yellow-500/5'
+                      ? 'border border-yellow-500/30 bg-warning/5'
                       : 'border border-white/5 opacity-70'
                   }`}
                 >
@@ -249,8 +249,8 @@ export default function AchievementsPage() {
                       {/* Earned Badge */}
                       {achievement.earned && (
                         <div className="mt-3 flex items-center gap-2">
-                          <CheckCircle className="w-4 h-4 text-green-400" />
-                          <span className="text-xs text-green-400 font-bold">Earned</span>
+                          <CheckCircle className="w-4 h-4 text-success" />
+                          <span className="text-xs text-success font-bold">Earned</span>
                         </div>
                       )}
 

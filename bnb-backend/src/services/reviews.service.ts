@@ -2,17 +2,17 @@ import logger from '../utils/logger.js';
 import supabaseAdmin from '../config/supabase.js';
 
 interface ReviewInput {
-  booking_id: number;
-  room_id: number;
+  booking_id: string;
+  room_id: string;
   rating: number;
   comment?: string;
 }
 
 interface Review {
   id: number;
-  booking_id: number;
-  room_id: number;
-  user_id: number;
+  booking_id: string;
+  room_id: string;
+  user_id: string;
   rating: number;
   comment: string | null;
   is_visible: boolean;
@@ -26,7 +26,7 @@ class ReviewsService {
   /**
    * Create a review for a booking
    */
-  async createReview(userId: number, input: ReviewInput): Promise<Review | null> {
+  async createReview(userId: string, input: ReviewInput): Promise<Review | null> {
     try {
       const { booking_id, room_id, rating, comment } = input;
 
@@ -112,7 +112,7 @@ class ReviewsService {
   /**
    * Get reviews for a room
    */
-  async getRoomReviews(roomId: number, limit: number = 20, offset: number = 0): Promise<any[]> {
+  async getRoomReviews(roomId: string, limit: number = 20, offset: number = 0): Promise<any[]> {
     try {
       const { data: reviews, error } = await supabaseAdmin
         .from('reviews')
@@ -155,7 +155,7 @@ class ReviewsService {
   /**
    * Get reviews by user (reviews they've written)
    */
-  async getUserReviews(userId: number, limit: number = 20, offset: number = 0): Promise<Review[]> {
+  async getUserReviews(userId: string, limit: number = 20, offset: number = 0): Promise<Review[]> {
     try {
       const { data: reviews, error } = await supabaseAdmin
         .from('reviews')
@@ -197,7 +197,7 @@ class ReviewsService {
   /**
    * Get review details
    */
-  async getReviewById(reviewId: number): Promise<Review | null> {
+  async getReviewById(reviewId: string): Promise<Review | null> {
     try {
       const { data: review, error } = await supabaseAdmin
         .from('reviews')
@@ -232,8 +232,8 @@ class ReviewsService {
    * Update a review
    */
   async updateReview(
-    reviewId: number,
-    userId: number,
+    reviewId: string,
+    userId: string,
     updates: { rating?: number; comment?: string }
   ): Promise<Review | null> {
     try {
@@ -297,7 +297,7 @@ class ReviewsService {
   /**
    * Delete a review
    */
-  async deleteReview(reviewId: number, userId: number): Promise<boolean> {
+  async deleteReview(reviewId: string, userId: string): Promise<boolean> {
     try {
       // Check review ownership
       const { data: review, error: fetchError } = await supabaseAdmin
@@ -338,7 +338,7 @@ class ReviewsService {
   /**
    * Update room's average rating and review count
    */
-  private async updateRoomRating(roomId: number): Promise<void> {
+  private async updateRoomRating(roomId: string): Promise<void> {
     try {
       // Get all reviews for the room
       const { data: reviews, error } = await supabaseAdmin
@@ -384,7 +384,7 @@ class ReviewsService {
   /**
    * Get rating distribution for a room
    */
-  async getRoomRatingDistribution(roomId: number): Promise<any> {
+  async getRoomRatingDistribution(roomId: string): Promise<any> {
     try {
       const { data: reviews, error } = await supabaseAdmin
         .from('reviews')

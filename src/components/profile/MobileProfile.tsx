@@ -75,8 +75,8 @@ export function MobileProfile() {
             <p className="text-sm text-bnb-silver/60">{user.email}</p>
             {user.role === 'host' && user.is_verified && (
               <div className="flex items-center gap-1 mt-1">
-                <Check className="w-3 h-3 text-green-400" />
-                <span className="text-xs text-green-400 font-medium">Verified Host</span>
+                <Check className="w-3 h-3 text-success" />
+                <span className="text-xs text-success font-medium">Verified Host</span>
               </div>
             )}
           </div>
@@ -149,7 +149,7 @@ export function MobileProfile() {
         <motion.button
           whileTap={{ scale: 0.98 }}
           onClick={() => logout()}
-          className="w-full mt-6 py-4 rounded-xl border border-red-500/20 text-red-400 font-medium"
+          className="w-full mt-6 py-4 rounded-xl border border-error/20 text-error font-medium"
         >
           <div className="flex items-center justify-center gap-2">
             <LogOut className="w-5 h-5" />
@@ -258,7 +258,7 @@ export function MobileHostDashboard() {
             <p className="text-xs text-bnb-silver/60 mb-1">{stat.label}</p>
             <div className="flex items-end justify-between">
               <p className="text-2xl font-bold text-bnb-cream">{stat.value}</p>
-              <span className="text-xs text-green-400 font-medium">{stat.change}</span>
+              <span className="text-xs text-success font-medium">{stat.change}</span>
             </div>
           </div>
         ))}
@@ -303,7 +303,7 @@ export function MobileHostDashboard() {
                 <p className="text-sm font-medium text-bnb-cream">John Doe</p>
                 <p className="text-xs text-bnb-silver/60">Feb 25 - 28, 2026</p>
               </div>
-              <span className="px-2 py-1 text-xs font-bold rounded-full bg-green-500/20 text-green-400">Confirmed</span>
+              <span className="px-2 py-1 text-xs font-bold rounded-full bg-success/20 text-success">Confirmed</span>
             </div>
           ))}
         </div>

@@ -95,7 +95,7 @@ const OverviewTab = ({ revenueMetrics, growthMetrics }: { revenueMetrics: any, g
         <div className="text-2xl font-bold text-bnb-cream">
           {formatCurrency(revenueMetrics?.totalRevenue || 0)}
         </div>
-        <div className="flex items-center gap-1 text-xs text-green-400">
+        <div className="flex items-center gap-1 text-xs text-success">
           <TrendingUp className="w-3 h-3" />
           <span>{formatPercent(revenueMetrics?.revenueGrowth?.monthly || 0)}</span>
         </div>
@@ -175,9 +175,9 @@ const OverviewTab = ({ revenueMetrics, growthMetrics }: { revenueMetrics: any, g
                 {metric.value.toLocaleString()}
               </div>
               <div className="flex items-center gap-1">
-                {metric.trend === 'up' && <TrendingUp className="w-4 h-4 text-green-400" />}
-                {metric.trend === 'down' && <TrendingDown className="w-4 h-4 text-red-400" />}
-                <span className={`text-sm ${metric.trend === 'up' ? 'text-green-400' : metric.trend === 'down' ? 'text-red-400' : 'text-bnb-silver'}`}>
+                {metric.trend === 'up' && <TrendingUp className="w-4 h-4 text-success" />}
+                {metric.trend === 'down' && <TrendingDown className="w-4 h-4 text-error" />}
+                <span className={`text-sm ${metric.trend === 'up' ? 'text-success' : metric.trend === 'down' ? 'text-error' : 'text-bnb-silver'}`}>
                   {metric.trend === 'up' ? '+' : metric.trend === 'down' ? '-' : ''}
                   {formatPercent(metric?.changePercent || 0)}
                 </span>
@@ -245,7 +245,7 @@ const PlansTab = ({ currentPlan, billingCycle, setBillingCycle, handleCancel, su
         <Button
           variant="outline"
           onClick={handleCancel}
-          className="text-red-400 hover:text-red-300"
+          className="text-error hover:text-red-300"
         >
           Cancel Subscription
         </Button>
@@ -288,10 +288,10 @@ const PlansTab = ({ currentPlan, billingCycle, setBillingCycle, handleCancel, su
           </div>
 
           {plan.discount && (
-            <div className="mb-4 p-3 bg-green-500/10 border border-green-500/20 rounded-lg">
+            <div className="mb-4 p-3 bg-success/10 border border-success/20 rounded-lg">
               <div className="flex items-center gap-2">
-                <Gift className="w-4 h-4 text-green-400" />
-                <span className="text-sm text-green-400">
+                <Gift className="w-4 h-4 text-success" />
+                <span className="text-sm text-success">
                   Save {plan.discount.percentage}% with code {plan.discount.code}
                 </span>
               </div>
@@ -594,7 +594,7 @@ export default function MonetizationPage() {
                   </p>
                 </div>
                 {getUpgradePrice(selectedUpgradePlan).savings > 0 && (
-                  <div className="text-sm text-green-400">
+                  <div className="text-sm text-success">
                     Save {formatCurrency(getUpgradePrice(selectedUpgradePlan).savings)}
                   </div>
                 )}

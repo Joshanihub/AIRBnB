@@ -123,7 +123,7 @@ export function MobilePropertyCard({
               <Heart
                 className={clsx(
                   'w-4 h-4 transition-colors',
-                  isSaved ? 'fill-red-500 text-red-500' : 'text-white'
+                  isSaved ? 'fill-red-500 text-error' : 'text-white'
                 )}
               />
             </motion.button>
@@ -260,7 +260,7 @@ export function MobilePropertyCard({
               <Heart
                 className={clsx(
                   'w-4 h-4 transition-colors',
-                  isSaved ? 'fill-red-500 text-red-500' : ''
+                  isSaved ? 'fill-red-500 text-error' : ''
                 )}
               />
             </motion.button>
@@ -409,7 +409,7 @@ export function MobileServiceCard({
               </span>
             )}
             {isMobile && (
-              <span className="px-2 py-1 bg-green-500/20 text-green-400 text-[10px] font-bold rounded-full">
+              <span className="px-2 py-1 bg-success/20 text-success text-[10px] font-bold rounded-full">
                 Mobile
               </span>
             )}
@@ -443,7 +443,7 @@ export function MobileServiceCard({
                 {provider.name}
               </span>
               {provider.verified && (
-                <span className="text-[10px] text-green-400 font-bold">
+                <span className="text-[10px] text-success font-bold">
                   ✓ Verified
                 </span>
               )}

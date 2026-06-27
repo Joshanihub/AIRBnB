@@ -151,7 +151,7 @@ export default function YourServicePage() {
               }
             ].map((item, idx) => (
               <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10 flex gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-semibold text-bnb-cream">{item.title}</h3>
                   <p className="text-sm text-bnb-silver/70 mt-1">{item.description}</p>

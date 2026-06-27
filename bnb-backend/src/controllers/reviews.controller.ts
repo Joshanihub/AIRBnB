@@ -51,13 +51,13 @@ export async function getRoomReviews(req: AuthRequest, res: Response): Promise<v
     const { roomId } = req.params;
     const { limit = '20', offset = '0' } = req.query;
 
-    if (!roomId || isNaN(parseInt(roomId))) {
+    if (!roomId || !roomId) {
       res.status(400).json({ error: 'Invalid room ID' });
       return;
     }
 
     const reviews = await reviewsService.getRoomReviews(
-      parseInt(roomId),
+      roomId,
       Math.min(parseInt(limit as string) || 20, 100),
       parseInt(offset as string) || 0
     );
@@ -77,12 +77,12 @@ export async function getRoomRatingDistribution(req: AuthRequest, res: Response)
   try {
     const { roomId } = req.params;
 
-    if (!roomId || isNaN(parseInt(roomId))) {
+    if (!roomId || !roomId) {
       res.status(400).json({ error: 'Invalid room ID' });
       return;
     }
 
-    const distribution = await reviewsService.getRoomRatingDistribution(parseInt(roomId));
+    const distribution = await reviewsService.getRoomRatingDistribution(roomId);
 
     res.status(200).json(distribution);
   } catch (error) {
@@ -100,13 +100,13 @@ export async function getUserReviews(req: AuthRequest, res: Response): Promise<v
     const { userId } = req.params;
     const { limit = '20', offset = '0' } = req.query;
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId) {
       res.status(400).json({ error: 'Invalid user ID' });
       return;
     }
 
     const reviews = await reviewsService.getUserReviews(
-      parseInt(userId),
+      userId,
       Math.min(parseInt(limit as string) || 20, 100),
       parseInt(offset as string) || 0
     );
@@ -126,12 +126,12 @@ export async function getReview(req: AuthRequest, res: Response): Promise<void> 
   try {
     const { reviewId } = req.params;
 
-    if (!reviewId || isNaN(parseInt(reviewId))) {
+    if (!reviewId || !reviewId) {
       res.status(400).json({ error: 'Invalid review ID' });
       return;
     }
 
-    const review = await reviewsService.getReviewById(parseInt(reviewId));
+    const review = await reviewsService.getReviewById(reviewId);
 
     if (!review) {
       res.status(404).json({ error: 'Review not found' });
@@ -159,7 +159,7 @@ export async function updateReview(req: AuthRequest, res: Response): Promise<voi
     const { reviewId } = req.params;
     const { rating, comment } = req.body;
 
-    if (!reviewId || isNaN(parseInt(reviewId))) {
+    if (!reviewId || !reviewId) {
       res.status(400).json({ error: 'Invalid review ID' });
       return;
     }
@@ -169,7 +169,7 @@ export async function updateReview(req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    const updated = await reviewsService.updateReview(parseInt(reviewId), req.user.id, {
+    const updated = await reviewsService.updateReview(reviewId, req.user.id, {
       ...(rating !== undefined && { rating }),
       ...(comment !== undefined && { comment }),
     });
@@ -200,12 +200,12 @@ export async function deleteReview(req: AuthRequest, res: Response): Promise<voi
 
     const { reviewId } = req.params;
 
-    if (!reviewId || isNaN(parseInt(reviewId))) {
+    if (!reviewId || !reviewId) {
       res.status(400).json({ error: 'Invalid review ID' });
       return;
     }
 
-    const deleted = await reviewsService.deleteReview(parseInt(reviewId), req.user.id);
+    const deleted = await reviewsService.deleteReview(reviewId, req.user.id);
 
     if (!deleted) {
       res.status(500).json({ error: 'Failed to delete review' });

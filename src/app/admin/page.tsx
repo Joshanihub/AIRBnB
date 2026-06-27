@@ -172,7 +172,7 @@ export default function AdminDashboard() {
                   iconType="circle"
                   wrapperStyle={{ paddingTop: '20px', fontSize: '12px', color: '#CCC5B9' }}
                 />
-                <Bar dataKey="revenue" name="Revenue" fill="#EB5E28" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="revenue" name="Revenue" fill="#FF5A1F" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="expenses" name="Expenses" fill="#CCC5B9" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -209,9 +209,9 @@ export default function AdminDashboard() {
                   type="monotone"
                   dataKey="bookings"
                   name="Bookings"
-                  stroke="#EB5E28"
+                  stroke="#FF5A1F"
                   strokeWidth={4}
-                  dot={{ r: 6, fill: '#EB5E28', strokeWidth: 0 }}
+                  dot={{ r: 6, fill: '#FF5A1F', strokeWidth: 0 }}
                   activeDot={{ r: 8, stroke: '#FFFCF2', strokeWidth: 2 }}
                 />
               </LineChart>

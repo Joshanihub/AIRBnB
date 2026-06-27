@@ -111,10 +111,10 @@ export default function SecurityCenterPage() {
   };
 
   const getSecurityScoreColor = (score: number) => {
-    if (score >= 80) return 'text-green-400';
-    if (score >= 60) return 'text-yellow-400';
+    if (score >= 80) return 'text-success';
+    if (score >= 60) return 'text-brand-accent';
     if (score >= 40) return 'text-orange-400';
-    return 'text-red-400';
+    return 'text-error';
   };
 
   const getSecurityScoreLabel = (score: number) => {
@@ -140,7 +140,7 @@ export default function SecurityCenterPage() {
       <div className="mb-12">
         <div className="flex items-center gap-4 mb-4">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500/20 to-emerald-500/10 flex items-center justify-center">
-            <Shield className="w-8 h-8 text-green-400" />
+            <Shield className="w-8 h-8 text-success" />
           </div>
           <div>
             <h1 className="text-4xl font-bold text-bnb-cream tracking-tight">Security Center</h1>
@@ -262,11 +262,11 @@ export default function SecurityCenterPage() {
                   <div className="flex items-center gap-4">
                     <div className={clsx(
                       'w-10 h-10 rounded-xl flex items-center justify-center',
-                      user?.is_verified ? 'bg-green-500/10' : 'bg-red-500/10'
+                      user?.is_verified ? 'bg-success/10' : 'bg-error/10'
                     )}>
                       {user?.is_verified
-                        ? <Check className="w-5 h-5 text-green-400" />
-                        : <X className="w-5 h-5 text-red-400" />
+                        ? <Check className="w-5 h-5 text-success" />
+                        : <X className="w-5 h-5 text-error" />
                       }
                     </div>
                     <div>
@@ -280,11 +280,11 @@ export default function SecurityCenterPage() {
                   <div className="flex items-center gap-4">
                     <div className={clsx(
                       'w-10 h-10 rounded-xl flex items-center justify-center',
-                      twoFAEnabled ? 'bg-green-500/10' : 'bg-yellow-500/10'
+                      twoFAEnabled ? 'bg-success/10' : 'bg-warning/10'
                     )}>
                       {twoFAEnabled
-                        ? <Check className="w-5 h-5 text-green-400" />
-                        : <AlertTriangle className="w-5 h-5 text-yellow-400" />
+                        ? <Check className="w-5 h-5 text-success" />
+                        : <AlertTriangle className="w-5 h-5 text-brand-accent" />
                       }
                     </div>
                     <div>
@@ -306,8 +306,8 @@ export default function SecurityCenterPage() {
 
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                      <Check className="w-5 h-5 text-green-400" />
+                    <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                      <Check className="w-5 h-5 text-success" />
                     </div>
                     <div>
                       <p className="font-medium text-bnb-cream">Strong Password</p>
@@ -328,11 +328,11 @@ export default function SecurityCenterPage() {
                   <div className="flex items-center gap-4">
                     <div className={clsx(
                       'w-10 h-10 rounded-xl flex items-center justify-center',
-                      sessions.length <= 3 ? 'bg-green-500/10' : 'bg-yellow-500/10'
+                      sessions.length <= 3 ? 'bg-success/10' : 'bg-warning/10'
                     )}>
                       <Monitor className={clsx(
                         'w-5 h-5',
-                        sessions.length <= 3 ? 'text-green-400' : 'text-yellow-400'
+                        sessions.length <= 3 ? 'text-success' : 'text-brand-accent'
                       )} />
                     </div>
                     <div>
@@ -432,7 +432,7 @@ export default function SecurityCenterPage() {
                 onClick={handleRevokeAllSessions}
                 variant="ghost"
                 size="sm"
-                className="text-red-400 border border-red-400/30 hover:bg-red-500/10"
+                className="text-error border border-red-400/30 hover:bg-error/10"
               >
                 <LogOut className="w-4 h-4 mr-2" />
                 Sign Out All Other Sessions
@@ -466,7 +466,7 @@ export default function SecurityCenterPage() {
                     className={clsx(
                       'p-6 rounded-2xl border transition-all',
                       session.is_current
-                        ? 'bg-green-500/5 border-green-500/20'
+                        ? 'bg-success/5 border-success/20'
                         : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04]'
                     )}
                   >
@@ -474,11 +474,11 @@ export default function SecurityCenterPage() {
                       <div className="flex items-center gap-4">
                         <div className={clsx(
                           'w-12 h-12 rounded-xl flex items-center justify-center',
-                          session.is_current ? 'bg-green-500/10' : 'bg-white/5'
+                          session.is_current ? 'bg-success/10' : 'bg-white/5'
                         )}>
                           <Monitor className={clsx(
                             'w-6 h-6',
-                            session.is_current ? 'text-green-400' : 'text-bnb-silver/60'
+                            session.is_current ? 'text-success' : 'text-bnb-silver/60'
                           )} />
                         </div>
                         <div>
@@ -487,7 +487,7 @@ export default function SecurityCenterPage() {
                               {session.device_info || 'Unknown Device'}
                             </p>
                             {session.is_current && (
-                              <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-xs rounded-full">
+                              <span className="px-2 py-0.5 bg-success/10 text-success text-xs rounded-full">
                                 Current
                               </span>
                             )}
@@ -506,7 +506,7 @@ export default function SecurityCenterPage() {
                           onClick={() => handleRevokeSession(session.id)}
                           variant="ghost"
                           size="sm"
-                          className="text-red-400 hover:bg-red-500/10"
+                          className="text-error hover:bg-error/10"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -559,14 +559,14 @@ export default function SecurityCenterPage() {
                       <div className="flex items-center gap-3">
                         <div className={clsx(
                           'w-10 h-10 rounded-xl flex items-center justify-center',
-                          log.action.includes('LOGIN') ? 'bg-green-500/10' :
-                          log.action.includes('FAILED') ? 'bg-red-500/10' :
+                          log.action.includes('LOGIN') ? 'bg-success/10' :
+                          log.action.includes('FAILED') ? 'bg-error/10' :
                           'bg-blue-500/10'
                         )}>
                           <Shield className={clsx(
                             'w-5 h-5',
-                            log.action.includes('LOGIN') ? 'text-green-400' :
-                            log.action.includes('FAILED') ? 'text-red-400' :
+                            log.action.includes('LOGIN') ? 'text-success' :
+                            log.action.includes('FAILED') ? 'text-error' :
                             'text-blue-400'
                           )} />
                         </div>
@@ -665,15 +665,15 @@ export default function SecurityCenterPage() {
                   <ChevronRight className="w-4 h-4 text-bnb-silver/40" />
                 </button>
 
-                <button className="w-full p-4 rounded-2xl bg-red-500/5 border border-red-500/20 hover:bg-red-500/10 transition-all text-left flex items-center justify-between group">
+                <button className="w-full p-4 rounded-2xl bg-error/5 border border-error/20 hover:bg-error/10 transition-all text-left flex items-center justify-between group">
                   <div className="flex items-center gap-4">
-                    <Trash2 className="w-5 h-5 text-red-400" />
+                    <Trash2 className="w-5 h-5 text-error" />
                     <div>
-                      <p className="font-medium text-red-400">Delete Account</p>
-                      <p className="text-sm text-red-400/60">Permanently delete your account and all data</p>
+                      <p className="font-medium text-error">Delete Account</p>
+                      <p className="text-sm text-error/60">Permanently delete your account and all data</p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-red-400/40" />
+                  <ChevronRight className="w-4 h-4 text-error/40" />
                 </button>
               </div>
             </div>

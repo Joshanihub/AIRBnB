@@ -52,7 +52,7 @@ const StatCard = ({ title, value, icon: Icon, color, change }: any) => (
         <p className="text-gray-400 text-sm font-medium">{title}</p>
         <p className="text-2xl font-bold text-white mt-1">{value}</p>
         {change && (
-          <p className={`text-sm mt-2 ${change >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+          <p className={`text-sm mt-2 ${change >= 0 ? 'text-success' : 'text-error'}`}>
             {change >= 0 ? '+' : ''}{change}% from last month
           </p>
         )}
@@ -159,7 +159,7 @@ export default function SuperAdminDashboard() {
         <div className="p-4">
           <div className="flex items-center justify-between">
             <div className={`flex items-center space-x-2 ${!sidebarOpen && 'hidden'}`}>
-              <Shield className="w-8 h-8 text-red-500" />
+              <Shield className="w-8 h-8 text-error" />
               <span className="text-white font-bold text-lg">Admin</span>
             </div>
             <button
@@ -195,7 +195,7 @@ export default function SuperAdminDashboard() {
         <div className="absolute bottom-4 left-4 right-4">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center space-x-3 px-4 py-3 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-lg transition-colors"
+            className="w-full flex items-center space-x-3 px-4 py-3 text-error hover:text-red-300 hover:bg-gray-700 rounded-lg transition-colors"
           >
             <LogOut className="w-5 h-5" />
             {sidebarOpen && <span>Logout</span>}
@@ -216,11 +216,11 @@ export default function SuperAdminDashboard() {
               <button className="relative p-2 text-gray-400 hover:text-white">
                 <Bell className="w-5 h-5" />
                 {stats.securityAlerts > 0 && (
-                  <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                  <span className="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
                 )}
               </button>
               <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+                <div className="w-8 h-8 bg-error rounded-full flex items-center justify-center">
                   <Shield className="w-4 h-4 text-white" />
                 </div>
                 <div>
@@ -249,7 +249,7 @@ export default function SuperAdminDashboard() {
                   title="Total Properties"
                   value={stats.totalProperties.toLocaleString()}
                   icon={Home}
-                  color="bg-green-500"
+                  color="bg-success"
                   change={8}
                 />
                 <StatCard
@@ -263,7 +263,7 @@ export default function SuperAdminDashboard() {
                   title="Monthly Revenue"
                   value={`$${stats.revenue.toLocaleString()}`}
                   icon={TrendingUp}
-                  color="bg-yellow-500"
+                  color="bg-warning"
                   change={23}
                 />
               </div>
@@ -288,7 +288,7 @@ export default function SuperAdminDashboard() {
                   title="Pending Approvals"
                   value={stats.pendingApprovals.toLocaleString()}
                   icon={AlertTriangle}
-                  color="bg-orange-500"
+                  color="bg-bnb-accent"
                   change={-2}
                 />
               </div>
@@ -301,8 +301,8 @@ export default function SuperAdminDashboard() {
                     <div key={activity.id} className="flex items-center justify-between p-3 bg-gray-700 rounded-lg">
                       <div className="flex items-center space-x-3">
                         <div className={`p-2 rounded-lg ${
-                          activity.severity === 'high' ? 'bg-red-500' :
-                          activity.severity === 'medium' ? 'bg-yellow-500' : 'bg-blue-500'
+                          activity.severity === 'high' ? 'bg-error' :
+                          activity.severity === 'medium' ? 'bg-warning' : 'bg-blue-500'
                         }`}>
                           {activity.type === 'security' && <Lock className="w-4 h-4 text-white" />}
                           {activity.type === 'login' && <Eye className="w-4 h-4 text-white" />}
@@ -315,8 +315,8 @@ export default function SuperAdminDashboard() {
                         </div>
                       </div>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
-                        activity.severity === 'high' ? 'bg-red-500 text-white' :
-                        activity.severity === 'medium' ? 'bg-yellow-500 text-black' : 'bg-blue-500 text-white'
+                        activity.severity === 'high' ? 'bg-error text-white' :
+                        activity.severity === 'medium' ? 'bg-warning text-black' : 'bg-blue-500 text-white'
                       }`}>
                         {activity.severity}
                       </span>

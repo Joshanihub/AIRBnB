@@ -35,7 +35,7 @@ class UsersService {
   /**
    * Get user profile by ID
    */
-  async getUserProfile(userId: number): Promise<UserProfile | null> {
+  async getUserProfile(userId: string): Promise<UserProfile | null> {
     try {
       const { data, error } = await supabaseAdmin
         .from('users')
@@ -90,7 +90,7 @@ class UsersService {
    * Update user profile
    */
   async updateUserProfile(
-    userId: number,
+    userId: string,
     updates: UpdateUserInput
   ): Promise<UserProfile | null> {
     try {
@@ -148,7 +148,7 @@ class UsersService {
   /**
    * Enable/disable two-factor authentication
    */
-  async updateTwoFactor(userId: number, enabled: boolean): Promise<boolean> {
+  async updateTwoFactor(userId: string, enabled: boolean): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -171,7 +171,7 @@ class UsersService {
   /**
    * Update last login timestamp
    */
-  async updateLastLogin(userId: number): Promise<void> {
+  async updateLastLogin(userId: string): Promise<void> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -190,7 +190,7 @@ class UsersService {
   /**
    * Deactivate user account
    */
-  async deactivateAccount(userId: number): Promise<boolean> {
+  async deactivateAccount(userId: string): Promise<boolean> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -213,7 +213,7 @@ class UsersService {
   /**
    * Get user booking stats
    */
-  async getUserStats(userId: number): Promise<any> {
+  async getUserStats(userId: string): Promise<any> {
     try {
       // Get total bookings
       const { data: bookings, error: bookingsError } = await supabaseAdmin
@@ -252,7 +252,7 @@ class UsersService {
   /**
    * Upgrade user role to HOST
    */
-  async upgradeToHost(userId: number, businessName: string, businessPhone: string): Promise<UserProfile | null> {
+  async upgradeToHost(userId: string, businessName: string, businessPhone: string): Promise<UserProfile | null> {
     try {
       if (!businessName || businessName.length < 3) {
         throw new Error('Business name must be at least 3 characters');
@@ -391,7 +391,7 @@ class UsersService {
    * [ADMIN] Update user (role, status, etc.)
    */
   async adminUpdateUser(
-    userId: number,
+    userId: string,
     updates: {
       role?: string;
       is_active?: boolean;
@@ -436,10 +436,13 @@ class UsersService {
    * [ADMIN] Trigger password reset email for user
    * Returns temporary reset token/link sent to email
    */
-  async adminResetUserPassword(userId: number, userEmail: string): Promise<{ success: boolean; message: string }> {
+  async adminResetUserPassword(userId: string, userEmail: string): Promise<{ success: boolean; message: string }> {
     try {
-      // Use Supabase admin API to send password reset email
-      const { error } = await supabaseAdmin.auth.admin.resetPasswordForEmail(userEmail);
+      // Use Supabase admin API to generate a recovery link (sends password reset email)
+      const { error } = await (supabaseAdmin.auth.admin as any).generateLink({
+        type: 'recovery',
+        email: userEmail,
+      });
 
       if (error) {
         logger.error(`Error resetting password: ${error.message}`);
@@ -461,7 +464,7 @@ class UsersService {
    * [ADMIN] Set a temporary password for user (generates random 12-char password)
    * Returns the temporary password (admin should share with user out-of-band)
    */
-  async adminSetTemporaryPassword(userId: number, userAuthId: string): Promise<{ temporary_password: string }> {
+  async adminSetTemporaryPassword(userId: string, userAuthId: string): Promise<{ temporary_password: string }> {
     try {
       // Generate random temporary password
       const tempPassword = Math.random().toString(36).slice(-12).toUpperCase() + '123!';
@@ -487,7 +490,7 @@ class UsersService {
   /**
    * [ADMIN] Soft-delete user (mark as inactive, preserve data)
    */
-  async adminDeactivateUser(userId: number): Promise<{ success: boolean; message: string }> {
+  async adminDeactivateUser(userId: string): Promise<{ success: boolean; message: string }> {
     try {
       const { error } = await supabaseAdmin
         .from('users')
@@ -513,7 +516,7 @@ class UsersService {
   /**
    * [ADMIN] Restore a deactivated user
    */
-  async adminReactivateUser(userId: number): Promise<UserProfile | null> {
+  async adminReactivateUser(userId: string): Promise<UserProfile | null> {
     try {
       const { data, error } = await supabaseAdmin
         .from('users')
