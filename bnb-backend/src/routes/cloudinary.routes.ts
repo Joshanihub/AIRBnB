@@ -46,7 +46,7 @@ router.get('/test', (req, res) => {
 });
 
 // Generate upload signature for client-side uploads
-router.post('/signature', /*auth,*/ async (req, res) => {
+router.post('/signature', auth, async (req, res) => {
   try {
     const { folder, tags } = req.body;
     const signature = cloudinaryService.generateUploadSignature({
