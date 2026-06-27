@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   BarChart3, 
   Users, 
@@ -21,7 +22,6 @@ import {
   CreditCard
 } from 'lucide-react';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
-// import { enhancedCurrencyService } from '@/services/enhanced-currency.service';
 
 interface DashboardStats {
   totalUsers: number;
@@ -56,63 +56,29 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
 }) => {
   const [activeSection, setActiveSection] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [stats, setStats] = useState<DashboardStats>({
-    totalUsers: 0,
-    activeListings: 0,
-    totalRevenue: 0,
-    monthlyGrowth: 0,
-    conversionRate: 0,
-    averageRating: 0
-  });
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+      const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState(3);
 
-  const loadDashboardStats = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      // Mock data - in real app, fetch from API
-      const mockStats: DashboardStats = {
-        totalUsers: 1247,
-        activeListings: 389,
-        totalRevenue: 284750,
-        monthlyGrowth: 12.5,
-        conversionRate: 3.2,
-        averageRating: 4.6
-      };
-
-      // Convert revenue to user's preferred currency
-      if (currentCurrency !== 'USD') {
-        // Mock conversion rates
-        const conversionRates: Record<string, number> = {
-          EUR: 0.92,
-          GBP: 0.79,
-          JPY: 110.5,
-          CAD: 1.35,
-          AUD: 1.52
-        };
-        
-        mockStats.totalRevenue = Math.round(mockStats.totalRevenue * (conversionRates[currentCurrency] || 1));
-      }
-
-      setStats(mockStats);
-    } catch (error) {
-      console.error('Failed to load dashboard stats:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentCurrency]);
-
-  useEffect(() => {
-    loadDashboardStats();
-  }, [loadDashboardStats]);
+  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const { data: stats, isLoading, refetch } = useQuery<DashboardStats>({
+    queryKey: ['admin-dashboard-stats'],
+    queryFn: async () => {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/analytics/payments`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('Failed to fetch admin stats');
+      const json = await res.json();
+      return json.data || { totalUsers: 0, activeListings: 0, totalRevenue: 0, monthlyGrowth: 0, conversionRate: 0, averageRating: 0 };
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
 
   const adminSections: AdminSection[] = [
     {
       id: 'overview',
       title: 'Overview',
       icon: <BarChart3 className="w-5 h-5" />,
-      component: <OverviewSection stats={stats} isLoading={isLoading} />
+      component: <OverviewSection stats={stats ?? { totalUsers: 0, activeListings: 0, totalRevenue: 0, monthlyGrowth: 0, conversionRate: 0, averageRating: 0 }} isLoading={isLoading} />
     },
     {
       id: 'users',
@@ -237,7 +203,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
                 <Filter className="w-5 h-5" />
               </button>
               <button 
-                onClick={loadDashboardStats}
+                onClick={() => refetch()}
                 className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 disabled={isLoading}
               >
@@ -352,16 +318,22 @@ const OverviewSection: React.FC<{ stats: DashboardStats; isLoading: boolean }> =
 
 // Users Section Component
 const UsersSection: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
-  const mockUsers = [
-    { id: 1, name: 'John Doe', email: 'john@example.com', role: 'Host', status: 'Active', joined: '2024-01-15' },
-    { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'Guest', status: 'Active', joined: '2024-01-20' },
-    { id: 3, name: 'Bob Johnson', email: 'bob@example.com', role: 'Host', status: 'Inactive', joined: '2024-02-01' }
-  ];
+  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const { data: usersData, isLoading } = useQuery<any[]>({
+    queryKey: ['admin-users', searchQuery],
+    queryFn: async () => {
+      const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : '';
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/users${params}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return json.data || [];
+    },
+    staleTime: 1000 * 60 * 2,
+  });
 
-  const filteredUsers = mockUsers.filter(user => 
-    user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredUsers = usersData || [];
 
   return (
     <div className="p-6">
