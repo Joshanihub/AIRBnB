@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
 import { Link } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '@/src/api/client';
+import { apiClient } from '../../src/api/client';
 
 interface Room {
   id: string;
@@ -15,19 +15,22 @@ const CATEGORIES = ['All', 'Studios', 'Apartments', 'Villas', 'Safari', 'Beachfr
 
 export default function ExploreScreen() {
   const {
-    data,
+    data: rooms,
     isLoading,
     isError,
     error,
     refetch,
     isRefetching,
-  } = useQuery<{ data: Room[] }>({
+  } = useQuery<Room[]>({
     queryKey: ['rooms', 'explore'],
-    queryFn: () => apiClient.get('/rooms?limit=20&sort=rating'),
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: Room[]; success: boolean }>(
+        '/rooms?limit=20&sort=rating'
+      );
+      return res.data.data ?? [];
+    },
     staleTime: 1000 * 60 * 5,
   });
-
-  const rooms = data?.data ?? [];
 
   return (
     <View style={styles.container}>

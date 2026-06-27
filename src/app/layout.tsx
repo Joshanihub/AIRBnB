@@ -1,129 +1,129 @@
-'use client';
+import type { Metadata, Viewport } from 'next';
+import React from 'react';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import './globals.css';
+import { AppShell } from './app-shell';
 
-import React from "react";
-import { usePathname } from "next/navigation";
-import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { MobileBottomNav, MobileFAB } from "@/components/layout/MobileBottomNav";
-import { AuthProvider } from "@/hooks/useUnifiedAuth";
-import { Providers } from "./providers";
-import { TranslationProvider } from "@/hooks/useTranslation";
-import { AdminLoginWrapper } from "@/components/admin/AdminLoginWrapper";
-import { GlobalShareModal } from "@/components/GlobalShareModal";
+// ─── Fonts ───────────────────────────────────────────────────────────────────
 
-// Handle browser extension hydration issues
-const useBrowserExtensionFix = () => {
-  React.useEffect(() => {
-    // Remove browser extension attributes that cause hydration mismatch
-    const attributesToRemove = [
-      'data-new-gr-c-s-check-loaded',
-      'data-gr-ext-installed',
-      'cz-shortcut-listen'
-    ];
-    
-    attributesToRemove.forEach(attr => {
-      if (document.body.hasAttribute(attr)) {
-        document.body.removeAttribute(attr);
-      }
-    });
-  }, []);
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-plus-jakarta',
+  display: 'swap',
+  weight: ['400', '500', '600', '700', '800'],
+});
+
+// ─── SEO Metadata ─────────────────────────────────────────────────────────────
+
+export const metadata: Metadata = {
+  title: {
+    default: 'AIRBnB Kenya — Find Your Perfect Stay',
+    template: '%s | AIRBnB Kenya',
+  },
+  description:
+    'Kenya\'s premier property rental platform. Find studios, apartments, and villas in Nairobi, Mombasa, Kisumu and beyond. Pay securely with M-Pesa.',
+  keywords: [
+    'rental Kenya',
+    'Airbnb Kenya',
+    'accommodation Nairobi',
+    'studio Mombasa',
+    'vacation rental Kisumu',
+    'M-Pesa booking',
+    'short-term rental Kenya',
+    'holiday accommodation Kenya',
+  ],
+  authors: [{ name: 'AIRBnB Kenya' }],
+  creator: 'AIRBnB Kenya',
+  publisher: 'AIRBnB Kenya',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://airbnb.co.ke'),
+  openGraph: {
+    type: 'website',
+    locale: 'en_KE',
+    url: process.env.NEXT_PUBLIC_APP_URL || 'https://airbnb.co.ke',
+    siteName: 'AIRBnB Kenya',
+    title: 'AIRBnB Kenya — Find Your Perfect Stay',
+    description:
+      'Find studios, apartments, and villas in Nairobi, Mombasa, Kisumu. Pay with M-Pesa.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'AIRBnB Kenya',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AIRBnB Kenya — Find Your Perfect Stay',
+    description: 'Find studios, apartments, and villas in Kenya. Pay with M-Pesa.',
+    images: ['/og-image.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  icons: {
+    icon: '/favicon.png',
+    apple: '/favicon.png',
+    shortcut: '/favicon.png',
+  },
+  manifest: '/manifest.json',
 };
 
-// Memoize components to prevent unnecessary re-renders
-const MemoizedHeader = React.memo(Header);
-const MemoizedFooter = React.memo(Footer);
-const MemoizedMobileBottomNav = React.memo(MobileBottomNav);
-const MemoizedMobileFAB = React.memo(MobileFAB);
-const MemoizedAdminLoginWrapper = React.memo(AdminLoginWrapper);
-const MemoizedGlobalShareModal = React.memo(GlobalShareModal);
-
-// Performance tracking only in development
-const usePerformanceTracking = (componentName: string) => {
-  React.useLayoutEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      const startTime = performance.now();
-      
-      return () => {
-        const endTime = performance.now();
-        const renderTime = endTime - startTime;
-        
-        if (renderTime > 16.67) { // More than 60fps
-          console.warn(`Slow render detected: ${componentName} took ${renderTime.toFixed(2)}ms`);
-        }
-      };
-    }
-  }, [componentName]);
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: 'cover',
+  themeColor: '#FF5A1F',
 };
+
+// ─── Root Layout ───────────────────────────────────────────────────────────────
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  usePerformanceTracking('RootLayout');
-  useBrowserExtensionFix();
-  const pathname = usePathname();
-  const usesAppShell =
-    pathname?.startsWith('/admin') ||
-    pathname?.startsWith('/host') ||
-    pathname?.startsWith('/super-admin');
-
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html
+      lang="en"
+      className={`dark scroll-smooth ${inter.variable} ${plusJakarta.variable}`}
+    >
       <head>
-        <script src="https://accounts.google.com/gsi/client" async defer></script>
-        <title>BNB Global SaaS — Future of Hospitality</title>
-        <meta name="description" content="Experience-driven, trust-first hospitality platform for global market." />
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#FF5A1F" />
-        <meta name="msapplication-TileColor" content="#FF5A1F" />
-        <link rel="icon" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/favicon.png" />
-        
-        {/* Preload critical resources */}
+        {/* Google Sign-In */}
+        <script src="https://accounts.google.com/gsi/client" async defer />
+
+        {/* DNS prefetch for external assets */}
         <link rel="dns-prefetch" href="//images.unsplash.com" />
-        <link rel="dns-prefetch" href="//ui-avatars.com" />
+        <link rel="dns-prefetch" href="//res.cloudinary.com" />
         <link rel="dns-prefetch" href="//accounts.google.com" />
-        
-        {/* Preconnect for critical domains */}
-        <link rel="preconnect" href="https://api.unsplash.com" />
-        <link rel="preconnect" href="https://images.unsplash.com" />
-        
-        {/* Core Web Vitals */}
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+
+        {/* Service Worker registration */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }`
+            __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}`,
           }}
         />
       </head>
       <body suppressHydrationWarning>
-        <AuthProvider>
-          <TranslationProvider>
-            <Providers>
-              <div className="min-h-screen bg-bnb-dark">
-                <MemoizedAdminLoginWrapper />
-                {!usesAppShell && <MemoizedHeader />}
-                
-                <main id="main-content" className="flex-1">
-                  {children}
-                </main>
-                
-                {!usesAppShell && <MemoizedFooter />}
-                
-                {/* Mobile Navigation */}
-                {!usesAppShell && <MemoizedMobileBottomNav />}
-                {!usesAppShell && <MemoizedMobileFAB />}
-                
-                {/* Global Modals */}
-                <MemoizedGlobalShareModal />
-              </div>
-            </Providers>
-          </TranslationProvider>
-        </AuthProvider>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
