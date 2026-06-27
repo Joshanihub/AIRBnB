@@ -10,6 +10,7 @@ import {
   getBookingsByDateRange,
 } from '../controllers/bookings.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { validateRequest, createBookingSchema, updateBookingStatusSchema } from '../middleware/validate.js';
 
 const router: Router = express.Router();
 
@@ -20,7 +21,7 @@ router.use(authenticate);
  * POST /api/v1/bookings
  * Create a new booking
  */
-router.post('/', createBooking);
+router.post('/', validateRequest({ body: createBookingSchema }), createBooking);
 
 /**
  * GET /api/v1/bookings/check-availability
@@ -56,7 +57,7 @@ router.get('/:id', getBooking);
  * PATCH /api/v1/bookings/:id/status
  * Update booking status
  */
-router.patch('/:id/status', updateBookingStatus);
+router.patch('/:id/status', validateRequest({ body: updateBookingStatusSchema }), updateBookingStatus);
 
 /**
  * DELETE /api/v1/bookings/:id

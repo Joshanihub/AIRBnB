@@ -60,8 +60,8 @@ app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/messages', messagesRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
-app.use('/api/v1/admin', adminRoutes);
-app.use('/api/v1/super-admin', superAdminRoutes);
+app.use('/api/v1/admin', strictLimiter, adminRoutes);
+app.use('/api/v1/super-admin', strictLimiter, superAdminRoutes);
 app.use('/api/v1/host', hostRoutes);
 
 app.get('/health', (_req: Request, res: Response) => {

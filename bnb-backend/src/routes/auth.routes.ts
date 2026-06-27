@@ -4,6 +4,16 @@ import * as authOtpController from '../controllers/auth-otp.controller.js';
 import * as authEmailOtpController from '../controllers/auth-email-otp.controller.js';
 import * as authPasswordController from '../controllers/auth-password.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { otpRateLimiter } from '../middleware/security.middleware.js';
+import {
+  validateRequest,
+  otpRequestSchema,
+  otpVerifySchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  updateProfileSchema,
+} from '../middleware/validate.js';
 
 const router = Router();
 
@@ -16,19 +26,19 @@ router.post('/google/login', authController.deprecatedJwtAuth);
 router.post('/refresh-token', authController.deprecatedJwtAuth);
 router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getMe);
-router.patch('/profile', authenticate, authController.updateProfile);
+router.patch('/profile', authenticate, validateRequest({ body: updateProfileSchema }), authController.updateProfile);
 
 // Phone OTP Auth
-router.post('/phone/request-otp', authOtpController.requestOtp);
-router.post('/phone/verify', authOtpController.verifyOtp);
+router.post('/phone/request-otp', otpRateLimiter, validateRequest({ body: otpRequestSchema }), authOtpController.requestOtp);
+router.post('/phone/verify', otpRateLimiter, validateRequest({ body: otpVerifySchema }), authOtpController.verifyOtp);
 
 // Email OTP Auth
-router.post('/email/request-otp', authEmailOtpController.requestEmailOtp);
-router.post('/email/verify', authEmailOtpController.verifyEmailOtp);
+router.post('/email/request-otp', otpRateLimiter, validateRequest({ body: forgotPasswordSchema }), authEmailOtpController.requestEmailOtp);
+router.post('/email/verify', otpRateLimiter, validateRequest({ body: otpVerifySchema }), authEmailOtpController.verifyEmailOtp);
 
 // Password Reset
-router.post('/forgot-password', authController.forgotPassword);
-router.post('/reset-password', authController.resetPassword);
+router.post('/forgot-password', otpRateLimiter, validateRequest({ body: forgotPasswordSchema }), authController.forgotPassword);
+router.post('/reset-password', validateRequest({ body: resetPasswordSchema }), authController.resetPassword);
 
 // OTP aliases (used by verification page)
 router.post('/send-otp', authenticate, authEmailOtpController.requestEmailOtp);
@@ -40,7 +50,7 @@ router.post('/verify-phone-otp', authenticate, authOtpController.verifyOtp);
 router.post('/verify-identity', authenticate, authController.submitIdentityVerification);
 
 // Change Password (for authenticated users)
-router.post('/change-password', authenticate, authPasswordController.handleChangePassword);
+router.post('/change-password', authenticate, validateRequest({ body: changePasswordSchema }), authPasswordController.handleChangePassword);
 
 // Admin force password reset
 router.post(

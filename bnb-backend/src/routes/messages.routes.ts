@@ -13,6 +13,7 @@ import {
   getBlockedUsers,
 } from '../controllers/messages.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { validateRequest, sendMessageSchema } from '../middleware/validate.js';
 
 const router = Router();
 
@@ -24,7 +25,7 @@ router.use(authenticate);
  */
 
 // Send a message
-router.post('/', sendMessage);
+router.post('/', validateRequest({ body: sendMessageSchema }), sendMessage);
 
 // Get all conversations for user
 router.get('/conversations', getConversations);

@@ -9,6 +9,7 @@ import {
   deleteReview,
 } from '../controllers/reviews.controller.js';
 import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
+import { validateRequest, createReviewSchema } from '../middleware/validate.js';
 
 const router: Router = express.Router();
 
@@ -48,13 +49,13 @@ router.get('/:reviewId', optionalAuth, getReview);
  * POST /api/v1/reviews
  * Create a review
  */
-router.post('/', authenticate, createReview);
+router.post('/', authenticate, validateRequest({ body: createReviewSchema }), createReview);
 
 /**
  * PATCH /api/v1/reviews/:reviewId
  * Update a review
  */
-router.patch('/:reviewId', authenticate, updateReview);
+router.patch('/:reviewId', authenticate, validateRequest({ body: createReviewSchema.partial() }), updateReview);
 
 /**
  * DELETE /api/v1/reviews/:reviewId

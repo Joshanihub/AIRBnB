@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
 import * as paymentsController from '../controllers/payments.controller.js';
+import { paymentRateLimiter } from '../middleware/security.middleware.js';
+import { validateRequest, initiateMpesaSchema } from '../middleware/validate.js';
 
 const router = Router();
 
@@ -8,8 +10,8 @@ const router = Router();
 router.get('/', authenticate, paymentsController.listPayments);
 router.get('/methods', authenticate, paymentsController.getPaymentMethods);
 router.get('/invoice/:paymentId', authenticate, paymentsController.getInvoice);
-router.post('/stk-push', authenticate, paymentsController.initiateMpesaPayment);
-router.post('/mpesa/stk-push', authenticate, paymentsController.initiateMpesaPayment);
+router.post('/stk-push', authenticate, paymentRateLimiter, validateRequest({ body: initiateMpesaSchema }), paymentsController.initiateMpesaPayment);
+router.post('/mpesa/stk-push', authenticate, paymentRateLimiter, validateRequest({ body: initiateMpesaSchema }), paymentsController.initiateMpesaPayment);
 router.get('/status/:checkoutRequestId', authenticate, paymentsController.getPaymentStatus);
 router.get('/mpesa/status/:checkoutRequestId', authenticate, paymentsController.getPaymentStatus);
 
