@@ -206,8 +206,20 @@
   --tw-ring-color: rgba(255, 90, 31, 0.5);
 }
 
-/* ─── RESET BROWSER DEFAULT BLUE FOCUS RINGS ────────────────── */
+/* ─── FOCUS RING: KEYBOARD ONLY — NO MOUSE CLICK RINGS ──────── */
+
+/* Step 1: Remove outline on ALL focus (we control it manually) */
 *:focus { outline: none; }
+
+/* Step 2: For mouse/touch clicks — kill both outline AND box-shadow ring.
+   Tailwind's ring-* uses box-shadow, ring-offset-* adds a white box-shadow gap.
+   This single rule eliminates the white ring on every clicked element. */
+*:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Step 3: Keyboard navigation only gets a subtle brand ring */
 *:focus-visible {
   outline: 2px solid #FF5A1F;
   outline-offset: 2px;
