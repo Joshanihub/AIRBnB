@@ -161,6 +161,128 @@ Category: ${roomData.category || 'Standard'}`;
       throw new Error(`Smart Pricing generation failed using provider: ${this.provider}.`);
     }
   }
+  /**
+   * Analyzes the sentiment of a text review.
+   */
+  async analyzeReviewSentiment(comment: string): Promise<'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'> {
+    if (!comment || comment.trim().length < 5) {
+      return 'NEUTRAL'; // Too short to accurately analyze
+    }
+
+    const systemPrompt = `You are a sentiment analysis AI for Hearth Global, a premium short-term rental platform.
+Your job is to read a guest review and classify its overall sentiment strictly as "POSITIVE", "NEUTRAL", or "NEGATIVE".
+Respond ONLY with the exact word "POSITIVE", "NEUTRAL", or "NEGATIVE". Do not include any punctuation, explanation, or quotes.`;
+
+    try {
+      let responseText = '';
+
+      if (this.provider === 'anthropic' && this.anthropic) {
+        const response = await this.anthropic.messages.create({
+          model: this.model,
+          max_tokens: 10,
+          temperature: 0,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: comment }]
+        });
+        responseText = (response.content[0] as any).text.trim().toUpperCase();
+      } 
+      else if (this.provider === 'openai' && this.openai) {
+        const response = await this.openai.chat.completions.create({
+          model: this.model,
+          temperature: 0,
+          max_tokens: 10,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: comment }
+          ]
+        });
+        responseText = (response.choices[0].message.content || '').trim().toUpperCase();
+      }
+
+      if (['POSITIVE', 'NEGATIVE', 'NEUTRAL'].includes(responseText)) {
+        return responseText as 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
+      }
+
+      logger.warn(`AI sentiment returned unexpected value: ${responseText}, defaulting to NEUTRAL`);
+      return 'NEUTRAL';
+    } catch (error) {
+      logger.error(`AI Service (${this.provider}) failed to analyze sentiment`, { error, comment });
+      return 'NEUTRAL'; // Graceful fallback
+    }
+  }
+  /**
+   * Analyses a host's listing and returns actionable optimization tips.
+   */
+  async analyzeListingForTips(listing: {
+    title: string;
+    description?: string;
+    location: string;
+    price_per_night: number;
+    category?: string;
+    amenities?: string[];
+    capacity?: number;
+    avg_rating?: number;
+    total_reviews?: number;
+    image_count?: number;
+  }): Promise<{
+    overallScore: number;
+    tips: Array<{ category: string; title: string; description: string; priority: 'HIGH' | 'MEDIUM' | 'LOW' }>;
+  }> {
+    const systemPrompt = `You are a short-term rental optimization expert for Hearth, Kenya's premier property rental platform.
+Analyze the provided listing data and return a JSON object with:
+1. overallScore: a score from 0-100 representing how optimized the listing is
+2. tips: an array of up to 5 specific, actionable improvement tips
+
+Each tip must have:
+- category: one of "Photos", "Description", "Pricing", "Amenities", "Availability", "Title", "Location"
+- title: short title (max 8 words)
+- description: specific, actionable advice (1-2 sentences max, Kenya-market relevant)
+- priority: "HIGH", "MEDIUM", or "LOW"
+
+Respond ONLY with raw valid JSON. No markdown, no backticks, no explanation.`;
+
+    const userContent = JSON.stringify(listing);
+
+    try {
+      let responseText = '';
+
+      if (this.provider === 'anthropic' && this.anthropic) {
+        const response = await this.anthropic.messages.create({
+          model: this.model,
+          max_tokens: 600,
+          temperature: 0.3,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userContent }]
+        });
+        responseText = (response.content[0] as any).text.trim();
+      } else if (this.provider === 'openai' && this.openai) {
+        const response = await this.openai.chat.completions.create({
+          model: this.model,
+          temperature: 0.3,
+          max_tokens: 600,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent }
+          ]
+        });
+        responseText = (response.choices[0].message.content || '').trim();
+      }
+
+      const clean = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+      return JSON.parse(clean);
+    } catch (error) {
+      logger.error(`AI listing analysis failed`, { error });
+      // Graceful fallback — generic tips
+      return {
+        overallScore: 65,
+        tips: [
+          { category: 'Photos', title: 'Add more high-quality photos', description: 'Listings with 10+ professional photos get 40% more bookings. Cover all rooms, amenities, and the surrounding area.', priority: 'HIGH' },
+          { category: 'Description', title: 'Write a compelling description', description: 'Highlight what makes your property unique for Nairobi guests — proximity to CBD, safe neighborhood, or premium amenities.', priority: 'HIGH' },
+          { category: 'Pricing', title: 'Review your nightly rate', description: 'Use the Smart Pricing tool to ensure your rate is competitive with similar listings in your area.', priority: 'MEDIUM' },
+        ],
+      };
+    }
+  }
 }
 
 export const aiService = new AIService();

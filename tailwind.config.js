@@ -19,6 +19,48 @@ module.exports = {
           light:    '#FF7A45',
           secondary: '#1A1A2E',
           accent:   '#FFD700',
+          50:       '#FFF3EE',
+          100:      '#FFE6D9',
+          200:      '#FFCDB3',
+          300:      '#FFB48E',
+          400:      '#FF8A59',
+          500:      '#FF5A1F',
+          600:      '#E64D18',
+          700:      '#CC4010',
+          800:      '#B33308',
+          900:      '#992800',
+          950:      '#7A1F00',
+        },
+
+        // SURFACE SCALE
+        surface: {
+          DEFAULT:  '#F8F9FA',
+          50:       '#FFFFFF',
+          100:      '#F8F9FA',
+          200:      '#F1F3F5',
+          300:      '#E9ECEF',
+          400:      '#DEE2E6',
+          500:      '#CED4DA',
+          600:      '#ADB5BD',
+          700:      '#868E96',
+          800:      '#495057',
+          900:      '#343A40',
+          950:      '#212529',
+        },
+
+        // DARK / NAVY
+        dark: {
+          DEFAULT:  '#1A1A2E',
+          navy:     '#1A1A2E',
+          charcoal: '#16213E',
+          deep:     '#0F0F1E',
+        },
+
+        // GOLD
+        gold: {
+          DEFAULT: '#FFD700',
+          muted:   '#F5C518',
+          dark:    '#E6B800',
         },
         
         // NEUTRALS (THE BACKBONE)
@@ -55,10 +97,10 @@ module.exports = {
           border:    '#FCA5A5',
         },
         info: {
-          DEFAULT: '#0D9488',
-          dark:    '#0F766E',
-          surface: '#F0FDFA',
-          border:  '#99F6E4',
+          DEFAULT: '#3B82F6',
+          dark:    '#1D4ED8',
+          surface: '#DBEAFE',
+          border:  '#BFDBFE',
         },
         
         // SPECIAL PURPOSE
@@ -180,6 +222,7 @@ module.exports = {
         '144': '36rem',
       },
       animation: {
+        'skeleton': 'skeleton 1.5s ease-in-out infinite',
         'fade-in': 'fadeIn 300ms ease-in-out',
         'fade-out': 'fadeOut 300ms ease-in-out',
         'slide-in-up': 'slideInUp 300ms ease-out',
@@ -190,8 +233,13 @@ module.exports = {
         'pulse': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'spin': 'spin 1s linear infinite',
         'bounce': 'bounce 1s infinite',
+        'spin-slow': 'spin 2s linear infinite',
       },
       keyframes: {
+        skeleton: {
+          '0%, 100%': { opacity: '1' },
+          '50%':      { opacity: '0.55' },
+        },
         fadeIn: {
           from: { opacity: '0' },
           to: { opacity: '1' },

@@ -82,7 +82,7 @@ export default function SwitchUserMenu() {
                     handleSwitchUser(testUser);
                     setIsOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2 hover:bg-blue-50 transition-colors flex flex-col gap-1"
+                  className="w-full text-left px-4 py-2 hover:bg-surface-100 transition-colors flex flex-col gap-1"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-gray-900">

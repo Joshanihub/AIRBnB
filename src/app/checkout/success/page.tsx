@@ -15,7 +15,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { bookingsAPI, paymentsAPI } from '@/services/real-api';
+import api from '@/services/api';
 import Link from 'next/link';
 
 function BookingSuccessContent() {
@@ -35,8 +35,8 @@ function BookingSuccessContent() {
       }
       setIsLoading(true);
       try {
-        const res = await bookingsAPI.getBooking(Number(bookingIdParam));
-        setBooking(res.data);
+        const res = await api.get(`/bookings/${bookingIdParam}`);
+        setBooking(res.data?.data || res.data);
       } catch (err) {
         console.error(err);
       } finally {
@@ -54,7 +54,8 @@ function BookingSuccessContent() {
         alert('Invoice not available yet.');
         return;
       }
-      const res = await paymentsAPI.getInvoice(paymentId);
+      // Note: In real setup this returns a binary Blob or PDF url
+      const res = await api.get(`/payments/${paymentId}/invoice`, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href = url;

@@ -163,4 +163,52 @@ router.get('/resources', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/v1/host/properties
+ * Get all properties for the authenticated host
+ */
+router.get('/properties', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), async (req: Request, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    const properties = await HostService.getHostProperties(hostId);
+    res.json(properties);
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
+  }
+});
+
+/**
+ * GET /api/v1/host/properties/:id/smart-pricing
+ * Get AI smart pricing suggestion for a property
+ */
+router.get('/properties/:id/smart-pricing', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), async (req: Request, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    const propertyId = req.params.id;
+    const suggestion = await HostService.getSmartPricingSuggestion(hostId, propertyId);
+    res.json({ success: true, data: suggestion });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
+  }
+});
+
+/**
+ * GET /api/v1/host/properties/:id/optimization-tips
+ * Get AI-powered optimization tips for a host's listing
+ */
+router.get('/properties/:id/optimization-tips', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), async (req: Request, res: Response) => {
+  try {
+    const hostId = req.user!.id;
+    const propertyId = req.params.id;
+    const tips = await HostService.getOptimizationTips(hostId, propertyId);
+    res.json({ success: true, data: tips });
+  } catch (error: unknown) {
+    const err = error as Error;
+    const status = err.message.includes('Unauthorized') ? 403 : err.message.includes('not found') ? 404 : 500;
+    res.status(status).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
+  }
+});
+
 export default router;

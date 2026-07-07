@@ -11,6 +11,7 @@ import {
 import { clsx } from 'clsx';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
+import { ModernDatePicker } from './ModernDatePicker';
 
 // Enhanced amenity definitions with proper icons
 const enhancedAmenities = [
@@ -486,66 +487,14 @@ export function EnhancedFilterSystem({ onFiltersChange, initialFilters, classNam
                         <p className="text-bnb-silver/60 text-sm mb-6">Select your check-in and check-out dates</p>
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-bnb-cream mb-2">Check-in</label>
-                          <input
-                            type="date"
-                            value={filters.checkIn}
-                            onChange={(e) => setFilters(prev => ({ ...prev, checkIn: e.target.value }))}
-                            min={new Date().toISOString().split('T')[0]}
-                            className="w-full px-4 py-3 bg-bnb-glass/20 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent/50 transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-bnb-cream mb-2">Check-out</label>
-                          <input
-                            type="date"
-                            value={filters.checkOut}
-                            onChange={(e) => setFilters(prev => ({ ...prev, checkOut: e.target.value }))}
-                            min={filters.checkIn || new Date().toISOString().split('T')[0]}
-                            className="w-full px-4 py-3 bg-bnb-glass/20 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent/50 transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Quick Date Options */}
-                      <div className="space-y-3">
-                        <h5 className="text-sm font-medium text-bnb-cream">Quick selections</h5>
-                        <div className="grid grid-cols-3 gap-3">
-                          {[
-                            { label: 'Tonight', days: 0 },
-                            { label: 'This weekend', days: 2 },
-                            { label: 'Next week', days: 7 },
-                            { label: '2 weeks', days: 14 },
-                            { label: '1 month', days: 30 },
-                            { label: 'Flexible', flexible: true },
-                          ].map((option) => (
-                            <button
-                              key={option.label}
-                              onClick={() => {
-                                if (option.flexible) {
-                                  setFilters(prev => ({ ...prev, checkIn: '', checkOut: '' }));
-                                } else {
-                                  const today = new Date();
-                                  const checkInDate = new Date(today);
-                                  checkInDate.setDate(today.getDate() + (option.days || 0));
-                                  const checkOutDate = new Date(checkInDate);
-                                  checkOutDate.setDate(checkInDate.getDate() + 1);
-                                  
-                                  setFilters(prev => ({
-                                    ...prev,
-                                    checkIn: checkInDate.toISOString().split('T')[0],
-                                    checkOut: checkOutDate.toISOString().split('T')[0],
-                                  }));
-                                }
-                              }}
-                              className="px-4 py-2 bg-bnb-glass/20 border border-bnb-silver/20 rounded-lg text-sm text-bnb-cream hover:border-bnb-accent/30 transition-all"
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="relative">
+                        <ModernDatePicker
+                          checkIn={filters.checkIn}
+                          checkOut={filters.checkOut}
+                          onCheckInChange={(date) => setFilters(prev => ({ ...prev, checkIn: date }))}
+                          onCheckOutChange={(date) => setFilters(prev => ({ ...prev, checkOut: date }))}
+                          className="w-full"
+                        />
                       </div>
                     </div>
                   )}

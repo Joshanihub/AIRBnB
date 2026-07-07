@@ -1,0 +1,109 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+interface ChatRequest {
+  messages: ChatMessage[];
+  roomContext?: {
+    title?: string;
+    location?: string;
+    price_per_night?: number;
+    category?: string;
+    amenities?: string[];
+    capacity?: number;
+  };
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body: ChatRequest = await req.json();
+    const { messages, roomContext } = body;
+
+    if (!messages || messages.length === 0) {
+      return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
+    }
+
+    // Build context string for the AI
+    let contextStr = '';
+    if (roomContext) {
+      contextStr = `
+Property Context:
+- Name: ${roomContext.title ?? 'Unknown'}
+- Location: ${roomContext.location ?? 'Unknown'}
+- Price: $${roomContext.price_per_night ?? 'Unknown'}/night
+- Category: ${roomContext.category ?? 'Standard'}
+- Capacity: ${roomContext.capacity ?? 'Unknown'} guests
+- Amenities: ${(roomContext.amenities ?? []).join(', ') || 'Not specified'}
+`;
+    }
+
+    const systemPrompt = `You are a friendly, knowledgeable AI booking assistant for Hearth, Kenya's premier short-term rental platform.
+You help guests answer questions about properties, bookings, Kenyan travel, local attractions, and the M-Pesa payment process.
+Always be warm, helpful, and concise. Use a conversational tone. When asked about prices, mention that final prices are shown on the booking page.
+If you don't know something specific, say so and offer to help them find more information.
+Respond in the same language as the user (English or Swahili).
+${contextStr}`;
+
+    // Try OpenAI via environment variable, fall back to a helpful static response
+    const openAiKey = process.env.OPENAI_API_KEY;
+    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    const aiProvider = process.env.AI_PROVIDER || 'openai';
+
+    if (!openAiKey && !anthropicKey) {
+      return NextResponse.json({
+        message: "I'm here to help! Please make sure the AI service is configured to get started. In the meantime, feel free to browse our rooms or contact us directly.",
+      });
+    }
+
+    let responseText = '';
+
+    if (aiProvider === 'anthropic' && anthropicKey) {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': anthropicKey,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: process.env.AI_MODEL || 'claude-3-5-sonnet-latest',
+          max_tokens: 400,
+          system: systemPrompt,
+          messages: messages.map(m => ({ role: m.role, content: m.content })),
+        }),
+      });
+      const data = await response.json();
+      responseText = data.content?.[0]?.text ?? '';
+    } else if (openAiKey) {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${openAiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: process.env.AI_MODEL || 'gpt-4o-mini',
+          max_tokens: 400,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            ...messages.map(m => ({ role: m.role, content: m.content })),
+          ],
+        }),
+      });
+      const data = await response.json();
+      responseText = data.choices?.[0]?.message?.content ?? '';
+    }
+
+    if (!responseText) {
+      return NextResponse.json({ error: 'No response from AI' }, { status: 500 });
+    }
+
+    return NextResponse.json({ message: responseText });
+  } catch (error) {
+    console.error('AI Chat error:', error);
+    return NextResponse.json({ error: 'Failed to get AI response' }, { status: 500 });
+  }
+}

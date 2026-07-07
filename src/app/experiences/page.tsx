@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { Compass, Search, Map as MapIcon, List, Clock, Star, Filter, ArrowRight, Calendar, Users, DollarSign, Award, TrendingUp } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Button } from '@/components/ui/Button';
-import { roomsAPI } from '@/services/real-api';
 import api from '@/services/api';
 import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
 import { ListingStatus } from '@/types/shared-types';

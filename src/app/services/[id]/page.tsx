@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { SingleDatePicker } from '@/components/search/SingleDatePicker';
 import { 
   Calendar, 
   Clock, 
@@ -596,13 +597,13 @@ function ServiceDetailPage() {
                 <label className="block text-sm font-medium text-bnb-cream mb-2">
                   Select Date
                 </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  min={new Date().toISOString().split('T')[0]}
-                  className="w-full px-3 py-2 bg-bnb-silver/10 border border-bnb-silver/20 rounded-lg text-bnb-cream outline-none focus:border-bnb-accent"
-                />
+                <div className="relative">
+                  <SingleDatePicker
+                    date={selectedDate}
+                    onChange={setSelectedDate}
+                    className="w-full"
+                  />
+                </div>
               </div>
 
               {/* Time Selection */}

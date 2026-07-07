@@ -25,7 +25,10 @@ import {
   Sparkles,
   Zap,
   Briefcase,
-  Waves
+  Waves,
+  SmilePlus,
+  Meh,
+  Frown
 } from 'lucide-react';
 import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 import Link from 'next/link';
@@ -38,6 +41,8 @@ import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Toast, ToastType } from '@/components/ui/Toast';
 import { SmartStayIntelligence } from '@/components/intelligence/SmartStayIntelligence';
+import { AIChatbot } from '@/components/intelligence/AIChatbot';
+import { AvailabilitySuggestions } from '@/components/intelligence/AvailabilitySuggestions';
 import WeatherWidget from '@/components/weather/WeatherWidget';
 import { Cloud } from 'lucide-react';
 
@@ -194,6 +199,7 @@ export default function RoomDetailsPage() {
   if (!room) notFound();
 
   return (
+    <>
     <div className="min-h-screen bg-bnb-dark pt-24 md:pt-32 pb-20 md:pb-20 px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1400px] mx-auto">
       <Toast id={toast.id || 'room-details-toast'} isVisible={toast.visible} message={toast.message} type={toast.type} />
 
@@ -449,6 +455,19 @@ export default function RoomDetailsPage() {
                   </div>
                   <p className="text-lg text-bnb-silver/60 leading-relaxed italic">&ldquo;{r.comment}&rdquo;</p>
 
+                  {r.sentiment && (
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider
+                      ${
+                        r.sentiment === 'POSITIVE' ? 'bg-success/10 text-success border border-success/20' :
+                        r.sentiment === 'NEGATIVE' ? 'bg-error/10 text-error border border-error/20' :
+                        'bg-white/5 text-bnb-silver/50 border border-white/10'
+                      }`}
+                    >
+                      {r.sentiment === 'POSITIVE' ? <SmilePlus size={9} /> : r.sentiment === 'NEGATIVE' ? <Frown size={9} /> : <Meh size={9} />}
+                      {r.sentiment.charAt(0) + r.sentiment.slice(1).toLowerCase()}
+                    </span>
+                  )}
+
                   {r.host_replies?.map((reply: any) => (
                     <div key={reply.id} className="mt-4 p-4 rounded-2xl bg-bnb-accent/5 border-l-2 border-bnb-accent">
                         <p className="text-xs font-bold text-bnb-accent uppercase mb-1">Host Reply</p>
@@ -578,6 +597,20 @@ export default function RoomDetailsPage() {
               <ChevronRight className="ml-2 group-hover:translate-x-2 transition-transform" />
             </Button>
 
+            {/* AI Availability Suggestions */}
+            {room && (
+              <div className="mt-6">
+                <AvailabilitySuggestions
+                  roomId={String(room.id)}
+                  title={room.title || room.name}
+                  location={room.location}
+                  pricePerNight={room.price_per_night}
+                  category={room.category}
+                  bookedDates={bookedDates}
+                />
+              </div>
+            )}
+
             <div className="mt-8 flex items-center justify-center gap-2">
                <ShieldCheck size={14} className="text-success" />
                <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Global Trust Protection</p>
@@ -586,5 +619,20 @@ export default function RoomDetailsPage() {
         </div>
       </div>
     </div>
+
+    {/* Room-context-aware AI Chatbot — overrides the global one with property info */}
+    {room && (
+      <AIChatbot
+        roomContext={{
+          title: room.name || room.title,
+          location: room.location,
+          price_per_night: room.price_per_night,
+          category: room.category,
+          amenities: room.amenities,
+          capacity: room.capacity,
+        }}
+      />
+    )}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import logger from '../utils/logger.js';
 import supabaseAdmin from '../config/supabase.js';
+import { aiService } from './ai.service.js';
 
 interface ReviewInput {
   booking_id: string;
@@ -76,6 +77,20 @@ class ReviewsService {
         throw new Error('You have already reviewed this booking');
       }
 
+      // Analyze sentiment if there is a comment
+      let sentiment = 'NEUTRAL';
+      if (comment && comment.trim().length >= 5) {
+        try {
+          sentiment = await aiService.analyzeReviewSentiment(comment);
+        } catch (err) {
+          logger.warn(`Failed to analyze sentiment for review: ${err}`);
+        }
+      } else if (rating >= 4) {
+        sentiment = 'POSITIVE';
+      } else if (rating <= 2) {
+        sentiment = 'NEGATIVE';
+      }
+
       // Create the review
       const { data: review, error: createError } = await supabaseAdmin
         .from('reviews')
@@ -85,10 +100,11 @@ class ReviewsService {
           user_id: userId,
           rating,
           comment: comment || null,
+          sentiment,
           is_visible: true,
         })
         .select(`
-          id, booking_id, room_id, user_id, rating, comment,
+          id, booking_id, room_id, user_id, rating, comment, sentiment,
           is_visible, created_at
         `)
         .single();

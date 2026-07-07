@@ -17,6 +17,11 @@ import notificationsRoutes from './routes/notifications.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import superAdminRoutes from './routes/super-admin.routes.js';
 import hostRoutes from './routes/host.js';
+import searchRoutes from './routes/search.routes.js';
+import favoritesRoutes from './routes/favorites.routes.js';
+
+import subscriptionsRoutes from './routes/subscriptions.routes.js';
+import recommendationsRoutes from './routes/recommendations.routes.js';
 
 const app: Application = express();
 
@@ -58,11 +63,15 @@ app.use('/api/v1/bookings', bookingsRoutes);
 app.use('/api/v1/rooms', roomsRoutes);
 app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
+app.use('/api/v1/search', searchRoutes);
+app.use('/api/v1/favorites', favoritesRoutes);
+app.use('/api/v1/subscriptions', subscriptionsRoutes);
 app.use('/api/v1/messages', messagesRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
 app.use('/api/v1/admin', strictLimiter, adminRoutes);
 app.use('/api/v1/super-admin', strictLimiter, superAdminRoutes);
 app.use('/api/v1/host', hostRoutes);
+app.use('/api/v1/recommendations', recommendationsRoutes);
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({

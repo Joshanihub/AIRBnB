@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Users, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 import { clsx } from 'clsx';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 
 interface MobileBookingWidgetProps {
   price: number;
@@ -113,54 +114,14 @@ export function MobileBookingWidget({
 
               {/* Date Selection */}
               <div className="p-4 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Check-in */}
-                  <div>
-                    <label className="mobile-label">Check-in</label>
-                    <input
-                      type="date"
-                      value={checkIn}
-                      onChange={(e) => setCheckIn(e.target.value)}
-                      min={new Date().toISOString().split('T')[0]}
-                      className="mobile-input"
-                    />
-                  </div>
-                  
-                  {/* Check-out */}
-                  <div>
-                    <label className="mobile-label">Check-out</label>
-                    <input
-                      type="date"
-                      value={checkOut}
-                      onChange={(e) => setCheckOut(e.target.value)}
-                      min={checkIn || new Date().toISOString().split('T')[0]}
-                      className="mobile-input"
-                    />
-                  </div>
-                </div>
-
-                {/* Quick Date Selection */}
-                <div className="flex gap-2 overflow-x-auto pb-2">
-                  {[
-                    { label: 'Tonight', days: 1 },
-                    { label: 'Weekend', days: 2 },
-                    { label: '1 Week', days: 7 },
-                  ].map((option) => (
-                    <button
-                      key={option.label}
-                      onClick={() => {
-                        const today = new Date();
-                        const checkInDate = new Date(today);
-                        const checkOutDate = new Date(today);
-                        checkOutDate.setDate(today.getDate() + option.days);
-                        setCheckIn(checkInDate.toISOString().split('T')[0]);
-                        setCheckOut(checkOutDate.toISOString().split('T')[0]);
-                      }}
-                      className="mobile-filter-chip whitespace-nowrap"
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+                <div className="relative">
+                  <ModernDatePicker
+                    checkIn={checkIn}
+                    checkOut={checkOut}
+                    onCheckInChange={setCheckIn}
+                    onCheckOutChange={setCheckOut}
+                    className="w-full"
+                  />
                 </div>
 
                 {/* Guests */}
@@ -290,27 +251,14 @@ export function MobileDateRangePicker({
   return (
     <div className="mobile-input-group">
       <label className="mobile-label">Dates</label>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <input
-            type="date"
-            value={startDate || ''}
-            onChange={(e) => onStartDateChange(e.target.value)}
-            min={new Date().toISOString().split('T')[0]}
-            className="mobile-input"
-            placeholder="Check-in"
-          />
-        </div>
-        <div>
-          <input
-            type="date"
-            value={endDate || ''}
-            onChange={(e) => onEndDateChange(e.target.value)}
-            min={startDate || new Date().toISOString().split('T')[0]}
-            className="mobile-input"
-            placeholder="Check-out"
-          />
-        </div>
+      <div className="relative">
+        <ModernDatePicker
+          checkIn={startDate || ''}
+          checkOut={endDate || ''}
+          onCheckInChange={onStartDateChange}
+          onCheckOutChange={onEndDateChange}
+          className="w-full"
+        />
       </div>
     </div>
   );

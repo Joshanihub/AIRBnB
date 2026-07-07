@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, Check, Info, AlertTriangle, X } from 'lucide-react';
 import { clsx } from 'clsx';
-import { notificationsAPI } from '@/services/real-api';
+import api from '@/services/api';
 
 interface Notification {
   id: number;
@@ -20,8 +20,8 @@ export const NotificationDropdown = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     const loadNotifications = async () => {
       try {
-        const res = await notificationsAPI.getNotifications();
-        setNotifications(res.data || []);
+        const res = await api.get('/notifications');
+        setNotifications(res.data?.data || res.data || []);
       } catch (err) {
         setNotifications([]);
       }
@@ -31,7 +31,7 @@ export const NotificationDropdown = ({ onClose }: { onClose: () => void }) => {
 
   const markAll = async () => {
     try {
-      await notificationsAPI.markAllAsRead();
+      await api.patch('/notifications/read-all');
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
     } catch (err) {
       console.error(err);
@@ -40,7 +40,7 @@ export const NotificationDropdown = ({ onClose }: { onClose: () => void }) => {
 
   const markOne = async (id: number) => {
     try {
-      await notificationsAPI.markAsRead(id);
+      await api.patch(`/notifications/${id}/read`);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
     } catch (err) {
       console.error(err);

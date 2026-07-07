@@ -6,7 +6,7 @@ import api from '@/services/api';
 import Link from 'next/link';
 import {
   DollarSign, TrendingUp, Zap, Save, RefreshCw, CheckCircle,
-  AlertCircle, Loader2, Info, ChevronDown, BarChart3, Calendar
+  AlertCircle, Loader2, Info, ChevronDown, BarChart3, Calendar, Sparkles
 } from 'lucide-react';
 
 interface Property {
@@ -39,6 +39,15 @@ function HostPricingContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  // AI Smart Pricing States
+  const [isGeneratingSuggestion, setIsGeneratingSuggestion] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<{
+    suggestedPrice: number;
+    confidenceScore: number;
+    reasoning: string;
+    marketDemandLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'PEAK';
+  } | null>(null);
 
   const [form, setForm] = useState({
     price_per_night: 0,
@@ -146,6 +155,38 @@ function HostPricingContent() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleGenerateSuggestion = async () => {
+    if (!selectedPropertyId) return;
+    setIsGeneratingSuggestion(true);
+    setAiSuggestion(null);
+    try {
+      const res = await api.get(`/host/properties/${selectedPropertyId}/smart-pricing`);
+      if (res.data && res.data.data) {
+        setAiSuggestion(res.data.data);
+      } else {
+        showToast('Failed to generate pricing suggestion', false);
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.error || 'Failed to generate pricing suggestion', false);
+    } finally {
+      setIsGeneratingSuggestion(false);
+    }
+  };
+
+  const handleApplySuggestion = () => {
+    if (!aiSuggestion) return;
+    const suggested = aiSuggestion.suggestedPrice;
+    setForm(f => ({
+      ...f,
+      price_per_night: suggested,
+      base_price: suggested,
+      min_price: Math.round(suggested * 0.7),
+      max_price: Math.round(suggested * 1.5),
+    }));
+    setAiSuggestion(null);
+    showToast('AI suggestion applied! Save changes to persist. ✓');
   };
 
   const estimatedGuestTotal = form.price_per_night + form.cleaning_fee + 25; // +$25 service fee
@@ -334,6 +375,76 @@ function HostPricingContent() {
                   </div>
                 </div>
               )}
+
+              {/* AI Pricing Assistant Section */}
+              <div className="mt-6 pt-6 border-t border-white/5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold text-bnb-cream text-sm flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-bnb-accent" />
+                      AI Pricing Assistant
+                    </h3>
+                    <p className="text-xs text-bnb-silver/50 mt-1">
+                      Let our AI analyze the market and suggest optimal pricing
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleGenerateSuggestion}
+                    disabled={isGeneratingSuggestion || !selectedPropertyId}
+                    className="px-4 py-2 bg-bnb-accent/10 border border-bnb-accent/20 hover:bg-bnb-accent/20 text-bnb-accent rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isGeneratingSuggestion ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {isGeneratingSuggestion ? 'Analyzing Market...' : 'Generate Suggestion'}
+                  </button>
+                </div>
+
+                {aiSuggestion && (
+                  <div className="mt-5 p-5 rounded-2xl border border-bnb-accent/30 bg-bnb-accent/5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] text-bnb-silver/50 font-bold uppercase tracking-widest block mb-1">Suggested Base Price</span>
+                        <span className="text-2xl font-black text-bnb-accent">{form.currency} {aiSuggestion.suggestedPrice}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-bnb-silver/50 font-bold uppercase tracking-widest block mb-1">Demand Level</span>
+                        <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider
+                          ${aiSuggestion.marketDemandLevel === 'PEAK' ? 'bg-error/20 text-error' :
+                            aiSuggestion.marketDemandLevel === 'HIGH' ? 'bg-warning/20 text-warning' :
+                            aiSuggestion.marketDemandLevel === 'MEDIUM' ? 'bg-success/20 text-success' :
+                            'bg-info/20 text-info'
+                          }`}
+                        >
+                          {aiSuggestion.marketDemandLevel}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <span className="text-[10px] text-bnb-silver/50 font-bold uppercase tracking-widest block mb-1">AI Reasoning</span>
+                      <p className="text-sm text-bnb-cream/80 leading-relaxed italic">"{aiSuggestion.reasoning}"</p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-white/5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 w-24 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-bnb-accent transition-all duration-1000" 
+                            style={{ width: `${aiSuggestion.confidenceScore}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] text-bnb-silver/50 font-bold">{aiSuggestion.confidenceScore}% Confidence</span>
+                      </div>
+                      <button
+                        onClick={handleApplySuggestion}
+                        className="px-4 py-1.5 bg-bnb-accent text-white rounded-lg text-xs font-bold hover:bg-bnb-accent/90 transition-colors flex items-center gap-2"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        Apply
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

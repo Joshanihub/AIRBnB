@@ -18,7 +18,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clsx } from 'clsx';
-import { bookingsAPI, paymentsAPI } from '@/services/real-api';
+import api from '@/services/api';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 
 export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,8 +45,8 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
       }
       setIsFetching(true);
       try {
-        const res = await bookingsAPI.getBooking(Number(id));
-        setBooking(res.data);
+        const res = await api.get(`/bookings/${id}`);
+        setBooking(res.data?.data || res.data);
       } catch (err) {
         setError('Unable to load booking details.');
       } finally {
@@ -62,8 +62,12 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
     setLoading(true);
     setError(null);
     try {
-      const paymentRes = await paymentsAPI.initiateMpesaPayment(booking.id, phone);
-      const paymentId = paymentRes.data?.payment_id || paymentRes.data?.checkout_request_id;
+      const paymentRes = await api.post('/payments/initiate', {
+        bookingId: booking.id,
+        phone
+      });
+      const data = paymentRes.data?.data || paymentRes.data;
+      const paymentId = data?.payment_id || data?.checkout_request_id || data?.id;
 
       if (!paymentId) {
         setError('Payment initiated, but status ID missing. Please retry.');
@@ -77,8 +81,9 @@ export default function CheckoutPaymentPage({ params }: { params: Promise<{ id: 
         return;
       }
 
-      const statusRes = await paymentsAPI.getPaymentStatus(paymentId);
-      if (statusRes.data?.status === 'paid') {
+      const statusRes = await api.get(`/payments/${paymentId}/status`);
+      const statusData = statusRes.data?.data || statusRes.data;
+      if (statusData?.status === 'paid' || statusData?.status === 'COMPLETED' || statusData?.status === 'SUCCESS') {
         setSuccess(true);
       } else {
         setError('Payment pending. Complete the M-Pesa prompt, then retry.');

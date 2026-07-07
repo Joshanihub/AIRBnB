@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { clsx } from 'clsx';
 import { useState } from 'react';
+import { RecommendedForYou } from '@/components/intelligence/RecommendedForYou';
 
 type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED' | 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
 
@@ -339,6 +340,11 @@ export default function MyBookingsPage() {
             </div>
           )
         )}
+      </div>
+
+      {/* AI Personalised Recommendations */}
+      <div className="mt-20 pt-16 border-t border-white/5">
+        <RecommendedForYou limit={4} />
       </div>
     </div>
   );

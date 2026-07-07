@@ -15,7 +15,10 @@ import {
   TrendingUp,
   MessageCircle,
   Award,
-  ChevronRight
+  ChevronRight,
+  SmilePlus,
+  Meh,
+  Frown
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { RoomCard } from '@/components/rooms/RoomCard';
@@ -160,8 +163,22 @@ export default function RoomReviewsPage() {
                     </div>
                   </div>
                   <p className="text-bnb-silver/80 leading-relaxed text-lg italic">&quot;{review.comment}&quot;</p>
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-success/60 uppercase tracking-widest">
-                    <CheckCircle2 size={12} /> Verified Residency
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-success/60 uppercase tracking-widest">
+                      <CheckCircle2 size={12} /> Verified Residency
+                    </div>
+                    {review.sentiment && (
+                      <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider
+                        ${
+                          review.sentiment === 'POSITIVE' ? 'bg-success/10 text-success border border-success/20' :
+                          review.sentiment === 'NEGATIVE' ? 'bg-error/10 text-error border border-error/20' :
+                          'bg-white/5 text-bnb-silver/50 border border-white/10'
+                        }`}
+                      >
+                        {review.sentiment === 'POSITIVE' ? <SmilePlus size={9} /> : review.sentiment === 'NEGATIVE' ? <Frown size={9} /> : <Meh size={9} />}
+                        {review.sentiment.charAt(0) + review.sentiment.slice(1).toLowerCase()}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}

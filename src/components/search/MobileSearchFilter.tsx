@@ -7,6 +7,7 @@ import { clsx } from 'clsx';
 import { useRouter } from 'next/navigation';
 
 import { GuestSelect } from './GuestSelect';
+import { ModernDatePicker } from './ModernDatePicker';
 
 interface FilterOption {
   id: string;
@@ -250,56 +251,14 @@ export function MobileSearchFilter({ onSearch, initialFilters }: MobileSearchFil
                 )}
 
                 {activeStep === 'dates' && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="mobile-label">Check-in</label>
-                        <input
-                          type="date"
-                          value={tempFilters.checkIn}
-                          onChange={(e) => setTempFilters(prev => ({ ...prev, checkIn: e.target.value }))}
-                          min={new Date().toISOString().split('T')[0]}
-                          className="mobile-input"
-                        />
-                      </div>
-                      <div>
-                        <label className="mobile-label">Check-out</label>
-                        <input
-                          type="date"
-                          value={tempFilters.checkOut}
-                          onChange={(e) => setTempFilters(prev => ({ ...prev, checkOut: e.target.value }))}
-                          min={tempFilters.checkIn || new Date().toISOString().split('T')[0]}
-                          className="mobile-input"
-                        />
-                      </div>
-                    </div>
-                    
-                    {/* Quick Date Options */}
-                    <div className="flex gap-2 overflow-x-auto pb-2">
-                      {[
-                        { label: 'Weekend', days: 2 },
-                        { label: '1 Week', days: 7 },
-                        { label: '2 Weeks', days: 14 },
-                      ].map((option) => (
-                        <button
-                          key={option.label}
-                          onClick={() => {
-                            const today = new Date();
-                            const checkInDate = new Date(today);
-                            const checkOutDate = new Date(today);
-                            checkOutDate.setDate(today.getDate() + option.days);
-                            setTempFilters(prev => ({
-                              ...prev,
-                              checkIn: checkInDate.toISOString().split('T')[0],
-                              checkOut: checkOutDate.toISOString().split('T')[0],
-                            }));
-                          }}
-                          className="mobile-filter-chip whitespace-nowrap"
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="space-y-4 py-2 relative">
+                    <ModernDatePicker
+                      checkIn={tempFilters.checkIn}
+                      checkOut={tempFilters.checkOut}
+                      onCheckInChange={(date) => setTempFilters(prev => ({ ...prev, checkIn: date }))}
+                      onCheckOutChange={(date) => setTempFilters(prev => ({ ...prev, checkOut: date }))}
+                      className="w-full"
+                    />
                   </div>
                 )}
 

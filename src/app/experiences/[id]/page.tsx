@@ -9,6 +9,7 @@ import {
   ChevronRight, Compass, Info, Zap, Calendar
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { SingleDatePicker } from '@/components/search/SingleDatePicker';
 import { Experience } from '@/types';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import Link from 'next/link';
@@ -155,7 +156,13 @@ export default function ExperienceDetailsPage() {
             <div className="space-y-4 mb-8">
               <div className="bg-white/5 border border-white/5 rounded-2xl p-4">
                 <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest block mb-2">Select Date</label>
-                <input type="date" className="bg-transparent text-bnb-cream text-xs font-bold outline-none w-full" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
+                <div className="relative">
+                  <SingleDatePicker
+                    date={selectedDate}
+                    onChange={setSelectedDate}
+                    className="w-full"
+                  />
+                </div>
               </div>
               <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex items-center justify-between">
                 <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-widest">Guests</label>

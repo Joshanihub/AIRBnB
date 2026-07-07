@@ -515,6 +515,55 @@ class RoomsService {
       throw err;
     }
   }
+
+  /**
+   * Get featured rooms
+   */
+  async getFeaturedRooms(limit: number = 50): Promise<any[]> {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('Room')
+        .select(`
+          *,
+          host:host_id(*),
+          room_images(*)
+        `)
+        .eq('is_active', true)
+        .eq('is_published', true)
+        .order('rating', { ascending: false })
+        .limit(limit);
+
+      if (error) {
+        throw error;
+      }
+
+      return (data || []) as any[];
+    } catch (err) {
+      logger.error(`Get featured rooms failed: ${err}`);
+      throw err;
+    }
+  }
+
+  /**
+   * Get all amenities
+   */
+  async getAmenities(): Promise<any[]> {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('amenities')
+        .select('*')
+        .order('name');
+
+      if (error) {
+        throw error;
+      }
+
+      return data || [];
+    } catch (err) {
+      logger.error(`Get amenities failed: ${err}`);
+      throw err;
+    }
+  }
 }
 
 export default new RoomsService();

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/Button';
 import api from '@/services/api';
 import { Calendar, Users, AlertCircle } from 'lucide-react';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 
 interface BookingWidgetProps {
   pricePerNight: number;
@@ -70,31 +71,14 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ pricePerNight, cle
 
       {/* Date & Guest Picker */}
       <div className="border border-bnb-silver/20 rounded-2xl mb-4 overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-bnb-silver/20">
-          <div className="p-4 hover:bg-bnb-silver/5 transition-colors">
-            <label className={labelClass}>Check-in</label>
-            <input
-              type="date"
-              className={inputClass}
-              min={getMinDate()}
-              value={dates.checkIn}
-              onChange={(e) => setDates({ ...dates, checkIn: e.target.value })}
-              disabled={isDateBooked(dates.checkIn)}
-              title={isDateBooked(dates.checkIn) ? 'This date is already booked' : ''}
-            />
-          </div>
-          <div className="p-4 hover:bg-bnb-silver/5 transition-colors">
-            <label className={labelClass}>Checkout</label>
-            <input
-              type="date"
-              className={inputClass}
-              min={dates.checkIn || getMinDate()}
-              value={dates.checkOut}
-              onChange={(e) => setDates({ ...dates, checkOut: e.target.value })}
-              disabled={isDateBooked(dates.checkOut)}
-              title={isDateBooked(dates.checkOut) ? 'This date is already booked' : ''}
-            />
-          </div>
+        <div className="relative p-2">
+          <ModernDatePicker
+            checkIn={dates.checkIn}
+            checkOut={dates.checkOut}
+            onCheckInChange={(date) => setDates(prev => ({ ...prev, checkIn: date }))}
+            onCheckOutChange={(date) => setDates(prev => ({ ...prev, checkOut: date }))}
+            className="w-full"
+          />
         </div>
         <div className="border-t border-bnb-silver/20 p-4 hover:bg-bnb-silver/5 transition-colors">
           <label className={labelClass}>Guests</label>

@@ -11,6 +11,8 @@ import {
   addRoomImage,
   deleteRoomImage,
   aiSearchRooms,
+  getFeaturedRooms,
+  getAmenities,
 } from '../controllers/rooms.controller.js';
 import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
 import { validateRequest, createRoomSchema, updateRoomSchema } from '../middleware/validate.js';
@@ -32,6 +34,18 @@ router.get('/search', optionalAuth, searchRooms);
  * Search all published rooms using AI
  */
 router.post('/ai-search', optionalAuth, aiSearchRooms);
+
+/**
+ * GET /api/v1/rooms/featured
+ * Get featured rooms
+ */
+router.get('/featured', optionalAuth, getFeaturedRooms);
+
+/**
+ * GET /api/v1/rooms/amenities
+ * Get all available amenities
+ */
+router.get('/amenities', getAmenities);
 
 /**
  * GET /api/v1/rooms/:id

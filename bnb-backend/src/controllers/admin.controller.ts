@@ -308,3 +308,88 @@ export async function getBookingAnalytics(req: AuthRequest, res: Response): Prom
     res.status(500).json({ error: 'Failed to fetch analytics' });
   }
 }
+
+/**
+ * GET /api/v1/admin/expenses
+ * Get all expenses
+ */
+export async function getExpenses(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = parseInt(req.query.offset as string) || 0;
+
+    const expenses = await adminService.getExpenses(limit, offset);
+
+    res.status(200).json(expenses);
+  } catch (error) {
+    logger.error(`Error in getExpenses: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch expenses' });
+  }
+}
+
+/**
+ * POST /api/v1/admin/expenses
+ * Create an expense
+ */
+export async function createExpense(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const adminId = req.user!.id;
+    const expenseData = req.body;
+
+    if (!expenseData.amount || !expenseData.category_id || !expenseData.description) {
+      res.status(400).json({ error: 'Missing required expense fields' });
+      return;
+    }
+
+    const expense = await adminService.createExpense(expenseData, adminId);
+
+    res.status(201).json({ message: 'Expense created successfully', expense });
+  } catch (error) {
+    logger.error(`Error in createExpense: ${error}`);
+    res.status(500).json({ error: 'Failed to create expense' });
+  }
+}
+
+/**
+ * DELETE /api/v1/admin/expenses/:id
+ * Delete an expense
+ */
+export async function deleteExpense(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const { id } = req.params;
+    if (!id) {
+      res.status(400).json({ error: 'Invalid expense ID' });
+      return;
+    }
+
+    await adminService.deleteExpense(id);
+
+    res.status(200).json({ message: 'Expense deleted successfully' });
+  } catch (error) {
+    logger.error(`Error in deleteExpense: ${error}`);
+    res.status(500).json({ error: 'Failed to delete expense' });
+  }
+}
+
+/**
+ * GET /api/v1/admin/expense-categories
+ * Get expense categories
+ */
+export async function getExpenseCategories(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!(await verifyAdmin(req, res))) return;
+
+    const categories = await adminService.getExpenseCategories();
+
+    res.status(200).json(categories);
+  } catch (error) {
+    logger.error(`Error in getExpenseCategories: ${error}`);
+    res.status(500).json({ error: 'Failed to fetch expense categories' });
+  }
+}

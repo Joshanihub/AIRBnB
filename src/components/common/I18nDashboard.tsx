@@ -114,7 +114,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                 className="max-w-2xl"
               />
               
-              <div className="mt-6 p-4 bg-blue-50 border border-info rounded-md">
+              <div className="mt-6 p-4 bg-info-surface border border-info rounded-md">
                 <h3 className="font-medium text-info-dark mb-2">Translation Features</h3>
                 <ul className="text-sm text-info-dark space-y-1">
                   <li>• 100+ languages supported</li>

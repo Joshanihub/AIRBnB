@@ -13,6 +13,10 @@ import {
   unhideReview,
   getPaymentAnalytics,
   getBookingAnalytics,
+  getExpenses,
+  createExpense,
+  deleteExpense,
+  getExpenseCategories
 } from '../controllers/admin.controller.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { validateRequest, anyUuidParams, paginationQuery } from '../middleware/validate.js';
@@ -87,5 +91,29 @@ router.get('/analytics/payments', getPaymentAnalytics);
  * Get booking analytics
  */
 router.get('/analytics/bookings', getBookingAnalytics);
+
+/**
+ * GET /api/v1/admin/expenses
+ * Get platform expenses
+ */
+router.get('/expenses', getExpenses);
+
+/**
+ * POST /api/v1/admin/expenses
+ * Create an expense
+ */
+router.post('/expenses', createExpense);
+
+/**
+ * DELETE /api/v1/admin/expenses/:id
+ * Delete an expense
+ */
+router.delete('/expenses/:id', deleteExpense);
+
+/**
+ * GET /api/v1/admin/expense-categories
+ * Get expense categories
+ */
+router.get('/expense-categories', getExpenseCategories);
 
 export default router;

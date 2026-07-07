@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import api from '@/services/api';
 import { currencyService } from '@/services/currency.service';
 import { AlertCircle, ChevronDown, Info } from 'lucide-react';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 
 interface BookingWidgetProps {
   pricePerNight: number;
@@ -182,29 +183,14 @@ export const EnhancedBookingWidget: React.FC<BookingWidgetProps> = ({
 
       {/* Date & Guest Picker */}
       <div className="border border-bnb-silver/20 rounded-2xl mb-4 overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-bnb-silver/20">
-          <div className="p-4 hover:bg-bnb-silver/5 transition-colors">
-            <label className={labelClass}>Check-in</label>
-            <input
-              type="date"
-              className="w-full bg-transparent text-sm text-bnb-cream outline-none [color-scheme:dark]"
-              min={getMinDate()}
-              value={dates.checkIn}
-              onChange={(e) => setDates({ ...dates, checkIn: e.target.value })}
-              disabled={isDateBooked(dates.checkIn)}
-            />
-          </div>
-          <div className="p-4 hover:bg-bnb-silver/5 transition-colors">
-            <label className={labelClass}>Checkout</label>
-            <input
-              type="date"
-              className="w-full bg-transparent text-sm text-bnb-cream outline-none [color-scheme:dark]"
-              min={dates.checkIn || getMinDate()}
-              value={dates.checkOut}
-              onChange={(e) => setDates({ ...dates, checkOut: e.target.value })}
-              disabled={isDateBooked(dates.checkOut)}
-            />
-          </div>
+        <div className="relative p-2">
+          <ModernDatePicker
+            checkIn={dates.checkIn}
+            checkOut={dates.checkOut}
+            onCheckInChange={(date) => setDates(prev => ({ ...prev, checkIn: date }))}
+            onCheckOutChange={(date) => setDates(prev => ({ ...prev, checkOut: date }))}
+            className="w-full"
+          />
         </div>
         <div className="border-t border-bnb-silver/20 p-4 hover:bg-bnb-silver/5 transition-colors">
           <label className={labelClass}>Guests</label>

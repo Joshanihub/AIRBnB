@@ -10,6 +10,7 @@ import { Providers } from './providers';
 import { TranslationProvider } from '@/hooks/useTranslation';
 import { AdminLoginWrapper } from '@/components/admin/AdminLoginWrapper';
 import { GlobalShareModal } from '@/components/GlobalShareModal';
+import { AIChatbot } from '@/components/intelligence/AIChatbot';
 
 // Handle browser extension hydration issues
 const useBrowserExtensionFix = () => {
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!usesAppShell && <MemoizedMobileFAB />}
 
             <MemoizedGlobalShareModal />
+            {!usesAppShell && <AIChatbot />}
           </div>
         </Providers>
       </TranslationProvider>

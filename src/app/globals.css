@@ -1,4 +1,4 @@
-/* Fonts loaded via next/font/google in layout.tsx — no @import needed here */
+/* Fonts loaded via next/font/google in layout.tsx â€” no @import needed here */
 /* CSS variables --font-inter and --font-plus-jakarta are injected by Next.js */
 
 
@@ -88,7 +88,7 @@
 
 :root {
   /* ============================================
-     MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
+     MIRA DESIGN TOKENS â€” THE ONLY COLOR SOURCE
      ============================================ */
   accent-color: var(--color-brand);
 
@@ -112,28 +112,28 @@
   --color-white: #FFFFFF;
 
   /* --- SEMANTIC COLORS (MEANING-LOCKED) --- */
-  /* SUCCESS — only for: confirmed, paid, verified, complete, active */
+  /* SUCCESS â€” only for: confirmed, paid, verified, complete, active */
   --color-success: #0A7B3E;
   --color-success-dark: #065C2D;
   --color-success-surface: #E6F5EC;
   --color-success-border: #A3D9B8;
   --color-success-icon: #0A7B3E;
 
-  /* WARNING — only for: pending, attention needed, action required, expiring */
+  /* WARNING â€” only for: pending, attention needed, action required, expiring */
   --color-warning: #92550A;
   --color-warning-dark: #6B3C07;
   --color-warning-surface: #FDF3E3;
   --color-warning-border: #F5C97A;
   --color-warning-icon: #C47D0E;
 
-  /* ERROR — only for: failed, declined, error, invalid, danger, cancelled */
+  /* ERROR â€” only for: failed, declined, error, invalid, danger, cancelled */
   --color-error: #B91C1C;
   --color-error-dark: #991B1B;
   --color-error-surface: #FEF2F2;
   --color-error-border: #FCA5A5;
   --color-error-icon: #DC2626;
 
-  /* INFO — only for: informational, tips, neutral announcements, links */
+  /* INFO â€” only for: informational, tips, neutral announcements, links */
   --color-info: #0D9488;
   --color-info-dark: #0F766E;
   --color-info-surface: #F0FDFA;
@@ -178,6 +178,80 @@
   --bnb-text-on-light: var(--color-gray-900);
   --bnb-text-muted-on-light: var(--color-gray-500);
 }
+
+
+/* ─── PHASE 1 ADDITIONS ─────────────────────────────────────── */
+
+/* Surface scale */
+:root {
+  --color-surface:        #F8F9FA;
+  --color-surface-card:   #FFFFFF;
+  --color-surface-input:  #FFFFFF;
+  --color-surface-200:    #F1F3F5;
+  --color-surface-300:    #E9ECEF;
+  --color-surface-400:    #DEE2E6;
+
+  /* Brand border / ring */
+  --color-border:         #DEE2E6;
+  --color-border-focus:   #FF5A1F;
+
+  /* Info — updated to actual blue per Phase 1 spec */
+  --color-info:         #3B82F6;
+  --color-info-dark:    #1D4ED8;
+  --color-info-surface: #DBEAFE;
+  --color-info-border:  #BFDBFE;
+  --color-info-icon:    #3B82F6;
+
+  /* Tailwind ring default → brand orange */
+  --tw-ring-color: rgba(255, 90, 31, 0.5);
+}
+
+/* ─── RESET BROWSER DEFAULT BLUE FOCUS RINGS ────────────────── */
+*:focus { outline: none; }
+*:focus-visible {
+  outline: 2px solid #FF5A1F;
+  outline-offset: 2px;
+}
+
+/* ─── BROWSER-NATIVE FORM ELEMENT BRAND OVERRIDES ───────────── */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] { accent-color: #FF5A1F; cursor: pointer; }
+
+select:focus {
+  border-color: #FF5A1F !important;
+  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15) !important;
+  outline: none !important;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+input[type="search"]:focus,
+input[type="date"]:focus,
+textarea:focus {
+  border-color: #FF5A1F !important;
+  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15) !important;
+  outline: none !important;
+}
+
+/* ─── SCROLLBAR ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #FF5A1F; }
+
+/* ─── SELECTION ─────────────────────────────────────────────── */
+::selection { background-color: rgba(255, 90, 31, 0.25); }
+
+/* ─── SKELETON ANIMATION ────────────────────────────────────── */
+@keyframes skeleton {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.55; }
+}
+.animate-skeleton { animation: skeleton 1.5s ease-in-out infinite; }
 
 @layer base {
   body {

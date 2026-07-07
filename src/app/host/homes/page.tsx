@@ -11,6 +11,7 @@ import {
   Calendar, DollarSign, Star, MoreVertical, AlertTriangle, X, Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { HostOptimizationTips } from '@/components/host/HostOptimizationTips';
 
 type RoomStatus = 'DRAFT' | 'PUBLISHED' | 'BANNED';
 
@@ -278,6 +279,14 @@ export default function HostHomesPage() {
                     <span className="text-xs text-bnb-silver/40">No reviews yet</span>
                   )}
                 </div>
+              </div>
+
+              {/* AI Optimization Tips — per-listing analyser */}
+              <div className="px-4 pb-4">
+                <HostOptimizationTips
+                  propertyId={property.id}
+                  propertyName={property.title}
+                />
               </div>
             </div>
           ))}

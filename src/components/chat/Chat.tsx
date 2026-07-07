@@ -369,7 +369,7 @@ export function Chat({ className, onConversationSelect }: ChatProps) {
               onClick={() => selectConversation(conversation)}
               className={cn(
                 'p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50',
-                selectedConversation?.id === conversation.id && 'bg-blue-50'
+                selectedConversation?.id === conversation.id && 'bg-brand/10'
               )}
             >
               <div className="flex items-start space-x-3">

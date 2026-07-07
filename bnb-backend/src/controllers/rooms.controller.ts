@@ -398,3 +398,32 @@ export const aiSearchRooms = async (req: AuthRequest, res: Response, next: NextF
     res.status(500).json({ message: 'Failed to perform AI search', error: err.message });
   }
 };
+
+/**
+ * Get featured rooms
+ * GET /api/v1/rooms/featured
+ */
+export const getFeaturedRooms = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+    const rooms = await roomsService.getFeaturedRooms(limit);
+    res.status(200).json({ success: true, data: rooms });
+  } catch (err: any) {
+    logger.error(`Get featured rooms error: ${err.message}`);
+    res.status(500).json({ message: 'Failed to retrieve featured rooms', error: err.message });
+  }
+};
+
+/**
+ * Get all amenities
+ * GET /api/v1/rooms/amenities
+ */
+export const getAmenities = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const amenities = await roomsService.getAmenities();
+    res.status(200).json({ success: true, data: amenities });
+  } catch (err: any) {
+    logger.error(`Get amenities error: ${err.message}`);
+    res.status(500).json({ message: 'Failed to retrieve amenities', error: err.message });
+  }
+};

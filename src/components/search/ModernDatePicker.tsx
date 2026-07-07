@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ChevronLeft, ChevronRight, X, Check, Clock, Sun, Moon, Sparkles } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -124,6 +124,34 @@ export function ModernDatePicker({
     { label: 'In 2 weeks', days: 14, icon: <Calendar className="w-4 h-4" /> },
   ];
 
+  const handlePrevMonth = () => {
+    const newMonth = new Date(currentMonth);
+    newMonth.setMonth(newMonth.getMonth() - 1);
+    setCurrentMonth(newMonth);
+  };
+
+  const handleNextMonth = () => {
+    const newMonth = new Date(currentMonth);
+    newMonth.setMonth(newMonth.getMonth() + 1);
+    setCurrentMonth(newMonth);
+  };
+
+  // Basic focus trap
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onOpenChange?.(false);
+      }
+    };
+    
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onOpenChange]);
+
   const calendarDays = generateCalendarDays(currentMonth);
   const monthYear = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
@@ -134,12 +162,15 @@ export function ModernDatePicker({
         <Button
           variant="outline"
           onClick={() => onOpenChange?.(!isOpen)}
+          aria-expanded={isOpen}
+          aria-haspopup="dialog"
+          aria-label={checkIn && checkOut ? `Selected dates from ${formatDisplayDate(checkIn)} to ${formatDisplayDate(checkOut)}. Click to change.` : "Open date picker"}
           className={clsx(
             'flex items-center gap-3 px-4 py-3 bg-bnb-glass/60 border-bnb-silver/30 hover:border-bnb-accent/40 transition-all duration-300',
             (checkIn || checkOut) && 'border-bnb-accent text-bnb-accent'
           )}
         >
-          <Calendar className="w-5 h-5" />
+          <Calendar className="w-5 h-5" aria-hidden="true" />
           <div className="flex items-center gap-2">
             {checkIn ? (
               <span className="font-medium">{formatDisplayDate(checkIn)}</span>
@@ -148,7 +179,7 @@ export function ModernDatePicker({
             )}
             {checkIn && (
               <>
-                <span className="text-bnb-silver/40">→</span>
+                <span className="text-bnb-silver/40" aria-hidden="true">→</span>
                 {checkOut ? (
                   <span className="font-medium">{formatDisplayDate(checkOut)}</span>
                 ) : (
@@ -176,6 +207,7 @@ export function ModernDatePicker({
                 exit={{ opacity: 0 }}
                 onClick={() => onOpenChange?.(false)}
                 className="fixed inset-0 bg-black/60 z-[200]" 
+                aria-hidden="true"
               />
             )}
             <motion.div
@@ -183,31 +215,36 @@ export function ModernDatePicker({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: hideTrigger ? -10 : 20 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Date Picker"
               className={clsx(
                 hideTrigger
                   ? 'bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-xl z-[201] p-6'
-                  : 'fixed inset-x-4 top-20 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-auto bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-2xl z-[201] p-6'
+                  : 'fixed inset-x-4 top-20 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-auto bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-2xl z-[201] p-6 focus:outline-none'
               )}
               style={{ width: 'min(800px, 90vw)' }}
+              tabIndex={-1}
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-bold text-bnb-cream">Select Dates</h3>
                 <button
                   onClick={() => onOpenChange?.(false)}
-                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
+                  aria-label="Close date picker"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors focus:ring-2 focus:ring-bnb-accent"
                 >
-                  <X className="w-5 h-5 text-bnb-silver/60" />
+                  <X className="w-5 h-5 text-bnb-silver/60" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Quick Date Ranges */}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-3">
-                  <Clock className="w-4 h-4 text-bnb-accent" />
-                  <span className="text-sm font-medium text-bnb-cream">Quick selections</span>
+                  <Clock className="w-4 h-4 text-bnb-accent" aria-hidden="true" />
+                  <span className="text-sm font-medium text-bnb-cream" id="quick-selections-label">Quick selections</span>
                 </div>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-5 gap-2" role="group" aria-labelledby="quick-selections-label">
                   {quickDateRanges.map((range) => (
                     <button
                       key={range.label}
@@ -221,7 +258,8 @@ export function ModernDatePicker({
                         onCheckInChange(checkInDate.toISOString().split('T')[0]);
                         onCheckOutChange(checkOutDate.toISOString().split('T')[0]);
                       }}
-                      className="flex flex-col items-center gap-2 p-3 bg-bnb-glass/60 border border-bnb-silver/30 rounded-lg hover:border-bnb-accent/40 transition-all"
+                      className="flex flex-col items-center gap-2 p-3 bg-bnb-glass/60 border border-bnb-silver/30 rounded-lg hover:border-bnb-accent/40 transition-all focus:ring-2 focus:ring-bnb-accent"
+                      aria-label={`Select ${range.label}`}
                     >
                       {range.icon}
                       <span className="text-xs text-bnb-cream">{range.label}</span>
@@ -233,78 +271,84 @@ export function ModernDatePicker({
               {/* Calendar Navigation */}
               <div className="flex items-center justify-between mb-4">
                 <button
-                  onClick={() => {
-                    const newMonth = new Date(currentMonth);
-                    newMonth.setMonth(newMonth.getMonth() - 1);
-                    setCurrentMonth(newMonth);
-                  }}
-                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
+                  onClick={handlePrevMonth}
+                  aria-label="Previous month"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors focus:ring-2 focus:ring-bnb-accent"
                 >
-                  <ChevronLeft className="w-5 h-5 text-bnb-silver/60" />
+                  <ChevronLeft className="w-5 h-5 text-bnb-silver/60" aria-hidden="true" />
                 </button>
                 
-                <h4 className="text-lg font-semibold text-bnb-cream">{monthYear}</h4>
+                <h4 className="text-lg font-semibold text-bnb-cream" aria-live="polite">
+                  {monthYear}
+                </h4>
                 
                 <button
-                  onClick={() => {
-                    const newMonth = new Date(currentMonth);
-                    newMonth.setMonth(newMonth.getMonth() + 1);
-                    setCurrentMonth(newMonth);
-                  }}
-                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors"
+                  onClick={handleNextMonth}
+                  aria-label="Next month"
+                  className="p-2 hover:bg-bnb-glass/60 rounded-lg transition-colors focus:ring-2 focus:ring-bnb-accent"
                 >
-                  <ChevronRight className="w-5 h-5 text-bnb-silver/60" />
+                  <ChevronRight className="w-5 h-5 text-bnb-silver/60" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Calendar Grid */}
-              <div className="grid grid-cols-7 gap-1 mb-6">
+              <div className="grid grid-cols-7 gap-1 mb-6" role="grid" aria-label="Calendar dates">
                 {/* Weekday headers */}
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                  <div key={day} className="text-center text-xs font-medium text-bnb-silver/60 py-2">
-                    {day}
-                  </div>
-                ))}
+                <div role="row" className="contents">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                    <div key={day} role="columnheader" className="text-center text-xs font-medium text-bnb-silver/60 py-2" aria-label={day}>
+                      {day}
+                    </div>
+                  ))}
+                </div>
                 
                 {/* Calendar days */}
-                {calendarDays.map((date, index) => {
-                  const isCurrentMonth = date.getMonth() === currentMonth.getMonth();
-                  const isSelectable = isDateSelectable(date);
-                  const isSelected = isDateSelected(date);
-                  const isInRange = isDateInRange(date);
-                  const isHovered = isDateHovered(date);
-                  const isToday = date.toDateString() === new Date().toDateString();
-                  
-                  return (
-                    <button
-                      key={index}
-                      onClick={() => handleDateClick(date)}
-                      onMouseEnter={() => handleDateHover(date)}
-                      onMouseLeave={() => setHoveredDate(null)}
-                      disabled={!isSelectable}
-                      className={clsx(
-                        'relative h-10 w-10 rounded-lg flex items-center justify-center text-sm font-medium transition-all duration-200',
-                        !isCurrentMonth && 'opacity-30',
-                        !isSelectable && 'cursor-not-allowed opacity-20',
-                        isToday && 'ring-2 ring-bnb-accent',
-                        isSelected && 'bg-bnb-accent text-white shadow-lg',
-                        isInRange && 'bg-bnb-accent/20 text-bnb-cream',
-                        isHovered && 'bg-bnb-accent/10 text-bnb-cream',
-                        !isSelected && !isInRange && !isHovered && isSelectable && 'hover:bg-bnb-glass/60 text-bnb-cream'
-                      )}
-                    >
-                      {date.getDate()}
-                      {isSelected && (
-                        <Check className="absolute inset-0 w-3 h-3 m-auto text-white" />
-                      )}
-                    </button>
-                  );
-                })}
+                <div role="row" className="contents">
+                  {calendarDays.map((date, index) => {
+                    const isCurrentMonth = date.getMonth() === currentMonth.getMonth();
+                    const isSelectable = isDateSelectable(date);
+                    const isSelected = isDateSelected(date);
+                    const isInRange = isDateInRange(date);
+                    const isHovered = isDateHovered(date);
+                    const isToday = date.toDateString() === new Date().toDateString();
+                    
+                    return (
+                      <button
+                        key={index}
+                        role="gridcell"
+                        onClick={() => handleDateClick(date)}
+                        onMouseEnter={() => handleDateHover(date)}
+                        onFocus={() => handleDateHover(date)}
+                        onMouseLeave={() => setHoveredDate(null)}
+                        onBlur={() => setHoveredDate(null)}
+                        disabled={!isSelectable}
+                        aria-disabled={!isSelectable}
+                        aria-selected={isSelected}
+                        aria-label={date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        className={clsx(
+                          'relative h-10 w-10 mx-auto rounded-lg flex items-center justify-center text-sm font-medium transition-all duration-200 focus:ring-2 focus:ring-bnb-accent',
+                          !isCurrentMonth && 'opacity-30',
+                          !isSelectable && 'cursor-not-allowed opacity-20',
+                          isToday && 'ring-2 ring-bnb-accent',
+                          isSelected && 'bg-bnb-accent text-white shadow-lg',
+                          isInRange && 'bg-bnb-accent/20 text-bnb-cream',
+                          isHovered && 'bg-bnb-accent/10 text-bnb-cream',
+                          !isSelected && !isInRange && !isHovered && isSelectable && 'hover:bg-bnb-glass/60 text-bnb-cream'
+                        )}
+                      >
+                        <span aria-hidden="true">{date.getDate()}</span>
+                        {isSelected && (
+                          <Check className="absolute inset-0 w-3 h-3 m-auto text-white" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Selection Summary */}
               {(checkIn || checkOut) && (
-                <div className="p-4 bg-bnb-accent/5 border border-bnb-accent/20 rounded-xl">
+                <div className="p-4 bg-bnb-accent/5 border border-bnb-accent/20 rounded-xl" aria-live="polite">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div>
@@ -313,7 +357,7 @@ export function ModernDatePicker({
                           {checkIn ? formatDisplayDate(checkIn) : 'Not selected'}
                         </p>
                       </div>
-                      <div className="text-bnb-silver/40">→</div>
+                      <div className="text-bnb-silver/40" aria-hidden="true">→</div>
                       <div>
                         <span className="text-xs text-bnb-silver/60">Check-out</span>
                         <p className="text-sm font-medium text-bnb-cream">
@@ -341,6 +385,7 @@ export function ModernDatePicker({
                     onCheckInChange('');
                     onCheckOutChange('');
                   }}
+                  aria-label="Clear selected dates"
                 >
                   Clear dates
                 </Button>
@@ -348,6 +393,7 @@ export function ModernDatePicker({
                   onClick={() => onOpenChange?.(false)}
                   className="bg-bnb-accent hover:bg-bnb-accent/90"
                   disabled={!checkIn || !checkOut}
+                  aria-label="Apply selected dates and close"
                 >
                   Apply dates
                 </Button>

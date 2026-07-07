@@ -168,7 +168,7 @@ const ServiceListItem = ({
                 {service.category.name}
               </span>
               {service.is_mobile_service && (
-                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] font-semibold rounded">
+                <span className="px-2 py-0.5 bg-brand/20 text-brand text-[10px] font-semibold rounded">
                   Mobile
                 </span>
               )}
@@ -384,8 +384,8 @@ function ServicesPageContent() {
         
         {/* Floating elements for modern feel */}
         <div className="absolute top-20 left-10 w-32 h-32 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl animate-pulse delay-500" />
-        <div className="absolute bottom-20 right-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-brand/5 rounded-full blur-2xl animate-pulse delay-500" />
+        <div className="absolute bottom-20 right-10 w-40 h-40 bg-brand/5 rounded-full blur-3xl animate-pulse delay-1000" />
         
         <div className="relative z-10 h-full flex items-center justify-center text-center">
           <div className="max-w-4xl mx-auto px-4">

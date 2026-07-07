@@ -49,7 +49,7 @@ export default function ResetPasswordModal({
             <p className="text-sm font-medium text-gray-900">{userEmail}</p>
           </div>
 
-          <div className="bg-blue-50 border border-info rounded-lg p-3">
+          <div className="bg-info-surface border border-info rounded-lg p-3">
             <p className="text-xs text-info-dark">
               The user will receive an email with a link to reset their password. They have 1 hour to click the link.
             </p>

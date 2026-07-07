@@ -22,7 +22,7 @@ import {
   Legend 
 } from 'recharts';
 import { useEffect, useState } from 'react';
-import { adminAPI } from '@/services/real-api';
+import api from '@/services/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -59,8 +59,8 @@ export default function AdminDashboard() {
     
     const fetchStats = async () => {
       try {
-        const response = await adminAPI.getDashboard();
-        setStats(response.data);
+        const response = await api.get('/admin/stats');
+        setStats(response.data?.data || response.data);
       } catch (error) {
         console.error('Failed to fetch dashboard stats:', error);
       } finally {

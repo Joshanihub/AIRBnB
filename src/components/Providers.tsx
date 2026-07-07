@@ -13,7 +13,6 @@ function AppErrorListener() {
   useEffect(() => {
     const handleError = (e: any) => {
       error(e.detail?.message || 'Unable to reach the server. Please check your connection or try again later.', {
-        title: e.detail?.title || 'Connection Error',
         duration: 8000
       });
     };

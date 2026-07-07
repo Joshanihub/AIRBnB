@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
-import { bookingsAPI, roomsAPI } from '@/services/real-api';
+import api from '@/services/api';
 import {
   ChevronLeft,
   ShieldCheck,
@@ -52,8 +52,8 @@ export default function CheckoutPage() {
   const fetchRoom = useCallback(async () => {
     if (!Number.isFinite(roomId)) return;
     try {
-      const res = await roomsAPI.getRoom(roomId);
-      setRoom(res.data);
+      const res = await api.get(`/rooms/${roomId}`);
+      setRoom(res.data?.data || res.data);
     } catch (err) {
       console.error(err);
     }
@@ -102,7 +102,7 @@ export default function CheckoutPage() {
     
     setProcessing(true);
     try {
-      const res = await bookingsAPI.createBooking({
+      const res = await api.post('/bookings', {
         room_id: room.id,
         check_in: new Date(checkIn).toISOString(),
         check_out: new Date(checkOut).toISOString(),
@@ -111,7 +111,7 @@ export default function CheckoutPage() {
         is_insured: includeInsurance
       });
       setProcessing(false);
-      router.push(`/checkout/payment/${res.data.id}`);
+      router.push(`/checkout/payment/${res.data.data?.id || res.data.id}`);
     } catch (err: any) {
       setProcessing(false);
       setToast({ message: err.response?.data?.message || "Booking failed.", type: "error", visible: true });

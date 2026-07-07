@@ -149,7 +149,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
               onClick={() => setActiveSection(section.id)}
               className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${
                 activeSection === section.id
-                  ? 'bg-blue-50 text-info-dark border-l-4 border-info-dark'
+                  ? 'bg-info-surface text-info-dark border-l-4 border-info-dark'
                   : 'text-gray-700 hover:bg-gray-50'
               }`}
             >

@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { debounce } from '@/lib/utils';
 import clsx from 'clsx';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 
 interface ServiceCategory {
   id: number;
@@ -616,27 +617,13 @@ export default function ExplorePage() {
                 </div>
 
                 {/* Enhanced Date Pickers */}
-                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group">
-                  <Calendar className="w-5 h-5 text-bnb-silver/60 group-hover:text-bnb-accent transition-colors" />
-                  <input
-                    type="date"
-                    value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-base font-medium placeholder:text-bnb-silver/50"
-                    placeholder="Check-in"
-                    min={new Date().toISOString().split('T')[0]}
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group">
-                  <Calendar className="w-5 h-5 text-bnb-silver/60 group-hover:text-bnb-accent transition-colors" />
-                  <input
-                    type="date"
-                    value={checkOut}
-                    onChange={(e) => setCheckOut(e.target.value)}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-base font-medium placeholder:text-bnb-silver/50"
-                    placeholder="Check-out"
-                    min={checkIn || new Date().toISOString().split('T')[0]}
+                <div className="flex items-center gap-3 bg-bnb-glass/20 rounded-2xl px-5 py-4 border border-bnb-silver/20 hover:border-bnb-accent/30 focus-within:border-bnb-accent/50 transition-all duration-300 group col-span-1 sm:col-span-2 relative">
+                  <ModernDatePicker
+                    checkIn={checkIn}
+                    checkOut={checkOut}
+                    onCheckInChange={setCheckIn}
+                    onCheckOutChange={setCheckOut}
+                    className="w-full"
                   />
                 </div>
 

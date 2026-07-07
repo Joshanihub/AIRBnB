@@ -413,28 +413,18 @@ function RoomsContent() {
                           </select>
                       </div>
 
-                      {/* Check-in Date */}
-                      <div className="space-y-3">
-                          <label className="text-[10px] font-black text-bnb-silver/40 uppercase tracking-widest ml-1">Check In</label>
-                          <input
-                            type="date"
-                            className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50"
-                            value={checkIn}
-                            onChange={(e) => setCheckIn(e.target.value)}
-                            min={new Date().toISOString().split('T')[0]}
-                          />
-                      </div>
-
-                      {/* Check-out Date */}
-                      <div className="space-y-3">
-                          <label className="text-[10px] font-black text-bnb-silver/40 uppercase tracking-widest ml-1">Check Out</label>
-                          <input
-                            type="date"
-                            className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50"
-                            value={checkOut}
-                            onChange={(e) => setCheckOut(e.target.value)}
-                            min={checkIn || new Date().toISOString().split('T')[0]}
-                          />
+                      {/* Check-in / Check-out Dates */}
+                      <div className="space-y-3 col-span-1 sm:col-span-2">
+                          <label className="text-[10px] font-black text-bnb-silver/40 uppercase tracking-widest ml-1">Dates</label>
+                          <div className="relative">
+                            <ModernDatePicker
+                              checkIn={checkIn}
+                              checkOut={checkOut}
+                              onCheckInChange={setCheckIn}
+                              onCheckOutChange={setCheckOut}
+                              className="w-full"
+                            />
+                          </div>
                       </div>
 
                       {/* Instant Book */}

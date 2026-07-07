@@ -246,7 +246,7 @@ export const CloudinaryUpload: React.FC<CloudinaryUploadProps> = ({
       <div
         className={cn(
           'border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors',
-          dragActive ? 'border-info bg-blue-50' : 'border-gray-300 hover:border-gray-400',
+          dragActive ? 'border-brand bg-brand/5' : 'border-gray-300 hover:border-gray-400',
           (disabled || uploading) && 'opacity-50 cursor-not-allowed'
         )}
         onDragEnter={handleDrag}

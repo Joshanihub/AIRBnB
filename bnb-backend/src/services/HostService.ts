@@ -278,6 +278,96 @@ export class HostService {
     if (category) {
       return resources.filter(r => r.category === category);
     }
-    return resources;
+  }
+
+  /**
+   * Get properties for a host
+   */
+  static async getHostProperties(hostId: string) {
+    const { data, error } = await supabase
+      .from('rooms')
+      .select('id, title, location, price_per_night, currency, status, avg_rating, created_at, capacity, bedrooms, amenities, category, base_price, min_price, max_price, smart_pricing_enabled, images:room_images(url, is_primary)')
+      .eq('host_id', hostId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    
+    // Process formatting similar to the frontend's expected properties format
+    return (data || []).map(p => ({
+      ...p,
+      name: p.title,
+      images: p.images || []
+    }));
+  }
+
+  /**
+   * Get smart pricing suggestion for a property using AI
+   */
+  static async getSmartPricingSuggestion(hostId: string, propertyId: string) {
+    // 1. Verify ownership and get property data
+    const { data: room, error } = await supabase
+      .from('rooms')
+      .select('id, title, location, price_per_night, capacity, bedrooms, amenities, category, host_id')
+      .eq('id', propertyId)
+      .single();
+
+    if (error || !room) {
+      throw new Error('Property not found');
+    }
+
+    if (room.host_id !== hostId) {
+      throw new Error('Unauthorized: You do not own this property');
+    }
+
+    // 2. Call AI Service to generate a suggestion
+    const { aiService } = await import('./ai.service.js');
+    
+    const suggestion = await aiService.generatePricingSuggestion({
+      id: room.id,
+      address: room.location,
+      property_type: 'Entire Home', // Fallback or map from DB if available
+      bedrooms: room.bedrooms,
+      capacity: room.capacity,
+      amenities: room.amenities,
+      category: room.category,
+    });
+
+    return suggestion;
+  }
+
+  /**
+   * Get AI-powered optimization tips for a host's property listing
+   */
+  static async getOptimizationTips(hostId: string, propertyId: string) {
+    const { data: room, error } = await supabase
+      .from('rooms')
+      .select(`
+        id, title, description, location, price_per_night, category,
+        amenities, capacity, avg_rating, host_id,
+        room_images(id),
+        reviews(id)
+      `)
+      .eq('id', propertyId)
+      .single();
+
+    if (error || !room) throw new Error('Property not found');
+    if (room.host_id !== hostId) throw new Error('Unauthorized: You do not own this property');
+
+    const { aiService } = await import('./ai.service.js');
+
+    const tips = await aiService.analyzeListingForTips({
+      title: room.title,
+      description: room.description ?? undefined,
+      location: room.location,
+      price_per_night: room.price_per_night,
+      category: room.category ?? undefined,
+      amenities: room.amenities ?? [],
+      capacity: room.capacity ?? undefined,
+      avg_rating: room.avg_rating ?? undefined,
+      total_reviews: Array.isArray(room.reviews) ? room.reviews.length : 0,
+      image_count: Array.isArray(room.room_images) ? room.room_images.length : 0,
+    });
+
+    return tips;
   }
 }
