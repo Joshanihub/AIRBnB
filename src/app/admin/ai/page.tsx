@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { 
@@ -304,9 +305,7 @@ const mockPricingInsights: PricingInsight[] = [
 ];
 
 export default function AIAdminPage() {
-  const [features, setFeatures] = useState<AIFeature[]>([]);
-  const [fraudAlerts, setFraudAlerts] = useState<FraudAlert[]>([]);
-  const [pricingInsights, setPricingInsights] = useState<PricingInsight[]>([]);
+  const queryClient = useQueryClient();
   const [selectedFeature, setSelectedFeature] = useState<AIFeature | null>(null);
   const [showFeatureModal, setShowFeatureModal] = useState(false);
   const [selectedAlert, setSelectedAlert] = useState<FraudAlert | null>(null);
@@ -314,52 +313,48 @@ export default function AIAdminPage() {
   const [selectedInsight, setSelectedInsight] = useState<PricingInsight | null>(null);
   const [showInsightModal, setShowInsightModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'features' | 'fraud' | 'pricing'>('features');
-  const [loading, setLoading] = useState(true);
 
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [featuresRes, alertsRes, insightsRes] = await Promise.allSettled([
-        axios.get(`${apiBaseUrl}/admin/ai/features`),
-        axios.get(`${apiBaseUrl}/admin/ai/fraud-alerts`),
-        axios.get(`${apiBaseUrl}/admin/ai/pricing-insights`)
-      ]);
+  const { data: features = [], isLoading: featuresLoading } = useQuery<AIFeature[]>({
+    queryKey: ['admin-ai-features'],
+    queryFn: async () => {
+      const res = await axios.get(`${apiBaseUrl}/admin/ai/features`);
+      return res.data ?? [];
+    },
+    placeholderData: mockAIFeatures,
+    staleTime: 1000 * 60 * 2,
+  });
 
-      if (featuresRes.status === 'fulfilled') {
-        setFeatures(featuresRes.value.data || []);
-      }
-      if (alertsRes.status === 'fulfilled') {
-        setFraudAlerts(alertsRes.value.data.alerts || []);
-      }
-      if (insightsRes.status === 'fulfilled') {
-        setPricingInsights(insightsRes.value.data.insights || []);
-      }
-    } catch (error) {
-      console.error('Failed to load AI data:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [apiBaseUrl]);
+  const { data: fraudAlerts = [], isLoading: alertsLoading } = useQuery<FraudAlert[]>({
+    queryKey: ['admin-ai-fraud-alerts'],
+    queryFn: async () => {
+      const res = await axios.get(`${apiBaseUrl}/admin/ai/fraud-alerts`);
+      return res.data?.alerts ?? [];
+    },
+    placeholderData: mockFraudAlerts,
+    staleTime: 1000 * 30,
+  });
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const { data: pricingInsights = [], isLoading: insightsLoading } = useQuery<PricingInsight[]>({
+    queryKey: ['admin-ai-pricing-insights'],
+    queryFn: async () => {
+      const res = await axios.get(`${apiBaseUrl}/admin/ai/pricing-insights`);
+      return res.data?.insights ?? [];
+    },
+    placeholderData: mockPricingInsights,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const loading = featuresLoading || alertsLoading || insightsLoading;
 
   const toggleFeature = async (featureId: string) => {
     try {
       const currentFeature = features.find(f => f.id === featureId);
       if (!currentFeature) return;
-
       const newStatus = currentFeature.status === 'active' ? 'inactive' : 'active';
       await axios.put(`${apiBaseUrl}/admin/ai/features/${featureId}/status`, { status: newStatus });
-      
-      setFeatures(prev => prev.map(feature => 
-        feature.id === featureId 
-          ? { ...feature, status: newStatus }
-          : feature
-      ));
+      queryClient.invalidateQueries({ queryKey: ['admin-ai-features'] });
     } catch (error) {
       console.error('Failed to toggle feature:', error);
     }
@@ -368,9 +363,7 @@ export default function AIAdminPage() {
   const resolveAlert = async (alertId: string, resolution: 'resolved' | 'false_positive') => {
     try {
       await axios.put(`${apiBaseUrl}/admin/ai/fraud-alerts/${alertId}/status`, { status: resolution });
-      setFraudAlerts(prev => prev.map(alert => 
-        alert.id === alertId ? { ...alert, status: resolution } : alert
-      ));
+      queryClient.invalidateQueries({ queryKey: ['admin-ai-fraud-alerts'] });
     } catch (error) {
       console.error('Failed to resolve alert:', error);
     }
@@ -379,9 +372,7 @@ export default function AIAdminPage() {
   const applyPricingInsight = async (insightId: string) => {
     try {
       await axios.put(`${apiBaseUrl}/admin/ai/pricing-insights/${insightId}/apply`);
-      setPricingInsights(prev => prev.map(insight => 
-        insight.id === insightId ? { ...insight, status: 'applied' } : insight
-      ));
+      queryClient.invalidateQueries({ queryKey: ['admin-ai-pricing-insights'] });
     } catch (error) {
       console.error('Failed to apply insight:', error);
     }
@@ -390,9 +381,7 @@ export default function AIAdminPage() {
   const rejectPricingInsight = async (insightId: string) => {
     try {
       await axios.put(`${apiBaseUrl}/admin/ai/pricing-insights/${insightId}/reject`);
-      setPricingInsights(prev => prev.map(insight => 
-        insight.id === insightId ? { ...insight, status: 'rejected' } : insight
-      ));
+      queryClient.invalidateQueries({ queryKey: ['admin-ai-pricing-insights'] });
     } catch (error) {
       console.error('Failed to reject insight:', error);
     }
@@ -560,7 +549,7 @@ export default function AIAdminPage() {
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-bnb-silver">Efficiency Gain</span>
-                        <span className="text-blue-400">+{feature.impact.efficiencyGain}%</span>
+                        <span className="text-info">+{feature.impact.efficiencyGain}%</span>
                       </div>
                     </div>
                     
@@ -612,7 +601,7 @@ export default function AIAdminPage() {
                           ${alert.status === 'pending' ? 'bg-warning/10 border-warning/20' : ''}
                           ${alert.status === 'investigating' ? 'bg-bnb-accent/10 border-bnb-accent/20' : ''}
                           ${alert.status === 'resolved' ? 'bg-success/10 border-success/20 opacity-60' : ''}
-                          ${alert.status === 'false_positive' ? 'bg-blue-500/10 border-blue-500/20 opacity-60' : ''}
+                          ${alert.status === 'false_positive' ? 'bg-info/10 border-info/20 opacity-60' : ''}
                           hover:bg-bnb-glass/50
                         `}
                         onClick={() => {
@@ -677,7 +666,7 @@ export default function AIAdminPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-bnb-silver">False Positives</span>
-                      <span className="text-sm text-blue-400">
+                      <span className="text-sm text-info">
                         {fraudAlerts.filter(alert => alert.status === 'false_positive').length}
                       </span>
                     </div>
@@ -732,7 +721,7 @@ export default function AIAdminPage() {
                         transition={{ delay: 0.3 + index * 0.05 }}
                         className={`
                           p-4 rounded-lg border cursor-pointer transition-all
-                          ${insight.status === 'pending' ? 'bg-blue-500/10 border-blue-500/20' : ''}
+                          ${insight.status === 'pending' ? 'bg-info/10 border-info/20' : ''}
                           ${insight.status === 'applied' ? 'bg-success/10 border-success/20' : ''}
                           ${insight.status === 'rejected' ? 'bg-error/10 border-error/20' : ''}
                           hover:bg-bnb-glass/50

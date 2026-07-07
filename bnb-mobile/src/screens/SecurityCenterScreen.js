@@ -66,6 +66,13 @@ export default function SecurityCenterScreen({ navigation }) {
   const fetchSecurityData = async () => {
     try {
       setLoading(true);
+      if (!supabase) {
+        setSessions([]);
+        setActivityLog([]);
+        setLoading(false);
+        return;
+      }
+
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       
@@ -84,11 +91,10 @@ export default function SecurityCenterScreen({ navigation }) {
           setSessions(data.sessions || []);
         }
       } catch (e) {
-        // Use mock data if API fails
-        setSessions([
-          { id: 1, device_info: 'iPhone 15 Pro', created_at: new Date().toISOString(), is_current: true },
-          { id: 2, device_info: 'Chrome on Windows', created_at: new Date(Date.now() - 86400000).toISOString(), is_current: false },
-        ]);
+        if (__DEV__) {
+          console.warn('Sessions unavailable:', e?.message || e);
+        }
+        setSessions([]);
       }
 
       // Fetch activity
@@ -101,12 +107,10 @@ export default function SecurityCenterScreen({ navigation }) {
           setActivityLog(data.activities || []);
         }
       } catch (e) {
-        // Use mock data
-        setActivityLog([
-          { id: 1, action: 'LOGIN_SUCCESS', ip_address: '192.168.1.1', created_at: new Date().toISOString() },
-          { id: 2, action: 'PROFILE_UPDATED', ip_address: '192.168.1.1', created_at: new Date(Date.now() - 3600000).toISOString() },
-          { id: 3, action: 'PASSWORD_CHANGED', ip_address: '192.168.1.1', created_at: new Date(Date.now() - 86400000).toISOString() },
-        ]);
+        if (__DEV__) {
+          console.warn('Activity unavailable:', e?.message || e);
+        }
+        setActivityLog([]);
       }
 
       // Calculate security score
@@ -153,6 +157,8 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
+              if (!supabase) return;
+
               const { data } = await supabase.auth.getSession();
               const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
@@ -180,6 +186,8 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
+              if (!supabase) return;
+
               const { data } = await supabase.auth.getSession();
               const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/revoke-all`, {

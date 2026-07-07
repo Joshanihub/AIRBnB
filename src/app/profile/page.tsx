@@ -27,6 +27,8 @@ import { Input } from '@/components/ui';
 import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/services/api';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { createClient } from '@/lib/supabase/client';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LanguageCode, CurrencyCode } from '@/utils/localeDetection';
 
@@ -34,12 +36,9 @@ export default function ProfilePage() {
   const { user, token, login, logout } = useAuth();
   const { lang, changeLanguage, currency, changeCurrency, t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [fullUser, setFullUser] = useState<any>(null);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const [tripStats, setTripStats] = useState({ completed: 0, upcoming: 0 });
-  const [reviewsWritten, setReviewsWritten] = useState<any[]>([]);
+  const supabase = createClient();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -51,71 +50,71 @@ export default function ProfilePage() {
     preferred_currency: currency
   });
 
+  const { data: fullUser, refetch: refetchUser } = useQuery({
+    queryKey: ['profile', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('users').select('*').eq('id', user?.id).single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id
+  });
+
+  const { data: tripStats = { completed: 0, upcoming: 0 } } = useQuery({
+    queryKey: ['profile-bookings', user?.id],
+    queryFn: async () => {
+      const res = await api.get('/bookings/my-bookings');
+      const bookings = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+      const now = new Date();
+      const completed = bookings.filter((b: any) => b.status === 'checked_out' || new Date(b.check_out) < now).length;
+      const upcoming = bookings.filter((b: any) => b.status === 'confirmed' && new Date(b.check_in) >= now).length;
+      return { completed, upcoming };
+    },
+    enabled: !!user?.id
+  });
+
+  const { data: reviewsWritten = [] } = useQuery({
+    queryKey: ['profile-reviews', user?.id],
+    queryFn: async () => {
+      const res = await api.get('/reviews/my-reviews');
+      return Array.isArray(res.data) ? res.data : (res.data?.reviews || []);
+    },
+    enabled: !!user?.id
+  });
+
   useEffect(() => {
-    const fetchMe = async () => {
-        try {
-            const res = await api.get('/auth/me');
-            setFullUser(res.data);
-            setFormData({
-                name: res.data.name || '',
-                email: res.data.email || '',
-                phone: res.data.phone || '',
-                preferred_language: (res.data.preferred_language as LanguageCode) || lang,
-                preferred_currency: (res.data.preferred_currency as CurrencyCode) || currency
-            });
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    const fetchBookings = async () => {
-      try {
-        const res = await api.get('/bookings/my-bookings');
-        const bookings = Array.isArray(res.data) ? res.data : [];
-        const now = new Date();
-        const completed = bookings.filter((b: any) => b.status === 'checked_out' || new Date(b.check_out) < now).length;
-        const upcoming = bookings.filter((b: any) => b.status === 'confirmed' && new Date(b.check_in) >= now).length;
-        setTripStats({ completed, upcoming });
-      } catch (err) {
-        console.error('Failed to fetch bookings for profile:', err);
-      }
-    };
-
-    const fetchReviews = async () => {
-      try {
-        const res = await api.get('/reviews/my-reviews');
-        setReviewsWritten(Array.isArray(res.data) ? res.data : (res.data?.reviews || []));
-      } catch (err) {
-        console.error('Failed to fetch reviews for profile:', err);
-      }
-    };
-
-    fetchMe();
-    if (token) {
-      fetchBookings();
-      fetchReviews();
+    if (fullUser) {
+      setFormData({
+        name: fullUser.full_name || '',
+        email: fullUser.email || '',
+        phone: fullUser.phone || '',
+        preferred_language: (fullUser.preferred_language as LanguageCode) || lang,
+        preferred_currency: (fullUser.preferred_currency as CurrencyCode) || currency
+      });
     }
-  }, [lang, currency, token]);
+  }, [fullUser, lang, currency]);
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const res = await api.patch('/auth/profile', formData);
-      setFullUser(res.data.user);
-
-      // Sync global state
+  const updateMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      const res = await api.patch('/auth/profile', data);
+      return res.data;
+    },
+    onSuccess: () => {
       changeLanguage(formData.preferred_language as LanguageCode);
       changeCurrency(formData.preferred_currency as CurrencyCode);
-
       setShowSuccessToast(true);
       setIsEditing(false);
+      refetchUser();
       setTimeout(() => setShowSuccessToast(false), 3000);
-    } catch (err) {
+    },
+    onError: (err) => {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
+  });
+
+  const handleUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateMutation.mutate(formData);
   };
 
   return (
@@ -127,8 +126,8 @@ export default function ProfilePage() {
           <div className="glass-panel p-8 rounded-[40px] border-white/5 text-center relative overflow-hidden">
             <div className="relative z-10">
               <div className="w-32 h-32 rounded-[40px] bg-white/5 border-4 border-bnb-dark mx-auto overflow-hidden relative">
-                {fullUser?.profile_picture_url ? (
-                  <Image src={fullUser.profile_picture_url} alt="Profile picture" fill className="object-cover" />
+                {fullUser?.avatar_url ? (
+                  <Image src={fullUser.avatar_url} alt="Profile picture" fill className="object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-bnb-silver/20">
                     <UserIcon className="w-12 h-12" />
@@ -137,7 +136,7 @@ export default function ProfilePage() {
               </div>
               <div className="mt-6">
                 <div className="flex items-center justify-center gap-2">
-                    <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{fullUser?.name || 'Explorer'}</h2>
+                    <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{fullUser?.full_name || 'Explorer'}</h2>
                     {fullUser?.is_verified && <Verified className="text-bnb-accent" size={20} />}
                 </div>
                 <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] mt-1">Trust Score: {fullUser?.trust_score || 0}%</p>
@@ -235,7 +234,7 @@ export default function ProfilePage() {
 
               {isEditing && (
                 <div className="pt-6">
-                  <Button type="submit" isLoading={loading} className="btn-primary px-12 h-14 gap-2">
+                  <Button type="submit" isLoading={updateMutation.isPending} className="btn-primary px-12 h-14 gap-2">
                     <Save className="w-4 h-4" /> Sync Preferences
                   </Button>
                 </div>
@@ -325,7 +324,7 @@ export default function ProfilePage() {
                     <div>
                       <p className="font-bold text-bnb-cream">Complete your profile</p>
                       <p className="text-xs text-bnb-silver/40">
-                        Your Airbnb profile is an important part of every reservation.
+                        Your Hearth profile is an important part of every reservation.
                       </p>
                     </div>
                   </div>

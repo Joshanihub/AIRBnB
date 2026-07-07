@@ -32,42 +32,30 @@ import api from '@/services/api';
 import Link from 'next/link';
 
 interface ApiConversation {
-  id: number;
-  conversation_id: number;
+  id: string;
+  conversation_id: string;
+  other_user_id: string;
   name: string;
-  business_name: string | null;
-  profile_picture_url: string | null;
+  avatar_url: string | null;
   last_message: string;
   last_message_at: string;
   unread_count: number;
 }
 
 interface ApiMessage {
-  id: number;
-  conversation_id: number;
-  sender_id: number;
-  receiver_id: number;
+  id: string;
+  conversation_id: string;
+  sender_id: string;
   content: string;
   is_read: boolean;
-  context_id: string | null;
-  translation: any;
   created_at: string;
-  users_Message_sender_idTousers?: {
-    id: number;
-    name: string;
-    profile_picture_url: string | null;
-  };
 }
 
 interface SearchUser {
-  id: number;
-  name: string;
-  business_name: string | null;
-  profile_picture_url: string | null;
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
   role: string;
-  is_superhost: boolean;
-  trust_score: number;
-  property_count: number;
 }
 
 export default function MessagingPage() {
@@ -100,23 +88,23 @@ export default function MessagingPage() {
   const fetchConversations = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await api.get('/chat/conversations');
-      setConversations(res.data);
-    } catch (error) {
-      console.error('Failed to fetch conversations:', error);
+      const res = await api.get('/messages/conversations');
+      setConversations(res.data?.data || res.data || []);
+    } catch {
+      // silent fail — show empty state
     } finally {
       setLoading(false);
     }
   }, [token]);
 
   // Fetch messages for a conversation
-  const fetchMessages = useCallback(async (otherUserId: number) => {
+  const fetchMessages = useCallback(async (conversationId: string) => {
     if (!token) return;
     try {
-      const res = await api.get(`/chat/${otherUserId}`);
-      setMessages(res.data);
-    } catch (error) {
-      console.error('Failed to fetch messages:', error);
+      const res = await api.get(`/messages/${conversationId}`);
+      setMessages(res.data?.data || res.data || []);
+    } catch {
+      // silent fail
     }
   }, [token]);
 
@@ -143,7 +131,7 @@ export default function MessagingPage() {
     setSelectedConversation(conv);
     setMobileShowChat(true);
     setMessagesLoading(true);
-    await fetchMessages(conv.id);
+    await fetchMessages(conv.conversation_id || conv.id);
     setMessagesLoading(false);
   };
 
@@ -157,31 +145,25 @@ export default function MessagingPage() {
 
     // Optimistic update
     const optimisticMsg: ApiMessage = {
-      id: Date.now(),
-      conversation_id: selectedConversation.conversation_id,
-      sender_id: user?.id || 0,
-      receiver_id: selectedConversation.id,
+      id: crypto.randomUUID(),
+      conversation_id: selectedConversation.conversation_id || selectedConversation.id,
+      sender_id: user?.id?.toString() || '',
       content,
       is_read: false,
-      context_id: null,
-      translation: null,
       created_at: new Date().toISOString(),
     };
     setMessages(prev => [...prev, optimisticMsg]);
 
     try {
-      await api.post('/chat/send', {
-        receiver_id: selectedConversation.id,
+      await api.post('/messages/send', {
+        conversation_id: selectedConversation.conversation_id || selectedConversation.id,
         content,
       });
-      // Refresh messages to get server-confirmed version
-      await fetchMessages(selectedConversation.id);
+      await fetchMessages(selectedConversation.conversation_id || selectedConversation.id);
       fetchConversations();
-    } catch (error) {
-      console.error('Failed to send message:', error);
-      // Remove optimistic message on failure
+    } catch {
       setMessages(prev => prev.filter(m => m.id !== optimisticMsg.id));
-      setNewMessage(content); // Restore the message
+      setNewMessage(content);
     } finally {
       setSending(false);
     }
@@ -195,10 +177,10 @@ export default function MessagingPage() {
     }
     setSearchingUsers(true);
     try {
-      const res = await api.get(`/chat/search-users?query=${encodeURIComponent(query)}`);
-      setSearchResults(res.data);
-    } catch (error) {
-      console.error('Failed to search users:', error);
+      const res = await api.get(`/users/search?query=${encodeURIComponent(query)}`);
+      setSearchResults(res.data?.data || res.data || []);
+    } catch {
+      console.error('Failed to search users');
     } finally {
       setSearchingUsers(false);
     }
@@ -214,10 +196,10 @@ export default function MessagingPage() {
   const startNewConversation = (targetUser: SearchUser) => {
     const newConv: ApiConversation = {
       id: targetUser.id,
-      conversation_id: 0,
-      name: targetUser.name,
-      business_name: targetUser.business_name,
-      profile_picture_url: targetUser.profile_picture_url,
+      conversation_id: '',
+      other_user_id: targetUser.id,
+      name: targetUser.full_name,
+      avatar_url: targetUser.avatar_url,
       last_message: '',
       last_message_at: new Date().toISOString(),
       unread_count: 0,
@@ -245,8 +227,7 @@ export default function MessagingPage() {
 
   const filteredConversations = conversations.filter(conv => {
     if (!searchTerm) return true;
-    return conv.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           conv.business_name?.toLowerCase().includes(searchTerm.toLowerCase());
+    return conv.name.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
   // Auth guard
@@ -299,10 +280,10 @@ export default function MessagingPage() {
                   onClick={() => startNewConversation(u)}
                   className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-bnb-glass/50 transition-colors text-left"
                 >
-                  <Avatar src={u.profile_picture_url || `https://ui-avatars.com/api/?name=${u.name}&background=EB5E28&color=fff`} alt={u.name} size="sm" />
+                  <Avatar src={u.avatar_url || `https://ui-avatars.com/api/?name=${u.full_name}&background=EB5E28&color=fff`} alt={u.full_name} size="sm" />
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-bnb-cream truncate">{u.name}</p>
-                    <p className="text-xs text-bnb-silver">{u.role.toLowerCase() === 'host' ? 'Host' : 'Guest'} {u.is_superhost ? '· Superhost' : ''}</p>
+                    <p className="font-medium text-bnb-cream truncate">{u.full_name}</p>
+                    <p className="text-xs text-bnb-silver">{u.role.toLowerCase() === 'host' ? 'Host' : 'Guest'}</p>
                   </div>
                 </button>
               ))}
@@ -343,7 +324,7 @@ export default function MessagingPage() {
               >
                 <div className="flex items-start gap-3">
                   <Avatar
-                    src={conversation.profile_picture_url || `https://ui-avatars.com/api/?name=${conversation.name}&background=EB5E28&color=fff`}
+                    src={conversation.avatar_url || `https://ui-avatars.com/api/?name=${conversation.name}&background=EB5E28&color=fff`}
                     alt={conversation.name}
                     size="md"
                   />
@@ -357,13 +338,6 @@ export default function MessagingPage() {
                         {formatTimestamp(conversation.last_message_at)}
                       </span>
                     </div>
-                    
-                    {conversation.business_name && (
-                      <div className="flex items-center gap-1 text-xs text-bnb-silver mb-1">
-                        <Home className="w-3 h-3" />
-                        <span className="truncate">{conversation.business_name}</span>
-                      </div>
-                    )}
                     
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-bnb-silver truncate flex-1">
@@ -395,7 +369,7 @@ export default function MessagingPage() {
                   <ArrowLeft className="w-5 h-5 text-bnb-cream" />
                 </button>
                 <Avatar
-                  src={selectedConversation.profile_picture_url || `https://ui-avatars.com/api/?name=${selectedConversation.name}&background=EB5E28&color=fff`}
+                  src={selectedConversation.avatar_url || `https://ui-avatars.com/api/?name=${selectedConversation.name}&background=EB5E28&color=fff`}
                   alt={selectedConversation.name}
                   size="md"
                 />
@@ -404,9 +378,6 @@ export default function MessagingPage() {
                   <h3 className="font-semibold text-bnb-cream">
                     {selectedConversation.name}
                   </h3>
-                  {selectedConversation.business_name && (
-                    <p className="text-sm text-bnb-silver">{selectedConversation.business_name}</p>
-                  )}
                 </div>
               </div>
             </div>
@@ -423,8 +394,7 @@ export default function MessagingPage() {
               </div>
             ) : (
               messages.map((message) => {
-                const isMe = message.sender_id === user?.id;
-                const sender = message.users_Message_sender_idTousers;
+                const isMe = message.sender_id === user?.id?.toString();
                 return (
                   <div
                     key={message.id}
@@ -434,8 +404,8 @@ export default function MessagingPage() {
                       <div className="flex items-end gap-2 mb-1">
                         {!isMe && (
                           <Avatar
-                            src={sender?.profile_picture_url || selectedConversation.profile_picture_url || `https://ui-avatars.com/api/?name=${sender?.name || selectedConversation.name}&background=EB5E28&color=fff`}
-                            alt={sender?.name || selectedConversation.name}
+                            src={selectedConversation.avatar_url || `https://ui-avatars.com/api/?name=${selectedConversation.name}&background=EB5E28&color=fff`}
+                            alt={selectedConversation.name}
                             size="sm"
                           />
                         )}
@@ -457,7 +427,7 @@ export default function MessagingPage() {
                         <span>{formatTimestamp(message.created_at)}</span>
                         {isMe && (
                           message.is_read 
-                            ? <CheckCheck className="w-3 h-3 text-blue-400" />
+                            ? <CheckCheck className="w-3 h-3 text-info" />
                             : <Check className="w-3 h-3 text-bnb-silver" />
                         )}
                       </div>

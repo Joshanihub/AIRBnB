@@ -1,5 +1,17 @@
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
+const supabasePublicKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  '';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublicKey,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: supabasePublicKey,
+  },
   allowedDevOrigins: ["127.0.0.1"],
   distDir: process.env.NEXT_DIST_DIR || ".next-final",
   compress: true,
@@ -35,13 +47,13 @@ const nextConfig = {
       {
         protocol: 'http',
         hostname: 'localhost',
-        port: '5000',
+        port: '4000',
         pathname: '/uploads/**',
       },
       {
         protocol: 'http',
         hostname: '127.0.0.1',
-        port: '5000',
+        port: '4000',
         pathname: '/uploads/**',
       },
       {
@@ -73,7 +85,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:5000/api/v1/:path*',
+        destination: 'http://localhost:4000/api/v1/:path*',
       },
     ];
   },

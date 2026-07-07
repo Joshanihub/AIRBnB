@@ -54,7 +54,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
       className={`group relative mira-card-listing cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
-      {/* Image Section - Airbnb Style with Mira Theme */}
+      {/* Image Section - Hearth Style with Mira Theme */}
       <div className="relative aspect-square overflow-hidden">
         <CloudinaryImage
           publicId={service.images?.[0]?.publicId || 'placeholder'}
@@ -68,7 +68,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         {/* Gradient Overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         
-        {/* Favorite Button - Airbnb Style */}
+        {/* Favorite Button - Hearth Style */}
         <button
           onClick={handleFavoriteToggle}
           className="absolute top-3 right-3 p-2.5 bg-white/95 backdrop-blur-sm rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 group/favorite border border-bnb-neutral-200"
@@ -96,7 +96,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
         )}
       </div>
 
-      {/* Content Section - Airbnb Style with Mira Theme */}
+      {/* Content Section - Hearth Style with Mira Theme */}
       <div className="p-3 space-y-1">
         {/* Service Title */}
         <h3 className="text-sm font-semibold text-bnb-text-on-light line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
@@ -125,7 +125,7 @@ const EnhancedServiceCard: React.FC<EnhancedServiceCardProps> = ({
           </div>
         )}
 
-        {/* Price - Airbnb Style with Mira Theme */}
+        {/* Price - Hearth Style with Mira Theme */}
         <div className="text-sm font-semibold text-bnb-text-on-light">
           <span className="text-bnb-accent">{formatCurrency(service.base_price, service.currency, currentLanguage)}</span>
           <span className="font-normal text-bnb-text-muted-on-light"> per service</span>

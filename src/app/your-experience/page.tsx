@@ -24,7 +24,7 @@ export default function YourExperiencePage() {
           {/* My Bookings */}
           <Link href="/my-bookings" className="group">
             <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-bnb-accent/30 transition-all h-full hover:scale-105">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-info to-info-dark flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <Calendar size={24} className="text-white" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">My Bookings</h3>
@@ -88,7 +88,7 @@ export default function YourExperiencePage() {
           {/* Explore */}
           <Link href="/explore" className="group">
             <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-bnb-accent/30 transition-all h-full hover:scale-105">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#FF5A1F] to-[#E04A0F] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <Compass size={24} className="text-white" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">Explore</h3>

@@ -9,6 +9,8 @@ import { Button, GlassButton, Card, CardContent, PropertyCard, ServiceCard, Badg
 import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
 import EnhancedServiceCard from '@/components/services/EnhancedServiceCard';
 import LocationSearchModal from '@/components/search/LocationSearchModal';
+import AiSearchModal from '@/components/search/AiSearchModal';
+import { Sparkles } from 'lucide-react';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
@@ -45,6 +47,7 @@ export default function HomePage() {
   const router = useRouter();
   const { t, formatPrice } = useTranslation();
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
   const { location, setAndSearchLocation, nearbyProperties } = useLocationSearch();
   const [featuredExperiences, setFeaturedExperiences] = useState<any[]>([]);
   const [featuredServices, setFeaturedServices] = useState<any[]>([]);
@@ -64,23 +67,25 @@ export default function HomePage() {
         const response = await api.get('/rooms/featured?limit=50'); // Get more to apply distribution
 
         // Transform room data to experience format
-        const rooms = response.data || [];
+        const rooms = response.data?.data || response.data || [];
         const experiences = rooms.map((room: any) => ({
           id: room.id.toString(),
-          title: room.name,
-          description: room.description || 'Amazing experience waiting for you',
-          category: 'experience' as const,
-          location: room.address || 'Location TBD',
+          title: room.title || room.name,
+          description: room.description || 'Amazing stay waiting for you',
+          category: room.category || 'experience' as const,
+          location: room.location || room.address || 'Nairobi, Kenya',
           price: room.price_per_night,
-          currency: room.currency || 'USD',
+          currency: room.currency || 'KES',
           rating: parseFloat(room.avg_rating) || 0,
           reviewCount: room.review_count || 0,
           duration: 'Flexible',
-          maxGroupSize: room.capacity || 2,
-          images: room.RoomImage?.map((img: any) => img.image_url) || ['/api/placeholder/400/400'],
+          maxGroupSize: room.max_guests || room.capacity || 2,
+          images: room.images?.map((img: any) => img.url || img.image_url) ||
+                  room.RoomImage?.map((img: any) => img.image_url) ||
+                  ['/api/placeholder/400/400'],
           host: {
-            name: room.users?.name || 'Host',
-            isSuperhost: room.users?.name?.includes('Super') || false
+            name: room.host?.full_name || room.host?.name || room.users?.name || 'Host',
+            isSuperhost: false
           },
           isGuestFavorite: room.is_spotlight || false
         }));
@@ -173,6 +178,14 @@ export default function HomePage() {
                 </span>
               </button>
             </Link>
+            
+            <button 
+              className="bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 text-sm sm:text-base font-semibold px-6 sm:px-8 py-3 sm:py-4 rounded-xl w-full sm:w-auto transition-all hover:-translate-y-1 group flex items-center justify-center gap-2"
+              onClick={() => setShowAiModal(true)}
+            >
+              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-brand-accent group-hover:animate-pulse" />
+              AI Magic Search
+            </button>
             <button
               onClick={() => setShowLocationModal(true)}
               className="bnb-btn-ghost w-full sm:w-auto text-sm"
@@ -385,6 +398,11 @@ export default function HomePage() {
         isOpen={showLocationModal}
         onClose={() => setShowLocationModal(false)}
         onLocationSet={handleLocationSet}
+      />
+      
+      <AiSearchModal
+        isOpen={showAiModal}
+        onClose={() => setShowAiModal(false)}
       />
     </div>
   );

@@ -417,7 +417,7 @@ function ServicesPageContent() {
       </section>
       {/* Header / Search */}
       <section className="sticky top-0 z-20 bg-bnb-dark/95 backdrop-blur-md border-b border-bnb-silver/10">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 py-4">
           <div className="flex flex-col lg:flex-row gap-4 items-center">
             <div className="flex-1 w-full">
               <div className="glass-panel rounded-xl p-3 flex items-center gap-3">
@@ -480,7 +480,7 @@ function ServicesPageContent() {
       {/* Filters Panel */}
       {showFilters && (
         <section className="bg-bnb-silver/5 border-b border-bnb-silver/10">
-          <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 py-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {/* Categories */}
               <div>
@@ -599,7 +599,7 @@ function ServicesPageContent() {
       )}
 
       {/* Results Header */}
-      <section className="max-w-7xl mx-auto px-4 py-6">
+      <section className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 py-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-bnb-cream mb-1">Available Services</h1>
@@ -627,7 +627,7 @@ function ServicesPageContent() {
       </section>
 
       {/* Services Grid/List */}
-      <section className="max-w-7xl mx-auto px-4 pb-12">
+      <section className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 pb-12">
         {loading && filters.page === 1 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[...Array(12)].map((_, index) => (

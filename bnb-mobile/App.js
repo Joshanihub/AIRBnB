@@ -408,7 +408,7 @@ function RootNavigator() {
     // Simulate initial load / check for stored auth
     const bootstrapAsync = async () => {
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
         const userData = await AsyncStorage.getItem('user');
         const onboardingSeen = await AsyncStorage.getItem('hasSeenOnboarding');
 

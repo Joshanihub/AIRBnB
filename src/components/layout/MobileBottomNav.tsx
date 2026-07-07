@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Home, Search, Heart, User, MessageSquare, Calendar, Plus, MapPin, Compass, Briefcase } from 'lucide-react';
+import { Home, Search, Heart, User, MessageSquare, Calendar, Plus, MapPin, Compass, Briefcase, Award } from 'lucide-react';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,11 +19,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { id: 'explore', name: 'Explore', icon: Compass, href: '/explore' },
-  { id: 'search', name: 'Search', icon: Search, href: '/rooms' },
   { id: 'stays', name: 'Stays', icon: Home, href: '/rooms' },
-  { id: 'bookings', name: 'Trips', icon: Calendar, href: '/my-bookings', requiresAuth: true },
-  { id: 'messages', name: 'Inbox', icon: MessageSquare, href: '/chat', requiresAuth: true },
+  { id: 'experiences', name: 'Studios', icon: Compass, href: '/experiences' },
+  { id: 'services', name: 'Services', icon: Briefcase, href: '/services' },
+  { id: 'pricing', name: 'Pricing', icon: Award, href: '/pricing' },
+  { id: 'profile', name: 'Profile', icon: User, href: '/profile', requiresAuth: true },
 ];
 
 const hostNavItem: NavItem = {

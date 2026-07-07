@@ -49,8 +49,8 @@ export default function ResetPasswordModal({
             <p className="text-sm font-medium text-gray-900">{userEmail}</p>
           </div>
 
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <p className="text-xs text-blue-800">
+          <div className="bg-blue-50 border border-info rounded-lg p-3">
+            <p className="text-xs text-info-dark">
               The user will receive an email with a link to reset their password. They have 1 hour to click the link.
             </p>
           </div>
@@ -67,7 +67,7 @@ export default function ResetPasswordModal({
           <button
             onClick={handleConfirm}
             disabled={loading}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50"
+            className="flex-1 px-4 py-2 bg-info-dark text-white rounded-lg hover:bg-info-dark font-medium disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send Reset Email'}
           </button>

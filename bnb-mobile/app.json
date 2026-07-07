@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "AIRBnb",
-    "slug": "bnb-mobile",
+    "name": "Hearth",
+    "slug": "hearth",
     "version": "1.0.0",
     "sdkVersion": "54.0.0",
     "scheme": "bnb-mobile",
@@ -18,7 +18,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.josh.airbnbbnb",
+      "bundleIdentifier": "com.josh.hearthbnb",
       "buildNumber": "1",
       "config": {
         "googleMapsApiKey": "REQUIRED_AT_BUILD_TIME"
@@ -35,7 +35,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#252422"
       },
-      "package": "com.josh.airbnbbnb",
+      "package": "com.josh.hearthbnb",
       "versionCode": 1,
       "config": {
         "googleMaps": {

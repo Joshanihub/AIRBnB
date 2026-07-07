@@ -15,7 +15,7 @@ export const errorHandler = (
   const statusCode = err.statusCode || 500;
   
   // Log error (in production, use a proper logger like winston/pino)
-  console.error(`[Error] ${err.name}: ${err.message}`, {
+  logger.error('Unhandled Error:', {
     path: req.path,
     method: req.method,
     details: err.details,

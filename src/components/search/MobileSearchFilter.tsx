@@ -6,6 +6,8 @@ import { Search, MapPin, Calendar, Users, SlidersHorizontal, X, ChevronRight, Ch
 import { clsx } from 'clsx';
 import { useRouter } from 'next/navigation';
 
+import { GuestSelect } from './GuestSelect';
+
 interface FilterOption {
   id: string;
   label: string;
@@ -302,44 +304,12 @@ export function MobileSearchFilter({ onSearch, initialFilters }: MobileSearchFil
                 )}
 
                 {activeStep === 'guests' && (
-                  <div className="space-y-4">
-                    {[
-                      { label: 'Adults', description: 'Ages 13 or above', key: 'adults' },
-                      { label: 'Children', description: 'Ages 2-12', key: 'children' },
-                      { label: 'Infants', description: 'Under 2', key: 'infants' },
-                    ].map((guestType) => (
-                      <div key={guestType.key} className="flex items-center justify-between py-3">
-                        <div>
-                          <p className="font-medium text-bnb-cream">{guestType.label}</p>
-                          <p className="text-xs text-bnb-silver/60">{guestType.description}</p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <button
-                            onClick={() => setTempFilters(prev => ({
-                              ...prev,
-                              guests: Math.max(1, prev.guests - 1)
-                            }))}
-                            disabled={tempFilters.guests <= 1}
-                            className="w-10 h-10 rounded-full border border-bnb-silver/30 flex items-center justify-center text-bnb-cream disabled:opacity-30"
-                          >
-                            -
-                          </button>
-                          <span className="w-8 text-center font-bold text-bnb-cream">
-                            {guestType.key === 'adults' ? tempFilters.guests : 0}
-                          </span>
-                          <button
-                            onClick={() => setTempFilters(prev => ({
-                              ...prev,
-                              guests: Math.min(16, prev.guests + 1)
-                            }))}
-                            disabled={tempFilters.guests >= 16}
-                            className="w-10 h-10 rounded-full border border-bnb-silver/30 flex items-center justify-center text-bnb-cream disabled:opacity-30"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="py-2">
+                    <GuestSelect
+                      guests={tempFilters.guests}
+                      onChange={(guests) => setTempFilters(prev => ({ ...prev, guests }))}
+                      className="border-none shadow-none bg-transparent px-0"
+                    />
                   </div>
                 )}
 

@@ -38,7 +38,7 @@ export default function RootError({ error, reset }: ErrorProps) {
         <h1 className="text-2xl font-bold text-white mb-3">
           Something went wrong
         </h1>
-        <p className="text-gray-400 text-sm mb-2 leading-relaxed">
+        <p className="text-bnb-silver/70 text-sm mb-2 leading-relaxed">
           We hit an unexpected error. This has been logged and our team is looking into it.
         </p>
         {process.env.NODE_ENV === 'development' && (

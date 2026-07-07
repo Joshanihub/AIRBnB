@@ -2,40 +2,41 @@ import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 export interface CreateRoomInput {
-  name: string;
+  title: string;
   description?: string;
-  about_space?: string;
   price_per_night: number;
-  capacity?: number;
+  category?: string;
+  max_guests?: number;
   bedrooms?: number;
   beds?: number;
   baths?: number;
-  address?: string;
+  location?: string;
   latitude?: number;
   longitude?: number;
-  house_rules?: Record<string, any>;
-  cancellation_policy?: string;
-  is_eco?: boolean;
-  self_check_in?: boolean;
+  currency?: string;
+  status?: 'DRAFT' | 'PUBLISHED';
+  instant_book?: boolean;
+  minimum_nights?: number;
+  weekend_rate?: number;
 }
 
 export interface UpdateRoomInput {
-  name?: string;
+  title?: string;
   description?: string;
-  about_space?: string;
   price_per_night?: number;
-  capacity?: number;
+  category?: string;
+  max_guests?: number;
   bedrooms?: number;
   beds?: number;
   baths?: number;
-  address?: string;
+  location?: string;
   latitude?: number;
   longitude?: number;
-  house_rules?: Record<string, any>;
-  cancellation_policy?: string;
-  is_eco?: boolean;
-  self_check_in?: boolean;
-  is_active?: boolean;
+  currency?: string;
+  status?: 'DRAFT' | 'PUBLISHED';
+  instant_book?: boolean;
+  minimum_nights?: number;
+  weekend_rate?: number;
 }
 
 class RoomsService {
@@ -43,12 +44,12 @@ class RoomsService {
    * Validate room input
    */
   private validateRoomInput(input: CreateRoomInput | UpdateRoomInput): void {
-    if ('name' in input && input.name) {
-      if (input.name.length < 3) {
-        throw new Error('Room name must be at least 3 characters');
+    if ('title' in input && input.title) {
+      if (input.title.length < 3) {
+        throw new Error('Room title must be at least 3 characters');
       }
-      if (input.name.length > 150) {
-        throw new Error('Room name cannot exceed 150 characters');
+      if (input.title.length > 150) {
+        throw new Error('Room title cannot exceed 150 characters');
       }
     }
 
@@ -58,9 +59,9 @@ class RoomsService {
       }
     }
 
-    if ('capacity' in input && input.capacity !== undefined) {
-      if (input.capacity < 1 || input.capacity > 100) {
-        throw new Error('Capacity must be between 1 and 100');
+    if ('max_guests' in input && input.max_guests !== undefined) {
+      if (input.max_guests < 1 || input.max_guests > 100) {
+        throw new Error('Max guests must be between 1 and 100');
       }
     }
 
@@ -86,12 +87,12 @@ class RoomsService {
   /**
    * Create a new room
    */
-  async createRoom(input: CreateRoomInput, ownerId: string): Promise<any> {
+  async createRoom(input: CreateRoomInput, hostId: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
-      if (!input.name) {
-        throw new Error('Room name is required');
+      if (!input.title) {
+        throw new Error('Room title is required');
       }
 
       if (input.price_per_night === undefined) {
@@ -102,24 +103,23 @@ class RoomsService {
       const { data: room, error } = await supabaseAdmin
         .from('rooms')
         .insert({
-          owner_id: ownerId,
-          name: input.name,
+          host_id: hostId,
+          title: input.title,
           description: input.description || null,
-          about_space: input.about_space || null,
           price_per_night: input.price_per_night,
-          capacity: input.capacity || 2,
+          category: input.category || 'APARTMENT',
+          max_guests: input.max_guests || 2,
           bedrooms: input.bedrooms || 1,
           beds: input.beds || 1,
           baths: input.baths || 1,
-          address: input.address || null,
+          location: input.location || '',
           latitude: input.latitude || null,
           longitude: input.longitude || null,
-          house_rules: input.house_rules || null,
-          cancellation_policy: input.cancellation_policy || null,
-          is_eco: input.is_eco || false,
-          self_check_in: input.self_check_in || false,
-          is_active: true,
-          is_published: false,
+          currency: input.currency || 'KES',
+          status: input.status || 'DRAFT',
+          instant_book: input.instant_book || false,
+          minimum_nights: input.minimum_nights || 1,
+          weekend_rate: input.weekend_rate || null,
         })
         .select('*')
         .single();
@@ -128,7 +128,7 @@ class RoomsService {
         throw error;
       }
 
-      logger.info(`Room created: ID=${room.id}, Owner=${ownerId}`);
+      logger.info(`Room created: ID=${room.id}, Host=${hostId}`);
       return room;
     } catch (err) {
       logger.error(`Create room failed: ${err}`);
@@ -146,7 +146,7 @@ class RoomsService {
         .select(
           `
           *,
-          owner:users!rooms_owner_id_fkey(id, name, email, profile_picture_url),
+          host:profiles!host_id(id, full_name, avatar_url),
           reviews(id, rating, comment, user_id)
         `
         )
@@ -156,9 +156,9 @@ class RoomsService {
         query = query.select(
           `
           *,
-          owner:users!rooms_owner_id_fkey(id, name, email, profile_picture_url),
+          host:profiles!host_id(id, full_name, avatar_url),
           reviews(id, rating, comment, user_id),
-          images:room_images(id, image_url, is_primary)
+          images:room_images(id, url, is_primary)
         `
         );
       }
@@ -185,14 +185,14 @@ class RoomsService {
         .from('rooms')
         .select(`
           *,
-          images:room_images(id, image_url, is_primary),
+          images:room_images(id, url, is_primary),
           bookings(id, status, check_in, check_out)
         `)
-        .eq('owner_id', hostId)
+        .eq('host_id', hostId)
         .order('created_at', { ascending: false });
 
       if (published !== undefined) {
-        query = query.eq('is_published', published);
+        query = query.eq('status', published ? 'PUBLISHED' : 'DRAFT');
       }
 
       const { data: rooms, error } = await query;
@@ -211,14 +211,14 @@ class RoomsService {
   /**
    * Update room
    */
-  async updateRoom(roomId: string, input: UpdateRoomInput, ownerId: string): Promise<any> {
+  async updateRoom(roomId: string, input: UpdateRoomInput, hostId: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
       // Verify ownership
       const { data: room, error: getError } = await supabaseAdmin
         .from('rooms')
-        .select('id, owner_id')
+        .select('id, host_id')
         .eq('id', roomId)
         .single();
 
@@ -226,7 +226,7 @@ class RoomsService {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.owner_id !== ownerId) {
+      if (room.host_id !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
@@ -253,12 +253,12 @@ class RoomsService {
   /**
    * Delete room
    */
-  async deleteRoom(roomId: string, ownerId: string): Promise<void> {
+  async deleteRoom(roomId: string, hostId: string): Promise<void> {
     try {
       // Verify ownership
       const { data: room, error: getError } = await supabaseAdmin
         .from('rooms')
-        .select('id, owner_id')
+        .select('id, host_id')
         .eq('id', roomId)
         .single();
 
@@ -266,7 +266,7 @@ class RoomsService {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.owner_id !== ownerId) {
+      if (room.host_id !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
@@ -301,12 +301,12 @@ class RoomsService {
   /**
    * Publish/unpublish a room
    */
-  async publishRoom(roomId: string, publish: boolean, ownerId: string): Promise<any> {
+  async publishRoom(roomId: string, publish: boolean, hostId: string): Promise<any> {
     try {
       // Verify ownership
       const { data: room, error: getError } = await supabaseAdmin
         .from('rooms')
-        .select('id, owner_id, is_active')
+        .select('id, host_id, status')
         .eq('id', roomId)
         .single();
 
@@ -314,19 +314,18 @@ class RoomsService {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.owner_id !== ownerId) {
+      if (room.host_id !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
-      if (!room.is_active && publish) {
-        throw new Error('Cannot publish an inactive room. Make sure all details are complete.');
+      if (room.status === 'BANNED' && publish) {
+        throw new Error('Cannot publish a banned room.');
       }
 
       const { data: updatedRoom, error } = await supabaseAdmin
         .from('rooms')
         .update({
-          is_published: publish,
-          published_at: publish ? new Date().toISOString() : null,
+          status: publish ? 'PUBLISHED' : 'DRAFT',
         })
         .eq('id', roomId)
         .select('*')
@@ -357,19 +356,22 @@ class RoomsService {
     is_eco?: boolean;
     limit?: number;
     offset?: number;
+    category?: string;
+    property_type?: string;
+    bedrooms?: number;
+    amenities?: string[];
   }): Promise<{ rooms: any[]; total: number }> {
     try {
       let query = supabaseAdmin
         .from('rooms')
-        .select('*, owner:users!rooms_owner_id_fkey(id, name), images:room_images(image_url, is_primary)', {
+        .select('*, host:profiles!host_id(id, full_name, avatar_url), images:room_images(url, is_primary)', {
           count: 'exact',
         })
-        .eq('is_published', true)
-        .eq('is_active', true)
+        .eq('status', 'PUBLISHED')
         .order('created_at', { ascending: false });
 
       if (filters.location) {
-        query = query.ilike('address', `%${filters.location}%`);
+        query = query.ilike('location', `%${filters.location}%`);
       }
 
       if (filters.price_min) {
@@ -381,11 +383,28 @@ class RoomsService {
       }
 
       if (filters.capacity) {
-        query = query.gte('capacity', filters.capacity);
+        query = query.gte('max_guests', filters.capacity);
       }
 
       if (filters.is_eco) {
         query = query.eq('is_eco', true);
+      }
+
+      if (filters.category) {
+        query = query.eq('category', filters.category);
+      }
+
+      if (filters.property_type) {
+        query = query.ilike('property_type', `%${filters.property_type}%`);
+      }
+
+      if (filters.bedrooms) {
+        query = query.gte('bedrooms', filters.bedrooms);
+      }
+
+      if (filters.amenities && filters.amenities.length > 0) {
+        // Use contains operator for JSONB array
+        query = query.contains('amenities', filters.amenities);
       }
 
       const limit = filters.limit || 20;
@@ -412,13 +431,13 @@ class RoomsService {
   /**
    * Add room images
    */
-  async addRoomImage(roomId: string, imageUrl: string, isPrimary: boolean = false, ownerId?: string): Promise<any> {
+  async addRoomImage(roomId: string, imageUrl: string, isPrimary: boolean = false, hostId?: string): Promise<any> {
     try {
-      // Verify room exists and ownership if ownerId is provided
-      if (ownerId) {
+      // Verify room exists and ownership if hostId is provided
+      if (hostId) {
         const { data: room, error: getError } = await supabaseAdmin
           .from('rooms')
-          .select('id, owner_id')
+          .select('id, host_id')
           .eq('id', roomId)
           .single();
 
@@ -426,7 +445,7 @@ class RoomsService {
           throw new Error(`Room ${roomId} not found`);
         }
 
-        if (room.owner_id !== ownerId) {
+        if (room.host_id !== hostId) {
           throw new Error('Unauthorized: You do not own this room');
         }
       }
@@ -444,7 +463,7 @@ class RoomsService {
         .from('room_images')
         .insert({
           room_id: roomId,
-          image_url: imageUrl,
+          url: imageUrl,
           is_primary: isPrimary,
         })
         .select('*')
@@ -465,12 +484,12 @@ class RoomsService {
   /**
    * Delete room image
    */
-  async deleteRoomImage(imageId: string, ownerId: string): Promise<void> {
+  async deleteRoomImage(imageId: string, hostId: string): Promise<void> {
     try {
       // Verify ownership through room relationship
       const { data: image, error: getError } = await supabaseAdmin
         .from('room_images')
-        .select('id, room_id, rooms(owner_id)')
+        .select('id, room_id, rooms(host_id)')
         .eq('id', imageId)
         .single();
 
@@ -479,7 +498,7 @@ class RoomsService {
       }
 
       const room = image.rooms as any;
-      if (room.owner_id !== ownerId) {
+      if (room.host_id !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 

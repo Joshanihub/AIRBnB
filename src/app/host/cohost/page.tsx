@@ -301,9 +301,9 @@ export default function CoHostPage() {
         )}
 
         {/* Info Banner */}
-        <div className="mt-8 glass-panel rounded-2xl border border-blue-500/10 bg-blue-500/[0.03] p-5">
+        <div className="mt-8 glass-panel rounded-2xl border border-info/10 bg-info/[0.03] p-5">
           <div className="flex items-start gap-4">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-info/10 flex items-center justify-center text-info flex-shrink-0">
               <Shield className="w-4 h-4" />
             </div>
             <div>

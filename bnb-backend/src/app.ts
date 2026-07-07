@@ -74,13 +74,13 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-app.all('/api/v1/*', (req: Request, res: Response) => {
-  res.status(410).json({
-    message:
-      'This legacy REST route has been retired. Use supabase-js for app data, or the remaining backend routes for privileged workflows.',
-    route: req.originalUrl,
-  });
-});
+app.use('/api/*', (req: Request, res: Response) => {
+  res.status(404).json({ 
+    success: false,
+    error: `Route ${req.method} ${req.path} not found`,
+    code: 'NOT_FOUND'
+  })
+})
 
 app.use((req: Request, res: Response) => {
   res.status(404).json({ message: `Route ${req.originalUrl} not found` });

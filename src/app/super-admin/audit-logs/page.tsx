@@ -19,8 +19,8 @@ const ACTION_COLORS: Record<string, string> = {
   'USER_SUSPENDED': 'bg-error/15 text-error border-error/20',
   'PROPERTY_APPROVED': 'bg-success/15 text-success border-success/20',
   'PROPERTY_FEATURED': 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20',
-  'BOOKING_REFUNDED': 'bg-blue-500/15 text-blue-400 border-blue-500/20',
-  'PAYMENT_REVIEWED': 'bg-purple-500/15 text-purple-400 border-purple-500/20',
+  'BOOKING_REFUNDED': 'bg-info/15 text-info border-info/20',
+  'PAYMENT_REVIEWED': 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20',
 };
 
 export default function SuperAdminAuditLogsPage() {

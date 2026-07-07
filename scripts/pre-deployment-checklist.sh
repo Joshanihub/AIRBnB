@@ -70,7 +70,7 @@ check_info() {
 # HEADER
 # ============================================================================
 
-log_header "   AIRBnB PRE-DEPLOYMENT CHECKLIST"
+log_header "   Hearth PRE-DEPLOYMENT CHECKLIST"
 log_header "   Running comprehensive verification..."
 
 echo ""

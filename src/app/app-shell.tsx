@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <MemoizedAdminLoginWrapper />
             {!usesAppShell && <MemoizedHeader />}
 
-            <main id="main-content" className="flex-1">
+            <main id="main-content" className="flex-1 pt-6 md:pt-24">
               {children}
             </main>
 

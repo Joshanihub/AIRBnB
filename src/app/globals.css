@@ -90,6 +90,7 @@
   /* ============================================
      MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
      ============================================ */
+  accent-color: var(--color-brand);
 
   /* --- BRAND --- */
   --color-brand: #FF5A1F;
@@ -133,11 +134,11 @@
   --color-error-icon: #DC2626;
 
   /* INFO — only for: informational, tips, neutral announcements, links */
-  --color-info: #1D4ED8;
-  --color-info-dark: #1E3A8A;
-  --color-info-surface: #EFF6FF;
-  --color-info-border: #BFDBFE;
-  --color-info-icon: #2563EB;
+  --color-info: #0D9488;
+  --color-info-dark: #0F766E;
+  --color-info-surface: #F0FDFA;
+  --color-info-border: #99F6E4;
+  --color-info-icon: #0D9488;
 
   /* --- SPECIAL PURPOSE --- */
   --color-rating: #FFD700;
@@ -358,6 +359,21 @@ input[type="number"] {
   z-index: 30 !important;
 }
 
+select {
+  color-scheme: dark;
+}
+
+select option,
+select optgroup {
+  background-color: var(--bnb-dark, #252422);
+  color: var(--bnb-cream, #FFFCF2);
+}
+
+select option:checked {
+  background-color: var(--bnb-accent, #EB5E28);
+  color: var(--bnb-cream, #FFFCF2);
+}
+
 /* Glass morphism fixes */
 .glass-panel * {
   position: relative;
@@ -365,6 +381,7 @@ input[type="number"] {
 }
 
 .glass-panel input,
+.glass-panel select,
 .glass-panel button {
   z-index: 20 !important;
 }

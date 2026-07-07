@@ -14,91 +14,78 @@ import {
   getPaymentAnalytics,
   getBookingAnalytics,
 } from '../controllers/admin.controller.js';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
+import { validateRequest, anyUuidParams, paginationQuery } from '../middleware/validate.js';
 
 const router: Router = express.Router();
 
 /**
  * All admin routes require authentication and admin role
- * (checked in controller middleware)
  */
+router.use(authenticate);
+router.use(requireAdmin);
 
 /**
  * GET /api/v1/admin/stats
  * Get platform statistics
  */
-router.get('/stats', authenticate, getPlatformStats);
+router.get('/stats', getPlatformStats);
 
 /**
  * GET /api/v1/admin/users
  * Get all users
  */
-router.get('/users', authenticate, getAllUsers);
+router.get('/users', getAllUsers);
 
 /**
  * GET /api/v1/admin/bookings
  * Get all bookings
  */
-router.get('/bookings', authenticate, getAllBookings);
+router.get('/bookings', getAllBookings);
 
 /**
  * GET /api/v1/admin/payments
  * Get all payments
  */
-router.get('/payments', authenticate, getAllPayments);
+router.get('/payments', getAllPayments);
 
 /**
  * GET /api/v1/admin/rooms
  * Get all rooms
  */
-router.get('/rooms', authenticate, getAllRooms);
+router.get('/rooms', getAllRooms);
 
 /**
  * POST /api/v1/admin/users/:userId/deactivate
  * Deactivate user
  */
-router.post('/users/:userId/deactivate', authenticate, deactivateUser);
-
-/**
- * POST /api/v1/admin/users/:userId/activate
- * Activate user
- */
-router.post('/users/:userId/activate', authenticate, activateUser);
+router.post('/users/:userId/deactivate', validateRequest({ params: anyUuidParams }), deactivateUser);
+router.post('/users/:userId/activate', validateRequest({ params: anyUuidParams }), activateUser);
 
 /**
  * POST /api/v1/admin/rooms/:roomId/ban
  * Ban room
  */
-router.post('/rooms/:roomId/ban', authenticate, banRoom);
-
-/**
- * POST /api/v1/admin/rooms/:roomId/unban
- * Unban room
- */
-router.post('/rooms/:roomId/unban', authenticate, unbanRoom);
-
-/**
- * POST /api/v1/admin/reviews/:reviewId/hide
- * Hide review
- */
-router.post('/reviews/:reviewId/hide', authenticate, hideReview);
+router.post('/rooms/:roomId/ban', banRoom);
+router.post('/rooms/:roomId/unban', unbanRoom);
+router.post('/reviews/:reviewId/hide', hideReview);
 
 /**
  * POST /api/v1/admin/reviews/:reviewId/unhide
  * Unhide review
  */
-router.post('/reviews/:reviewId/unhide', authenticate, unhideReview);
+router.post('/reviews/:reviewId/unhide', unhideReview);
 
 /**
  * GET /api/v1/admin/analytics/payments
  * Get payment analytics
  */
-router.get('/analytics/payments', authenticate, getPaymentAnalytics);
+router.get('/analytics/payments', getPaymentAnalytics);
 
 /**
  * GET /api/v1/admin/analytics/bookings
  * Get booking analytics
  */
-router.get('/analytics/bookings', authenticate, getBookingAnalytics);
+router.get('/analytics/bookings', getBookingAnalytics);
 
 export default router;

@@ -21,6 +21,7 @@ import {
   Users, Lock, Unlock, CheckCircle, XCircle, Clock, TrendingUp,
   Settings, Download, Info
 } from 'lucide-react-native';
+import { hostAPI } from '../services/api';
 
 const { width } = Dimensions.get('window');
 
@@ -165,30 +166,56 @@ export default function CalendarScreen({ navigation, route }) {
   
   const loadData = useCallback(async () => {
     try {
-      // Mock data for now
-      const mockData = {};
-      const today = new Date();
-      for (let i = 0; i < 90; i++) {
-        const date = new Date(today);
-        date.setDate(date.getDate() + i);
-        const isBooked = Math.random() > 0.7;
-        const isBlocked = !isBooked && Math.random() > 0.95;
-        mockData[date.toDateString()] = {
-          date: date.toISOString(),
-          isAvailable: !isBooked && !isBlocked,
-          price: Math.floor(Math.random() * 150) + 100,
-          bookingId: isBooked ? `booking-${i}` : undefined,
-          guestName: isBooked ? `Guest ${Math.floor(Math.random() * 100)}` : undefined,
-          notes: isBlocked ? 'Maintenance' : undefined
-        };
+      if (!propertyId) {
+        setCalendarData({});
+        setStats({ occupancyRate: 0, totalRevenue: 0, availableNights: 0, bookedNights: 0 });
+        return;
       }
-      setCalendarData(mockData);
-      setStats({ occupancyRate: 70, totalRevenue: 4500, availableNights: 27, bookedNights: 63 });
+
+      const response = await hostAPI.getPropertyBookings(propertyId);
+      const bookings = Array.isArray(response.data) ? response.data : [];
+      const nextCalendarData = {};
+      let bookedNights = 0;
+      let totalRevenue = 0;
+
+      bookings.forEach((booking) => {
+        const start = new Date(booking.check_in);
+        const end = new Date(booking.check_out);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return;
+
+        totalRevenue += Number(booking.total_amount || booking.total_price || 0);
+
+        for (let date = new Date(start); date < end; date.setDate(date.getDate() + 1)) {
+          bookedNights += 1;
+          nextCalendarData[date.toDateString()] = {
+            date: date.toISOString(),
+            isAvailable: false,
+            price: booking.nightly_rate || booking.Room?.price_per_night,
+            bookingId: booking.id,
+            guestName: booking.users?.name || booking.user?.name || 'Guest',
+          };
+        }
+      });
+
+      const daysInCurrentMonth = getDaysInMonth(currentDate);
+      setCalendarData(nextCalendarData);
+      setStats({
+        occupancyRate: daysInCurrentMonth ? Math.round((bookedNights / daysInCurrentMonth) * 100) : 0,
+        totalRevenue,
+        availableNights: Math.max(daysInCurrentMonth - bookedNights, 0),
+        bookedNights,
+      });
+    } catch (err) {
+      if (__DEV__) {
+        console.warn('Calendar unavailable:', err?.message || err);
+      }
+      setCalendarData({});
+      setStats({ occupancyRate: 0, totalRevenue: 0, availableNights: 0, bookedNights: 0 });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [currentDate, propertyId]);
   
   useEffect(() => { loadData(); }, [loadData]);
   

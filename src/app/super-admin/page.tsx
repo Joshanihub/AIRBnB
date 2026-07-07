@@ -30,8 +30,8 @@ function StatCard({
   const colorMap = {
     accent: { bg: 'bg-bnb-accent/15', text: 'text-bnb-accent', border: 'border-bnb-accent/20' },
     green: { bg: 'bg-success/15', text: 'text-success', border: 'border-success/20' },
-    blue: { bg: 'bg-blue-500/15', text: 'text-blue-400', border: 'border-blue-500/20' },
-    purple: { bg: 'bg-purple-500/15', text: 'text-purple-400', border: 'border-purple-500/20' },
+    blue: { bg: 'bg-info/15', text: 'text-info', border: 'border-info/20' },
+    purple: { bg: 'bg-bnb-accent/15', text: 'text-bnb-accent', border: 'border-bnb-accent/20' },
     orange: { bg: 'bg-bnb-accent/15', text: 'text-orange-400', border: 'border-bnb-accent/20' },
   };
   const c = colorMap[color];
@@ -189,14 +189,14 @@ export default function SuperAdminDashboard() {
           </Link>
           <Link
             href="/super-admin/audit-logs"
-            className="flex items-center gap-3 p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 transition-all group"
+            className="flex items-center gap-3 p-4 rounded-xl border border-info/20 bg-info/5 hover:bg-info/10 transition-all group"
           >
-            <Shield className="w-4 h-4 text-blue-400 shrink-0" />
+            <Shield className="w-4 h-4 text-info shrink-0" />
             <div>
               <div className="text-sm font-semibold text-bnb-cream">Audit Logs</div>
               <div className="text-xs text-bnb-silver/60">View privileged platform actions</div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-blue-400 transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-info transition-colors" />
           </Link>
           <Link
             href="/super-admin/users"
@@ -211,14 +211,14 @@ export default function SuperAdminDashboard() {
           </Link>
           <Link
             href="/super-admin/health"
-            className="flex items-center gap-3 p-4 rounded-xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 transition-all group"
+            className="flex items-center gap-3 p-4 rounded-xl border border-bnb-accent/20 bg-bnb-accent/5 hover:bg-bnb-accent/10 transition-all group"
           >
-            <Activity className="w-4 h-4 text-purple-400 shrink-0" />
+            <Activity className="w-4 h-4 text-bnb-accent shrink-0" />
             <div>
               <div className="text-sm font-semibold text-bnb-cream">System Health</div>
               <div className="text-xs text-bnb-silver/60">Monitor operational metrics</div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-purple-400 transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-bnb-silver/40 ml-auto group-hover:text-bnb-accent transition-colors" />
           </Link>
           <Link
             href="/super-admin/analytics"

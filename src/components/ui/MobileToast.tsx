@@ -87,14 +87,14 @@ function MobileToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => 
     success: <CheckCircle className="w-5 h-5 text-success" />,
     error: <AlertCircle className="w-5 h-5 text-error" />,
     warning: <AlertTriangle className="w-5 h-5 text-brand-accent" />,
-    info: <Info className="w-5 h-5 text-blue-400" />,
+    info: <Info className="w-5 h-5 text-info" />,
   };
 
   const bgColors = {
     success: 'bg-success/10 border-success/20',
     error: 'bg-error/10 border-error/20',
     warning: 'bg-warning/10 border-warning/20',
-    info: 'bg-blue-500/10 border-blue-500/20',
+    info: 'bg-info/10 border-info/20',
   };
 
   return (
@@ -169,7 +169,7 @@ export function showMobileToast(message: string, type: ToastType = 'info', durat
     success: 'border-success/20',
     error: 'border-error/20',
     warning: 'border-warning/20',
-    info: 'border-blue-500/20',
+    info: 'border-info/20',
   };
 
   const toast = document.createElement('div');

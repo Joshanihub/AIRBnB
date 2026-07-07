@@ -94,18 +94,18 @@ export async function getConversationMessages(
       return;
     }
 
-    const { otherUserId } = req.params;
+    const { conversationId } = req.params;
     const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
     const offset = parseInt(req.query.offset as string) || 0;
 
-    if (!otherUserId) {
-      res.status(400).json({ error: 'otherUserId is required' });
+    if (!conversationId) {
+      res.status(400).json({ error: 'conversationId is required' });
       return;
     }
 
     const result = await messagesService.getConversationMessages(
       userId,
-      otherUserId,
+      conversationId,
       limit,
       offset
     );
@@ -236,19 +236,19 @@ export async function searchMessages(
       return;
     }
 
-    const { otherUserId } = req.params;
+    const { conversationId } = req.params;
     const { query } = req.query;
 
-    if (!otherUserId || !query) {
+    if (!conversationId || !query) {
       res.status(400).json({
-        error: 'otherUserId and query are required',
+        error: 'conversationId and query are required',
       });
       return;
     }
 
     const messages = await messagesService.searchMessages(
       userId,
-      otherUserId,
+      conversationId,
       query as string
     );
 
@@ -283,7 +283,17 @@ export async function getMessageById(
       return;
     }
 
-    const message = await messagesService.getMessageById(messageId);
+    // Fetch message directly via supabase
+    const { data: message, error } = await (await import('../config/supabase.js')).default
+      .from('messages')
+      .select('id, conversation_id, sender_id, content, is_read, created_at')
+      .eq('id', messageId)
+      .single();
+
+    if (error || !message) {
+      res.status(404).json({ error: 'Message not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -291,12 +301,7 @@ export async function getMessageById(
     });
   } catch (error: any) {
     logger.error('Error in getMessageById:', error);
-
-    if (error.message.includes('not found')) {
-      res.status(404).json({ error: error.message });
-    } else {
-      res.status(500).json({ error: 'Failed to fetch message' });
-    }
+    res.status(500).json({ error: 'Failed to fetch message' });
   }
 }
 

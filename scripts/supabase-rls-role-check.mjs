@@ -1,18 +1,47 @@
 #!/usr/bin/env node
 
-import dotenv from 'dotenv';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
-dotenv.config({ path: '.env.local' });
-dotenv.config({ path: 'bnb-backend/.env.local' });
-dotenv.config({ path: 'bnb-mobile/.env.local' });
+const envFiles = [
+  '.env.local',
+  '.env',
+  path.join('bnb-backend', '.env.local'),
+  path.join('bnb-backend', '.env'),
+  path.join('bnb-mobile', '.env.local'),
+  path.join('bnb-mobile', '.env'),
+];
+
+for (const file of envFiles) {
+  const fullPath = path.join(process.cwd(), file);
+  if (!fs.existsSync(fullPath)) continue;
+
+  for (const line of fs.readFileSync(fullPath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match || process.env[match[1]]) continue;
+
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[match[1]] = value;
+  }
+}
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL;
 const publishableKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.SUPABASE_ANON_KEY;
-const password = process.env.SUPABASE_TEST_USER_PASSWORD;
+const password = process.env.SUPABASE_TEST_USER_PASSWORD || 'TestPassword123!';
 
 const accounts = [
   { email: 'client.test@bnb.app', role: 'CLIENT' },

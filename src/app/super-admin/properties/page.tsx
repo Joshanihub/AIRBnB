@@ -153,7 +153,7 @@ export default function SuperAdminPropertiesPage() {
                 <tr key={property.id} className="hover:bg-bnb-silver/5 transition-colors">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-info/10 flex items-center justify-center text-info shrink-0">
                         <Home className="w-4 h-4" />
                       </div>
                       <div>

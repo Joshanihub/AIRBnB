@@ -24,16 +24,18 @@ import {
   Verified,
   Sparkles,
   Zap,
-  Briefcase
+  Briefcase,
+  Waves
 } from 'lucide-react';
-import { DatePicker } from '@/components/ui/DatePicker';
+import { ModernDatePicker } from '@/components/search/ModernDatePicker';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useUnifiedAuth';
-import { clsx } from 'clsx';
 import api from '@/services/api';
+import { useQuery } from '@tanstack/react-query';
+import { clsx } from 'clsx';
 import { Toast, ToastType } from '@/components/ui/Toast';
 import { SmartStayIntelligence } from '@/components/intelligence/SmartStayIntelligence';
 import WeatherWidget from '@/components/weather/WeatherWidget';
@@ -46,47 +48,32 @@ export default function RoomDetailsPage() {
   const router = useRouter();
   const { user, token } = useAuth();
 
-  const [room, setRoom] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
-  const [bookedDates, setBookedDates] = useState<string[]>([]);
 
   const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
     message: '', type: 'info', visible: false, id: 'room-details-toast'
   });
 
-  const fetchBookedDates = useCallback(async () => {
-    try {
+  const { data: bookedDates = [] } = useQuery({
+    queryKey: ['room-booked-dates', params?.id],
+    queryFn: async () => {
       const response = await api.get(`/rooms/${params?.id}/booked-dates`);
-      setBookedDates(response.data.blocked_dates || []);
-    } catch (error) {
-      console.error('Failed to fetch booked dates:', error);
-    }
-  }, [params?.id]);
+      return response.data.blocked_dates || [];
+    },
+    enabled: !!params?.id
+  });
 
-  const fetchRoom = useCallback(async () => {
-    try {
+  const { data: room, isLoading: loading } = useQuery({
+    queryKey: ['room', params?.id],
+    queryFn: async () => {
       const res = await api.get(`/rooms/${params?.id}`);
-      setRoom(res.data);
-      setLoading(false);
-    } catch (err) {
-      console.error('Failed to fetch room:', err);
-      setRoom(null);
-      setLoading(false);
-    }
-  }, [params?.id]);
-
-  useEffect(() => {
-    // Defer initial fetches to avoid synchronous setState
-    const timer = setTimeout(() => {
-      fetchRoom();
-      fetchBookedDates();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [fetchRoom, fetchBookedDates]);
+      return res.data?.data || res.data;
+    },
+    enabled: !!params?.id
+  });
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
@@ -166,14 +153,14 @@ export default function RoomDetailsPage() {
 
   const handleShare = () => {
     openShareModal({
-      roomName: room.name,
+      roomName: room.title || room.name,
       roomId: room.id,
-      roomImage: room.images?.[0]?.image_url,
-      location: room.address,
-      rating: room.avgRating,
+      roomImage: room.images?.[0]?.url || room.images?.[0]?.image_url,
+      location: room.location || room.address,
+      rating: room.avg_rating || room.avgRating,
       reviews: room.reviews?.length,
       bedrooms: room.bedrooms,
-      beds: room.bedrooms,
+      beds: room.beds || room.bedrooms,
       baths: room.baths,
       type: 'room'
     });
@@ -195,7 +182,7 @@ export default function RoomDetailsPage() {
 
   const handleContactHost = () => {
     if (!user) return router.push(`/login?redirect=${encodeURIComponent('/chat')}`);
-    router.push(`/chat?otherUserId=${room.owner?.id}&context_id=${room.id}`);
+    router.push(`/chat?otherUserId=${room.host?.id || room.owner?.id}&context_id=${room.id}`);
   };
 
   if (loading) return (
@@ -219,10 +206,10 @@ export default function RoomDetailsPage() {
           <FavoriteButton
             itemId={room.id}
             itemType="room"
-            itemName={room.name}
-            itemImage={room.images?.[0]?.image_url}
-            location={room.address}
-            rating={room.avgRating}
+            itemName={room.title || room.name}
+            itemImage={room.images?.[0]?.url || room.images?.[0]?.image_url}
+            location={room.location || room.address}
+            rating={room.avg_rating || room.avgRating}
             reviews={room.reviews?.length}
             price={room.price_per_night}
             showText={false}
@@ -241,14 +228,14 @@ export default function RoomDetailsPage() {
           <div className="space-y-3 sm:space-y-4" id="photos">
             <div className="aspect-[16/9] rounded-[24px] sm:rounded-[40px] md:rounded-[48px] overflow-hidden glass-panel border-white/5 relative group">
               <Image 
-                src={room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop'} 
-                alt={room.name}
+                src={room.images?.[activeImage]?.url || room.images?.[activeImage]?.image_url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop'} 
+                alt={room.title || room.name}
                 fill
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
               />
               
-              {/* Show all photos button - Airbnb style */}
+              {/* Show all photos button - Hearth style */}
               {room.images && room.images.length > 1 && (
                 <div className="absolute bottom-6 right-6">
                   <button 
@@ -281,7 +268,7 @@ export default function RoomDetailsPage() {
               {room.images?.map((img: any, i: number) => (
                 <button key={i} onClick={() => setActiveImage(i)} className={clsx("w-28 h-20 rounded-2xl overflow-hidden shrink-0 border-2 transition-all relative", activeImage === i ? "border-bnb-accent scale-105" : "border-transparent opacity-50 hover:opacity-100")}>
                   <Image 
-                    src={img.image_url} 
+                    src={img.url || img.image_url} 
                     alt={`Preview ${i + 1}`}
                     fill
                     className="w-full h-full object-cover"
@@ -294,11 +281,19 @@ export default function RoomDetailsPage() {
 
           {/* Title & Stats */}
           <div className="space-y-4 sm:space-y-6">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-bnb-cream tracking-tighter leading-[1.1] sm:leading-[0.9]">{room.name}</h1>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-bnb-cream tracking-tighter leading-[1.1] sm:leading-[0.9]">{room.title || room.name}</h1>
             <div className="flex flex-wrap items-center gap-3 sm:gap-6 md:gap-8 text-bnb-silver/60">
               <div className="flex items-center gap-2 sm:gap-3 py-1.5 sm:py-2 px-3 sm:px-4 bg-white/5 rounded-full">
                 <Users size={16} className="text-bnb-accent sm:w-[18px] sm:h-[18px]" />
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest">{room.capacity} guests · {room.bedrooms} bed · {room.baths} bath</span>
+                <span className="font-medium text-xs sm:text-sm">{room.max_guests || room.capacity} guests</span>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 py-1.5 sm:py-2 px-3 sm:px-4 bg-white/5 rounded-full">
+                <ShieldCheck size={16} className="text-bnb-accent sm:w-[18px] sm:h-[18px]" />
+                <span className="font-medium text-xs sm:text-sm">{room.bedrooms} bedrooms</span>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 py-1.5 sm:py-2 px-3 sm:px-4 bg-white/5 rounded-full">
+                <Waves size={16} className="text-bnb-accent sm:w-[18px] sm:h-[18px]" />
+                <span className="font-medium text-xs sm:text-sm">{room.baths} baths</span>
               </div>
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-bnb-accent fill-bnb-accent sm:w-[18px] sm:h-[18px]" />
@@ -336,7 +331,7 @@ export default function RoomDetailsPage() {
                 </div>
              )}
              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-blue-400/10 flex items-center justify-center text-blue-400">
+                <div className="w-12 h-12 rounded-2xl bg-info/10 flex items-center justify-center text-info">
                    <Sparkles size={24} />
                 </div>
                 <div>
@@ -517,29 +512,14 @@ export default function RoomDetailsPage() {
             </div>
 
             <div className="space-y-4 mb-10">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
-                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check In</label>
-                  <input 
-                    type="date" 
-                    className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" 
-                    value={checkIn} 
-                    min={getMinDate()}
-                    onChange={(e) => handleDateChange('checkIn', e.target.value)}
-                    {...(isDateBooked(checkIn) ? { disabled: true, title: 'This date is already booked' } : {})}
-                  />
-                </div>
-                <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 focus-within:border-bnb-accent/50 transition-all">
-                  <label className="text-[9px] text-bnb-silver/40 uppercase font-bold tracking-[0.2em] block mb-2">Check Out</label>
-                  <input 
-                    type="date" 
-                    className="bg-transparent text-bnb-cream text-sm font-bold outline-none w-full" 
-                    value={checkOut} 
-                    min={checkIn || getMinDate()}
-                    onChange={(e) => handleDateChange('checkOut', e.target.value)}
-                    {...(isDateBooked(checkOut) ? { disabled: true, title: 'This date is already booked' } : {})}
-                  />
-                </div>
+              <div className="w-full">
+                <ModernDatePicker 
+                  checkIn={checkIn}
+                  checkOut={checkOut}
+                  onCheckInChange={(date) => handleDateChange('checkIn', date)}
+                  onCheckOutChange={(date) => handleDateChange('checkOut', date)}
+                  className="w-full"
+                />
               </div>
               <div className="bg-white/5 border border-white/5 rounded-[24px] p-5 flex items-center justify-between">
                 <div>

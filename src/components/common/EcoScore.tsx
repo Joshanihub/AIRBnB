@@ -79,7 +79,7 @@ const EcoScore: React.FC<EcoScoreProps> = ({
           </span>
         </div>
         {isVerified && (
-          <CheckCircle className="w-4 h-4 text-blue-600" />
+          <CheckCircle className="w-4 h-4 text-info-dark" />
         )}
       </div>
     );
@@ -104,7 +104,7 @@ const EcoScore: React.FC<EcoScoreProps> = ({
           </div>
           <div className="text-sm text-gray-500">out of 100</div>
           {isVerified && (
-            <div className="flex items-center space-x-1 text-blue-600 text-sm">
+            <div className="flex items-center space-x-1 text-info-dark text-sm">
               <CheckCircle className="w-4 h-4" />
               <span>Verified</span>
             </div>

@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { Bell, Check, Info, AlertTriangle, X, Gift } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useUnifiedAuth';
+import api from '@/services/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
 interface Notification {
@@ -29,10 +31,10 @@ const getIcon = (type: string) => {
 
 const getIconStyle = (type: string) => {
   switch (type) {
-    case 'info': return "bg-blue-500/10 text-blue-400";
+    case 'info': return "bg-info/10 text-info";
     case 'success': return "bg-success/10 text-success";
     case 'warning': return "bg-bnb-accent/10 text-bnb-accent";
-    case 'offer': return "bg-purple-500/10 text-purple-400 shadow-purple-500/5";
+    case 'offer': return "bg-bnb-accent/10 text-bnb-accent shadow-purple-500/5";
     default: return "bg-white/5 text-bnb-silver";
   }
 };
@@ -48,60 +50,50 @@ export const NotificationDropdown = ({
 }: NotificationDropdownProps) => {
   const { user, token } = useAuth();
   const router = useRouter();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  const { data: notifications = [], isLoading } = useQuery({
+    queryKey: ['notifications', user?.id],
+    queryFn: async () => {
+      const res = await api.get('/notifications');
+      return res.data || [];
+    },
+    enabled: !!token
+  });
 
-  const fetchNotifications = useCallback(async () => {
-    if (!token) return;
-    setIsLoading(true);
-    try {
-      // In a real production app, you might append ?role=${role} to filter on backend
-      const res = await fetch(`${API_URL}/api/v1/notifications`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch notifications:', err);
-    } finally {
-      setIsLoading(false);
+  const markAsReadMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await api.patch(`/notifications/${id}/read`);
+      return id;
+    },
+    onSuccess: (id) => {
+      queryClient.setQueryData(['notifications', user?.id], (old: Notification[] = []) => 
+        old.map(n => n.id === id ? { ...n, is_read: true } : n)
+      );
     }
-  }, [token, API_URL]);
+  });
 
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+  const markAllReadMutation = useMutation({
+    mutationFn: async () => {
+      await api.patch('/notifications/read-all');
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(['notifications', user?.id], (old: Notification[] = []) => 
+        old.map(n => ({ ...n, is_read: true }))
+      );
+    }
+  });
 
   const markAsRead = async (id: number, redirectUrl: string | null) => {
-    try {
-      await fetch(`${API_URL}/api/v1/notifications/${id}/read`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
-      if (redirectUrl) {
-        router.push(redirectUrl);
-        onClose();
-      }
-    } catch (err) {
-      console.error(err);
+    markAsReadMutation.mutate(id);
+    if (redirectUrl) {
+      router.push(redirectUrl);
+      onClose();
     }
   };
 
   const markAllRead = async () => {
-    try {
-      await fetch(`${API_URL}/api/v1/notifications/read-all`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-    } catch (err) {
-      console.error(err);
-    }
+    markAllReadMutation.mutate();
   };
 
   const formatTime = (dateStr: string) => {

@@ -18,6 +18,7 @@ import {
 } from '../controllers/users.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requirePermission } from '../middleware/permissions.middleware.js';
+import { validateRequest, updateProfileSchema, paginationQuery } from '../middleware/validate.js';
 
 const router: Router = express.Router();
 
@@ -35,7 +36,7 @@ router.get('/profile', authenticate, getUserProfile);
  * PATCH /api/v1/users/profile
  * Update user profile
  */
-router.patch('/profile', authenticate, updateUserProfile);
+router.patch('/profile', authenticate, validateRequest({ body: updateProfileSchema }), updateUserProfile);
 
 /**
  * GET /api/v1/users/stats
@@ -65,7 +66,7 @@ router.delete('/account', authenticate, deactivateAccount);
  * GET /api/v1/users/search
  * Search users (admin only)
  */
-router.get('/search', authenticate, searchUsers);
+router.get('/search', authenticate, requirePermission('users_view_any'), searchUsers);
 
 /**
  * ADMIN ROUTES (require users_manage or users_view_any permission)

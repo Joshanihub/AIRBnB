@@ -5,9 +5,15 @@ import Constants from 'expo-constants';
 
 const extra = Constants.expoConfig?.extra || Constants.manifest?.extra || {};
 
+const getSupabasePublicKey = () =>
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  extra.supabasePublishableKey ||
+  extra.supabaseAnonKey;
+
 export const isSupabaseConfigured = () => {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL || extra.supabaseUrl;
-  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || extra.supabasePublishableKey;
+  const key = getSupabasePublicKey();
 
   return Boolean(
     url &&
@@ -24,7 +30,7 @@ const secureStorage = {
 };
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || extra.supabaseUrl;
-const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || extra.supabasePublishableKey;
+const supabaseKey = getSupabasePublicKey();
 
 export const supabase = isSupabaseConfigured()
   ? createClient(supabaseUrl, supabaseKey, {

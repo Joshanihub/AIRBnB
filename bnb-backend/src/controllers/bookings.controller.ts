@@ -274,7 +274,7 @@ export const getBookingsByDateRange = async (req: AuthRequest, res: Response, ne
     const bookings = await bookingsService.getBookingsByDateRange(
       String(start_date),
       String(end_date),
-      room_id ? Number(room_id) : undefined
+      room_id ? String(room_id) : undefined
     );
 
     res.status(200).json({

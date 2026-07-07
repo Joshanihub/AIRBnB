@@ -182,11 +182,11 @@ export default function EmergencySupportPage() {
 
           <Link
             href="/aircover"
-            className="glass-panel border border-blue-500/30 rounded-2xl p-6 text-left hover:border-blue-500 transition-colors group"
+            className="glass-panel border border-info/30 rounded-2xl p-6 text-left hover:border-info transition-colors group"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/15 flex items-center justify-center">
-                <Shield className="w-6 h-6 text-blue-500" />
+              <div className="w-12 h-12 rounded-xl bg-info/15 flex items-center justify-center">
+                <Shield className="w-6 h-6 text-info" />
               </div>
               <div>
                 <h3 className="font-bold text-bnb-cream text-lg">AirCover Protection</h3>

@@ -36,8 +36,8 @@ type PaginatedResponse = {
 function RoleBadge({ role }: { role: string }) {
   const r = String(role).toLowerCase();
   const styles: Record<string, string> = {
-    host: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
-    client: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    host: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/30',
+    client: 'bg-info/15 text-info border-info/30',
     super_admin: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/30',
   };
   return (

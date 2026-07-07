@@ -50,10 +50,10 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
   const getCategoryColor = (category: string): string => {
     const colorMap: Record<string, string> = {
       energy: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      water: 'bg-blue-100 text-blue-800 border-blue-200',
+      water: 'bg-info text-info-dark border-info',
       waste: 'bg-green-100 text-green-800 border-green-200',
       materials: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      community: 'bg-purple-100 text-purple-800 border-purple-200'
+      community: 'bg-bnb-accent text-brand-dark border-bnb-accent'
     };
     return colorMap[category] || 'bg-gray-100 text-gray-800 border-gray-200';
   };
@@ -142,7 +142,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
               key={tag.id}
               className={`flex items-start space-x-3 p-3 rounded-lg border transition-all ${
                 filterable && selectedTags.includes(tag.id)
-                  ? 'border-blue-500 bg-blue-900/40'
+                  ? 'border-info bg-info-dark/40'
                   : 'border-white/5 hover:border-white/10'
               } ${filterable ? 'cursor-pointer' : ''}`}
               onClick={() => handleTagClick(tag.id)}
@@ -156,7 +156,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
                   {tag.displayName}
                 </h4>
                 {tag.verified && (
-                  <CheckCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <CheckCircle className="w-4 h-4 text-info-dark flex-shrink-0" />
                 )}
               </div>
                 <p className="text-xs text-bnb-silver/40 mt-1 line-clamp-2">
@@ -174,7 +174,7 @@ const SustainabilityTags: React.FC<SustainabilityTagsProps> = ({
           {filter && (
             <button
               onClick={() => setFilter(null)}
-              className="mt-2 text-sm text-blue-600 hover:text-blue-700"
+              className="mt-2 text-sm text-info-dark hover:text-info-dark"
             >
               Clear filter
             </button>

@@ -311,7 +311,7 @@ export default function HostDashboardScreen({ navigation }) {
       try {
         hostAPI = require('../services/api').hostAPI;
       } catch (e) {
-        console.log('API not available, using mock data');
+        console.log('Host API not available');
       }
 
       if (hostAPI) {
@@ -334,56 +334,25 @@ export default function HostDashboardScreen({ navigation }) {
         if (propertiesRes?.data) {
           setProperties(Array.isArray(propertiesRes.data) ? propertiesRes.data : []);
         }
+
+        setError(null);
       } else {
-        // Mock data for development
         setStats({
-          totalRevenue: 125000,
-          totalBookings: 48,
-          activeListings: 3,
-          averageRating: 4.8,
-          occupancyRate: 72,
-          upcomingCheckins: 5,
+          totalRevenue: 0,
+          totalBookings: 0,
+          activeListings: 0,
+          averageRating: 0,
+          occupancyRate: 0,
+          upcomingCheckins: 0,
         });
-        setProperties([
-          {
-            id: 1,
-            name: 'Luxury Beachfront Villa',
-            address: 'Malindi, Kenya',
-            price_per_night: 250,
-            currency: 'USD',
-            is_published: true,
-            avg_rating: 4.9,
-            total_bookings: 24,
-            images: [{ image_url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' }]
-          },
-          {
-            id: 2,
-            name: 'Cozy City Apartment',
-            address: 'Nairobi, Kenya',
-            price_per_night: 85,
-            currency: 'USD',
-            is_published: true,
-            avg_rating: 4.7,
-            total_bookings: 18,
-            images: [{ image_url: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400' }]
-          },
-          {
-            id: 3,
-            name: 'Mountain Retreat',
-            address: 'Naivasha, Kenya',
-            price_per_night: 120,
-            currency: 'USD',
-            is_published: false,
-            avg_rating: null,
-            total_bookings: 0,
-            images: []
-          }
-        ]);
+        setProperties([]);
+        setError('Host API is unavailable');
       }
-      setError(null);
     } catch (err) {
       setError('Failed to load dashboard data');
-      console.error(err);
+      if (__DEV__) {
+        console.warn('Host dashboard unavailable:', err?.message || err);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);

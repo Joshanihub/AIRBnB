@@ -108,7 +108,7 @@ export default function AdminUsersPage() {
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Search users..."
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-info focus:border-transparent"
                   />
                 </div>
               </div>
@@ -121,7 +121,7 @@ export default function AdminUsersPage() {
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-info focus:border-transparent"
                 >
                   {ROLE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-info focus:border-transparent"
                 >
                   {STATUS_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -155,7 +155,7 @@ export default function AdminUsersPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50"
+                className="px-4 py-2 bg-info-dark text-white rounded-lg hover:bg-info-dark font-medium disabled:opacity-50"
               >
                 {loading ? <Loader2 className="inline animate-spin mr-2" size={16} /> : null}
                 Search
@@ -174,12 +174,12 @@ export default function AdminUsersPage() {
             {(searchInput || selectedRole || selectedStatus) && (
               <div className="pt-4 border-t flex flex-wrap gap-2">
                 {searchInput && (
-                  <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm flex items-center gap-2">
+                  <span className="px-3 py-1 bg-info text-info-dark rounded-full text-sm flex items-center gap-2">
                     Search: {searchInput}
                     <button
                       type="button"
                       onClick={() => setSearchInput('')}
-                      className="hover:text-blue-900"
+                      className="hover:text-info-dark"
                     >
                       <X size={14} />
                     </button>
@@ -198,12 +198,12 @@ export default function AdminUsersPage() {
                   </span>
                 )}
                 {selectedStatus && (
-                  <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm flex items-center gap-2">
+                  <span className="px-3 py-1 bg-bnb-accent text-brand-dark rounded-full text-sm flex items-center gap-2">
                     Status: {selectedStatus}
                     <button
                       type="button"
                       onClick={() => setSelectedStatus('')}
-                      className="hover:text-purple-900"
+                      className="hover:text-brand-dark"
                     >
                       <X size={14} />
                     </button>
@@ -256,7 +256,7 @@ export default function AdminUsersPage() {
                     onClick={() => fetchUsers(page, pageSize, filters)}
                     className={`px-3 py-2 rounded-lg font-medium ${
                       page === currentPage
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-info-dark text-white'
                         : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
                     }`}
                   >
@@ -281,7 +281,7 @@ export default function AdminUsersPage() {
             <p className="text-gray-500 text-lg">No users found</p>
             <button
               onClick={handleClearFilters}
-              className="mt-4 px-4 py-2 text-blue-600 hover:text-blue-700 font-medium"
+              className="mt-4 px-4 py-2 text-info-dark hover:text-info-dark font-medium"
             >
               Clear filters to view all users
             </button>

@@ -11,43 +11,43 @@ const supabaseAdmin = createClient(
 
 const TEST_USERS = [
   {
-    email: 'superadmin@airbnb.ke',
+    email: 'superadmin@hearth.ke',
     password: process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@Kenya2026!',
     role: 'SUPER_ADMIN',
     full_name: 'System Super Admin',
   },
   {
-    email: 'admin@airbnb.ke',
+    email: 'admin@hearth.ke',
     password: process.env.ADMIN_PASSWORD || 'Admin@Kenya2026!',
     role: 'ADMIN',
     full_name: 'Platform Admin',
   },
   {
-    email: 'gatekeeper@airbnb.ke',
+    email: 'gatekeeper@hearth.ke',
     password: process.env.GATEKEEPER_PASSWORD || 'Gatekeeper@Kenya2026!',
     role: 'GATEKEEPER',
     full_name: 'Property Gatekeeper',
   },
   {
-    email: 'host1@airbnb.ke',
+    email: 'host1@hearth.ke',
     password: process.env.HOST_PASSWORD || 'Host@Kenya2026!',
     role: 'HOST',
     full_name: 'Grace Wanjiku',
   },
   {
-    email: 'host2@airbnb.ke',
+    email: 'host2@hearth.ke',
     password: process.env.HOST2_PASSWORD || 'Host2@Kenya2026!',
     role: 'HOST',
     full_name: 'David Ochieng',
   },
   {
-    email: 'client1@airbnb.ke',
+    email: 'client1@hearth.ke',
     password: process.env.CLIENT_PASSWORD || 'Client@Kenya2026!',
     role: 'CLIENT',
     full_name: 'Brian Kamau',
   },
   {
-    email: 'client2@airbnb.ke',
+    email: 'client2@hearth.ke',
     password: process.env.CLIENT2_PASSWORD || 'Client2@Kenya2026!',
     role: 'CLIENT',
     full_name: 'Amina Hassan',
@@ -86,9 +86,9 @@ async function createTestUser(user: typeof TEST_USERS[0]) {
     email: user.email,
     password: user.password,
     email_confirm: true, // Auto-confirm email
-    user_metadata: { 
+    user_metadata: {
       full_name: user.full_name,
-      requested_role: user.role 
+      requested_role: user.role
     },
   })
 
@@ -110,13 +110,13 @@ async function createTestUser(user: typeof TEST_USERS[0]) {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    
+
   if (profileError) {
     console.log(`  ℹ️  Profile table insertion skipped or failed (might be deprecated): ${profileError.message}`)
   } else {
     console.log(`  ✅ Profile created with role: ${user.role}`)
   }
-  
+
   return authData.user
 }
 
@@ -183,6 +183,8 @@ async function seedTestRooms(hostId: string) {
       bathrooms: 1,
       location_address: 'Karen, Nairobi',
       location_city: 'Nairobi',
+      location_lat: -1.3524,
+      location_lng: 36.7073,
       status: 'DRAFT', // Testing draft state
       amenities: ['wifi', 'garden', 'parking'],
     },
@@ -204,7 +206,7 @@ async function seedTestRooms(hostId: string) {
 }
 
 async function main() {
-  console.log('🌱 AIRBnB Test User Seeder')
+  console.log('🌱 Hearth Test User Seeder')
   console.log('================================')
   console.log(`Supabase URL: ${process.env.SUPABASE_URL}`)
   console.log('')

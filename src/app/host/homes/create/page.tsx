@@ -174,9 +174,9 @@ export default function CreateHomeListing() {
                 </select>
               </div>
             </div>
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-              <p className="text-sm text-blue-300">
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-info/10 border border-info/20">
+              <MapPin className="w-4 h-4 text-info shrink-0 mt-0.5" />
+              <p className="text-sm text-info">
                 <strong>Optional:</strong> For better map accuracy, you can add GPS coordinates after publishing by editing your listing.
               </p>
             </div>

@@ -122,7 +122,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
         <div className="p-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             <div className={`flex items-center space-x-3 ${!sidebarOpen && 'justify-center'}`}>
-              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-info-dark rounded-lg flex items-center justify-center">
                 <BarChart3 className="w-6 h-6 text-white" />
               </div>
               {sidebarOpen && (
@@ -149,7 +149,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
               onClick={() => setActiveSection(section.id)}
               className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${
                 activeSection === section.id
-                  ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600'
+                  ? 'bg-blue-50 text-info-dark border-l-4 border-info-dark'
                   : 'text-gray-700 hover:bg-gray-50'
               }`}
             >
@@ -196,7 +196,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-info"
                 />
               </div>
               <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
@@ -358,7 +358,7 @@ const UsersSection: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
                   </div>
                 </td>
                 <td className="py-3 px-4">
-                  <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
+                  <span className="px-2 py-1 text-xs font-medium rounded-full bg-info text-info-dark">
                     {user.role}
                   </span>
                 </td>
@@ -373,7 +373,7 @@ const UsersSection: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
                 </td>
                 <td className="py-3 px-4 text-sm text-gray-600">{user.joined}</td>
                 <td className="py-3 px-4">
-                  <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                  <button className="text-info-dark hover:text-info-dark text-sm font-medium">
                     View Details
                   </button>
                 </td>

@@ -66,6 +66,8 @@ export const clearAuthRedirect = async () => {
  */
 export const isUserAuthenticated = async () => {
   try {
+    if (!supabase) return false;
+
     const { data } = await supabase.auth.getSession();
     const user = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
     return !!(data.session?.access_token && user);

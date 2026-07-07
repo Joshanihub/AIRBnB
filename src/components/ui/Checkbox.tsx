@@ -12,7 +12,8 @@ export interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElemen
  */
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className, label, description, id, ...props }, ref) => {
-    const checkboxId = id || React.useId();
+    const generatedId = React.useId();
+    const checkboxId = id || generatedId;
     
     return (
       <div className="flex items-start space-x-3">

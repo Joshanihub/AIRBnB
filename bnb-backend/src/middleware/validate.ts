@@ -46,6 +46,9 @@ export const uuidParam = z.object({
   id: z.string().uuid('Invalid UUID'),
 });
 
+// Validates any single-key params object where the value must be a UUID
+export const anyUuidParams = z.record(z.string().uuid('Invalid UUID'));
+
 export const paginationQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -95,7 +98,7 @@ export const createBookingSchema = z.object({
 });
 
 export const updateBookingStatusSchema = z.object({
-  status: z.enum(['pending', 'confirmed', 'cancelled', 'completed', 'no_show']),
+  status: z.enum(['PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED', 'pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled']),
   reason: z.string().max(500).optional(),
 });
 
@@ -162,3 +165,14 @@ export const changePasswordSchema = z.object({
   current_password: z.string().min(1),
   new_password: z.string().min(8, 'New password must be at least 8 characters'),
 });
+
+export const blockUserSchema = z.object({
+  blockedUserId: z.string().uuid('Invalid user ID to block'),
+});
+
+export const unblockUserSchema = z.object({
+  unblockedUserId: z.string().uuid('Invalid user ID to unblock'),
+});
+
+export const updateCoHostPermissionsSchema = z.record(z.boolean());
+

@@ -61,7 +61,9 @@ const loadEnv = () => {
 };
 
 const check = (env, key, aliases = []) => {
-  const value = [key, ...aliases].map((name) => env.get(name)).find(Boolean);
+  const value = [key, ...aliases]
+    .map((name) => env.get(name))
+    .find((candidate) => candidate && !isPlaceholder(candidate));
   return { key, ok: Boolean(value && !isPlaceholder(value)) };
 };
 
@@ -83,7 +85,7 @@ const webChecks = [
 
 const backendChecks = [
   check(merged, 'DATABASE_URL'),
-  check(merged, 'DIRECT_URL'),
+  check(merged, 'DIRECT_URL', ['DATABASE_URL']),
   check(merged, 'SUPABASE_URL', ['NEXT_PUBLIC_SUPABASE_URL']),
   check(merged, 'SUPABASE_SERVICE_ROLE_KEY'),
 ];
@@ -103,7 +105,7 @@ const publicServiceRoleKeys = [...merged.keys()].filter((key) => {
   );
 });
 
-console.log('AIRBnB stack readiness check');
+console.log('Hearth stack readiness check');
 console.log('Loaded env files:', loaded.length ? loaded.join(', ') : '(none)');
 printChecks('Web stack', webChecks);
 printChecks('Backend stack', backendChecks);

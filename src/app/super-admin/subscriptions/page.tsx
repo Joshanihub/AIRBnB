@@ -18,8 +18,8 @@ type Plan = {
 
 const PLAN_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   Starter: { bg: 'bg-bnb-silver/10', text: 'text-bnb-silver', border: 'border-bnb-silver/20' },
-  Pro: { bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/20' },
-  Business: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/20' },
+  Pro: { bg: 'bg-info/10', text: 'text-info', border: 'border-info/20' },
+  Business: { bg: 'bg-bnb-accent/10', text: 'text-bnb-accent', border: 'border-bnb-accent/20' },
   Enterprise: { bg: 'bg-bnb-accent/10', text: 'text-bnb-accent', border: 'border-bnb-accent/20' },
 };
 

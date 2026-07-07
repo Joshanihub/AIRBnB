@@ -1,7 +1,14 @@
+import { z } from 'zod';
 import { Router, Request, Response } from 'express';
 import { HostService } from '../services/HostService';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { Role } from '../types/supabase';
+import { validateRequest, anyUuidParams, updateCoHostPermissionsSchema } from '../middleware/validate.js';
+
+const coHostInviteSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  permissions: z.record(z.boolean()),
+});
 
 const router = Router();
 
@@ -17,8 +24,9 @@ router.get('/earnings', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), 
     const hostId = req.user!.id;
     const earnings = await HostService.getEarningsSummary(hostId);
     res.json(earnings);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -32,8 +40,9 @@ router.get('/payouts', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), a
     const limit = parseInt(req.query.limit as string) || 20;
     const payouts = await HostService.getPayouts(hostId, limit);
     res.json(payouts);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -46,8 +55,9 @@ router.get('/co-hosts', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), 
     const hostId = req.user!.id;
     const coHosts = await HostService.getCoHosts(hostId);
     res.json(coHosts);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -60,8 +70,9 @@ router.get('/co-hosts/invitations', requireRole([Role.HOST, Role.ADMIN, Role.SUP
     const hostId = req.user!.id;
     const invitations = await HostService.getCoHostInvitations(hostId);
     res.json(invitations);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -69,33 +80,27 @@ router.get('/co-hosts/invitations', requireRole([Role.HOST, Role.ADMIN, Role.SUP
  * POST /api/v1/host/co-hosts/invite
  * Invite a new co-host by email
  */
-router.post('/co-hosts/invite', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), async (req: Request, res: Response) => {
-  try {
-    const hostId = req.user!.id;
-    const { email, permissions } = req.body;
-
-    if (!email || !permissions) {
-      return res.status(400).json({ error: 'Email and permissions are required' });
+router.post(
+  '/co-hosts/invite',
+  requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]),
+  validateRequest({ body: coHostInviteSchema }),
+  async (req: Request, res: Response) => {
+    try {
+      const hostId = req.user!.id;
+      const { email, permissions } = req.body;
+      const invitation = await HostService.inviteCoHost(hostId, email, permissions);
+      res.status(201).json(invitation);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({ error: 'Invalid email format' });
-    }
-
-    const invitation = await HostService.inviteCoHost(hostId, email, permissions);
-    res.status(201).json(invitation);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
   }
-});
+);
 
 /**
  * POST /api/v1/host/co-hosts/:coHostId/permissions
  * Update co-host permissions
  */
-router.post('/co-hosts/:coHostId/permissions', requireRole([Role.HOST, Role.ADMIN, Role.SUPER_ADMIN]), async (req: Request, res: Response) => {
+router.post('/co-hosts/:coHostId/permissions', requireRole([Role.HOST]), validateRequest({ body: updateCoHostPermissionsSchema }), async (req: Request, res: Response) => {
   try {
     const hostId = req.user!.id;
     const { coHostId } = req.params;
@@ -103,8 +108,9 @@ router.post('/co-hosts/:coHostId/permissions', requireRole([Role.HOST, Role.ADMI
 
     await HostService.updateCoHostPermissions(hostId, coHostId, permissions);
     res.json({ message: 'Permissions updated successfully' });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -119,8 +125,9 @@ router.delete('/co-hosts/:coHostId', requireRole([Role.HOST, Role.ADMIN, Role.SU
 
     await HostService.removeCoHost(hostId, coHostId);
     res.json({ message: 'Co-host removed successfully' });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -135,8 +142,9 @@ router.post('/co-hosts/invitations/:invitationId/accept', authenticate, async (r
 
     await HostService.acceptCoHostInvitation(coHostId, invitationId);
     res.json({ message: 'Invitation accepted successfully' });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 
@@ -149,8 +157,9 @@ router.get('/resources', async (req: Request, res: Response) => {
     const category = req.query.category as string | undefined;
     const resources = await HostService.getHostResources(category);
     res.json(resources);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const err = error as Error;
+    res.status(500).json({ success: false, error: err.message || 'Internal Server Error', code: 'HOST_ERROR' });
   }
 });
 

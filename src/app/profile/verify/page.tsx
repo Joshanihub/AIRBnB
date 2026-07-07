@@ -275,14 +275,14 @@ export default function VerifyProfilePage() {
         {step === 'email' && (
           <div className="glass-panel rounded-2xl p-6 border border-white/5">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400"><Mail className="w-5 h-5" /></div>
+              <div className="w-10 h-10 rounded-xl bg-info/10 flex items-center justify-center text-info"><Mail className="w-5 h-5" /></div>
               <div>
                 <h2 className="font-bold text-bnb-cream">Email Verification</h2>
                 <p className="text-bnb-silver/40 text-xs">{user?.email}</p>
               </div>
             </div>
             {!emailSent ? (
-              <button onClick={handleSendEmailOtp} disabled={submitting} className="w-full py-3.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-colors">
+              <button onClick={handleSendEmailOtp} disabled={submitting} className="w-full py-3.5 bg-info hover:bg-info-dark text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-colors">
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
                 Send Verification Code
               </button>
@@ -356,7 +356,7 @@ export default function VerifyProfilePage() {
           <div className="space-y-5">
             <div className="glass-panel rounded-2xl p-6 border border-white/5">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400"><FileText className="w-5 h-5" /></div>
+                <div className="w-10 h-10 rounded-xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent"><FileText className="w-5 h-5" /></div>
                 <div>
                   <h2 className="font-bold text-bnb-cream">Identity Document</h2>
                   <p className="text-bnb-silver/40 text-xs">Upload a government-issued ID</p>

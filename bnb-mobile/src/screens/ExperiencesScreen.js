@@ -39,39 +39,6 @@ const typography = {
 };
 
 // =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockExperiences = [
-  {
-    id: 1,
-    title: 'Sunset Sailing Adventure',
-    location: 'San Diego, CA',
-    duration: '3 hours',
-    price: 125,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1500514966906-fe245eea9344?w=400',
-  },
-  {
-    id: 2,
-    title: 'Mountain Hiking Tour',
-    location: 'Denver, CO',
-    duration: '5 hours',
-    price: 85,
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400',
-  },
-  {
-    id: 3,
-    title: 'Wine Tasting Experience',
-    location: 'Napa Valley, CA',
-    duration: '4 hours',
-    price: 150,
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400',
-  },
-];
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function ExperiencesScreen({ navigation }) {
@@ -87,10 +54,11 @@ export default function ExperiencesScreen({ navigation }) {
       const experiencesData = response.data?.experiences || response.data || [];
       setExperiences(Array.isArray(experiencesData) ? experiencesData : []);
     } catch (err) {
-      console.error('Failed to load experiences:', err);
-      setError('Failed to load experiences');
-      // Fallback to mock data if API fails
-      setExperiences(mockExperiences);
+      if (__DEV__) {
+        console.warn('Experiences unavailable:', err?.message || err);
+      }
+      setError('Experiences are unavailable right now');
+      setExperiences([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -113,7 +81,7 @@ export default function ExperiencesScreen({ navigation }) {
       activeOpacity={0.9}
     >
       <Image 
-        source={{ uri: item.image || 'https://images.unsplash.com/photo-1500514966906-fe245eea9344?w=400' }}
+        source={item.image ? { uri: item.image } : require('../../assets/icon.png')}
         style={styles.experienceImage}
         accessibilityLabel={item.title || 'Experience image'}
       />
@@ -168,7 +136,7 @@ export default function ExperiencesScreen({ navigation }) {
         <FlatList
           data={experiences}
           renderItem={renderExperienceItem}
-          keyExtractor={(item) => item.id?.toString()}
+          keyExtractor={(item, index) => item.id?.toString() || `experience-${index}`}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={

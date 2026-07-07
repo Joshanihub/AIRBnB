@@ -123,7 +123,7 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
                   setConversion(null);
                   setFormattedAmount('');
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info"
               >
                 {currencies.map((currency) => (
                   <option key={currency.code} value={currency.code}>
@@ -154,7 +154,7 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
                   setConversion(null);
                   setFormattedAmount('');
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info"
               >
                 {currencies.map((currency) => (
                   <option key={currency.code} value={currency.code}>
@@ -180,7 +180,7 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
               value={amount}
               onChange={(e) => handleAmountChange(e.target.value)}
               placeholder="Enter amount..."
-              className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info"
               min="0"
               step="0.01"
             />
@@ -191,7 +191,7 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
         <button
           onClick={handleConvert}
           disabled={isLoading || amount <= 0}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full px-4 py-2 bg-info-dark text-white rounded-md hover:bg-info-dark disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? 'Converting...' : 'Convert'}
         </button>
@@ -223,7 +223,7 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
               
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-600">Converted Amount:</span>
-                <span className="font-medium text-lg text-blue-600">
+                <span className="font-medium text-lg text-info-dark">
                   {formattedAmount || `${getCurrencySymbol(toCurrency)} ${conversion.convertedAmount.toFixed(2)}`}
                 </span>
               </div>

@@ -22,9 +22,9 @@ const categoryIcons: Record<string, any> = {
 
 const categoryColors: Record<string, string> = {
   hosting: 'text-brand-accent',
-  reviews: 'text-blue-400',
+  reviews: 'text-info',
   reliability: 'text-success',
-  hospitality: 'text-purple-400',
+  hospitality: 'text-bnb-accent',
   business: 'text-bnb-accent',
 };
 

@@ -176,9 +176,11 @@ function FallbackRoomCard({ room, onPress }) {
       activeOpacity={0.9}
     >
       <Image 
-        source={{ 
-          uri: room.images?.[0]?.url || room.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' 
-        }}
+        source={
+          room.images?.[0]?.url || room.image || room.image_url
+            ? { uri: room.images?.[0]?.url || room.image || room.image_url }
+            : require('../../assets/icon.png')
+        }
         style={styles.fallbackRoomImage}
         alt={room.name || room.title || 'Property'}
       />
@@ -193,7 +195,7 @@ function FallbackRoomCard({ room, onPress }) {
           <View style={styles.fallbackRoomRating}>
             <Star size={12} color={COLORS.accent} fill={COLORS.accent} />
             <Text style={styles.fallbackRoomRatingText}>
-              {room.rating != null && !isNaN(Number(room.rating)) ? Number(room.rating).toFixed(1) : '4.8'}
+              {room.rating != null && !isNaN(Number(room.rating)) ? Number(room.rating).toFixed(1) : '0.0'}
             </Text>
           </View>
           <Text style={styles.fallbackRoomPrice}>
@@ -204,36 +206,6 @@ function FallbackRoomCard({ room, onPress }) {
     </TouchableOpacity>
   );
 }
-
-// =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockRooms = [
-  {
-    id: 1,
-    name: 'Luxury Beach Villa',
-    location: 'Malibu, CA',
-    price_per_night: 350,
-    rating: 4.9,
-    images: [{ url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' }],
-  },
-  {
-    id: 2,
-    name: 'Mountain Retreat',
-    location: 'Aspen, CO',
-    price_per_night: 275,
-    rating: 4.7,
-    images: [{ url: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=400' }],
-  },
-  {
-    id: 3,
-    name: 'Downtown Loft',
-    location: 'New York, NY',
-    price_per_night: 200,
-    rating: 4.6,
-    images: [{ url: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400' }],
-  },
-];
 
 // =============================================================================
 // MAIN COMPONENT
@@ -295,7 +267,9 @@ export default function ExploreScreen() {
         setRooms([]);
       }
     } catch (err) {
-      console.error('Fetch Rooms Error:', err);
+      if (__DEV__) {
+        console.warn('Rooms unavailable:', err?.message || err);
+      }
       setRooms([]);
     } finally {
       setLoading(false);
@@ -547,7 +521,7 @@ export default function ExploreScreen() {
                 onPress={() => navigation?.navigate('RoomDetails', { id: item.id })}
               />
             )}
-            keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
+            keyExtractor={(item, index) => item.id?.toString() || `room-${index}`}
             contentContainerStyle={styles.roomsList}
             showsVerticalScrollIndicator={false}
           />

@@ -48,7 +48,7 @@ export default function EcoPage() {
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <div className="space-y-8">
               <h2 className="text-4xl md:text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">
-                The AIRBnb <span className="text-success">Eco-Score.</span>
+                The Hearth <span className="text-success">Eco-Score.</span>
               </h2>
               <p className="text-bnb-silver/60 text-lg leading-relaxed font-medium">
                 Our proprietary algorithm analyzes utility consumption, construction materials, and waste management to assign every listing an Eco-Score from 1 to 100. Look for the leaf icon to support the planet.

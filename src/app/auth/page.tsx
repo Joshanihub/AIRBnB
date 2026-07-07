@@ -39,7 +39,7 @@ export default function AuthGatewayPage() {
         {/* Header */}
         <motion.div className="text-center mb-16" variants={itemVariants}>
           <h1 className="text-5xl md:text-6xl font-bold text-bnb-cream mb-4">
-            Welcome to AIRBnB
+            Welcome to Hearth
           </h1>
           <p className="text-xl text-bnb-silver/70">
             Choose how you'd like to proceed
@@ -117,7 +117,7 @@ export default function AuthGatewayPage() {
           variants={itemVariants}
         >
           <p className="text-bnb-silver/50 text-sm">
-            AIRBnB © 2026 • Professional Property Management Platform
+            Hearth © 2026 • Professional Property Management Platform
           </p>
         </motion.div>
       </motion.div>

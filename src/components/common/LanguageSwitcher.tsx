@@ -158,7 +158,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
                     )}
                   </div>
                   {language.code === currentLanguage && (
-                    <Check className="w-4 h-4 text-blue-600" />
+                    <Check className="w-4 h-4 text-info-dark" />
                   )}
                 </button>
               ))}
@@ -214,8 +214,8 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
                 </div>
                 {language.code === currentLanguage && (
                   <div className="flex items-center space-x-1">
-                    <span className="text-xs text-blue-600 font-medium">Current</span>
-                    <Check className="w-4 h-4 text-blue-600" />
+                    <span className="text-xs text-info-dark font-medium">Current</span>
+                    <Check className="w-4 h-4 text-info-dark" />
                   </div>
                 )}
               </button>

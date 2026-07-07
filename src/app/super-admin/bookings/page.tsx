@@ -19,10 +19,10 @@ function StatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
   const map: Record<string, string> = {
     confirmed: 'bg-success/15 text-success border-success/20',
-    completed: 'bg-blue-500/15 text-blue-400 border-blue-500/20',
+    completed: 'bg-info/15 text-info border-info/20',
     pending: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20',
     cancelled: 'bg-error/15 text-error border-error/20',
-    refunded: 'bg-purple-500/15 text-purple-400 border-purple-500/20',
+    refunded: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20',
   };
   return (
     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${map[s] || 'bg-bnb-silver/10 text-bnb-silver border-bnb-silver/20'}`}>
@@ -169,8 +169,8 @@ export default function SuperAdminBookingsPage() {
                 <tr key={booking.id} className="hover:bg-bnb-silver/5 transition-colors">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-                        <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                      <div className="w-7 h-7 rounded-lg bg-info/10 flex items-center justify-center shrink-0">
+                        <Calendar className="w-3.5 h-3.5 text-info" />
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-bnb-cream">#{booking.id}</div>

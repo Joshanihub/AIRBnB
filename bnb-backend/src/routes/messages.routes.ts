@@ -13,7 +13,7 @@ import {
   getBlockedUsers,
 } from '../controllers/messages.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { validateRequest, sendMessageSchema } from '../middleware/validate.js';
+import { validateRequest, sendMessageSchema, blockUserSchema, unblockUserSchema } from '../middleware/validate.js';
 
 const router = Router();
 
@@ -53,10 +53,10 @@ router.get('/:otherUserId/search', searchMessages);
  */
 
 // Block a user
-router.post('/block', blockUser);
+router.post('/block', validateRequest({ body: blockUserSchema }), blockUser);
 
 // Unblock a user
-router.post('/unblock', unblockUser);
+router.post('/unblock', validateRequest({ body: unblockUserSchema }), unblockUser);
 
 // Get blocked users
 router.get('/block/list', getBlockedUsers);

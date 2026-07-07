@@ -359,7 +359,7 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
       className={`group relative mira-card-listing cursor-pointer focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 ${className}`}
       onClick={handleCardClick}
     >
-      {/* Image Section - Airbnb Style with Mira Theme */}
+      {/* Image Section - Hearth Style with Mira Theme */}
       <div className="relative aspect-square overflow-hidden">
         <Image
           src={experience.images[0] || '/api/placeholder/400/400'}
@@ -372,7 +372,7 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
         {/* Gradient Overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-        {/* Favorite Button - Airbnb Style */}
+        {/* Favorite Button - Hearth Style */}
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -393,7 +393,7 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
         )}
       </div>
 
-      {/* Content Section - Airbnb Style with Mira Theme */}
+      {/* Content Section - Hearth Style with Mira Theme */}
         <div className="p-3 space-y-1">
         {/* Location as Title */}
         <h3 className="text-sm font-semibold text-bnb-cream line-clamp-1 group-hover:text-bnb-accent transition-colors duration-200">
@@ -417,7 +417,7 @@ const EnhancedExperienceCard: React.FC<EnhancedExperienceCardProps> = ({
           )}
         </div>
 
-        {/* Price - Airbnb Style with Mira Theme */}
+        {/* Price - Hearth Style with Mira Theme */}
         <div className="text-sm font-semibold text-bnb-cream">
           <span className="text-bnb-accent">{convertedPrice?.formatted || `${experience.currency} ${experience.price}`}</span>
           <span className="font-normal text-bnb-silver/40"> per person</span>

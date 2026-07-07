@@ -19,6 +19,7 @@ import {
   DollarSign, TrendingUp, Save, RefreshCw, CheckCircle, AlertCircle,
   Loader2, Info, Zap, ChevronRight
 } from 'lucide-react-native';
+import { hostAPI } from '../services/api';
 
 const { width } = Dimensions.get('window');
 
@@ -79,35 +80,57 @@ export default function PricingScreen({ navigation, route }) {
   
   const loadData = useCallback(async () => {
     try {
-      // Mock data
+      if (!propertyId) {
+        setStats({ avg_booking_value: 0, total_bookings: 0, occupancy_rate: 0, avg_daily_rate: 0 });
+        return;
+      }
+
+      const [propertiesRes, bookingsRes] = await Promise.all([
+        hostAPI.getProperties(),
+        hostAPI.getPropertyBookings(propertyId).catch(() => ({ data: [] })),
+      ]);
+      const property = (propertiesRes.data || []).find((item) => String(item.id) === String(propertyId));
+      const bookings = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+      const totalRevenue = bookings.reduce((sum, booking) => sum + Number(booking.total_amount || booking.total_price || 0), 0);
+      const avgBookingValue = bookings.length ? Math.round(totalRevenue / bookings.length) : 0;
+      const pricePerNight = Number(property?.price_per_night || 0);
+
       setForm({
-        price_per_night: 150,
-        cleaning_fee: 25,
-        currency: 'USD',
-        smart_pricing_enabled: false,
-        base_price: 150,
-        min_price: 100,
-        max_price: 225,
+        price_per_night: pricePerNight,
+        cleaning_fee: Number(property?.cleaning_fee || 0),
+        currency: property?.currency || 'USD',
+        smart_pricing_enabled: Boolean(property?.smart_pricing_enabled),
+        base_price: Number(property?.base_price || pricePerNight),
+        min_price: Number(property?.min_price || 0),
+        max_price: Number(property?.max_price || 0),
       });
       setStats({
-        avg_booking_value: 425,
-        total_bookings: 24,
-        occupancy_rate: 72,
-        avg_daily_rate: 150
+        avg_booking_value: avgBookingValue,
+        total_bookings: bookings.length,
+        occupancy_rate: 0,
+        avg_daily_rate: pricePerNight,
       });
+    } catch (err) {
+      if (__DEV__) {
+        console.warn('Pricing unavailable:', err?.message || err);
+      }
+      setStats({ avg_booking_value: 0, total_bookings: 0, occupancy_rate: 0, avg_daily_rate: 0 });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [propertyId]);
   
   useEffect(() => { loadData(); }, [loadData]);
   
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!propertyId) {
+        throw new Error('Missing property id');
+      }
+
+      await hostAPI.updateProperty(propertyId, form);
       showToast('Pricing updated successfully!');
     } catch (err) {
       showToast('Failed to save pricing', 'error');

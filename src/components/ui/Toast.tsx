@@ -43,7 +43,7 @@ export const Toast = ({
   const icons = {
     success: <CheckCircle className="w-5 h-5 text-green-600" />,
     error: <AlertCircle className="w-5 h-5 text-red-600" />,
-    info: <Info className="w-5 h-5 text-blue-600" />,
+    info: <Info className="w-5 h-5 text-info-dark" />,
     warning: <AlertTriangle className="w-5 h-5 text-amber-600" />,
     loading: <Loader2 className="w-5 h-5 text-primary-600 animate-spin" />
   };
@@ -51,7 +51,7 @@ export const Toast = ({
   const variantStyles = {
     success: 'bg-green-50 border-green-200 text-green-900',
     error: 'bg-red-50 border-red-200 text-red-900',
-    info: 'bg-blue-50 border-blue-200 text-blue-900',
+    info: 'bg-blue-50 border-info text-info-dark',
     warning: 'bg-amber-50 border-amber-200 text-amber-900',
     loading: 'bg-primary-50 border-primary-200 text-primary-900'
   };

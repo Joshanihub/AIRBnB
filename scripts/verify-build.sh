@@ -3,7 +3,7 @@
 # ============================================================================
 # VERIFY-BUILD.sh - Comprehensive Build Verification Script
 # ============================================================================
-# This script verifies that all components of the AIRBnB stack compile
+# This script verifies that all components of the Hearth stack compile
 # successfully with no TypeScript errors or lint issues.
 #
 # Usage: ./scripts/verify-build.sh
@@ -267,7 +267,7 @@ print_summary() {
 
 echo -e "${BLUE}"
 echo "╔════════════════════════════════════════════════════════════╗"
-echo "║     AIRBnB BUILD VERIFICATION SCRIPT                       ║"
+echo "║     Hearth BUILD VERIFICATION SCRIPT                       ║"
 echo "║     Checking all 3 stacks compile successfully             ║"
 echo "║     Time: ~3-5 minutes                                     ║"
 echo "╚════════════════════════════════════════════════════════════╝"

@@ -335,7 +335,7 @@ function ServiceDetailPage() {
           
           {/* Floating elements for modern feel */}
           <div className="absolute top-20 left-10 w-32 h-32 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse" />
-          <div className="absolute bottom-20 right-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
+          <div className="absolute bottom-20 right-10 w-40 h-40 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse delay-1000" />
           
           {/* Modern Photo Gallery Button */}
           {service.images && service.images.length > 1 && (
@@ -445,7 +445,7 @@ function ServiceDetailPage() {
               Verified Provider
             </div>
             {service.auto_confirm && (
-              <div className="px-3 py-1.5 bg-blue-500 text-white text-sm font-bold rounded-full">
+              <div className="px-3 py-1.5 bg-info text-white text-sm font-bold rounded-full">
                 Instant Booking
               </div>
             )}

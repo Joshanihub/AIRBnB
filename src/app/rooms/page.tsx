@@ -7,7 +7,7 @@ import ViewToggle from '@/components/common/ViewToggle';
 import { EnhancedFilterSystem } from '@/components/search/EnhancedFilterSystem';
 import { LocationSuggestions } from '@/components/search/LocationSuggestions';
 import { ModernDatePicker } from '@/components/search/ModernDatePicker';
-import { Search, MapPin, Compass, Star, Laptop, Heart, Users, Mountain, Calendar, SlidersHorizontal, Home, Filter, X } from 'lucide-react';
+import { Search, MapPin, Compass, Star, Laptop, Heart, Users, Mountain, Calendar, SlidersHorizontal, Home, Filter, X, Sparkles, DollarSign } from 'lucide-react';
 import { Room, OutcomeCategory } from '@/types';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { clsx } from 'clsx';
@@ -87,6 +87,9 @@ function RoomsContent() {
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [amenitiesLoading, setAmenitiesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiFilters, setAiFilters] = useState<any>(null);
+  const [isAiSearch, setIsAiSearch] = useState(false);
+  const [hasProcessedAiQuery, setHasProcessedAiQuery] = useState(false);
 
   useEffect(() => {
     const fetchOutcomes = async () => {
@@ -172,9 +175,42 @@ function RoomsContent() {
     }
   }, [searchQuery, selectedOutcomes, minPrice, maxPrice, capacity, checkIn, checkOut, rating, roomType, instantBook, selectedAmenities]);
 
+  // Handle AI Search Query
   useEffect(() => {
-    fetchLiveStays();
-  }, [fetchLiveStays]);
+    const aiQuery = searchParams?.get('ai_query');
+    
+    if (aiQuery && !hasProcessedAiQuery) {
+      const performAiSearch = async () => {
+        setIsLoading(true);
+        setIsAiSearch(true);
+        try {
+          const res = await api.post('/rooms/ai-search', { query: aiQuery });
+          setRooms(res.data.data || []);
+          
+          if (res.data.ai_filters) {
+            setAiFilters(res.data.ai_filters);
+            // Sync with regular filters so user can edit them
+            if (res.data.ai_filters.location) setSearchQuery(res.data.ai_filters.location);
+            if (res.data.ai_filters.min_price) setMinPrice(res.data.ai_filters.min_price.toString());
+            if (res.data.ai_filters.max_price) setMaxPrice(res.data.ai_filters.max_price.toString());
+            if (res.data.ai_filters.bedrooms) setCapacity((res.data.ai_filters.bedrooms * 2).toString());
+          }
+        } catch (err) {
+          console.error(err);
+          setError('AI search failed');
+        } finally {
+          setIsLoading(false);
+          setIsAiSearch(false);
+          setHasProcessedAiQuery(true);
+          // Remove ai_query from URL to prevent re-triggering
+          router.replace('/rooms', { scroll: false });
+        }
+      };
+      performAiSearch();
+    } else if (!isAiSearch && (!aiQuery || hasProcessedAiQuery)) {
+      fetchLiveStays();
+    }
+  }, [fetchLiveStays, searchParams, hasProcessedAiQuery, isAiSearch, router]);
 
   const toggleOutcome = (id: string) => {
     setSelectedOutcomes(prev =>
@@ -251,6 +287,44 @@ function RoomsContent() {
                 <ViewToggle view={viewMode} onViewChange={setViewMode} />
             </div>
           </div>
+
+          {/* AI Filter Chips */}
+          {aiFilters && (
+            <div className="flex flex-wrap items-center gap-2 mt-4 p-4 rounded-2xl border border-bnb-accent/30 bg-bnb-accent/5">
+              <div className="flex items-center gap-2 mr-2">
+                <Sparkles className="w-4 h-4 text-bnb-accent" />
+                <span className="text-sm font-bold text-bnb-accent uppercase tracking-wider">AI Extracted:</span>
+              </div>
+              {aiFilters.location && (
+                <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs text-bnb-cream flex items-center gap-2">
+                  <MapPin className="w-3 h-3 text-bnb-silver" />
+                  {aiFilters.location}
+                  <button onClick={() => { setAiFilters({...aiFilters, location: null}); setSearchQuery(''); }} className="hover:text-error"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+              {aiFilters.min_price && (
+                <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs text-bnb-cream flex items-center gap-2">
+                  <DollarSign className="w-3 h-3 text-bnb-silver" />
+                  Min: ${aiFilters.min_price}
+                  <button onClick={() => { setAiFilters({...aiFilters, min_price: null}); setMinPrice(''); }} className="hover:text-error"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+              {aiFilters.max_price && (
+                <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs text-bnb-cream flex items-center gap-2">
+                  <DollarSign className="w-3 h-3 text-bnb-silver" />
+                  Max: ${aiFilters.max_price}
+                  <button onClick={() => { setAiFilters({...aiFilters, max_price: null}); setMaxPrice(''); }} className="hover:text-error"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+              {aiFilters.bedrooms && (
+                <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs text-bnb-cream flex items-center gap-2">
+                  <Home className="w-3 h-3 text-bnb-silver" />
+                  {aiFilters.bedrooms} Bedrooms
+                  <button onClick={() => { setAiFilters({...aiFilters, bedrooms: null}); setCapacity(''); }} className="hover:text-error"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Expanded Filters Panel */}
           {showFilters && (

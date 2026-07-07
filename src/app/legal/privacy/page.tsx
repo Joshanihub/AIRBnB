@@ -59,7 +59,7 @@ export default function PrivacyPage() {
           <div className="p-12 rounded-[48px] bg-bnb-accent/[0.02] border border-bnb-accent/10 text-center">
               <h3 className="text-xl font-bold text-bnb-cream mb-4">Have questions?</h3>
               <p className="text-bnb-silver/40 text-sm mb-8">Our dedicated Privacy Team is available to help you manage your digital footprint.</p>
-              <a href="mailto:privacy@airbnb-global.os">
+              <a href="mailto:privacy@hearth-global.os">
                 <button className="bg-white/5 hover:bg-white/10 text-bnb-cream px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all">
                     Contact Privacy Officer
                 </button>

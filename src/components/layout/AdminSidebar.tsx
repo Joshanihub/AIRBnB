@@ -93,7 +93,7 @@ export const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
             <span className="text-bnb-cream text-xl font-bold">A</span>
           </div>
           <div>
-            <span className="text-bnb-cream font-bold text-xl tracking-tight">AIRBnb</span>
+            <span className="text-bnb-cream font-bold text-xl tracking-tight">Hearth</span>
             <p className="text-[10px] uppercase tracking-widest font-bold text-bnb-accent">Terminal</p>
           </div>
         </Link>

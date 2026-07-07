@@ -64,7 +64,7 @@ export default function AboutPage() {
                 Bridging the gap between <span className="text-bnb-accent">luxury & automation.</span>
               </h2>
               <p className="text-bnb-silver/60 text-lg leading-relaxed">
-                Founded in 2024, AIRBnb (Global OS) was built to solve the fragmentation of the high-end short-term rental market. We provide professional hosts with enterprise-grade tools and travelers with guaranteed quality.
+                Founded in 2024, Hearth (Global OS) was built to solve the fragmentation of the high-end short-term rental market. We provide professional hosts with enterprise-grade tools and travelers with guaranteed quality.
               </p>
               <div className="flex flex-wrap gap-4">
                 <Link href="/careers">

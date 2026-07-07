@@ -287,8 +287,8 @@ export default function AssetsPage() {
         </Card>
         <Card variant="glass" className="p-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-400/10 flex items-center justify-center">
-              <Star className="w-6 h-6 text-blue-400" />
+            <div className="w-12 h-12 rounded-xl bg-info/10 flex items-center justify-center">
+              <Star className="w-6 h-6 text-info" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">
@@ -300,8 +300,8 @@ export default function AssetsPage() {
         </Card>
         <Card variant="glass" className="p-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-400/10 flex items-center justify-center">
-              <Users className="w-6 h-6 text-purple-400" />
+            <div className="w-12 h-12 rounded-xl bg-bnb-accent/10 flex items-center justify-center">
+              <Users className="w-6 h-6 text-bnb-accent" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">

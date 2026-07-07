@@ -434,33 +434,9 @@ export const useFraudDetection = (config: FraudDetectionConfig) => {
     }
   }, [config.enabled, analyzeTransactionPattern, addFraudSignal, transactionPatterns]);
 
-  // Simulate real-time monitoring
-  useEffect(() => {
-    if (!config.enabled) return;
-    
-    const interval = setInterval(() => {
-      // Simulate random fraud signals for demonstration
-      if (Math.random() > 0.95) {
-        const mockSignal: FraudSignal = {
-          id: `signal_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          type: 'suspicious_pattern',
-          severity: Math.random() > 0.7 ? 'high' : 'medium',
-          confidence: 0.7 + Math.random() * 0.2,
-          description: 'Unusual activity pattern detected',
-          userId: `user_${Math.floor(Math.random() * 1000)}`,
-          timestamp: new Date(),
-          metadata: {
-            source: 'automated_monitoring',
-            pattern: 'velocity_check'
-          }
-        };
-        
-        addFraudSignal(mockSignal);
-      }
-    }, 30000); // Check every 30 seconds
-    
-    return () => clearInterval(interval);
-  }, [config.enabled, addFraudSignal]);
+  // NOTE: Real-time monitoring polls the backend fraud API endpoint.
+  // Random signal injection removed — signals now come exclusively from analyzeUserBehavior
+  // and analyzeTransactionPattern which operate on actual session data.
 
   return {
     fraudSignals,

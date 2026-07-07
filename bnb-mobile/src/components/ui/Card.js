@@ -12,6 +12,7 @@ import {
   Image,
   ImageBackground,
   Animated,
+  Platform,
 } from 'react-native';
 
 // Dark theme colors
@@ -34,6 +35,19 @@ const typography = {
   fontWeight: { normal: '400', medium: '500', semibold: '600', bold: '700' },
   lineHeight: { tight: 1.25, normal: 1.5, relaxed: 1.625, loose: 2 }
 };
+
+const elevatedShadow = Platform.select({
+  web: {
+    boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.3)',
+  },
+  default: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+});
 
 const Card = ({
   // Content
@@ -118,11 +132,7 @@ const Card = ({
         backgroundColor: 'rgba(64, 61, 57, 0.85)',
         borderColor: 'rgba(204, 197, 185, 0.15)',
         borderWidth: 1,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 8,
+        ...elevatedShadow,
       },
       glass: {
         backgroundColor: 'rgba(64, 61, 57, 0.5)',

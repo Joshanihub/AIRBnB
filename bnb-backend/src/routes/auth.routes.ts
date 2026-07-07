@@ -3,7 +3,7 @@ import * as authController from '../controllers/auth.controller.js';
 import * as authOtpController from '../controllers/auth-otp.controller.js';
 import * as authEmailOtpController from '../controllers/auth-email-otp.controller.js';
 import * as authPasswordController from '../controllers/auth-password.controller.js';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, requireSuperAdmin } from '../middleware/auth.middleware.js';
 import { otpRateLimiter } from '../middleware/security.middleware.js';
 import {
   validateRequest,
@@ -56,6 +56,7 @@ router.post('/change-password', authenticate, validateRequest({ body: changePass
 router.post(
   '/admin/users/:userId/force-password-reset',
   authenticate,
+  requireSuperAdmin,
   authPasswordController.handleAdminForcePasswordReset
 );
 

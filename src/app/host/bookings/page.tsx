@@ -1,283 +1,323 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import api from '@/services/api';
-import Link from 'next/link';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createClient } from '@/lib/supabase/client';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Calendar, Users, DollarSign, Clock, CheckCircle, XCircle,
   Search, Filter, MessageSquare, RefreshCw, ChevronLeft,
-  ChevronRight, MapPin, Star, AlertTriangle, Eye
+  ChevronRight, MapPin, Star, Eye
 } from 'lucide-react';
+import { useState, useMemo } from 'react';
 
 interface HostBooking {
-  id: number;
-  user_id: number;
-  room_id: number;
+  id: string;
+  guest_id: string;
+  room_id: string;
   check_in: string;
   check_out: string;
   status: string;
-  total_amount: number;
-  currency: string;
+  total_price: number;
+  guests: number;
   created_at: string;
-  users?: { id: number; name: string; email: string; phone?: string; profile_picture_url?: string };
-  Room?: {
-    id: number; name: string; address?: string;
-    RoomImage?: { image_url: string; is_primary: boolean }[];
-  };
-  Payment?: { status: string; amount: number; paid_at?: string };
+  guest: { id: string; full_name: string; email: string; phone_number?: string; avatar_url?: string };
+  room: {
+    id: string;
+    title: string;
+    location?: string;
+    images: { url: string; is_primary: boolean }[];
+  } | null;
 }
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
-  pending: { label: 'Pending', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
-  confirmed: { label: 'Confirmed', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
-  checked_in: { label: 'Active Stay', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', icon: Users },
-  checked_out: { label: 'Completed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: CheckCircle },
-  cancelled: { label: 'Cancelled', color: 'text-error bg-error/10 border-error/20', icon: XCircle },
+const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+  PENDING: { label: 'Pending', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
+  CONFIRMED: { label: 'Confirmed', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
+  CHECKED_IN: { label: 'Active Stay', color: 'text-[#FF5A1F] bg-[#FF5A1F]/10 border-[#FF5A1F]/20', icon: Users },
+  CHECKED_OUT: { label: 'Completed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: CheckCircle },
+  CANCELLED: { label: 'Cancelled', color: 'text-error bg-error/10 border-error/20', icon: XCircle },
 };
 
+const PAGE_LIMIT = 15;
+
 export default function HostBookingsPage() {
-  const [bookings, setBookings] = useState<HostBooking[]>([]);
-  const [properties, setProperties] = useState<{ id: number; name: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedProperty, setSelectedProperty] = useState('all');
+  const { user } = useAuth();
+  const supabase = createClient();
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
-  const LIMIT = 15;
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Load properties for filter
-      const propsRes = await api.get('/host/properties');
-      const props = Array.isArray(propsRes.data) ? propsRes.data : [];
-      setProperties(props.map((p: any) => ({ id: p.id, name: p.name })));
+  const { data: bookings = [], isLoading, error, refetch } = useQuery<HostBooking[]>({
+    queryKey: ['host-bookings', user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bookings')
+        .select(`
+          id, guest_id, room_id, check_in, check_out, status, total_price, guests, created_at,
+          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
+          room:rooms!room_id(
+            id, title, location,
+            images:room_images(url, is_primary)
+          )
+        `)
+        .in('room_id',
+          // subquery: get all room IDs owned by this host
+          await supabase
+            .from('rooms')
+            .select('id')
+            .eq('host_id', user!.id)
+            .then(r => (r.data ?? []).map((x: { id: string }) => x.id))
+        )
+        .order('created_at', { ascending: false });
 
-      // Load bookings for selected property or all
-      let allBookings: HostBooking[] = [];
-      if (selectedProperty !== 'all') {
-        const res = await api.get(`/host/properties/${selectedProperty}/bookings`, {
-          params: { status: statusFilter !== 'all' ? statusFilter : undefined }
-        });
-        allBookings = Array.isArray(res.data) ? res.data : [];
-      } else {
-        // Load bookings for all properties
-        const bookingPromises = props.slice(0, 20).map((p: any) =>
-          api.get(`/host/properties/${p.id}/bookings`).then(r => Array.isArray(r.data) ? r.data : []).catch(() => [])
-        );
-        const results = await Promise.all(bookingPromises);
-        allBookings = results.flat();
-        // Sort by created_at desc
-        allBookings.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-      }
-      setBookings(allBookings);
-    } catch {
-      setBookings([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedProperty, statusFilter]);
-
-  useEffect(() => { loadData(); }, [loadData]);
-
-  const filtered = bookings.filter(b => {
-    if (statusFilter !== 'all' && b.status !== statusFilter) return false;
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      return (
-        b.users?.name?.toLowerCase().includes(term) ||
-        b.users?.email?.toLowerCase().includes(term) ||
-        b.Room?.name?.toLowerCase().includes(term) ||
-        String(b.id).includes(term)
-      );
-    }
-    return true;
+      if (error) throw error;
+      
+      // Normalize array joins
+      return ((data ?? []) as any[]).map(row => ({
+        ...row,
+        guest: Array.isArray(row.guest) ? row.guest[0] : row.guest,
+        room: Array.isArray(row.room) ? row.room[0] : row.room
+      })) as HostBooking[];
+    },
   });
 
-  const paginated = filtered.slice((page - 1) * LIMIT, page * LIMIT);
-  const totalPages = Math.ceil(filtered.length / LIMIT);
+  const updateStatus = useMutation({
+    mutationFn: async ({ bookingId, status }: { bookingId: string; status: string }) => {
+      const { error } = await supabase
+        .from('bookings')
+        .update({ status })
+        .eq('id', bookingId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host-bookings', user?.id] });
+    },
+  });
 
-  const nights = (b: HostBooking) =>
-    Math.max(1, Math.ceil((new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / (1000 * 60 * 60 * 24)));
+  const filtered = useMemo(() => {
+    let list = bookings;
+    if (statusFilter !== 'all') {
+      list = list.filter(b => b.status?.toUpperCase() === statusFilter.toUpperCase());
+    }
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      list = list.filter(b =>
+        b.guest?.full_name?.toLowerCase().includes(q) ||
+        b.room?.title?.toLowerCase().includes(q) ||
+        b.id.toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [bookings, statusFilter, searchTerm]);
 
-  const statusCounts = Object.keys(STATUS_CONFIG).reduce((acc, s) => {
-    acc[s] = bookings.filter(b => b.status === s).length;
-    return acc;
-  }, {} as Record<string, number>);
+  const paginated = filtered.slice((page - 1) * PAGE_LIMIT, page * PAGE_LIMIT);
+  const totalPages = Math.ceil(filtered.length / PAGE_LIMIT);
+
+  const primaryImage = (room: HostBooking['room']) =>
+    room?.images?.find(i => i.is_primary)?.url ||
+    room?.images?.[0]?.url ||
+    'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=300&fit=crop';
+
+  if (isLoading) {
+    return (
+      <div className="p-8 space-y-4">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="glass-panel rounded-2xl p-6 animate-pulse">
+            <div className="flex gap-4">
+              <div className="w-20 h-20 rounded-xl bg-white/10 flex-shrink-0" />
+              <div className="flex-1 space-y-3">
+                <div className="h-4 bg-white/10 rounded w-2/3" />
+                <div className="h-3 bg-white/10 rounded w-1/2" />
+                <div className="h-3 bg-white/10 rounded w-1/3" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-error mb-4">Could not load bookings.</p>
+        <button onClick={() => refetch()} className="px-6 py-2 bg-[#FF5A1F] text-white rounded-lg font-medium hover:bg-[#E04A0F] transition-colors">
+          Try Again
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-bnb-dark pt-28 pb-16 px-4 sm:px-6">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-bnb-cream">Guest Bookings</h1>
-            <p className="text-bnb-silver/50 text-sm mt-1">All bookings across your properties</p>
-          </div>
-          <button onClick={loadData} className="p-2.5 bg-white/5 border border-white/10 rounded-xl text-bnb-silver hover:text-bnb-cream transition-colors self-end sm:self-auto">
-            <RefreshCw className="w-4 h-4" />
-          </button>
+    <div className="p-6 sm:p-8 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-bnb-cream">Bookings</h1>
+          <p className="text-bnb-silver/60 text-sm mt-1">{filtered.length} reservation{filtered.length !== 1 ? 's' : ''}</p>
         </div>
+        <button
+          onClick={() => refetch()}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10 text-bnb-silver/60 hover:text-bnb-cream hover:border-white/20 transition-all text-sm"
+        >
+          <RefreshCw size={14} />
+          Refresh
+        </button>
+      </div>
 
-        {/* Status Summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-          {Object.entries(STATUS_CONFIG).map(([s, cfg]) => {
-            const Icon = cfg.icon;
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-bnb-silver/40" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Search by guest name, property..."
+            className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream placeholder:text-bnb-silver/30 text-sm focus:outline-none focus:border-[#FF5A1F]/50"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+          className="px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream text-sm focus:outline-none focus:border-[#FF5A1F]/50"
+        >
+          <option value="all">All Statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="CONFIRMED">Confirmed</option>
+          <option value="CHECKED_IN">Active Stay</option>
+          <option value="CHECKED_OUT">Completed</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      </div>
+
+      {/* Bookings List */}
+      {paginated.length === 0 ? (
+        <div className="text-center py-20 glass-panel rounded-2xl border-dashed border-white/10">
+          <Calendar className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-bnb-cream mb-2">No bookings found</h3>
+          <p className="text-bnb-silver/40 text-sm">
+            {bookings.length === 0
+              ? 'Your bookings will appear here once guests start reserving your properties.'
+              : 'No bookings match your current filters.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {paginated.map(booking => {
+            const statusKey = booking.status?.toUpperCase();
+            const statusCfg = STATUS_CONFIG[statusKey] || STATUS_CONFIG['PENDING'];
+            const StatusIcon = statusCfg.icon;
+            const nights = booking.check_in && booking.check_out
+              ? Math.round((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / 86400000)
+              : 0;
+
             return (
-              <button
-                key={s}
-                onClick={() => { setStatusFilter(s === statusFilter ? 'all' : s); setPage(1); }}
-                className={`glass-panel rounded-xl p-3 border text-left transition-all ${statusFilter === s ? 'border-bnb-accent/30 bg-bnb-accent/5' : 'border-white/5 hover:border-white/10'}`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <Icon className={`w-3.5 h-3.5 ${statusFilter === s ? 'text-bnb-accent' : 'text-bnb-silver/40'}`} />
-                  <span className="text-xs text-bnb-silver/50 truncate">{cfg.label}</span>
-                </div>
-                <p className="text-xl font-bold text-bnb-cream">{statusCounts[s] || 0}</p>
-              </button>
-            );
-          })}
-        </div>
+              <div key={booking.id} className="glass-panel rounded-2xl p-5 border-white/5 hover:bg-white/[0.02] transition-all">
+                <div className="flex flex-col sm:flex-row gap-4">
+                  {/* Room Image */}
+                  <div className="relative w-full sm:w-24 h-24 rounded-xl overflow-hidden flex-shrink-0">
+                    <Image
+                      src={primaryImage(booking.room)}
+                      alt={booking.room?.title || 'Room'}
+                      fill
+                      className="object-cover"
+                      sizes="96px"
+                    />
+                  </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-3 mb-6">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/40" />
-            <input
-              type="text"
-              placeholder="Search guest, property..."
-              value={searchTerm}
-              onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
-              className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors"
-            />
-          </div>
-          <select
-            value={selectedProperty}
-            onChange={e => { setSelectedProperty(e.target.value); setPage(1); }}
-            className="px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-bnb-cream outline-none focus:border-bnb-accent/50"
-          >
-            <option value="all">All Properties</option>
-            {properties.map(p => (
-              <option key={p.id} value={String(p.id)}>{p.name}</option>
-            ))}
-          </select>
-          <select
-            value={statusFilter}
-            onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-            className="px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-bnb-cream outline-none focus:border-bnb-accent/50"
-          >
-            <option value="all">All Statuses</option>
-            {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-              <option key={k} value={k}>{v.label}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Table */}
-        {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="glass-panel rounded-2xl border border-white/5 h-20 animate-pulse bg-white/5" />
-            ))}
-          </div>
-        ) : paginated.length === 0 ? (
-          <div className="text-center py-20 glass-panel rounded-2xl border border-dashed border-white/10">
-            <Calendar className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-bnb-cream mb-2">No bookings found</h3>
-            <p className="text-bnb-silver/50 text-sm">
-              {searchTerm || statusFilter !== 'all' ? 'Try adjusting your filters.' : 'Bookings will appear here once guests book your properties.'}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {paginated.map(booking => {
-              const cfg = STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending;
-              const StatusIcon = cfg.icon;
-              const n = nights(booking);
-              const roomImg = booking.Room?.RoomImage?.find(i => i.is_primary)?.image_url || booking.Room?.RoomImage?.[0]?.image_url;
-
-              return (
-                <div key={booking.id} className="glass-panel rounded-2xl border border-white/5 overflow-hidden hover:border-white/10 transition-all">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-5">
-                    {/* Property thumbnail */}
-                    <div className="relative w-full sm:w-16 h-14 rounded-xl overflow-hidden bg-white/5 flex-shrink-0">
-                      {roomImg ? (
-                        <Image src={roomImg} alt={booking.Room?.name || ''} fill className="object-cover" sizes="64px" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-bnb-silver/20 text-xs">No img</div>
-                      )}
+                  {/* Booking Info */}
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <h3 className="font-semibold text-bnb-cream truncate">{booking.room?.title || 'Unknown Property'}</h3>
+                        <p className="text-sm text-bnb-silver/60">
+                          Guest: {booking.guest?.full_name || 'Unknown'}
+                        </p>
+                      </div>
+                      <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${statusCfg.color}`}>
+                        <StatusIcon size={10} />
+                        {statusCfg.label}
+                      </span>
                     </div>
 
-                    {/* Details */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border flex items-center gap-1 ${cfg.color}`}>
-                          <StatusIcon className="w-3 h-3" />
-                          {cfg.label}
-                        </span>
-                        <span className="text-bnb-silver/30 text-xs font-mono">#{booking.id}</span>
-                      </div>
-                      <p className="font-semibold text-bnb-cream text-sm truncate">{booking.Room?.name || `Property #${booking.room_id}`}</p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-bnb-silver/50">
-                        <div className="flex items-center gap-1">
-                          <Users className="w-3 h-3" />
-                          <span>{booking.users?.name || 'Guest'}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          <span>{new Date(booking.check_in).toLocaleDateString()} → {new Date(booking.check_out).toLocaleDateString()} ({n}n)</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <DollarSign className="w-3 h-3" />
-                          <span className="font-semibold text-bnb-cream">${(booking.total_amount / 100).toFixed(0)}</span>
-                          <span className={`text-xs ${booking.Payment?.status === 'paid' ? 'text-success' : 'text-brand-accent'}`}>
-                            ({booking.Payment?.status || 'unpaid'})
-                          </span>
-                        </div>
-                      </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-bnb-silver/50">
+                      <span className="flex items-center gap-1">
+                        <Calendar size={10} />
+                        {new Date(booking.check_in).toLocaleDateString()} → {new Date(booking.check_out).toLocaleDateString()}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Users size={10} />
+                        {booking.guests} guest{booking.guests !== 1 ? 's' : ''}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock size={10} />
+                        {nights} night{nights !== 1 ? 's' : ''}
+                      </span>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Link href={`/my-bookings/${booking.id}`}>
-                        <button className="flex items-center gap-1.5 px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-bnb-silver hover:text-bnb-cream text-xs font-semibold transition-all">
-                          <Eye className="w-3.5 h-3.5" />
-                          View
-                        </button>
-                      </Link>
-                      {booking.users && (
-                        <Link href={`/messaging?user=${booking.users.id}&booking=${booking.id}`}>
-                          <button className="p-2 bg-bnb-accent/10 border border-bnb-accent/30 rounded-xl text-bnb-accent hover:bg-bnb-accent hover:text-white text-xs transition-all" title="Message guest">
-                            <MessageSquare className="w-3.5 h-3.5" />
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <p className="text-lg font-bold text-bnb-cream">
+                        KES {(booking.total_price || 0).toLocaleString()}
+                      </p>
+
+                      <div className="flex items-center gap-2">
+                        {booking.status?.toUpperCase() === 'PENDING' && (
+                          <>
+                            <button
+                              onClick={() => updateStatus.mutate({ bookingId: booking.id, status: 'CONFIRMED' })}
+                              disabled={updateStatus.isPending}
+                              className="px-3 py-1.5 bg-success/10 text-success border border-success/20 rounded-lg text-xs font-bold hover:bg-success/20 transition-colors disabled:opacity-50"
+                            >
+                              Accept
+                            </button>
+                            <button
+                              onClick={() => updateStatus.mutate({ bookingId: booking.id, status: 'CANCELLED' })}
+                              disabled={updateStatus.isPending}
+                              className="px-3 py-1.5 bg-error/10 text-error border border-error/20 rounded-lg text-xs font-bold hover:bg-error/20 transition-colors disabled:opacity-50"
+                            >
+                              Decline
+                            </button>
+                          </>
+                        )}
+                        <Link href={`/messaging?booking=${booking.id}`}>
+                          <button className="p-1.5 rounded-lg border border-white/10 text-bnb-silver/60 hover:text-bnb-cream hover:border-white/20 transition-all">
+                            <MessageSquare size={14} />
                           </button>
                         </Link>
-                      )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-6">
-            <span className="text-xs text-bnb-silver/40">
-              {((page - 1) * LIMIT) + 1}–{Math.min(page * LIMIT, filtered.length)} of {filtered.length} bookings
-            </span>
-            <div className="flex gap-2">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-2 bg-white/5 border border-white/10 rounded-lg text-bnb-silver hover:text-bnb-cream disabled:opacity-30 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="p-2 bg-white/5 border border-white/10 rounded-lg text-bnb-silver hover:text-bnb-cream disabled:opacity-30 transition-colors">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-4">
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/10 text-bnb-silver/60 disabled:opacity-30 hover:text-bnb-cream hover:border-white/20 transition-all text-sm"
+          >
+            <ChevronLeft size={14} /> Previous
+          </button>
+          <span className="text-sm text-bnb-silver/40">Page {page} of {totalPages}</span>
+          <button
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/10 text-bnb-silver/60 disabled:opacity-30 hover:text-bnb-cream hover:border-white/20 transition-all text-sm"
+          >
+            Next <ChevronRight size={14} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

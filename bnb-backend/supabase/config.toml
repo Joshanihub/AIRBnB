@@ -1,4 +1,4 @@
-# Supabase CLI config for the AIRBnB backend schema.
+# Supabase CLI config for the Hearth backend schema.
 # Link once with:
 #   npx supabase link --project-ref tdinzhvuanppoitiweqt
 # Then push migrations with:

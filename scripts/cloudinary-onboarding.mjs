@@ -13,7 +13,7 @@ const sampleImageUrl = 'https://res.cloudinary.com/demo/image/upload/sample.jpg'
 
 async function main() {
   const uploadResult = await cloudinary.uploader.upload(sampleImageUrl, {
-    folder: 'airbnb-onboarding',
+    folder: 'hearth-onboarding',
     overwrite: true,
     resource_type: 'image',
   });

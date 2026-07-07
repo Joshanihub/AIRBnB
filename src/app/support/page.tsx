@@ -7,9 +7,9 @@ import { Search, Shield, BookOpen, HelpCircle, Settings, AlertTriangle, Send, Ch
 
 const SUPPORT_CATEGORIES = [
   { id: 'safety', title: 'Safety & Security', icon: Shield, description: 'Report urgent safety concerns or incidents.', color: 'text-error bg-error/10 border-error/20' },
-  { id: 'booking', title: 'Cancellations & Refunds', icon: BookOpen, description: 'Manage reservations and refund status.', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+  { id: 'booking', title: 'Cancellations & Refunds', icon: BookOpen, description: 'Manage reservations and refund status.', color: 'text-info bg-info/10 border-info/20' },
   { id: 'hosting', title: 'Hosting Support', icon: HelpCircle, description: 'Help with listing operations and earnings.', color: 'text-bnb-accent bg-bnb-accent/10 border-bnb-accent/20' },
-  { id: 'tech', title: 'Account & Technical', icon: Settings, description: 'Troubleshoot login or app functionality issues.', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+  { id: 'tech', title: 'Account & Technical', icon: Settings, description: 'Troubleshoot login or app functionality issues.', color: 'text-bnb-accent bg-bnb-accent/10 border-bnb-accent/20' },
 ];
 
 export default function SupportCenter() {

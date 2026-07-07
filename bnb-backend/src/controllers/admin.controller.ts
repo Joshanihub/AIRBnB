@@ -7,7 +7,7 @@ import logger from '../utils/logger.js';
  * Middleware to verify admin access
  */
 export async function verifyAdmin(req: AuthRequest, res: Response): Promise<boolean> {
-  if (!req.user?.id || req.user.role !== 'SUPER_ADMIN') {
+  if (!req.user?.id || !['ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
     res.status(403).json({ error: 'Admin access required' });
     return false;
   }

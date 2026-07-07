@@ -4,6 +4,8 @@ import { z } from 'zod';
 dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.local', override: true });
 
+process.env.DIRECT_URL ||= process.env.DATABASE_URL;
+
 const firstDefined = (...values: Array<string | undefined>) =>
   values.find((value) => Boolean(value && value.trim()))?.trim();
 

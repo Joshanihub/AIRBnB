@@ -446,7 +446,7 @@ export function Chat({ className, onConversationSelect }: ChatProps) {
                   className={cn(
                     'max-w-xs lg:max-w-md',
                     message.sender.id === parseInt(localStorage.getItem('userId') || '0')
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-info-dark text-white'
                       : 'bg-gray-100 text-gray-900'
                   )}
                 >
@@ -455,7 +455,7 @@ export function Chat({ className, onConversationSelect }: ChatProps) {
                     <p className={cn(
                       'text-xs mt-1',
                       message.sender.id === parseInt(localStorage.getItem('userId') || '0')
-                        ? 'text-blue-100'
+                        ? 'text-info'
                         : 'text-gray-500'
                     )}>
                       {formatTime(message.createdAt)}

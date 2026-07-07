@@ -31,6 +31,7 @@ import {
   AlertCircle,
 } from 'lucide-react-native';
 import { requireAuth } from '../utils/authRedirect';
+import { bookingsAPI, paymentsAPI } from '../services/api';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -50,17 +51,6 @@ const borderRadius = { lg: 16, xl: 24 };
 const typography = {
   fontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24 },
   fontWeight: { medium: '500', semibold: '600', bold: '700' },
-};
-
-// =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockRoom = {
-  id: 1,
-  name: 'Luxury Beach Villa',
-  location: 'Malibu, CA',
-  image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
-  price_per_night: 350,
 };
 
 // =============================================================================
@@ -95,15 +85,15 @@ export default function CheckoutScreen() {
   
   // Get booking details from route params or use defaults
   const {
-    roomId = 1,
-    roomName = 'Luxury Beach Villa',
-    roomImage = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
-    roomLocation = 'Malibu, CA',
-    pricePerNight = 350,
+    roomId = null,
+    roomName = 'Selected stay',
+    roomImage = null,
+    roomLocation = 'Location unavailable',
+    pricePerNight = 0,
     checkIn = null,
     checkOut = null,
-    guests = 2,
-    nights = 5
+    guests = 1,
+    nights = 0
   } = route?.params || {};
 
   // Calculate pricing
@@ -147,8 +137,18 @@ export default function CheckoutScreen() {
   };
 
   const handleConfirm = async () => {
+    if (!roomId || !checkIn || !checkOut || nights <= 0) {
+      Alert.alert('Missing booking details', 'Please choose a stay and valid dates before checking out.');
+      return;
+    }
+
     if (!validatePayment()) {
       Alert.alert('Validation Error', 'Please correct the errors and try again.');
+      return;
+    }
+
+    if (paymentMethod === 'card') {
+      Alert.alert('Card payments unavailable', 'Card payments need a backend payment provider before they can be used.');
       return;
     }
 
@@ -156,13 +156,25 @@ export default function CheckoutScreen() {
     setProcessingPayment(true);
     
     try {
-      // Simulate payment processing
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      const bookingResponse = await bookingsAPI.create({
+        room_id: roomId,
+        check_in: checkIn,
+        check_out: checkOut,
+        guests,
+        total_amount: totalPrice,
+        payment_method: paymentMethod,
+        status: 'pending',
+      });
+
+      const booking = bookingResponse.data;
+
+      if (paymentMethod === 'mpesa') {
+        await paymentsAPI.initiateMpesa(phoneNumber, totalPrice, booking.id);
+      }
       
-      // Navigate to payment status with success
       navigation?.replace('PaymentStatus', {
-        status: 'success',
-        bookingId: `BNB-${Date.now()}`,
+        status: paymentMethod === 'mpesa' ? 'pending' : 'success',
+        bookingId: booking.id,
         roomName,
         totalPrice,
         paymentMethod,
@@ -219,7 +231,7 @@ export default function CheckoutScreen() {
           onPress={() => navigation?.navigate('RoomDetails', { id: roomId })}
         >
           <Image 
-            source={{ uri: roomImage }}
+            source={roomImage ? { uri: roomImage } : require('../../assets/icon.png')}
             style={styles.roomImage}
             alt={roomName}
           />

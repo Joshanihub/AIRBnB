@@ -216,8 +216,8 @@ function HostPricingContent() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
             {[
               { label: 'Avg Booking', value: `$${stats.avg_booking_value}`, icon: DollarSign, color: 'text-success' },
-              { label: 'Total Bookings', value: stats.total_bookings, icon: Calendar, color: 'text-blue-400' },
-              { label: 'Occupancy', value: `${stats.occupancy_rate}%`, icon: BarChart3, color: 'text-purple-400' },
+              { label: 'Total Bookings', value: stats.total_bookings, icon: Calendar, color: 'text-info' },
+              { label: 'Occupancy', value: `${stats.occupancy_rate}%`, icon: BarChart3, color: 'text-bnb-accent' },
               { label: 'Daily Rate', value: `$${stats.avg_daily_rate}`, icon: TrendingUp, color: 'text-bnb-accent' },
             ].map(s => {
               const Icon = s.icon;

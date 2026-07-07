@@ -91,7 +91,7 @@ export default function CancellationPolicyPage() {
 
             <div>
               <h3 className="flex gap-2 font-bold text-bnb-cream mb-3">
-                <TrendingUp className="w-5 h-5 text-blue-400 flex-shrink-0" />
+                <TrendingUp className="w-5 h-5 text-info flex-shrink-0" />
                 Special Circumstances
               </h3>
               <p className="text-bnb-silver/70 ml-7">
@@ -101,7 +101,7 @@ export default function CancellationPolicyPage() {
 
             <div>
               <h3 className="flex gap-2 font-bold text-bnb-cream mb-3">
-                <HelpCircle className="w-5 h-5 text-purple-400 flex-shrink-0" />
+                <HelpCircle className="w-5 h-5 text-bnb-accent flex-shrink-0" />
                 Service Fees
               </h3>
               <p className="text-bnb-silver/70 ml-7">

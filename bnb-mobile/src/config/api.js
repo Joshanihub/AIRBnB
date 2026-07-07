@@ -7,7 +7,9 @@ const getApiUrl = () => {
     Constants.expoConfig?.extra?.apiBaseUrl;
 
   if (envApiUrl) {
-    return envApiUrl;
+    return Platform.OS === 'android' && envApiUrl.includes('://localhost')
+      ? envApiUrl.replace('://localhost', '://10.0.2.2')
+      : envApiUrl;
   }
 
   if (__DEV__) {
@@ -18,11 +20,7 @@ const getApiUrl = () => {
     
     const isExpoGo = Constants.appOwnership === 'expo';
     
-    if (isExpoGo) {
-      // For Expo Go on physical devices, use the computer's IP address
-      // For local testing, try localhost first, then fallback to common IPs
-      return 'http://localhost:5000/api/v1';
-    } else if (Platform.OS === 'android') {
+    if (Platform.OS === 'android') {
       return 'http://10.0.2.2:5000/api/v1';
     } else if (Platform.OS === 'ios') {
       return 'http://localhost:5000/api/v1';

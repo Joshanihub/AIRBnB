@@ -39,7 +39,7 @@ const DISPUTE_TYPES = [
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
   open: { label: 'Open', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
-  under_review: { label: 'Under Review', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20', icon: Shield },
+  under_review: { label: 'Under Review', color: 'text-info bg-info/10 border-info/20', icon: Shield },
   resolved: { label: 'Resolved', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
   closed: { label: 'Closed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: XCircle },
 };
@@ -244,8 +244,8 @@ export default function DisputesPage() {
             </div>
 
             {/* Protection note */}
-            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/10 flex gap-3">
-              <Shield className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+            <div className="p-4 rounded-xl bg-info/5 border border-info/10 flex gap-3">
+              <Shield className="w-4 h-4 text-info flex-shrink-0 mt-0.5" />
               <p className="text-xs text-bnb-silver/60 leading-relaxed">
                 All disputes are reviewed by our Trust & Safety team within 24 hours. You are protected under our
                 <span className="text-bnb-accent ml-1">AirCover guarantee</span>. For urgent safety issues, use the{' '}

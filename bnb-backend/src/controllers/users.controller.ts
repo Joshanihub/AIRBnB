@@ -54,7 +54,6 @@ export async function getPublicUserProfile(req: AuthRequest, res: Response): Pro
       name: profile.name,
       profile_picture_url: profile.profile_picture_url,
       role: profile.role,
-      business_name: profile.business_name,
       created_at: profile.created_at,
     };
 

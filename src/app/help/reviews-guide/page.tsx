@@ -61,7 +61,7 @@ export default function ReviewsGuidePage() {
               stars: 4,
               title: 'Very Good',
               description: 'Met expectations with only minor issues. The property was clean, comfortable, and hosts were friendly.',
-              color: 'text-blue-400'
+              color: 'text-info'
             },
             {
               stars: 3,

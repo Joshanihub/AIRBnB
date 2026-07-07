@@ -91,7 +91,7 @@ export default function SecurityPage() {
       case 'critical': return 'text-error bg-error/10 border-error/20';
       case 'high': return 'text-orange-400 bg-bnb-accent/10 border-bnb-accent/20';
       case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
-      default: return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      default: return 'text-info bg-info/10 border-info/20';
     }
   };
 

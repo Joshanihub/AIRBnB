@@ -99,7 +99,7 @@ export const PerformanceDashboard: React.FC = () => {
           <h3 className="text-lg font-semibold mb-4">Memory Usage</h3>
           <div className="grid grid-cols-3 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-500">
+              <div className="text-2xl font-bold text-info">
                 {memoryInfo.used}MB
               </div>
               <div className="text-sm text-muted-foreground">Used</div>

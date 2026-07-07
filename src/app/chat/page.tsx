@@ -278,7 +278,7 @@ function ChatPage() {
       const sessionKey = 'mira_chat_session_id';
       let sessionId = localStorage.getItem(sessionKey);
       if (!sessionId) {
-        sessionId = `mira_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        sessionId = `mira_${crypto.randomUUID()}`;
         localStorage.setItem(sessionKey, sessionId);
       }
 

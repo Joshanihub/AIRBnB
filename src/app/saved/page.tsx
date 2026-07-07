@@ -93,7 +93,7 @@ export default function SavedPage() {
   const categories: Category[] = [
     { id: 'all', name: 'All Items', count: savedItems.length, color: 'bg-bnb-accent' },
     { id: 'favorite', name: 'Favorites', count: savedItems.filter(i => i.category === 'favorite').length, color: 'bg-error' },
-    { id: 'wishlist', name: 'Wishlist', count: savedItems.filter(i => i.category === 'wishlist').length, color: 'bg-blue-500' },
+    { id: 'wishlist', name: 'Wishlist', count: savedItems.filter(i => i.category === 'wishlist').length, color: 'bg-info' },
     { id: 'trip-planning', name: 'Trip Planning', count: savedItems.filter(i => i.category === 'trip-planning').length, color: 'bg-success' },
   ];
 

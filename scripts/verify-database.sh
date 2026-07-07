@@ -54,7 +54,7 @@ log_code() {
 
 echo -e "${BLUE}"
 echo "╔════════════════════════════════════════════════════════════╗"
-echo "║     AIRBnB DATABASE VERIFICATION                            ║"
+echo "║     Hearth DATABASE VERIFICATION                            ║"
 echo "║     Checking migrations and RLS policies                    ║"
 echo "║     Time: ~2 minutes                                        ║"
 echo "╚════════════════════════════════════════════════════════════╝"

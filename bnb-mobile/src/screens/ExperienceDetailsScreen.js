@@ -3,7 +3,7 @@
  * Refactored for stability
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -52,28 +52,6 @@ const typography = {
 };
 
 // =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockExperience = {
-  id: 1,
-  title: 'Sunset Sailing Adventure',
-  description: 'Experience the magic of sailing into the sunset along the beautiful California coast. This unforgettable adventure includes breathtaking views, light refreshments, and the chance to spot dolphins and other marine life.',
-  location: 'San Diego Bay, CA',
-  duration: '3 hours',
-  price: 125,
-  rating: 4.9,
-  review_count: 89,
-  max_guests: 12,
-  image: 'https://images.unsplash.com/photo-1500514966906-fe245eea9344?w=800',
-  includes: ['Equipment', 'Light refreshments', 'Safety briefing', 'Photos'],
-  host: {
-    name: 'Captain Mike',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
-    experience_years: 15,
-  },
-};
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function ExperienceDetailsScreen({ navigation, route }) {
@@ -98,16 +76,16 @@ export default function ExperienceDetailsScreen({ navigation, route }) {
       
       if (!experienceData) {
         setError('Experience not found');
-        // Fallback to mock data
-        setExperience(mockExperience);
+        setExperience(null);
       } else {
         setExperience(experienceData);
       }
     } catch (err) {
-      console.error('Failed to load experience:', err);
-      setError('Failed to load experience');
-      // Fallback to mock data
-      setExperience(mockExperience);
+      if (__DEV__) {
+        console.warn('Experience unavailable:', err?.message || err);
+      }
+      setError('Experience unavailable right now');
+      setExperience(null);
     } finally {
       setLoading(false);
     }
@@ -145,6 +123,17 @@ export default function ExperienceDetailsScreen({ navigation, route }) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
+  if (!experience) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.emptyTitle}>{error || 'Experience unavailable'}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={() => navigation?.goBack()}>
+          <Text style={styles.retryButtonText}>Go back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -266,6 +255,9 @@ export default function ExperienceDetailsScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
+  emptyTitle: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, textAlign: 'center', marginBottom: spacing[4] },
+  retryButton: { backgroundColor: COLORS.accent, paddingHorizontal: spacing[5], paddingVertical: spacing[3], borderRadius: borderRadius.lg },
+  retryButtonText: { color: COLORS.cream, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold },
   imageContainer: { position: 'relative' },
   mainImage: { width: width, height: height * 0.35 },
   imageNav: {

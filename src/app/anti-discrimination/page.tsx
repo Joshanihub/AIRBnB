@@ -20,7 +20,7 @@ export default function AntiDiscriminationPage() {
             Belonging is core to everything we do
           </h1>
           <p className="text-bnb-silver/60 text-lg leading-relaxed">
-            AIRBnb is committed to building a world where anyone can belong anywhere.
+            Hearth is committed to building a world where anyone can belong anywhere.
             Discrimination has no place in our community.
           </p>
         </div>
@@ -30,7 +30,7 @@ export default function AntiDiscriminationPage() {
           <div className="glass-panel border border-bnb-silver/10 rounded-2xl p-6">
             <h2 className="text-xl font-bold text-bnb-cream mb-4">Our community commitment</h2>
             <p className="text-bnb-silver/70 leading-relaxed mb-4">
-              Everyone — regardless of race, color, ethnicity, national origin, religion, gender, gender identity, sexual orientation, disability, or age — deserves to feel safe, respected, and welcome on AIRBnb. Both as guests and as hosts.
+              Everyone — regardless of race, color, ethnicity, national origin, religion, gender, gender identity, sexual orientation, disability, or age — deserves to feel safe, respected, and welcome on Hearth. Both as guests and as hosts.
             </p>
             <div className="space-y-3 mt-4">
               {[
@@ -77,7 +77,7 @@ export default function AntiDiscriminationPage() {
               <h2 className="text-xl font-bold text-bnb-cream">Report discrimination</h2>
             </div>
             <p className="text-bnb-silver/70 mb-6 text-sm leading-relaxed">
-              If you experience or witness discrimination on AIRBnb, please report it immediately. We investigate every report and take swift action to protect our community members.
+              If you experience or witness discrimination on Hearth, please report it immediately. We investigate every report and take swift action to protect our community members.
             </p>
             <Link
               href="/support"
@@ -90,7 +90,7 @@ export default function AntiDiscriminationPage() {
           {/* Resources */}
           <div className="glass-panel border border-bnb-silver/10 rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-4">
-              <Users className="w-5 h-5 text-purple-400" />
+              <Users className="w-5 h-5 text-bnb-accent" />
               <h2 className="text-xl font-bold text-bnb-cream">Resources & education</h2>
             </div>
             <div className="space-y-3">

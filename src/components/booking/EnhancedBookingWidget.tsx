@@ -232,9 +232,9 @@ export const EnhancedBookingWidget: React.FC<BookingWidgetProps> = ({
 
       {/* Currency Conversion Notice */}
       {selectedCurrency !== currency && !isLoading && (
-        <div className="flex items-start gap-2 mb-4 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">
-          <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-blue-300">
+        <div className="flex items-start gap-2 mb-4 p-3 rounded-xl bg-info/10 border border-info/20">
+          <Info className="w-4 h-4 text-info shrink-0 mt-0.5" />
+          <p className="text-xs text-info">
             Prices shown in {selectedCurrency}. Original: {fmt(pricePerNight, currency)} / night
           </p>
         </div>

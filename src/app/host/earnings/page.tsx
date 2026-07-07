@@ -58,7 +58,7 @@ const STATUS_COLORS: Record<string, string> = {
   completed: 'text-success bg-success/10 border-success/20',
   pending: 'text-brand-accent bg-warning/10 border-warning/20',
   failed: 'text-error bg-error/10 border-error/20',
-  refunded: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  refunded: 'text-info bg-info/10 border-info/20',
 };
 
 function StatCard({
@@ -181,13 +181,14 @@ export default function HostEarningsPage() {
     }
     setPayoutLoading(true);
     try {
+      const idempotencyKey = `payout-${Date.now()}-${crypto.randomUUID()}`;
       await api.post('/payments/payouts', {
         amount: amt,
         currency: 'USD',
         provider: 'mpesa',
-        idempotency_key: `payout-${Date.now()}-${Math.random().toString(36).slice(2)}`
+        idempotency_key: idempotencyKey
       }, {
-        headers: { 'Idempotency-Key': `payout-${Date.now()}-${Math.random().toString(36).slice(2)}` }
+        headers: { 'Idempotency-Key': idempotencyKey }
       });
       setPayoutMsg({ text: 'Payout initiated! Funds will arrive within 24 hours.', ok: true });
       setPayoutAmount('');
@@ -281,14 +282,14 @@ export default function HostEarningsPage() {
               label="Total Bookings"
               value={summary.totalBookings.toString()}
               icon={Calendar}
-              color="text-blue-400"
+              color="text-info"
               sub={`${summary.occupancyRate}% occupancy`}
             />
             <StatCard
               label="Payouts"
               value={payouts.filter(p => p.status === 'paid').length.toString()}
               icon={Wallet}
-              color="text-purple-400"
+              color="text-bnb-accent"
               sub={`${payouts.filter(p => p.status === 'pending').length} pending`}
             />
           </div>

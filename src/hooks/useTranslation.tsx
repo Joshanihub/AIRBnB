@@ -226,9 +226,9 @@ const en = {
     cancellation_options: "Cancellation options",
     report_concern: "Report neighborhood concern",
     // Hosting section
-    airbnb_your_home: "AIRBnb your home",
-    airbnb_your_experience: "AIRBnb your experience",
-    airbnb_your_service: "AIRBnb your service",
+    hearth_your_home: "Hearth your home",
+    hearth_your_experience: "Hearth your experience",
+    hearth_your_service: "Hearth your service",
     aircover_hosts: "AirCover for Hosts",
     earnings_payouts: "Earnings & Payouts",
     cohost_management: "Co-host Management",
@@ -311,7 +311,7 @@ const en = {
     invalid_code: "Invalid verification code"
   },
   register: {
-    join_airbnb: "Join AIRBnb",
+    join_hearth: "Join Hearth",
     start_journey: "Start your journey into premium comfort.",
     master_registration_access: "Master Registration Access Enabled",
     guest: "Guest",

@@ -100,7 +100,7 @@ const en = {
     switch_to_guest: "Switch to Guest Login"
   },
   onboarding: {
-    welcome: "Welcome to AIRBnb",
+    welcome: "Welcome to Hearth",
     start_journey: "Start your journey into premium comfort",
     master_registration_enabled: "Master Registration Access Enabled",
     select_account_type: "Select account type",
@@ -383,7 +383,7 @@ const es = {
     switch_to_manager_login: "Cambiar a Acceso de Administrador"
   },
   onboarding: {
-    welcome: "Bienvenido a AIRBnb",
+    welcome: "Bienvenido a Hearth",
     start_journey: "Comienza tu viaje hacia el confort premium",
     master_registration_enabled: "Acceso de Registro Maestro Habilitado",
     select_account_type: "Seleccionar tipo de cuenta",
@@ -464,7 +464,7 @@ const fr = {
     switch_to_manager_login: "Basculer vers la Connexion Gestionnaire"
   },
   onboarding: {
-    welcome: "Bienvenue chez AIRBnb",
+    welcome: "Bienvenue chez Hearth",
     start_journey: "Commencez votre voyage vers le confort premium",
     master_registration_enabled: "Accès d'Enregistrement Maître Activé",
     select_account_type: "Sélectionner le type de compte",
@@ -545,7 +545,7 @@ const zh = {
     switch_to_manager_login: "切换到管理员登录"
   },
   onboarding: {
-    welcome: "欢迎来到AIRBnb",
+    welcome: "欢迎来到Hearth",
     start_journey: "开始您的优质舒适之旅",
     master_registration_enabled: "主注册访问已启用",
     select_account_type: "选择账户类型",
@@ -626,7 +626,7 @@ const de = {
     switch_to_manager_login: "Zu Manager-Login wechseln"
   },
   onboarding: {
-    welcome: "Willkommen bei AIRBnb",
+    welcome: "Willkommen bei Hearth",
     start_journey: "Beginnen Sie Ihre Reise in den Premium-Komfort",
     master_registration_enabled: "Master-Registrierung aktiviert",
     select_account_type: "Kontotyp auswählen",
@@ -707,7 +707,7 @@ const ja = {
     switch_to_manager_login: "マネージャーログインに切り替え"
   },
   onboarding: {
-    welcome: "AIRBnbへようこそ",
+    welcome: "Hearthへようこそ",
     start_journey: "プレミアムな快適さの旅を始めましょう",
     master_registration_enabled: "マスターレジストレーションが有効",
     select_account_type: "アカウントタイプを選択",

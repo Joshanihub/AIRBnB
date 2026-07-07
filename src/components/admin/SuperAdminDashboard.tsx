@@ -5,7 +5,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/services/api';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 import { 
   Shield, 
   Users, 
@@ -65,70 +68,39 @@ const StatCard = ({ title, value, icon: Icon, color, change }: any) => (
 );
 
 export default function SuperAdminDashboard() {
-  const [stats, setStats] = useState<AdminStats>({
-    totalUsers: 0,
-    totalHosts: 0,
-    totalProperties: 0,
-    totalBookings: 0,
-    activeSubscriptions: 0,
-    revenue: 0,
-    pendingApprovals: 0,
-    securityAlerts: 0
-  });
-
-  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeSection, setActiveSection] = useState('overview');
 
-  const fetchDashboardData = async () => {
-    try {
-      const token = localStorage.getItem('admin_token');
-      if (!token) {
-        window.location.href = '/';
-        return;
-      }
+  const { data: statsData, isLoading: loadingStats } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: async () => {
+      const res = await api.get('/admin/stats');
+      return res.data?.data || res.data || {
+        totalUsers: 0, totalHosts: 0, totalProperties: 0, totalBookings: 0,
+        activeSubscriptions: 0, revenue: 0, pendingApprovals: 0, securityAlerts: 0
+      };
+    },
+    refetchInterval: 30000
+  });
 
-      const [statsRes, activityRes] = await Promise.all([
-        fetch('/api/v1/admin/stats', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch('/api/v1/admin/activity', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
+  const { data: recentActivity = [], isLoading: loadingActivity } = useQuery({
+    queryKey: ['admin-activity'],
+    queryFn: async () => {
+      const res = await api.get('/admin/activity');
+      return res.data?.data || res.data || [];
+    },
+    refetchInterval: 30000
+  });
 
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData.data);
-      }
-
-      if (activityRes.ok) {
-        const activityData = await activityRes.json();
-        setRecentActivity(activityData.data);
-      }
-
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to fetch dashboard data:', error);
-      setLoading(false);
-    }
+  const loading = loadingStats || loadingActivity;
+  const stats = statsData || {
+    totalUsers: 0, totalHosts: 0, totalProperties: 0, totalBookings: 0,
+    activeSubscriptions: 0, revenue: 0, pendingApprovals: 0, securityAlerts: 0
   };
 
-  // Fetch dashboard data
-  useEffect(() => {
-    // Defer fetchDashboardData to avoid synchronous setState within effect
-    const timeoutId = setTimeout(() => fetchDashboardData(), 0);
-    const interval = setInterval(fetchDashboardData, 30000); // Refresh every 30 seconds
-    return () => {
-      clearTimeout(timeoutId);
-      clearInterval(interval);
-    };
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_user');
+  const handleLogout = async () => {
+    await logout();
     toast.success('Logged out successfully');
     window.location.href = '/';
   };
@@ -147,7 +119,7 @@ export default function SuperAdminDashboard() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-info"></div>
       </div>
     );
   }
@@ -242,7 +214,7 @@ export default function SuperAdminDashboard() {
                   title="Total Users"
                   value={stats.totalUsers.toLocaleString()}
                   icon={Users}
-                  color="bg-blue-500"
+                  color="bg-info"
                   change={12}
                 />
                 <StatCard
@@ -256,7 +228,7 @@ export default function SuperAdminDashboard() {
                   title="Active Bookings"
                   value={stats.totalBookings.toLocaleString()}
                   icon={CreditCard}
-                  color="bg-purple-500"
+                  color="bg-bnb-accent"
                   change={15}
                 />
                 <StatCard
@@ -274,7 +246,7 @@ export default function SuperAdminDashboard() {
                   title="Active Hosts"
                   value={stats.totalHosts.toLocaleString()}
                   icon={Users}
-                  color="bg-indigo-500"
+                  color="bg-info"
                   change={5}
                 />
                 <StatCard
@@ -302,7 +274,7 @@ export default function SuperAdminDashboard() {
                       <div className="flex items-center space-x-3">
                         <div className={`p-2 rounded-lg ${
                           activity.severity === 'high' ? 'bg-error' :
-                          activity.severity === 'medium' ? 'bg-warning' : 'bg-blue-500'
+                          activity.severity === 'medium' ? 'bg-warning' : 'bg-info'
                         }`}>
                           {activity.type === 'security' && <Lock className="w-4 h-4 text-white" />}
                           {activity.type === 'login' && <Eye className="w-4 h-4 text-white" />}
@@ -316,7 +288,7 @@ export default function SuperAdminDashboard() {
                       </div>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
                         activity.severity === 'high' ? 'bg-error text-white' :
-                        activity.severity === 'medium' ? 'bg-warning text-black' : 'bg-blue-500 text-white'
+                        activity.severity === 'medium' ? 'bg-warning text-black' : 'bg-info text-white'
                       }`}>
                         {activity.severity}
                       </span>

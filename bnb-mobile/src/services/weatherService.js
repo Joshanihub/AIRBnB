@@ -5,6 +5,12 @@
 
 import { API_URL } from '../config/api';
 
+const logWeatherMiss = (label, error) => {
+  if (__DEV__) {
+    console.warn(`${label}:`, error?.message || error);
+  }
+};
+
 /**
  * Get weather data for a specific room/property
  */
@@ -19,7 +25,7 @@ export const getWeatherForRoom = async (roomId) => {
     const data = await response.json();
     return data.data;
   } catch (error) {
-    console.error('Weather service error:', error);
+    logWeatherMiss('Weather unavailable', error);
     return null;
   }
 };
@@ -44,7 +50,7 @@ export const getWeatherForLocation = async (latitude, longitude, locationName) =
     const data = await response.json();
     return data.data;
   } catch (error) {
-    console.error('Weather service error:', error);
+    logWeatherMiss('Weather unavailable', error);
     return null;
   }
 };
@@ -68,7 +74,7 @@ export const getExtendedForecast = async (latitude, longitude) => {
     const data = await response.json();
     return data.data;
   } catch (error) {
-    console.error('Extended forecast error:', error);
+    logWeatherMiss('Extended forecast unavailable', error);
     return null;
   }
 };

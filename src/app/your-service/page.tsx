@@ -24,7 +24,7 @@ export default function YourServicePage() {
           {/* Support & Help */}
           <Link href="/support" className="group">
             <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-bnb-accent/30 transition-all h-full hover:scale-105">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-info to-info-dark flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <HeadsetIcon size={24} className="text-white" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">24/7 Support</h3>
@@ -72,7 +72,7 @@ export default function YourServicePage() {
           {/* Account Settings */}
           <Link href="/profile" className="group">
             <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-bnb-accent/30 transition-all h-full hover:scale-105">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#FF5A1F] to-[#E04A0F] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <Lock size={24} className="text-white" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">Account Settings</h3>
@@ -104,7 +104,7 @@ export default function YourServicePage() {
           {/* Help Center */}
           <div className="group">
             <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-bnb-accent/30 transition-all h-full hover:scale-105 cursor-pointer">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-info to-info-dark flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <HelpCircle size={24} className="text-white" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">Help Center</h3>
@@ -171,7 +171,7 @@ export default function YourServicePage() {
             <p className="text-sm text-bnb-silver/70 mb-4">
               Available 24/7 for urgent support
             </p>
-            <p className="text-bnb-cream font-semibold">1-800-AIRBNB-1</p>
+            <p className="text-bnb-cream font-semibold">1-800-HEARTH-1</p>
           </div>
 
           <div className="glass-panel rounded-2xl p-6 border border-white/10 text-center">
@@ -180,7 +180,7 @@ export default function YourServicePage() {
             <p className="text-sm text-bnb-silver/70 mb-4">
               Response within 24 hours
             </p>
-            <p className="text-bnb-cream font-semibold">support@airbnb.com</p>
+            <p className="text-bnb-cream font-semibold">support@hearth.com</p>
           </div>
 
           <Link href="/support" className="group">

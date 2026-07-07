@@ -15,6 +15,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Heart, MapPin, Star } from 'lucide-react-native';
+import { favoritesAPI } from '../services/api';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -35,44 +36,41 @@ const typography = {
 };
 
 // =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockSaved = [
-  {
-    id: 1,
-    name: 'Luxury Beach Villa',
-    location: 'Malibu, CA',
-    price_per_night: 350,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
-  },
-  {
-    id: 2,
-    name: 'Mountain Retreat',
-    location: 'Aspen, CO',
-    price_per_night: 275,
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=400',
-  },
-];
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function SavedScreen({ navigation }) {
-  const [saved, setSaved] = useState(mockSaved);
+  const [saved, setSaved] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const loadSaved = useCallback(async () => {
+    try {
+      setError(null);
+      const response = await favoritesAPI.getAll();
+      const savedRooms = (response.data || [])
+        .map((item) => item.Room || item.room || item)
+        .filter(Boolean);
+      setSaved(savedRooms);
+    } catch (err) {
+      if (__DEV__) {
+        console.warn('Saved properties unavailable:', err?.message || err);
+      }
+      setError('Saved properties are unavailable right now');
+      setSaved([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => setLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
+    loadSaved();
+  }, [loadSaved]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    loadSaved();
   };
 
   const renderSavedItem = ({ item }) => (
@@ -82,7 +80,7 @@ export default function SavedScreen({ navigation }) {
       activeOpacity={0.9}
     >
       <Image 
-        source={{ uri: item.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' }}
+        source={item.image || item.image_url ? { uri: item.image || item.image_url } : require('../../assets/icon.png')}
         style={styles.savedImage}
         alt={item.name || 'Saved property'}
       />
@@ -125,13 +123,13 @@ export default function SavedScreen({ navigation }) {
         <View style={styles.emptyContainer}>
           <Heart size={64} color={COLORS.silver} />
           <Text style={styles.emptyTitle}>No saved properties</Text>
-          <Text style={styles.emptySubtitle}>Save properties you love to view them later</Text>
+          <Text style={styles.emptySubtitle}>{error || 'Save properties you love to view them later'}</Text>
         </View>
       ) : (
         <FlatList
           data={saved}
           renderItem={renderSavedItem}
-          keyExtractor={(item) => item.id?.toString()}
+          keyExtractor={(item, index) => item.id?.toString() || `saved-${index}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

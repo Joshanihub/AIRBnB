@@ -86,7 +86,7 @@ const OverviewTab = ({ performanceScore, scoreColor, metrics, formatTime }: {
           <div className="text-sm text-bnb-silver">Page Load</div>
         </div>
         <div className="text-center">
-          <div className="text-2xl font-bold text-blue-400 mb-2">
+          <div className="text-2xl font-bold text-info mb-2">
             {Math.round((100 - metrics.firstContentfulPaint / 20) * 100) / 100}%
           </div>
           <div className="text-sm text-bnb-silver">FCP</div>
@@ -298,12 +298,12 @@ const OptimizationTab = ({ settings, updateSettings }: {
           <p className="text-xs text-bnb-silver">Compared to last week</p>
         </div>
 
-        <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+        <div className="p-4 bg-info/10 border border-info/20 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
-            <Database className="w-4 h-4 text-blue-400" />
+            <Database className="w-4 h-4 text-info" />
             <span className="text-sm font-medium text-bnb-cream">Memory Usage Reduction</span>
           </div>
-          <div className="text-2xl font-bold text-blue-400 mb-1">-15%</div>
+          <div className="text-2xl font-bold text-info mb-1">-15%</div>
           <p className="text-xs text-bnb-silver">After optimizations</p>
         </div>
       </div>
@@ -338,7 +338,7 @@ const AlertsTab = ({ alerts }: {
                 ${alert.severity === 'critical' ? 'bg-error/10 border-error/20' : ''}
                 ${alert.severity === 'high' ? 'bg-bnb-accent/10 border-bnb-accent/20' : ''}
                 ${alert.severity === 'medium' ? 'bg-warning/10 border-warning/20' : ''}
-                ${alert.severity === 'low' ? 'bg-blue-500/10 border-blue-500/20' : ''}
+                ${alert.severity === 'low' ? 'bg-info/10 border-info/20' : ''}
               `}
             >
               <div className="flex items-start justify-between mb-2">
@@ -348,7 +348,7 @@ const AlertsTab = ({ alerts }: {
                     ${alert.severity === 'critical' ? 'bg-error' : ''}
                     ${alert.severity === 'high' ? 'bg-orange-400' : ''}
                     ${alert.severity === 'medium' ? 'bg-warning' : ''}
-                    ${alert.severity === 'low' ? 'bg-blue-400' : ''}
+                    ${alert.severity === 'low' ? 'bg-info' : ''}
                   `} />
                   <span className="text-sm font-medium text-bnb-cream capitalize">
                     {alert.severity}

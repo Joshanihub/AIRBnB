@@ -1,9 +1,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 
+const getSupabasePublicKey = () =>
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
 const isConfigured = () => {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey = getSupabasePublicKey();
 
   return Boolean(
     supabaseUrl &&
@@ -17,7 +21,7 @@ export const createSupabaseServerClientForMiddleware = (
   request: NextRequest,
 ) => {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey = getSupabasePublicKey();
 
   // Avoid crashing the app/middleware module if Supabase env vars are not set.
   // Auth-dependent flows should handle missing configuration at runtime.

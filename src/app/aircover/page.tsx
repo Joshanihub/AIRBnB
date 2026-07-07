@@ -106,7 +106,7 @@ export default function AirCoverPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'submitted': return 'text-brand-accent bg-warning/10';
-      case 'under_review': return 'text-blue-400 bg-blue-400/10';
+      case 'under_review': return 'text-info bg-info/10';
       case 'approved': return 'text-success bg-success/10';
       case 'rejected': return 'text-error bg-error/10';
       case 'paid': return 'text-bnb-accent bg-bnb-accent/10';
@@ -177,14 +177,14 @@ export default function AirCoverPage() {
               {GUEST_COVERS.map((item, i) => (
                 <div key={i} className="glass-panel border border-bnb-silver/10 rounded-2xl p-6 hover:border-bnb-accent/30 transition-colors">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-400/15 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-6 h-6 text-blue-400" />
+                    <div className="w-12 h-12 rounded-2xl bg-info/15 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-6 h-6 text-info" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-bold text-bnb-cream text-lg mb-2">{item.title}</h3>
                       <p className="text-bnb-silver/60 text-sm leading-relaxed mb-3">{item.desc}</p>
                       {item.maxAmount > 0 && (
-                        <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">
+                        <p className="text-xs font-bold text-info uppercase tracking-wider">
                           Coverage up to ${(item.maxAmount / 100).toLocaleString()}
                         </p>
                       )}

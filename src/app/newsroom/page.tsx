@@ -14,7 +14,7 @@ const PRESS_RELEASES = [
   {
     date: 'January 2026',
     tag: 'Community',
-    title: 'AIRBnb reaches 1 million hosts across Africa',
+    title: 'Hearth reaches 1 million hosts across Africa',
     excerpt: 'We celebrate a major milestone as hosts across Kenya, Uganda, Tanzania, Nigeria, and South Africa join our growing community.',
     link: '/press'
   },
@@ -28,25 +28,25 @@ const PRESS_RELEASES = [
   {
     date: 'November 2025',
     tag: 'Sustainability',
-    title: 'AIRBnb commits to carbon-neutral operations by 2027',
+    title: 'Hearth commits to carbon-neutral operations by 2027',
     excerpt: 'We partner with reforestation projects across East Africa and launch our Eco-Friendly Homes certification program.',
     link: '/eco'
   },
   {
     date: 'October 2025',
     tag: 'Company',
-    title: 'AIRBnb raises Series B funding to expand across emerging markets',
+    title: 'Hearth raises Series B funding to expand across emerging markets',
     excerpt: 'With new investment, we are accelerating growth in Southeast Asia, Latin America, and Sub-Saharan Africa.',
     link: '/press'
   },
 ];
 
 const TAG_COLORS: Record<string, string> = {
-  Product: 'bg-blue-500/20 text-blue-300',
+  Product: 'bg-info/20 text-info',
   Community: 'bg-success/20 text-green-300',
   Safety: 'bg-error/20 text-red-300',
   Sustainability: 'bg-emerald-500/20 text-emerald-300',
-  Company: 'bg-purple-500/20 text-purple-300',
+  Company: 'bg-bnb-accent/20 text-bnb-accent',
 };
 
 export default function NewsroomPage() {
@@ -62,7 +62,7 @@ export default function NewsroomPage() {
             <Newspaper className="w-6 h-6 text-bnb-accent" />
             <span className="text-bnb-accent text-sm font-bold uppercase tracking-widest">Newsroom</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-black text-bnb-cream tracking-tighter mb-4">Latest news from AIRBnb</h1>
+          <h1 className="text-4xl md:text-6xl font-black text-bnb-cream tracking-tighter mb-4">Latest news from Hearth</h1>
           <p className="text-bnb-silver/60 text-lg max-w-2xl">
             Stay up to date with product announcements, company milestones, community stories, and press releases.
           </p>
@@ -118,7 +118,7 @@ export default function NewsroomPage() {
             Are you a journalist or media professional? We&apos;d love to connect with you.
           </p>
           <a
-            href="mailto:press@airbnb.app"
+            href="mailto:press@hearth.app"
             className="inline-flex items-center gap-2 px-6 py-3 bg-bnb-accent text-white rounded-xl text-sm font-semibold hover:bg-bnb-accent/90 transition-colors"
           >
             Contact press team

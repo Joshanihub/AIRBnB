@@ -75,7 +75,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
               onClick={() => setActiveTab('translate')}
               className={`py-2 px-4 border-b-2 font-medium text-sm ${
                 activeTab === 'translate'
-                  ? 'border-blue-500 text-blue-600'
+                  ? 'border-info text-info-dark'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
@@ -85,7 +85,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
               onClick={() => setActiveTab('currency')}
               className={`py-2 px-4 border-b-2 font-medium text-sm ${
                 activeTab === 'currency'
-                  ? 'border-blue-500 text-blue-600'
+                  ? 'border-info text-info-dark'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
@@ -95,7 +95,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
               onClick={() => setActiveTab('settings')}
               className={`py-2 px-4 border-b-2 font-medium text-sm ${
                 activeTab === 'settings'
-                  ? 'border-blue-500 text-blue-600'
+                  ? 'border-info text-info-dark'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
@@ -114,9 +114,9 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                 className="max-w-2xl"
               />
               
-              <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-                <h3 className="font-medium text-blue-900 mb-2">Translation Features</h3>
-                <ul className="text-sm text-blue-800 space-y-1">
+              <div className="mt-6 p-4 bg-blue-50 border border-info rounded-md">
+                <h3 className="font-medium text-info-dark mb-2">Translation Features</h3>
+                <ul className="text-sm text-info-dark space-y-1">
                   <li>• 100+ languages supported</li>
                   <li>• Automatic language detection</li>
                   <li>• Batch translation support</li>
@@ -164,7 +164,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                       <select
                         value={settings.language}
                         onChange={(e) => saveSettings({ ...settings, language: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info"
                       >
                         <option value="en">English</option>
                         <option value="es">Spanish</option>
@@ -185,7 +185,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                         id="autoTranslate"
                         checked={settings.autoTranslate}
                         onChange={(e) => saveSettings({ ...settings, autoTranslate: e.target.checked })}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
                       />
                       <label htmlFor="autoTranslate" className="ml-2 text-sm text-gray-700">
                         Automatically translate content to my preferred language
@@ -205,7 +205,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                       <select
                         value={settings.currency}
                         onChange={(e) => saveSettings({ ...settings, currency: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info"
                       >
                         {currencies.map((currency) => (
                           <option key={currency.code} value={currency.code}>
@@ -221,7 +221,7 @@ export const I18nDashboard: React.FC<I18nDashboardProps> = ({ className = '' }) 
                         id="autoConvertCurrency"
                         checked={settings.autoConvertCurrency}
                         onChange={(e) => saveSettings({ ...settings, autoConvertCurrency: e.target.checked })}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
                       />
                       <label htmlFor="autoConvertCurrency" className="ml-2 text-sm text-gray-700">
                         Automatically convert prices to my preferred currency

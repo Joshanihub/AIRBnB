@@ -92,7 +92,7 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
             
-            {/* Show all photos button - Airbnb style */}
+            {/* Show all photos button - Hearth style */}
             {room.images.length > 1 && (
               <div className="absolute bottom-4 right-4">
                 <button 

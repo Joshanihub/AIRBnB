@@ -38,7 +38,7 @@ export function SmartPricingAssistant({ roomId, currentPrice, onPriceUpdate }: S
     switch (level) {
       case 'PEAK': return 'text-rose-500 bg-rose-50 border-rose-200';
       case 'HIGH': return 'text-bnb-accent bg-orange-50 border-orange-200';
-      case 'MEDIUM': return 'text-blue-500 bg-blue-50 border-blue-200';
+      case 'MEDIUM': return 'text-info bg-blue-50 border-info';
       case 'LOW': return 'text-gray-500 bg-gray-50 border-gray-200';
       default: return 'text-gray-500 bg-gray-50 border-gray-200';
     }

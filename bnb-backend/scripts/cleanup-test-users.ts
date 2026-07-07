@@ -10,21 +10,21 @@ const supabaseAdmin = createClient(
 )
 
 const TEST_EMAILS = [
-  'superadmin@airbnb.ke',
-  'admin@airbnb.ke',
-  'gatekeeper@airbnb.ke',
-  'host1@airbnb.ke',
-  'host2@airbnb.ke',
-  'client1@airbnb.ke',
-  'client2@airbnb.ke',
+  'superadmin@hearth.ke',
+  'admin@hearth.ke',
+  'gatekeeper@hearth.ke',
+  'host1@hearth.ke',
+  'host2@hearth.ke',
+  'client1@hearth.ke',
+  'client2@hearth.ke',
   // Legacy test accounts
-  'admin@airbnb.ke',
-  'staff@airbnb.ke',
-  'gate@airbnb.ke',
-  'host@airbnb.ke',
-  'host2@airbnb.ke',
-  'client@airbnb.ke',
-  'client2@airbnb.ke',
+  'admin@hearth.ke',
+  'staff@hearth.ke',
+  'gate@hearth.ke',
+  'host@hearth.ke',
+  'host2@hearth.ke',
+  'client@hearth.ke',
+  'client2@hearth.ke',
   // Very old test accounts
   'client.test@bnb.app',
   'host.test@bnb.app',
@@ -35,7 +35,7 @@ const TEST_EMAILS = [
 ]
 
 async function main() {
-  console.log('🗑️  AIRBnB Test Account Cleanup')
+  console.log('🗑️  Hearth Test Account Cleanup')
   console.log('================================')
   console.log('This will permanently delete all test accounts and their data.')
   console.log('')
@@ -59,7 +59,9 @@ async function main() {
     process.exit(1)
   }
 
-  const testUsers = users.filter(u => u.email && TEST_EMAILS.includes(u.email))
+  const testUsers = users.filter(u => 
+    u.email && (u.email.endsWith('@hearth.ke') || u.email.endsWith('@bnb.app'))
+  )
   console.log(`Found ${testUsers.length} test accounts to delete.`)
   console.log('')
 
@@ -91,6 +93,7 @@ async function main() {
     await supabaseAdmin.from('reviews').delete().eq('reviewer_id', user.id)
     await supabaseAdmin.from('notifications').delete().eq('user_id', user.id)
     await supabaseAdmin.from('profiles').delete().eq('id', user.id)
+    await supabaseAdmin.from('users').delete().eq('id', user.id)
 
     // Delete from Auth (must be last)
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id)

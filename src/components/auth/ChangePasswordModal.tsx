@@ -230,8 +230,8 @@ export function ChangePasswordModal({ isOpen, onClose, email }: ChangePasswordMo
               </div>
 
               {/* Note */}
-              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <p className="text-xs text-blue-300">
+              <div className="p-3 rounded-lg bg-info/10 border border-info/20">
+                <p className="text-xs text-info">
                   You will be logged out after changing your password for security. You'll need to log in again with your new password.
                 </p>
               </div>

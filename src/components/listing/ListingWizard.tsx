@@ -117,7 +117,7 @@ function BasicInfoStep({ data, onChange, errors }) {
           Description
         </label>
         <textarea
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
           rows={4}
           value={data.description || ''}
           onChange={(e) => onChange('description', e.target.value)}
@@ -134,7 +134,7 @@ function BasicInfoStep({ data, onChange, errors }) {
             Property Type
           </label>
           <select
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
             value={data.propertyType || ''}
             onChange={(e) => onChange('propertyType', e.target.value)}
           >
@@ -355,7 +355,7 @@ function PricingStep({ data, onChange, errors }) {
           Currency
         </label>
         <select
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
           value={data.currency || 'USD'}
           onChange={(e) => onChange('currency', e.target.value)}
         >
@@ -456,7 +456,7 @@ function PricingStep({ data, onChange, errors }) {
             id="instantBook"
             checked={data.instantBookEnabled || false}
             onChange={(e) => onChange('instantBookEnabled', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="instantBook" className="ml-2 block text-sm text-gray-900">
             Enable Instant Booking
@@ -469,7 +469,7 @@ function PricingStep({ data, onChange, errors }) {
             id="smartPricing"
             checked={data.smartPricingEnabled !== false}
             onChange={(e) => onChange('smartPricingEnabled', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="smartPricing" className="ml-2 block text-sm text-gray-900">
             Enable Smart Pricing
@@ -531,7 +531,7 @@ function AmenitiesStep({ data, onChange, errors }) {
                     type="checkbox"
                     checked={(data.amenities || []).includes(amenity.id)}
                     onChange={() => handleAmenityToggle(amenity.id)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
                   />
                   <span className="text-sm text-gray-900">{amenity.name}</span>
                 </label>
@@ -547,7 +547,7 @@ function AmenitiesStep({ data, onChange, errors }) {
             id="petFriendly"
             checked={data.petFriendly || false}
             onChange={(e) => onChange('petFriendly', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="petFriendly" className="ml-2 block text-sm text-gray-900">
             Pet Friendly
@@ -560,7 +560,7 @@ function AmenitiesStep({ data, onChange, errors }) {
             id="smokingAllowed"
             checked={data.smokingAllowed !== false}
             onChange={(e) => onChange('smokingAllowed', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="smokingAllowed" className="ml-2 block text-sm text-gray-900">
             Smoking Allowed
@@ -573,7 +573,7 @@ function AmenitiesStep({ data, onChange, errors }) {
             id="partiesAllowed"
             checked={data.partiesAllowed || false}
             onChange={(e) => onChange('partiesAllowed', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="partiesAllowed" className="ml-2 block text-sm text-gray-900">
             Parties Allowed
@@ -648,7 +648,7 @@ function RulesStep({ data, onChange, errors }) {
           Cancellation Policy
         </label>
         <select
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
           value={data.cancellationPolicy || ''}
           onChange={(e) => onChange('cancellationPolicy', e.target.value)}
         >
@@ -676,7 +676,7 @@ function RulesStep({ data, onChange, errors }) {
                     : currentRules.filter(r => r !== rule);
                   onChange('houseRules', newRules);
                 }}
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
               />
               <span className="text-sm text-gray-900">{rule}</span>
             </label>
@@ -689,7 +689,7 @@ function RulesStep({ data, onChange, errors }) {
           Special Instructions
         </label>
         <textarea
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
           rows={3}
           value={data.specialInstructions || ''}
           onChange={(e) => onChange('specialInstructions', e.target.value)}
@@ -792,7 +792,7 @@ function PhotosStep({ data, onChange, errors }) {
                     className="p-1 bg-white rounded-full shadow-md hover:bg-gray-100"
                     title="Set as primary"
                   >
-                    <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-4 h-4 text-info-dark" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.321.732-.321 1.032 0l6.076 6.076a1.125 1.125 0 010 1.595L10.08 15.95a1.125 1.125 0 01-1.595 0L5.409 10.876a1.125 1.125 0 00-1.595 0L3.037 7.093a1.125 1.125 0 010 1.595l6.076 6.076a1.125 1.125 0 001.595 0z"/>
                     </svg>
                   </button>
@@ -934,7 +934,7 @@ function ReviewStep({ data, onChange, errors }) {
             id="instantBook"
             checked={data.instantBookEnabled || false}
             onChange={(e) => onChange('instantBookEnabled', e.target.checked)}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-info-dark focus:ring-info border-gray-300 rounded"
           />
           <label htmlFor="instantBook" className="ml-2 block text-sm text-gray-900">
             Enable Instant Booking
@@ -946,7 +946,7 @@ function ReviewStep({ data, onChange, errors }) {
             Response Time
           </label>
           <select
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-info focus:border-transparent"
             value={data.responseTime || ''}
             onChange={(e) => onChange('responseTime', e.target.value)}
           >
@@ -1302,9 +1302,9 @@ export function ListingWizard({ onComplete, onCancel, initialData, className }: 
               className={cn(
                 'flex-1 h-2 rounded-full',
                 index < wizardState.currentStep
-                  ? 'bg-blue-600'
+                  ? 'bg-info-dark'
                   : index === wizardState.currentStep
-                  ? 'bg-blue-400'
+                  ? 'bg-info'
                   : 'bg-gray-200'
               )}
             />
@@ -1319,9 +1319,9 @@ export function ListingWizard({ onComplete, onCancel, initialData, className }: 
                 className={cn(
                   'text-sm',
                   index < wizardState.currentStep
-                    ? 'text-blue-600 font-medium'
+                    ? 'text-info-dark font-medium'
                     : index === wizardState.currentStep
-                    ? 'text-blue-500 font-medium'
+                    ? 'text-info font-medium'
                     : 'text-gray-500'
                 )}
               >

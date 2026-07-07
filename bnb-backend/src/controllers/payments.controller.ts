@@ -181,6 +181,41 @@ export const getInvoice = async (req: AuthRequest, res: Response) => {
 };
 
 /**
+ * Validate phone number
+ * GET /api/v1/payments/validate/:phone
+ */
+export const validatePhone = async (req: Request, res: Response) => {
+  const { phone } = req.params;
+  
+  // Normalize Kenyan phone formats
+  const formats = [
+    /^254[17]\d{8}$/,    // 254712345678
+    /^0[17]\d{8}$/,      // 0712345678  
+    /^\+254[17]\d{8}$/,  // +254712345678
+  ];
+  
+  const isValid = formats.some(f => f.test(phone));
+  
+  if (!isValid) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid Kenyan phone number',
+      valid: false
+    });
+  }
+  
+  // Normalize to 254 format
+  let normalized = phone.replace(/^\+/, '').replace(/^0/, '254');
+  
+  return res.status(200).json({
+    success: true,
+    valid: true,
+    normalized,
+    original: phone
+  });
+};
+
+/**
  * Simulate M-Pesa payment (for testing only)
  * POST /api/v1/payments/simulate
  */

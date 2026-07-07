@@ -1,52 +1,58 @@
-import { supabaseAdmin } from '../config/supabase.js';
+import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
-
-interface Message {
-  id: string;
-  sender_id: string;
-  recipient_id: string;
-  conversation_id: string;
-  content: string;
-  is_read: boolean;
-  created_at: string;
-}
-
-interface Conversation {
-  id: string;
-  user_1_id: string;
-  user_2_id: string;
-  last_message: string | null;
-  last_message_at: string | null;
-  unread_count: number;
-  other_user?: any;
-}
 
 interface MessageInput {
   recipient_id: string;
   content: string;
+  booking_id?: string;
 }
 
-/**
- * MessagesService handles all messaging and conversation operations
- */
 class MessagesService {
   /**
-   * Generate conversation ID from two user IDs (order-independent)
+   * Get or create a conversation between two users
    */
-  private generateConversationId(userId1: string, userId2: string): string {
-    const ids = [userId1, userId2].sort();
-    return `${ids[0]}-${ids[1]}`;
+  async getOrCreateConversation(userId: string, otherUserId: string, bookingId?: string): Promise<any> {
+    try {
+      // Participants are stored sorted so the pair is unique
+      const [p1, p2] = [userId, otherUserId].sort();
+
+      // Try to find existing conversation
+      const { data: existing, error: findError } = await supabaseAdmin
+        .from('conversations')
+        .select('*')
+        .eq('participant_one_id', p1)
+        .eq('participant_two_id', p2)
+        .single();
+
+      if (existing && !findError) return existing;
+
+      // Create a new conversation
+      const insertData: any = {
+        participant_one_id: p1,
+        participant_two_id: p2,
+        last_message_at: new Date().toISOString(),
+      };
+      if (bookingId) insertData.booking_id = bookingId;
+
+      const { data: created, error: createError } = await supabaseAdmin
+        .from('conversations')
+        .insert(insertData)
+        .select('*')
+        .single();
+
+      if (createError) throw createError;
+      return created;
+    } catch (err) {
+      logger.error(`getOrCreateConversation failed: ${err}`);
+      throw err;
+    }
   }
 
   /**
    * Send a message to another user
    */
-  async sendMessage(
-    senderId: string,
-    input: MessageInput
-  ): Promise<Message> {
+  async sendMessage(senderId: string, input: MessageInput): Promise<any> {
     try {
-      // Validate input
       if (!input.content || input.content.trim().length === 0) {
         throw new Error('Message content cannot be empty');
       }
@@ -55,57 +61,46 @@ class MessagesService {
         throw new Error('Message content must be under 5000 characters');
       }
 
-      // Prevent self-messaging
       if (senderId === input.recipient_id) {
         throw new Error('Cannot send messages to yourself');
       }
 
-      // Verify both users exist
-      const [senderExists, recipientExists] = await Promise.all([
-        supabaseAdmin
-          .from('users')
-          .select('id')
-          .eq('id', senderId)
-          .single(),
-        supabaseAdmin
-          .from('users')
-          .select('id')
-          .eq('id', input.recipient_id)
-          .single(),
-      ]);
+      // Verify recipient exists
+      const { data: recipient, error: recipientError } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('id', input.recipient_id)
+        .single();
 
-      if (senderExists.error || !senderExists.data) {
-        throw new Error('Sender not found');
-      }
-
-      if (recipientExists.error || !recipientExists.data) {
+      if (recipientError || !recipient) {
         throw new Error('Recipient not found');
       }
 
-      // Generate conversation ID
-      const conversationId = this.generateConversationId(
-        senderId,
-        input.recipient_id
-      );
+      // Get or create conversation
+      const conversation = await this.getOrCreateConversation(senderId, input.recipient_id, input.booking_id);
 
       // Insert message
       const { data: message, error } = await supabaseAdmin
         .from('messages')
         .insert({
+          conversation_id: conversation.id,
           sender_id: senderId,
-          recipient_id: input.recipient_id,
-          conversation_id: conversationId,
           content: input.content.trim(),
           is_read: false,
-          created_at: new Date().toISOString(),
         })
-        .select()
+        .select('*')
         .single();
 
       if (error) {
         logger.error('Failed to send message', error);
         throw new Error('Failed to send message');
       }
+
+      // Update last_message_at on conversation
+      await supabaseAdmin
+        .from('conversations')
+        .update({ last_message_at: new Date().toISOString() })
+        .eq('id', conversation.id);
 
       logger.info(`Message sent from user ${senderId} to ${input.recipient_id}`);
       return message;
@@ -118,79 +113,58 @@ class MessagesService {
   /**
    * Get all conversations for a user
    */
-  async getUserConversations(userId: string): Promise<Conversation[]> {
+  async getUserConversations(userId: string): Promise<any[]> {
     try {
-      // Get all unique conversations for the user
-      const { data: messages, error } = await supabaseAdmin
-        .from('messages')
-        .select(
-          `
-          conversation_id,
-          sender_id,
-          recipient_id,
-          content,
-          created_at
-        `
-        )
-        .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
-        .order('created_at', { ascending: false });
+      const { data: conversations, error } = await supabaseAdmin
+        .from('conversations')
+        .select(`
+          id, booking_id, last_message_at, created_at,
+          participant_one:profiles!participant_one_id(id, full_name, avatar_url, role),
+          participant_two:profiles!participant_two_id(id, full_name, avatar_url, role)
+        `)
+        .or(`participant_one_id.eq.${userId},participant_two_id.eq.${userId}`)
+        .order('last_message_at', { ascending: false });
 
       if (error) {
         logger.error('Failed to fetch conversations', error);
         throw new Error('Failed to fetch conversations');
       }
 
-      // Group by conversation and get latest message
-      const conversationMap = new Map<string, any>();
+      // For each conversation, get unread count and latest message
+      const enriched = await Promise.all(
+        (conversations || []).map(async (conv: any) => {
+          const otherUser =
+            conv.participant_one?.id === userId ? conv.participant_two : conv.participant_one;
 
-      for (const msg of messages || []) {
-        const convId = msg.conversation_id;
+          // Get unread count (messages sent TO this user)
+          const { count: unreadCount } = await supabaseAdmin
+            .from('messages')
+            .select('id', { count: 'exact', head: true })
+            .eq('conversation_id', conv.id)
+            .eq('is_read', false)
+            .neq('sender_id', userId);
 
-        if (!conversationMap.has(convId)) {
-          // Determine the other user
-          const otherUserId =
-            msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
+          // Get last message
+          const { data: lastMsg } = await supabaseAdmin
+            .from('messages')
+            .select('content, sender_id, created_at')
+            .eq('conversation_id', conv.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
 
-          conversationMap.set(convId, {
-            id: convId,
-            user_1_id: [userId, otherUserId].sort()[0],
-            user_2_id: [userId, otherUserId].sort()[1],
-            last_message: msg.content,
-            last_message_at: msg.created_at,
-            other_user_id: otherUserId,
-            unread_count: 0,
-          });
-        }
-      }
-
-      // Count unread messages for each conversation
-      for (const [convId, conv] of conversationMap) {
-        const { data: unreadCount } = await supabaseAdmin
-          .from('messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('conversation_id', convId)
-          .eq('recipient_id', userId)
-          .eq('is_read', false);
-
-        conv.unread_count = unreadCount || 0;
-
-        // Fetch other user details
-        const { data: otherUser } = await supabaseAdmin
-          .from('users')
-          .select('id, name, avatar_url, role')
-          .eq('id', conv.other_user_id)
-          .single();
-
-        conv.other_user = otherUser;
-      }
-
-      const conversations = Array.from(conversationMap.values()).sort(
-        (a, b) =>
-          new Date(b.last_message_at).getTime() -
-          new Date(a.last_message_at).getTime()
+          return {
+            id: conv.id,
+            booking_id: conv.booking_id,
+            last_message_at: conv.last_message_at,
+            other_user: otherUser,
+            last_message: lastMsg?.content || null,
+            unread_count: unreadCount || 0,
+          };
+        })
       );
 
-      return conversations;
+      return enriched;
     } catch (error) {
       logger.error('Error in getUserConversations:', error);
       throw error;
@@ -202,12 +176,22 @@ class MessagesService {
    */
   async getConversationMessages(
     userId: string,
-    otherUserId: string,
+    conversationId: string,
     limit: number = 50,
     offset: number = 0
-  ): Promise<{ messages: Message[]; total: number }> {
+  ): Promise<{ messages: any[]; total: number }> {
     try {
-      const conversationId = this.generateConversationId(userId, otherUserId);
+      // Verify user is a participant
+      const { data: conv, error: convError } = await supabaseAdmin
+        .from('conversations')
+        .select('id, participant_one_id, participant_two_id')
+        .eq('id', conversationId)
+        .single();
+
+      if (convError || !conv) throw new Error('Conversation not found');
+      if (conv.participant_one_id !== userId && conv.participant_two_id !== userId) {
+        throw new Error('Unauthorized to view this conversation');
+      }
 
       // Get total count
       const { count } = await supabaseAdmin
@@ -218,7 +202,10 @@ class MessagesService {
       // Get messages
       const { data: messages, error } = await supabaseAdmin
         .from('messages')
-        .select('*')
+        .select(`
+          id, conversation_id, sender_id, content, is_read, created_at,
+          sender:profiles!sender_id(id, full_name, avatar_url)
+        `)
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1);
@@ -228,12 +215,13 @@ class MessagesService {
         throw new Error('Failed to fetch messages');
       }
 
-      // Mark as read
+      // Mark messages sent by other party as read
       await supabaseAdmin
         .from('messages')
         .update({ is_read: true })
         .eq('conversation_id', conversationId)
-        .eq('recipient_id', userId);
+        .eq('is_read', false)
+        .neq('sender_id', userId);
 
       return {
         messages: (messages || []).reverse(),
@@ -246,7 +234,7 @@ class MessagesService {
   }
 
   /**
-   * Mark messages as read
+   * Mark messages in a conversation as read
    */
   async markAsRead(userId: string, conversationId: string): Promise<void> {
     try {
@@ -254,14 +242,14 @@ class MessagesService {
         .from('messages')
         .update({ is_read: true })
         .eq('conversation_id', conversationId)
-        .eq('recipient_id', userId);
+        .neq('sender_id', userId);
 
       if (error) {
         logger.error('Failed to mark messages as read', error);
         throw new Error('Failed to mark messages as read');
       }
 
-      logger.info(`Messages marked as read for user ${userId}`);
+      logger.info(`Messages marked as read for user ${userId} in conversation ${conversationId}`);
     } catch (error) {
       logger.error('Error in markAsRead:', error);
       throw error;
@@ -273,7 +261,6 @@ class MessagesService {
    */
   async deleteMessage(messageId: string, userId: string): Promise<void> {
     try {
-      // Verify message belongs to user (sender)
       const { data: message, error: fetchError } = await supabaseAdmin
         .from('messages')
         .select('sender_id')
@@ -288,7 +275,6 @@ class MessagesService {
         throw new Error('You can only delete your own messages');
       }
 
-      // Soft delete by clearing content
       const { error } = await supabaseAdmin
         .from('messages')
         .update({ content: '[deleted]' })
@@ -311,38 +297,43 @@ class MessagesService {
    */
   async getUnreadCount(userId: string): Promise<number> {
     try {
+      // Get all conversations the user is part of
+      const { data: convs } = await supabaseAdmin
+        .from('conversations')
+        .select('id')
+        .or(`participant_one_id.eq.${userId},participant_two_id.eq.${userId}`);
+
+      if (!convs || convs.length === 0) return 0;
+
+      const convIds = convs.map((c: any) => c.id);
+
       const { count, error } = await supabaseAdmin
         .from('messages')
         .select('id', { count: 'exact', head: true })
-        .eq('recipient_id', userId)
-        .eq('is_read', false);
+        .in('conversation_id', convIds)
+        .eq('is_read', false)
+        .neq('sender_id', userId);
 
       if (error) {
         logger.error('Failed to fetch unread count', error);
-        throw new Error('Failed to fetch unread count');
+        return 0;
       }
 
       return count || 0;
     } catch (error) {
       logger.error('Error in getUnreadCount:', error);
-      throw error;
+      return 0;
     }
   }
 
   /**
    * Search messages in a conversation
    */
-  async searchMessages(
-    userId: string,
-    otherUserId: string,
-    query: string
-  ): Promise<Message[]> {
+  async searchMessages(userId: string, conversationId: string, query: string): Promise<any[]> {
     try {
       if (!query || query.trim().length === 0) {
         throw new Error('Search query cannot be empty');
       }
-
-      const conversationId = this.generateConversationId(userId, otherUserId);
 
       const { data: messages, error } = await supabaseAdmin
         .from('messages')
@@ -364,33 +355,10 @@ class MessagesService {
   }
 
   /**
-   * Get message by ID
-   */
-  async getMessageById(messageId: string): Promise<Message> {
-    try {
-      const { data: message, error } = await supabaseAdmin
-        .from('messages')
-        .select('*')
-        .eq('id', messageId)
-        .single();
-
-      if (error || !message) {
-        throw new Error('Message not found');
-      }
-
-      return message;
-    } catch (error) {
-      logger.error('Error in getMessageById:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Block a user from sending messages
+   * Block a user
    */
   async blockUser(userId: string, blockedUserId: string): Promise<void> {
     try {
-      // Prevent self-block
       if (userId === blockedUserId) {
         throw new Error('Cannot block yourself');
       }
@@ -398,11 +366,8 @@ class MessagesService {
       const { error } = await supabaseAdmin
         .from('blocked_users')
         .upsert(
-          {
-            user_id: userId,
-            blocked_user_id: blockedUserId,
-          },
-          { onConflict: 'user_id,blocked_user_id' }
+          { blocker_id: userId, blocked_id: blockedUserId },
+          { onConflict: 'blocker_id,blocked_id' }
         );
 
       if (error) {
@@ -425,8 +390,8 @@ class MessagesService {
       const { error } = await supabaseAdmin
         .from('blocked_users')
         .delete()
-        .eq('user_id', userId)
-        .eq('blocked_user_id', unblockedUserId);
+        .eq('blocker_id', userId)
+        .eq('blocked_id', unblockedUserId);
 
       if (error) {
         logger.error('Failed to unblock user', error);
@@ -447,8 +412,8 @@ class MessagesService {
     try {
       const { data: blockedUsers, error } = await supabaseAdmin
         .from('blocked_users')
-        .select('blocked_user_id, users(id, name, avatar_url)')
-        .eq('user_id', userId);
+        .select('blocked_id, blocked:profiles!blocked_id(id, full_name, avatar_url)')
+        .eq('blocker_id', userId);
 
       if (error) {
         logger.error('Failed to fetch blocked users', error);

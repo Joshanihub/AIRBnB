@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, MapPin, Calendar, Users, Filter, Home, Briefcase, Compass, Star, Clock, DollarSign, ChevronRight, Heart, Shield, Award, Wifi, Car, Dumbbell, Utensils, Waves, Mountain, Trees, Building, Camera, Sparkles, Zap, X, SlidersHorizontal, Grid3x3, Loader2, TrendingUp, Navigation, Loader } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
-import { Button, Card, CardContent, Input, Select, Modal, Avatar } from '@/components/ui';
+import { Button, Card, CardContent, Input, Select, Modal, Avatar, SkeletonCard } from '@/components/ui';
 import api from '@/services/api';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -414,7 +414,7 @@ export default function ExplorePage() {
   };
 
   const popularCategories = [
-    { name: 'Cleaning', icon: '🧹', color: 'bg-blue-500' },
+    { name: 'Cleaning', icon: '🧹', color: 'bg-info' },
     { name: 'Private Chef', icon: '👨‍🍳', color: 'bg-bnb-accent' },
     { name: 'Tour Guide', icon: '🗺', color: 'bg-success' },
     { name: 'Airport Pickup', icon: '🚗', color: 'bg-bnb-primary-600' },
@@ -460,7 +460,7 @@ export default function ExplorePage() {
         
         {/* Floating elements for modern feel */}
         <div className="absolute top-20 left-10 w-32 h-32 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl animate-pulse delay-500" />
+        <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-bnb-accent/10 rounded-full blur-2xl animate-pulse delay-500" />
         
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
@@ -468,27 +468,6 @@ export default function ExplorePage() {
           transition={{ duration: 0.8 }}
           className="relative z-20 text-center px-4 max-w-5xl mx-auto pt-8"
         >
-          {/* Modern badges */}
-          <div className="flex justify-center gap-3 mb-6">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-4 py-2 glass-panel rounded-full border border-white/10"
-            >
-              <Sparkles className="w-4 h-4 text-bnb-accent" />
-              <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">AI-Powered Search</span>
-            </motion.div>
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3 }}
-              className="inline-flex items-center gap-2 px-4 py-2 glass-panel rounded-full border border-white/10"
-            >
-              <TrendingUp className="w-4 h-4 text-success" />
-              <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Trending Destinations</span>
-            </motion.div>
-          </div>
           
           <motion.h1 
             initial={{ opacity: 0, y: 30 }}
@@ -776,7 +755,7 @@ export default function ExplorePage() {
                       className="text-left p-4 rounded-2xl hover:bg-bnb-glass/20 transition-all duration-300 border border-bnb-silver/20 hover:border-bnb-accent/30 group hover:shadow-lg"
                     >
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500/10 to-purple-500/5 rounded-xl flex items-center justify-center group-hover:from-blue-500/20 group-hover:to-purple-500/10 transition-all duration-300">
+                        <div className="w-10 h-10 bg-gradient-to-br from-info/10 to-bnb-accent/5 rounded-xl flex items-center justify-center group-hover:from-info/20 group-hover:to-bnb-accent/10 transition-all duration-300">
                           {location.type === 'seaside' && '🏖️'}
                           {location.type === 'urban' && '🏙️'}
                           {location.type === 'nature' && '🏔️'}
@@ -796,7 +775,7 @@ export default function ExplorePage() {
               <div>
                 <div className="flex items-center gap-3 mb-8">
                   <div className="w-8 h-8 bg-gradient-to-br from-bnb-accent/20 to-bnb-primary-500/10 rounded-xl flex items-center justify-center">
-                    <Compass className="w-4 h-4 text-purple-400" />
+                    <Compass className="w-4 h-4 text-bnb-accent" />
                   </div>
                   <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Popular Categories</h4>
                 </div>
@@ -827,7 +806,7 @@ export default function ExplorePage() {
               <div key="suggested-destinations">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="w-8 h-8 bg-gradient-to-br from-bnb-accent/20 to-bnb-primary-500/10 rounded-xl flex items-center justify-center">
-                    <Compass className="w-4 h-4 text-purple-400" />
+                    <Compass className="w-4 h-4 text-bnb-accent" />
                   </div>
                   <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Suggested Destinations</h4>
                 </div>
@@ -885,7 +864,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'seaside' && (
-                            <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-info/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">🏖️</span>
                             </div>
                           )}
@@ -895,7 +874,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'urban' && (
-                            <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-bnb-accent/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">🏙️</span>
                             </div>
                           )}
@@ -905,7 +884,7 @@ export default function ExplorePage() {
                             </div>
                           )}
                           {location.type === 'lakes' && (
-                            <div className="w-8 h-8 bg-cyan-500/20 rounded-lg flex items-center justify-center">
+                            <div className="w-8 h-8 bg-info/20 rounded-lg flex items-center justify-center">
                               <span className="text-sm">🏞️</span>
                             </div>
                           )}
@@ -1294,27 +1273,9 @@ export default function ExplorePage() {
                 )}
               </motion.div>
             )) : (
-              // Loading Skeletons
-              <>
-                {Array.from({ length: viewMode === 'grid' ? 8 : 4 }).map((_, index) => (
-                  <div key={`skeleton-${viewMode}-${index}`} className={clsx(
-                    'animate-pulse',
-                    viewMode === 'grid' ? 'block' : 'flex gap-6'
-                  )}>
-                    <div className={clsx(
-                      'bg-bnb-silver/10 rounded-2xl',
-                      viewMode === 'grid' ? 'h-64 mb-4' : 'h-48 w-64'
-                    )} />
-                    {viewMode === 'grid' && (
-                      <div className="space-y-3">
-                        <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                        <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
-                        <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </>
+              Array.from({ length: viewMode === 'grid' ? 8 : 4 }).map((_, index) => (
+                <SkeletonCard key={`skeleton-${viewMode}-${index}`} />
+              ))
             )}
           </div>
         </section>
@@ -1377,17 +1338,9 @@ export default function ExplorePage() {
                 </div>
               </Link>
             )) : (
-              <>
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <div key={`experience-skeleton-${index}`} className="animate-pulse">
-                    <div className="bg-bnb-silver/10 rounded-2xl h-[200px] mb-4" />
-                    <div className="space-y-2">
-                      <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                      <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
-                    </div>
-                  </div>
-                ))}
-              </>
+              Array.from({ length: 8 }).map((_, index) => (
+                <SkeletonCard key={`experience-skeleton-${index}`} />
+              ))
             )}
           </div>
         </section>
@@ -1583,18 +1536,9 @@ export default function ExplorePage() {
                   </div>
                 </Link>
               )) : (
-                <>
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <div key={`featured-stay-skeleton-${index}`} className="animate-pulse">
-                      <div className="bg-bnb-silver/10 rounded-2xl h-[250px] mb-4" />
-                      <div className="space-y-3">
-                        <div className="bg-bnb-silver/10 h-4 rounded w-3/4" />
-                        <div className="bg-bnb-silver/10 h-4 rounded w-1/2" />
-                        <div className="bg-bnb-silver/10 h-4 rounded w-1/4" />
-                      </div>
-                    </div>
-                  ))}
-                </>
+                Array.from({ length: 6 }).map((_, index) => (
+                  <SkeletonCard key={`featured-stay-skeleton-${index}`} />
+                ))
               )}
             </div>
           </div>

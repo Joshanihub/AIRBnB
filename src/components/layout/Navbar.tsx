@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, Sparkles, MessageSquare, Award, AlertTriangle, Umbrella, Search, Home, Calendar, Heart, Settings, Compass, Briefcase } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, Sparkles, MessageSquare, Award, AlertTriangle, Umbrella, Search, Home, Calendar, Heart, Settings, Compass, Briefcase, Plus } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
@@ -12,6 +12,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useSubscription } from '@/hooks/useSubscription';
 import { NotificationDropdown } from '../common/NotificationDropdown';
 import { PlanBadge } from '../common/GatedFeature';
+import { DesktopSearchBar } from '../search/DesktopSearchBar';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Navbar = () => {
@@ -127,20 +128,24 @@ export const Navbar = () => {
   }
 
   const navLinks: Array<{ name: string; href: string; icon: typeof Compass; requiresAuth?: boolean }> = [
-    { name: t('common.explore'), href: '/explore', icon: Compass },
-    { name: t('common.stays'), href: '/rooms', icon: Home },
-    { name: 'Experiences', href: '/experiences', icon: Sparkles },
+    { name: 'Stays', href: '/rooms', icon: Home },
+    { name: 'Studios/Experiences', href: '/experiences', icon: Compass },
     { name: 'Services', href: '/services', icon: Briefcase },
+    { name: 'Host', href: '/host/homes', icon: Plus },
     { name: 'Pricing', href: '/pricing', icon: Award },
   ];
 
   const mobileMenuLinks: Array<{ name: string; href: string; icon: typeof Compass; requiresAuth?: boolean }> = [
     ...navLinks,
-    { name: 'My Trips', href: '/my-bookings', icon: Calendar, requiresAuth: true },
-    { name: 'Messages', href: '/chat', icon: MessageSquare, requiresAuth: true },
+    { name: 'My Bookings', href: '/my-bookings', icon: Calendar, requiresAuth: true },
     { name: 'Saved', href: '/saved', icon: Heart, requiresAuth: true },
-    { name: 'Settings', href: '/profile', icon: Settings, requiresAuth: true },
+    { name: 'Profile', href: '/profile', icon: Settings, requiresAuth: true },
   ];
+
+  // Page Scope Logic:
+  // Render search bar on discovery routes, but on home ('/') only if scrolled.
+  const isDiscoveryRoute = ['/explore', '/rooms', '/experiences', '/services'].includes(pathname) || pathname?.startsWith('/rooms/');
+  const showDesktopSearchBar = isDiscoveryRoute || (pathname === '/' && scrolled);
 
   return (
     <>
@@ -162,7 +167,7 @@ export const Navbar = () => {
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-2xl tracking-tighter transition-colors duration-500 leading-none text-bnb-cream">
-                AIRBnb
+                Hearth
               </span>
               <div className="flex items-center gap-2 mt-0.5">
                 {user ? (
@@ -196,27 +201,51 @@ export const Navbar = () => {
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <div className="flex items-center gap-10">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={clsx(
-                    'text-sm font-bold tracking-tight transition-all relative py-1 hover:text-bnb-accent group uppercase tracking-widest text-[11px]',
-                    isActive ? 'text-bnb-accent' : 'text-bnb-silver/70'
-                  )}
-                >
-                  {link.name}
-                </Link>
-              );
-            })}
+          {/* Middle Section - Nav Links & Search Bar */}
+          <div className="flex-1 flex items-center justify-center gap-4 lg:gap-8 px-4">
+            <div className={clsx(
+              "items-center gap-4 xl:gap-10 animate-in fade-in duration-300",
+              showDesktopSearchBar ? "hidden xl:flex" : "hidden md:flex" 
+            )}>
+              {navLinks.filter(link => !link.requiresAuth || user).map((link) => {
+                const isActive = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={clsx(
+                      'text-sm font-bold tracking-tight transition-all relative py-1 hover:text-bnb-accent group uppercase tracking-widest text-[11px]',
+                      isActive ? 'text-bnb-accent' : 'text-bnb-silver/70'
+                    )}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {showDesktopSearchBar && (
+              <>
+                <div className="hidden lg:block w-full max-w-xl xl:max-w-2xl animate-in fade-in zoom-in duration-300">
+                  <DesktopSearchBar />
+                </div>
+                {/* Intentional simplification for md breakpoint (768px - 1023px) */}
+                {/* Rather than building a mid-size inline modal, we provide a direct link to the search page */}
+                <div className="hidden md:flex lg:hidden items-center animate-in fade-in zoom-in duration-300">
+                  <Link 
+                    href="/rooms"
+                    className="flex items-center gap-2 px-4 py-2 bg-surface-primary border border-border-default rounded-full text-sm font-medium text-text-primary hover:border-brand-primary hover:text-brand-primary transition-all shadow-sm"
+                  >
+                    <Search className="w-4 h-4" />
+                    <span>Search Stays</span>
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Right Section - Notifications, User/Auth */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 shrink-0">
             <div className="relative" ref={notificationRef}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -332,7 +361,7 @@ export const Navbar = () => {
               <div className="border-t border-white/5 my-1" />
               <Link
                 href="/aircover"
-                className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-blue-400 hover:bg-blue-500/10 transition-all"
+                className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-info hover:bg-info/10 transition-all"
                 onClick={() => setShowUserDropdown(false)}
               >
                 <Umbrella className="w-4 h-4" /> AirCover
@@ -370,7 +399,7 @@ export const Navbar = () => {
             <div className="w-9 h-9 bg-bnb-accent rounded-lg flex items-center justify-center shadow-lg">
               <span className="text-bnb-cream text-xl font-bold italic">A</span>
             </div>
-            <span className="font-bold text-xl tracking-tighter text-bnb-cream">AIRBnb</span>
+            <span className="font-bold text-xl tracking-tighter text-bnb-cream">Hearth</span>
           </Link>
 
           <div className="flex items-center gap-2">

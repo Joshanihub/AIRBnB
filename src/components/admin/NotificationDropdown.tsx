@@ -67,7 +67,7 @@ export const NotificationDropdown = ({ onClose }: { onClose: () => void }) => {
           >
             <div className={clsx(
               "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
-              notif.type === 'info' && "bg-blue-500/10 text-blue-400",
+              notif.type === 'info' && "bg-info/10 text-info",
               notif.type === 'success' && "bg-success/10 text-success",
               notif.type === 'warning' && "bg-bnb-accent/10 text-bnb-accent",
             )}>

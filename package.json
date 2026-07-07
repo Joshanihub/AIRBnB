@@ -1,12 +1,12 @@
 {
-  "name": "airbnb",
+  "name": "hearth",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "dev:development": "copy .env.development .env.local && next dev -p 3000",
-    "dev:production": "copy .env.production .env.local && next dev -p 3000",
-    "dev:staging": "copy .env.staging .env.local && next dev -p 3000",
+    "dev": "next dev -p 3000 --webpack",
+    "dev:development": "copy .env.development .env.local && next dev -p 3000 --webpack",
+    "dev:production": "copy .env.production .env.local && next dev -p 3000 --webpack",
+    "dev:staging": "copy .env.staging .env.local && next dev -p 3000 --webpack",
     "build": "next build --webpack",
     "build:development": "copy .env.development .env.local && next build --webpack",
     "build:production": "copy .env.production .env.local && next build --webpack",
@@ -30,7 +30,10 @@
     "stack:check": "node scripts/stack-readiness-check.mjs",
     "env:dev": "copy .env.development .env.local",
     "env:prod": "copy .env.production .env.local",
-    "env:staging": "copy .env.staging .env.local"
+    "env:staging": "copy .env.staging .env.local",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@react-google-maps/api": "^2.20.8",
@@ -63,18 +66,23 @@
   "devDependencies": {
     "@next/bundle-analyzer": "^14.2.5",
     "@playwright/test": "^1.58.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
     "@types/leaflet": "^1.9.21",
     "@types/mapbox-gl": "^3.4.1",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "latest",
     "eslint": "latest",
     "eslint-config-next": "latest",
     "eslint-plugin-react": "^7.37.5",
+    "jsdom": "^25.0.1",
     "lighthouse": "^13.3.0",
     "postcss": "latest",
     "tailwindcss": "^3.4.0",
-    "typescript": "latest"
+    "typescript": "latest",
+    "vitest": "^2.1.9"
   }
 }

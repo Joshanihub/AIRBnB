@@ -308,7 +308,7 @@ export const AlertModal: React.FC<{
   variant = 'info',
 }) => {
   const variantStyles = {
-    info: 'text-blue-600',
+    info: 'text-info-dark',
     success: 'text-green-600',
     warning: 'text-amber-600',
     error: 'text-red-600',
@@ -329,7 +329,7 @@ export const AlertModal: React.FC<{
           className={cn(
             'px-4 py-2 text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
             variantStyles[variant],
-            variant === 'info' && 'bg-blue-100 hover:bg-blue-200 focus:ring-blue-500/50',
+            variant === 'info' && 'bg-info hover:bg-info focus:ring-info/50',
             variant === 'success' && 'bg-green-100 hover:bg-green-200 focus:ring-green-500/50',
             variant === 'warning' && 'bg-amber-100 hover:bg-amber-200 focus:ring-amber-500/50',
             variant === 'error' && 'bg-red-100 hover:bg-red-200 focus:ring-red-500/50'

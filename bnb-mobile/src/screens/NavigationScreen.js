@@ -104,7 +104,7 @@ export default function NavigationScreen({ route, navigation }) {
         await Location.startLocationUpdatesAsync(NAV_TASK, {
           accuracy: Location.Accuracy.BestForNavigation,
           foregroundService: {
-            notificationTitle: "AIRBnb Navigator",
+            notificationTitle: "Hearth Navigator",
             notificationBody: `Routing to ${roomName}. Tap to return.`,
             notificationColor: COLORS.accent,
           },

@@ -158,7 +158,7 @@ export default function HostManagement() {
                 <tr key={host.id} className="hover:bg-bnb-silver/5 transition-colors">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 text-xs font-bold shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-bnb-accent/15 flex items-center justify-center text-bnb-accent text-xs font-bold shrink-0">
                         {host.name?.charAt(0)?.toUpperCase() || '?'}
                       </div>
                       <div>
@@ -249,12 +249,12 @@ export default function HostManagement() {
           <div className="glass-panel rounded-2xl border border-bnb-silver/15 max-w-lg w-full p-6">
             <div className="flex justify-between items-start mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/15 flex items-center justify-center text-purple-400 text-lg font-bold">
+                <div className="w-12 h-12 rounded-2xl bg-bnb-accent/15 flex items-center justify-center text-bnb-accent text-lg font-bold">
                   {selectedHost.name?.charAt(0)?.toUpperCase() || '?'}
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-bnb-cream">{selectedHost.name}</h2>
-                  <span className="text-xs text-purple-400 font-semibold">Host</span>
+                  <span className="text-xs text-bnb-accent font-semibold">Host</span>
                 </div>
               </div>
               <button onClick={() => setSelectedHost(null)}

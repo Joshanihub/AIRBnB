@@ -17,7 +17,7 @@ export default function AccessibilityPage() {
             Hospitality <br /> <span className="text-bnb-silver/40">without barriers.</span>
           </h1>
           <p className="text-bnb-silver/60 text-lg font-medium leading-relaxed">
-            We are dedicated to ensuring that AIRBnb Global OS is accessible to everyone. Our platform and verified listings are engineered to support diverse physical and cognitive needs.
+            We are dedicated to ensuring that Hearth Global OS is accessible to everyone. Our platform and verified listings are engineered to support diverse physical and cognitive needs.
           </p>
         </div>
 
@@ -59,10 +59,10 @@ export default function AccessibilityPage() {
         <div className="p-12 rounded-[48px] bg-white/[0.02] border border-white/5 space-y-6">
             <h2 className="text-2xl font-black text-bnb-cream tracking-tight">Our WCAG 2.1 Commitment</h2>
             <p className="text-bnb-silver/60 leading-relaxed font-medium">
-                AIRBnb Global OS strives to meet Web Content Accessibility Guidelines (WCAG) 2.1 Level AA. We regularly audit our platform using both automated tools and human testing by users with disabilities.
+                Hearth Global OS strives to meet Web Content Accessibility Guidelines (WCAG) 2.1 Level AA. We regularly audit our platform using both automated tools and human testing by users with disabilities.
             </p>
             <p className="text-bnb-silver/60 leading-relaxed font-medium">
-                If you encounter any difficulty accessing our platform, please reach out to our dedicated support team at <span className="text-bnb-accent font-bold">accessibility@airbnb-global.os</span>.
+                If you encounter any difficulty accessing our platform, please reach out to our dedicated support team at <span className="text-bnb-accent font-bold">accessibility@hearth-global.os</span>.
             </p>
         </div>
       </div>

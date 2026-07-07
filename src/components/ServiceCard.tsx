@@ -88,7 +88,7 @@ const ServiceCard = ({ service, onBookNow, onClick, onSave, isSaved }: {
             Verified
           </div>
           {service.auto_confirm && (
-            <div className="px-2 py-0.5 bg-blue-500 text-white text-[10px] font-bold rounded-full">
+            <div className="px-2 py-0.5 bg-info text-white text-[10px] font-bold rounded-full">
               Instant Book
             </div>
           )}
@@ -138,7 +138,7 @@ const ServiceCard = ({ service, onBookNow, onClick, onSave, isSaved }: {
               </div>
             )}
             {service.is_mobile_service && (
-              <div className="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] font-semibold rounded">
+              <div className="px-2 py-0.5 bg-info/20 text-info text-[10px] font-semibold rounded">
                 Mobile
               </div>
             )}

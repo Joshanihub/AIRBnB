@@ -10,8 +10,10 @@ import {
   searchRooms,
   addRoomImage,
   deleteRoomImage,
+  aiSearchRooms,
 } from '../controllers/rooms.controller.js';
 import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
+import { validateRequest, createRoomSchema, updateRoomSchema } from '../middleware/validate.js';
 
 const router: Router = express.Router();
 
@@ -24,6 +26,12 @@ const router: Router = express.Router();
  * Search all published rooms
  */
 router.get('/search', optionalAuth, searchRooms);
+
+/**
+ * POST /api/v1/rooms/ai-search
+ * Search all published rooms using AI
+ */
+router.post('/ai-search', optionalAuth, aiSearchRooms);
 
 /**
  * GET /api/v1/rooms/:id
@@ -39,7 +47,7 @@ router.get('/:id', optionalAuth, getRoom);
  * POST /api/v1/rooms
  * Create a new room
  */
-router.post('/', authenticate, createRoom);
+router.post('/', authenticate, validateRequest({ body: createRoomSchema }), createRoom);
 
 /**
  * GET /api/v1/rooms/host/my-rooms
@@ -51,7 +59,7 @@ router.get('/host/my-rooms', authenticate, getHostRooms);
  * PATCH /api/v1/rooms/:id
  * Update a room
  */
-router.patch('/:id', authenticate, updateRoom);
+router.patch('/:id', authenticate, validateRequest({ body: updateRoomSchema }), updateRoom);
 
 /**
  * DELETE /api/v1/rooms/:id

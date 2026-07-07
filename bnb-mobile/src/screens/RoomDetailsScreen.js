@@ -33,6 +33,7 @@ import {
   Cloud,
 } from 'lucide-react-native';
 import { requireAuth } from '../utils/authRedirect';
+import { roomsAPI, favoritesAPI } from '../services/api';
 
 // Weather Widget import
 let WeatherWidget = null;
@@ -64,40 +65,13 @@ const typography = {
 };
 
 // =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockRoom = {
-  id: 1,
-  name: 'Luxury Beach Villa',
-  description: 'Experience ultimate luxury in this stunning beachfront villa. Wake up to panoramic ocean views, relax by the private pool, and enjoy the finest amenities. Perfect for families or groups looking for an unforgettable getaway.',
-  location: 'Malibu, California',
-  address: '27169 Pacific Coast Highway, Malibu, CA 90265',
-  price_per_night: 350,
-  rating: 4.9,
-  review_count: 127,
-  bedrooms: 4,
-  bathrooms: 3,
-  max_guests: 8,
-  images: [
-    'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
-    'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
-  ],
-  amenities: ['WiFi', 'Pool', 'Parking', 'Security', 'Kitchen', 'Air Conditioning'],
-  host: {
-    name: 'Sarah Johnson',
-    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
-    response_rate: 98,
-  },
-};
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function RoomDetailsScreen({ navigation, route }) {
-  const [room, setRoom] = useState(mockRoom);
+  const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   // Booking state
@@ -111,15 +85,85 @@ export default function RoomDetailsScreen({ navigation, route }) {
   const preselectedDates = route?.params;
 
   useEffect(() => {
-    // Simulate loading - in real app would fetch by ID
-    const timer = setTimeout(() => setLoading(false), 500);
-    return () => clearTimeout(timer);
+    let mounted = true;
+
+    const loadRoom = async () => {
+      if (!roomId) {
+        setError('Room not found');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setError(null);
+        const response = await roomsAPI.getById(roomId);
+        const roomData = response.data;
+
+        if (!mounted) return;
+        setRoom(roomData || null);
+
+        try {
+          const savedResponse = await favoritesAPI.check(roomId);
+          if (mounted) setSaved(Boolean(savedResponse.data?.saved));
+        } catch {
+          if (mounted) setSaved(false);
+        }
+      } catch (err) {
+        if (__DEV__) {
+          console.warn('Room unavailable:', err?.message || err);
+        }
+        if (mounted) {
+          setRoom(null);
+          setError('Room unavailable right now');
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    loadRoom();
+
+    return () => {
+      mounted = false;
+    };
   }, [roomId]);
+
+  const handleToggleSaved = async () => {
+    if (!room?.id) return;
+
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+
+    try {
+      if (nextSaved) {
+        await favoritesAPI.add(room.id);
+      } else {
+        await favoritesAPI.remove(room.id);
+      }
+    } catch (err) {
+      setSaved(!nextSaved);
+      if (__DEV__) {
+        console.warn('Favorite update failed:', err?.message || err);
+      }
+      Alert.alert('Saved update failed', 'Please sign in and try again.');
+    }
+  };
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
+  if (!room) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.emptyTitle}>{error || 'Room unavailable'}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={() => navigation?.goBack()}>
+          <Text style={styles.retryButtonText}>Go back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -146,7 +190,7 @@ export default function RoomDetailsScreen({ navigation, route }) {
             <View style={styles.navRight}>
               <TouchableOpacity 
                 style={styles.navButton}
-                onPress={() => setSaved(!saved)}
+                onPress={handleToggleSaved}
               >
                 <Heart 
                   color={saved ? COLORS.accent : COLORS.dark} 
@@ -422,6 +466,9 @@ export default function RoomDetailsScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.dark },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.dark },
+  emptyTitle: { color: COLORS.cream, fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, textAlign: 'center', marginBottom: spacing[4] },
+  retryButton: { backgroundColor: COLORS.accent, paddingHorizontal: spacing[5], paddingVertical: spacing[3], borderRadius: borderRadius.lg },
+  retryButtonText: { color: COLORS.cream, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold },
   imageContainer: { position: 'relative' },
   mainImage: { width: width, height: height * 0.4 },
   imageNav: {

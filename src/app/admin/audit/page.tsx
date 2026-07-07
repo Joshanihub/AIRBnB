@@ -81,7 +81,7 @@ export default function AuditPage() {
 
   const getActionIcon = (action: string) => {
     if (action.includes('CREATE') || action.includes('ADD')) return <Database className="w-4 h-4 text-success" />;
-    if (action.includes('UPDATE') || action.includes('EDIT')) return <Settings className="w-4 h-4 text-blue-400" />;
+    if (action.includes('UPDATE') || action.includes('EDIT')) return <Settings className="w-4 h-4 text-info" />;
     if (action.includes('DELETE') || action.includes('REMOVE')) return <Shield className="w-4 h-4 text-error" />;
     return <Activity className="w-4 h-4 text-bnb-silver" />;
   };
@@ -90,7 +90,7 @@ export default function AuditPage() {
     switch (severity) {
       case 'high': return 'text-error bg-error/10 border-error/20';
       case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
-      default: return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      default: return 'text-info bg-info/10 border-info/20';
     }
   };
 

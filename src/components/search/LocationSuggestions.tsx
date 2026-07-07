@@ -111,15 +111,15 @@ const locationTypeIcons = {
 };
 
 const locationTypeColors = {
-  seaside: 'from-blue-500/20 to-cyan-500/10',
+  seaside: 'from-info/20 to-info/10',
   nature: 'from-green-500/20 to-emerald-500/10',
   nearby: 'from-green-500/20 to-emerald-500/10',
   urban: 'from-bnb-accent/20 to-bnb-primary-500/10',
   sights: 'from-orange-500/20 to-yellow-500/10',
-  lakes: 'from-cyan-500/20 to-blue-500/10',
+  lakes: 'from-info/20 to-info/10',
   hidden: 'from-yellow-500/20 to-orange-500/10',
   wishlist: 'from-bnb-accent/20 to-bnb-primary-500/10',
-  abroad: 'from-blue-500/20 to-indigo-500/10',
+  abroad: 'from-info/20 to-info/10',
   recent: 'from-bnb-accent/20 to-bnb-primary-500/10',
 };
 
@@ -392,7 +392,7 @@ export function LocationSuggestions({
                 {activeTab === 'worldwide' && !value && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <Globe className="w-4 h-4 text-blue-400" />
+                      <Globe className="w-4 h-4 text-info" />
                       <h4 className="text-sm font-semibold text-bnb-cream">Worldwide Destinations</h4>
                     </div>
                     

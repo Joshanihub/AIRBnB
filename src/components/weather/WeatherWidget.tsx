@@ -91,13 +91,13 @@ const getWeatherIcon = (condition: string, size: number = 24) => {
     case 'cloud':
       return <Cloud className="text-gray-400" size={size} />;
     case 'rain':
-      return <CloudRain className="text-blue-400" size={size} />;
+      return <CloudRain className="text-info" size={size} />;
     case 'drizzle':
-      return <CloudDrizzle className="text-blue-300" size={size} />;
+      return <CloudDrizzle className="text-info" size={size} />;
     case 'thunderstorm':
-      return <Zap className="text-purple-400" size={size} />;
+      return <Zap className="text-bnb-accent" size={size} />;
     case 'snow':
-      return <Snowflake className="text-blue-200" size={size} />;
+      return <Snowflake className="text-info" size={size} />;
     case 'mist':
     case 'fog':
     case 'haze':
@@ -278,7 +278,7 @@ export default function WeatherWidget({
         {/* Header */}
         <div className="flex items-start justify-between mb-8">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/10 flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-info/20 to-info/10 flex items-center justify-center">
               {getWeatherIcon(current.condition.main, 36)}
             </div>
             <div>
@@ -321,7 +321,7 @@ export default function WeatherWidget({
           
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
-              <Droplets className="w-4 h-4 text-blue-400" />
+              <Droplets className="w-4 h-4 text-info" />
               <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Humidity</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.humidity}%</p>
@@ -329,7 +329,7 @@ export default function WeatherWidget({
           
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
-              <Wind className="w-4 h-4 text-cyan-400" />
+              <Wind className="w-4 h-4 text-info" />
               <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Wind</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.wind_speed} km/h</p>
@@ -338,7 +338,7 @@ export default function WeatherWidget({
           
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <div className="flex items-center gap-2 mb-2">
-              <Eye className="w-4 h-4 text-purple-400" />
+              <Eye className="w-4 h-4 text-bnb-accent" />
               <span className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Visibility</span>
             </div>
             <p className="text-xl font-bold text-bnb-cream">{current.visibility} km</p>
@@ -346,7 +346,7 @@ export default function WeatherWidget({
         </div>
 
         {/* Sunrise/Sunset */}
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-orange-500/10 via-transparent to-purple-500/10 border border-white/5">
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-orange-500/10 via-transparent to-bnb-accent/10 border border-white/5">
           <div className="flex items-center gap-3">
             <Sunrise className="w-5 h-5 text-orange-400" />
             <div>
@@ -358,7 +358,7 @@ export default function WeatherWidget({
           <div className="h-8 w-px bg-white/10" />
           
           <div className="flex items-center gap-3">
-            <Sunset className="w-5 h-5 text-purple-400" />
+            <Sunset className="w-5 h-5 text-bnb-accent" />
             <div>
               <p className="text-[10px] text-bnb-text-muted uppercase tracking-wider font-bold">Sunset</p>
               <p className="text-sm font-bold text-bnb-cream">{formatTime(current.sunset)}</p>
@@ -429,8 +429,8 @@ export default function WeatherWidget({
                 </div>
                 {day.precipitation_probability > 20 && (
                   <div className="flex items-center justify-center gap-1 mt-2">
-                    <Droplets className="w-3 h-3 text-blue-400" />
-                    <span className="text-[10px] text-blue-400">{day.precipitation_probability}%</span>
+                    <Droplets className="w-3 h-3 text-info" />
+                    <span className="text-[10px] text-info">{day.precipitation_probability}%</span>
                   </div>
                 )}
               </motion.div>

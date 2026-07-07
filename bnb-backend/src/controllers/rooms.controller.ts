@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import roomsService, { CreateRoomInput, UpdateRoomInput } from '../services/rooms.service.js';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 import logger from '../utils/logger.js';
+import { aiService } from '../services/ai.service.js';
 
 /**
  * Create a new room
@@ -352,5 +353,48 @@ export const deleteRoomImage = async (req: AuthRequest, res: Response, next: Nex
     } else {
       res.status(500).json({ message: 'Failed to delete image', error: err.message });
     }
+  }
+};
+/**
+ * Search rooms using AI (Natural Language)
+ * POST /api/v1/rooms/ai-search
+ */
+export const aiSearchRooms = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { query } = req.body;
+    
+    if (!query) {
+      res.status(400).json({ message: 'Search query is required' });
+      return;
+    }
+
+    // Parse the query using AI
+    const aiParams = await aiService.parseSearchQuery(query);
+
+    // Map AI params to room search filters
+    const filters = {
+      location: aiParams.location,
+      price_min: aiParams.min_price,
+      price_max: aiParams.max_price,
+      capacity: aiParams.bedrooms ? aiParams.bedrooms * 2 : undefined, // Simple heuristic
+      bedrooms: aiParams.bedrooms,
+      category: aiParams.category,
+      property_type: aiParams.property_type,
+      amenities: aiParams.amenities,
+    };
+
+    // Search rooms based on AI extracted filters
+    const { rooms, total } = await roomsService.searchRooms(filters);
+
+    res.status(200).json({
+      success: true,
+      data: rooms,
+      count: rooms.length,
+      total,
+      ai_filters: aiParams // Send back what the AI extracted
+    });
+  } catch (err: any) {
+    logger.error(`AI search rooms error: ${err.message}`);
+    res.status(500).json({ message: 'Failed to perform AI search', error: err.message });
   }
 };

@@ -17,7 +17,7 @@ export default function TermsPage() {
             Terms of <br /> <span className="text-bnb-silver/40">Service.</span>
           </h1>
           <p className="text-bnb-silver/60 text-lg font-medium leading-relaxed">
-            Effective October 2024. These terms govern your use of the AIRBnb Global OS platform and our hospitality services.
+            Effective October 2024. These terms govern your use of the Hearth Global OS platform and our hospitality services.
           </p>
         </div>
 
@@ -31,7 +31,7 @@ export default function TermsPage() {
                 <h2 className="text-2xl font-black text-bnb-cream uppercase tracking-tight">1. Core Agreement</h2>
             </div>
             <div className="glass-panel p-10 rounded-[40px] border-white/5 space-y-6 text-bnb-silver/80 leading-relaxed font-medium">
-                <p>By accessing AIRBnb Global OS, you agree to adhere to our standards of high-end hospitality, transparency, and trust. Our platform acts as a bridge between verified hosts and travelers.</p>
+                <p>By accessing Hearth Global OS, you agree to adhere to our standards of high-end hospitality, transparency, and trust. Our platform acts as a bridge between verified hosts and travelers.</p>
                 <div className="space-y-4">
                     <div className="flex gap-4">
                         <CheckCircle2 size={20} className="text-success shrink-0" />
@@ -72,7 +72,7 @@ export default function TermsPage() {
                 <h2 className="text-2xl font-black text-bnb-cream uppercase tracking-tight">3. Global Compliance</h2>
             </div>
             <div className="glass-panel p-8 rounded-[40px] border-white/5 text-sm text-bnb-silver/60 space-y-4">
-                <p>Users must comply with all local housing, tax, and safety laws in their respective jurisdictions. AIRBnb Global OS provides compliance flags but does not offer legal advice.</p>
+                <p>Users must comply with all local housing, tax, and safety laws in their respective jurisdictions. Hearth Global OS provides compliance flags but does not offer legal advice.</p>
                 <p>Disputes are resolved through our integrated arbitration flow before escalating to legal jurisdictions.</p>
             </div>
           </section>

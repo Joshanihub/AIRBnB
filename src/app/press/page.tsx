@@ -32,8 +32,8 @@ export default function PressPage() {
               <h3 className="text-xl font-bold text-bnb-cream">Media Inquiries</h3>
               <p className="text-sm text-bnb-silver/60 leading-relaxed">For interview requests, data points, or platform deep-dives, reach our global press team.</p>
               <div className="space-y-4">
-                <a href="mailto:press@airbnb-global.os" className="flex items-center gap-3 text-bnb-accent font-black text-xs uppercase tracking-widest hover:underline">
-                  <Mail size={16} /> press@airbnb-global.os
+                <a href="mailto:press@hearth-global.os" className="flex items-center gap-3 text-bnb-accent font-black text-xs uppercase tracking-widest hover:underline">
+                  <Mail size={16} /> press@hearth-global.os
                 </a>
               </div>
             </div>
@@ -42,7 +42,7 @@ export default function PressPage() {
               <h3 className="text-xl font-bold text-bnb-cream">Latest Announcements</h3>
               <div className="space-y-6">
                 {[
-                  { date: "Oct 12, 2024", title: "AIRBnb Expands to 14 New European Markets" },
+                  { date: "Oct 12, 2024", title: "Hearth Expands to 14 New European Markets" },
                   { date: "Sep 28, 2024", title: "Smart Stay Intelligence™ Reaches 1M Daily Users" },
                   { date: "Aug 15, 2024", title: "The 2024 Global Trust Index Report" }
                 ].map((news, i) => (

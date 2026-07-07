@@ -20,6 +20,7 @@ import {
   Calendar, CreditCard, FileText, AlertCircle, CheckCircle,
   Clock, Wallet, Shield, ChevronLeft, ChevronRight, BarChart3
 } from 'lucide-react-native';
+import { hostAPI } from '../services/api';
 
 const { width } = Dimensions.get('window');
 
@@ -80,6 +81,31 @@ function SimpleBarChart({ data }) {
   );
 }
 
+function buildMonthlyRevenue(items) {
+  const formatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
+  const buckets = new Map();
+
+  items.forEach((item) => {
+    const created = new Date(item.created_at || item.paid_at);
+    if (Number.isNaN(created.getTime())) return;
+
+    const key = `${created.getFullYear()}-${created.getMonth()}`;
+    const current = buckets.get(key) || {
+      month: formatter.format(created),
+      revenue: 0,
+      expenses: 0,
+      timestamp: created.getTime(),
+    };
+
+    current.revenue += Number(item.total_amount || 0);
+    buckets.set(key, current);
+  });
+
+  return Array.from(buckets.values())
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-6);
+}
+
 export default function EarningsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,34 +126,48 @@ export default function EarningsScreen({ navigation }) {
   
   const loadData = useCallback(async () => {
     try {
-      // Mock data
+      const response = await hostAPI.getEarnings();
+      const earnings = Array.isArray(response.data) ? response.data : [];
+      const totalRevenue = earnings.reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+      const now = new Date();
+      const thisMonthRevenue = earnings
+        .filter((item) => {
+          const created = new Date(item.created_at);
+          return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+        })
+        .reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+
       setSummary({
-        totalRevenue: 125000,
-        thisMonthRevenue: 18500,
-        lastMonthRevenue: 16200,
-        totalBookings: 48,
-        occupancyRate: 72,
+        totalRevenue,
+        thisMonthRevenue,
+        lastMonthRevenue: 0,
+        totalBookings: earnings.length,
+        occupancyRate: 0,
       });
       
-      setPayments([
-        { id: 1, amount: 42500, currency: 'USD', status: 'paid', paid_at: '2026-02-20', guest_name: 'John Smith', room_name: 'Luxury Villa', check_in: '2026-02-15', check_out: '2026-02-18' },
-        { id: 2, amount: 12750, currency: 'USD', status: 'paid', paid_at: '2026-02-18', guest_name: 'Sarah Johnson', room_name: 'City Apartment', check_in: '2026-02-10', check_out: '2026-02-12' },
-        { id: 3, amount: 18000, currency: 'USD', status: 'pending', created_at: '2026-02-22', guest_name: 'Mike Brown', room_name: 'Mountain Retreat', check_in: '2026-02-25', check_out: '2026-02-28' },
-      ]);
+      setPayments(earnings.map((item) => ({
+        id: item.id,
+        amount: Number(item.total_amount || 0),
+        currency: item.currency || 'USD',
+        status: item.status || 'pending',
+        paid_at: item.paid_at,
+        created_at: item.created_at,
+        guest_name: item.users?.name || 'Guest',
+        room_name: item.Room?.name || 'Property',
+        check_in: item.check_in,
+        check_out: item.check_out,
+      })));
+      setPayouts([]);
       
-      setPayouts([
-        { id: 1, amount: 35000, currency: 'USD', status: 'paid', provider: 'mpesa', paid_at: '2026-02-15' },
-        { id: 2, amount: 25000, currency: 'USD', status: 'pending', provider: 'mpesa', created_at: '2026-02-22' },
-      ]);
-      
-      setRevenueData([
-        { month: 'Sep', revenue: 12000, expenses: 2000 },
-        { month: 'Oct', revenue: 15000, expenses: 1500 },
-        { month: 'Nov', revenue: 18000, expenses: 2500 },
-        { month: 'Dec', revenue: 22000, expenses: 3000 },
-        { month: 'Jan', revenue: 16200, expenses: 1800 },
-        { month: 'Feb', revenue: 18500, expenses: 2200 },
-      ]);
+      setRevenueData(buildMonthlyRevenue(earnings));
+    } catch (err) {
+      if (__DEV__) {
+        console.warn('Earnings unavailable:', err?.message || err);
+      }
+      setSummary({ totalRevenue: 0, thisMonthRevenue: 0, lastMonthRevenue: 0, totalBookings: 0, occupancyRate: 0 });
+      setPayments([]);
+      setPayouts([]);
+      setRevenueData([]);
     } finally {
       setLoading(false);
       setRefreshing(false);

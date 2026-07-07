@@ -337,4 +337,16 @@ package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
+# ==== Additional Secret Patterns ====
+# Ignore workflow files that may contain temporary keys
+.agents/workflows/*.md
+.agents/rules/*.md
+# Prevent committing of common secret file types
+*.secret
+*.pwd
+*.key
+*.pem
+*.crt
+*.pfx
+
 

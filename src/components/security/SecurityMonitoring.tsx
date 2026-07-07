@@ -176,7 +176,7 @@ export default function SecurityMonitoring() {
       case 'critical': return 'text-error bg-error/10 border-error/20';
       case 'high': return 'text-orange-400 bg-bnb-accent/10 border-bnb-accent/20';
       case 'medium': return 'text-brand-accent bg-warning/10 border-warning/20';
-      case 'low': return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      case 'low': return 'text-info bg-info/10 border-info/20';
       default: return 'text-gray-400 bg-gray-500/10 border-gray-500/20';
     }
   };
@@ -231,8 +231,8 @@ export default function SecurityMonitoring() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
-              <Camera className="w-6 h-6 text-blue-400" />
+            <div className="w-12 h-12 rounded-xl bg-info/10 flex items-center justify-center">
+              <Camera className="w-6 h-6 text-info" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">{cameras.length}</p>
@@ -269,8 +269,8 @@ export default function SecurityMonitoring() {
 
         <div className="glass-panel p-6 rounded-2xl border-white/5">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center">
-              <Shield className="w-6 h-6 text-purple-400" />
+            <div className="w-12 h-12 rounded-xl bg-bnb-accent/10 flex items-center justify-center">
+              <Shield className="w-6 h-6 text-bnb-accent" />
             </div>
             <div>
               <p className="text-2xl font-bold text-bnb-cream">
@@ -379,8 +379,8 @@ export default function SecurityMonitoring() {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={clsx('w-10 h-10 rounded-xl flex items-center justify-center', camera.privacy_mode ? 'bg-gray-500/10' : 'bg-blue-500/10')}>
-                      <Camera className={clsx('w-5 h-5', camera.privacy_mode ? 'text-gray-400' : 'text-blue-400')} />
+                    <div className={clsx('w-10 h-10 rounded-xl flex items-center justify-center', camera.privacy_mode ? 'bg-gray-500/10' : 'bg-info/10')}>
+                      <Camera className={clsx('w-5 h-5', camera.privacy_mode ? 'text-gray-400' : 'text-info')} />
                     </div>
                     <div>
                       <h4 className="font-semibold text-bnb-cream">{camera.name}</h4>

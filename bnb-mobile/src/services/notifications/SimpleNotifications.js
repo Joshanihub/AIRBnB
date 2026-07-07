@@ -6,6 +6,7 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
 import { Platform, Alert, Linking } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 
 // Configure notifications
 Notifications.setNotificationHandler({
@@ -75,6 +76,20 @@ const NotificationContext = createContext();
 export const NotificationProvider = ({ children }) => {
   const [state, dispatch] = useReducer(notificationReducer, initialState);
 
+  // Handle notification response/tap
+  const handleNotificationResponse = useCallback((response) => {
+    const { data } = response.notification.request.content;
+    
+    if (data?.url) {
+      Linking.openURL(data.url);
+    } else if (data?.screen) {
+      // Navigate to specific screen
+      console.log('Navigate to screen:', data.screen);
+    } else {
+      console.log('Notification tapped:', response);
+    }
+  }, []);
+
   // Initialize notifications
   useEffect(() => {
     const initializeNotifications = async () => {
@@ -88,9 +103,18 @@ export const NotificationProvider = ({ children }) => {
         // Get push token - handle Expo Go limitations
         if (status === 'granted') {
           try {
-            const token = await Notifications.getExpoPushTokenAsync();
-            dispatch({ type: 'SET_PUSH_TOKEN', payload: token.data });
-            console.log('Expo Push Token:', token.data);
+            const projectId =
+              process.env.EXPO_PUBLIC_EAS_PROJECT_ID ||
+              Constants.expoConfig?.extra?.eas?.projectId ||
+              Constants.easConfig?.projectId;
+
+            if (projectId) {
+              const token = await Notifications.getExpoPushTokenAsync({ projectId });
+              dispatch({ type: 'SET_PUSH_TOKEN', payload: token.data });
+              console.log('Expo Push Token:', token.data);
+            } else {
+              console.log('Push notifications: no EAS project id configured, skipping remote token registration');
+            }
           } catch (tokenError) {
             // Handle Expo Go SDK 53+ limitations
             if (tokenError.message?.includes('Expo Go') || tokenError.message?.includes('push notifications')) {
@@ -127,20 +151,6 @@ export const NotificationProvider = ({ children }) => {
 
     initializeNotifications();
   }, [handleNotificationResponse]);
-
-  // Handle notification response/tap
-  const handleNotificationResponse = useCallback((response) => {
-    const { data } = response.notification.request.content;
-    
-    if (data?.url) {
-      Linking.openURL(data.url);
-    } else if (data?.screen) {
-      // Navigate to specific screen
-      console.log('Navigate to screen:', data.screen);
-    } else {
-      console.log('Notification tapped:', response);
-    }
-  }, []);
 
   // Send local notification
   const sendLocalNotification = useCallback(async (title, body, data = {}) => {

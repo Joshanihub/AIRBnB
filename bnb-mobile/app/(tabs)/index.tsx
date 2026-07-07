@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { Link } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../src/api/client';
+import { PropertyCardSkeleton } from '../../src/components/ui/Skeleton';
 
 interface Room {
   id: string;
@@ -15,7 +16,7 @@ const CATEGORIES = ['All', 'Studios', 'Apartments', 'Villas', 'Safari', 'Beachfr
 
 export default function ExploreScreen() {
   const {
-    data: rooms,
+    data: rooms = [],
     isLoading,
     isError,
     error,
@@ -58,10 +59,11 @@ export default function ExploreScreen() {
 
       {/* Loading state */}
       {isLoading && (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FF5A1F" />
-          <Text style={styles.loadingText}>Finding great stays...</Text>
-        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {[0, 1, 2].map((item) => (
+            <PropertyCardSkeleton key={item} />
+          ))}
+        </ScrollView>
       )}
 
       {/* Empty state */}
@@ -111,7 +113,7 @@ const styles = StyleSheet.create({
   categories: { flexDirection: 'row', marginBottom: 20, maxHeight: 44 },
   categoryBadge: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF', borderRadius: 20, marginRight: 10, borderWidth: 1, borderColor: '#E5E7EB', minHeight: 44, justifyContent: 'center' },
   categoryText: { color: '#6B7280', fontWeight: '500' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 20, boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)', elevation: 3 },
   imagePlaceholder: { height: 200, backgroundColor: '#E5E7EB' },
   cardContent: { padding: 16 },
   cardTitle: { fontSize: 18, fontWeight: 'bold', color: '#1A1A2E', marginBottom: 4 },
@@ -119,8 +121,6 @@ const styles = StyleSheet.create({
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardPrice: { fontSize: 16, fontWeight: 'bold', color: '#1A1A2E' },
   cardRating: { fontSize: 13, color: '#6B7280' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
-  loadingText: { marginTop: 12, color: '#6B7280', fontSize: 15 },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
   errorText: { fontSize: 16, fontWeight: '600', color: '#EF4444', marginBottom: 4 },
   errorDetail: { fontSize: 13, color: '#9CA3AF', marginBottom: 16, textAlign: 'center' },

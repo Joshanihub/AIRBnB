@@ -1,4 +1,4 @@
--- AIRBnB Supabase application schema
+-- Hearth Supabase application schema
 -- Generated from bnb-backend/prisma/migrations by scripts/build-supabase-sql.mjs.
 -- Run this in Supabase SQL Editor on a new/empty project database.
 -- Do not run root schema.sql or schema-updates.sql after this unless manually reconciled.

@@ -561,13 +561,13 @@ export default function SecurityCenterPage() {
                           'w-10 h-10 rounded-xl flex items-center justify-center',
                           log.action.includes('LOGIN') ? 'bg-success/10' :
                           log.action.includes('FAILED') ? 'bg-error/10' :
-                          'bg-blue-500/10'
+                          'bg-info/10'
                         )}>
                           <Shield className={clsx(
                             'w-5 h-5',
                             log.action.includes('LOGIN') ? 'text-success' :
                             log.action.includes('FAILED') ? 'text-error' :
-                            'text-blue-400'
+                            'text-info'
                           )} />
                         </div>
                         <div>

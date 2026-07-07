@@ -1,393 +1,289 @@
 /**
- * Enhanced HomeScreen - World-Class Mobile UX
- * Modern design, smooth animations, and accessibility
+ * Mobile Home Screen
+ * Real API-backed content with stable layout and brand-aligned states.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-  Dimensions,
-  RefreshControl,
-  TouchableOpacity,
-  ImageBackground,
   Animated,
+  Dimensions,
+  FlatList,
+  ImageBackground,
+  RefreshControl,
   StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { 
-  ArrowRight, 
-  Star, 
-  MapPin, 
-  Heart, 
-  Calendar,
-  Search,
-  Filter,
-  Sparkles,
-  TrendingUp,
-  Users,
-  Home as HomeIcon
-} from 'lucide-react-native';
-import { BlurView } from 'expo-blur';
+import { ArrowRight, Heart, Home as HomeIcon, MapPin, Search, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { useTheme } from '../theme/useTheme';
-import { useAnimation } from '../hooks/useAnimation';
 import { designTokens } from '../theme/design-tokens';
+import { roomsAPI, experiencesAPI } from '../services/api';
 
 const { width, height } = Dimensions.get('window');
 const { colors, spacing, borderRadius, typography, layout } = designTokens;
 
-// =============================================================================
-// ENHANCED CARD COMPONENTS
-// =============================================================================
-function EnhancedPropertyCard({ item, onPress, style }) {
+const getRoomImage = (room) =>
+  room?.image_url ||
+  room?.cover_image_url ||
+  room?.RoomImage?.[0]?.image_url ||
+  room?.images?.[0]?.image_url ||
+  null;
+
+const getExperienceImage = (experience) =>
+  experience?.image_url ||
+  experience?.cover_image_url ||
+  experience?.images?.[0]?.image_url ||
+  null;
+
+function PropertyCard({ item, onPress, style }) {
   const { theme } = useTheme();
-  const { scaleIn } = useAnimation();
-  
-  const cardScale = scaleIn();
+  const cardScale = useRef(new Animated.Value(1)).current;
+  const image = item.image;
+
+  const pressIn = () => {
+    Animated.spring(cardScale, { toValue: 0.98, useNativeDriver: true }).start();
+  };
+
+  const pressOut = () => {
+    Animated.spring(cardScale, { toValue: 1, useNativeDriver: true }).start();
+  };
+
+  const content = (
+    <View style={styles.cardOverlay}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardBadge}>
+          <Sparkles size={12} color={theme.colors.text.inverse} />
+          <Text style={styles.cardBadgeText}>Featured</Text>
+        </View>
+        <View style={styles.favoriteButton}>
+          <Heart size={16} color={theme.colors.text.inverse} />
+        </View>
+      </View>
+
+      <View style={styles.cardContent}>
+        <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
+        <View style={styles.cardMeta}>
+          <View style={styles.rating}>
+            <Star size={12} color={theme.colors.primary[500]} />
+            <Text style={styles.ratingText}>{item.rating}</Text>
+          </View>
+          <Text style={styles.cardPrice}>{item.price}</Text>
+        </View>
+        <View style={styles.cardLocation}>
+          <MapPin size={12} color={colors.neutral[300]} />
+          <Text style={styles.locationText} numberOfLines={1}>{item.location}</Text>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <Animated.View style={[styles.cardContainer, { transform: [{ scale: cardScale }] }]}>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.propertyCard, style]}
         onPress={() => onPress(item)}
-        activeOpacity={0.9}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        activeOpacity={0.92}
         accessibilityRole="button"
         accessibilityLabel={`Property: ${item.title}`}
-        accessibilityHint={`Price: ${item.price}, Rating: ${item.rating}`}
       >
-        <ImageBackground 
-          source={{ uri: item.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800' }} 
-          style={styles.cardImage}
-          imageStyle={{ borderRadius: borderRadius.lg }}
-        >
-          <BlurView 
-            style={styles.cardBlur}
-            blurType="light"
-            blurAmount={20}
-            reducedTransparencyFallbackColor="rgba(0, 0, 0, 0.3)"
-          >
-            <View style={styles.cardOverlay}>
-              <View style={styles.cardHeader}>
-                <View style={styles.cardBadge}>
-                  <Sparkles size={12} color={theme.colors.text.inverse} />
-                  <Text style={styles.cardBadgeText}>Featured</Text>
-                </View>
-                <TouchableOpacity style={styles.favoriteButton}>
-                  <Heart size={16} color={theme.colors.text.inverse} />
-                </TouchableOpacity>
-              </View>
-              
-              <View style={styles.cardContent}>
-                <Text style={styles.cardTitle} numberOfLines={2}>
-                  {item.title}
-                </Text>
-                <View style={styles.cardMeta}>
-                  <View style={styles.rating}>
-                    <Star size={12} color={theme.colors.primary[500]} />
-                    <Text style={styles.ratingText}>{item.rating}</Text>
-                  </View>
-                  <Text style={styles.cardPrice}>{item.price}</Text>
-                </View>
-                <View style={styles.cardLocation}>
-                  <MapPin size={12} color={theme.colors.text.secondary} />
-                  <Text style={styles.locationText}>{item.location}</Text>
-                </View>
-              </View>
-            </View>
-          </BlurView>
-        </ImageBackground>
+        {image ? (
+          <ImageBackground source={{ uri: image }} style={styles.cardImage} imageStyle={styles.cardImageRadius}>
+            {content}
+          </ImageBackground>
+        ) : (
+          <View style={styles.cardFallback}>{content}</View>
+        )}
       </TouchableOpacity>
     </Animated.View>
   );
 }
 
-function EnhancedCategoryCard({ item, onPress }) {
-  const { theme } = useTheme();
-  const { scaleIn } = useAnimation();
-  
-  const cardScale = scaleIn();
-
+function CategoryCard({ item, onPress }) {
   return (
-    <Animated.View style={[styles.categoryCardContainer, { transform: [{ scale: cardScale }] }]}>
-      <TouchableOpacity 
-        style={styles.categoryCard}
-        onPress={() => onPress(item)}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel={`${item.name} category`}
-      >
-        <View style={styles.categoryIcon}>
-          <Text style={styles.categoryIconText}>{item.icon}</Text>
-        </View>
-        <Text style={styles.categoryName}>{item.name}</Text>
-        <Text style={styles.categoryCount}>{item.count} places</Text>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-}
-
-function EnhancedServiceCard({ item }) {
-  const { theme } = useTheme();
-  const { scaleIn } = useAnimation();
-  
-  const cardScale = scaleIn();
-
-  return (
-    <Animated.View style={[styles.serviceCardContainer, { transform: [{ scale: cardScale }] }]}>
-      <View style={styles.serviceCard}>
-        <View style={styles.serviceIcon}>
-          <Text style={styles.serviceIconText}>{item.icon}</Text>
-        </View>
-        <Text style={styles.serviceName}>{item.name}</Text>
-        <Text style={styles.serviceDescription}>{item.description}</Text>
+    <TouchableOpacity
+      style={styles.categoryCard}
+      onPress={() => onPress(item)}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name} category`}
+    >
+      <View style={styles.categoryIcon}>
+        <HomeIcon size={22} color={colors.primary[500]} />
       </View>
-    </Animated.View>
+      <Text style={styles.categoryName} numberOfLines={1}>{item.name}</Text>
+      <Text style={styles.categoryCount}>{item.count} places</Text>
+    </TouchableOpacity>
   );
 }
 
-// =============================================================================
-// MAIN HOME SCREEN COMPONENT
-// =============================================================================
+function ExperienceCard({ item }) {
+  const image = item.image;
+  const content = (
+    <View style={styles.experienceOverlay}>
+      <View style={styles.experienceBadge}>
+        <TrendingUp size={10} color={colors.text.inverse} />
+        <Text style={styles.experienceBadgeText}>Popular</Text>
+      </View>
+      <View style={styles.experienceContent}>
+        <Text style={styles.experienceTitle} numberOfLines={2}>{item.title}</Text>
+        <View style={styles.experienceMeta}>
+          <Star size={12} color={colors.primary[500]} />
+          <Text style={styles.experienceRating}>{item.rating}</Text>
+          {item.duration ? <Text style={styles.experienceDuration}>{item.duration}</Text> : null}
+          <Text style={styles.experiencePrice}>{item.price}</Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={styles.experienceItem}>
+      {image ? (
+        <ImageBackground source={{ uri: image }} style={styles.experienceImage} imageStyle={styles.experienceImageRadius}>
+          {content}
+        </ImageBackground>
+      ) : (
+        <View style={styles.experienceFallback}>{content}</View>
+      )}
+    </View>
+  );
+}
+
 export default function EnhancedHomeScreen() {
   const navigation = useNavigation();
   const { theme } = useTheme();
-  const { fadeIn, slideInRight } = useAnimation();
-  
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [services, setServices] = useState([]);
   const [featuredContent, setFeaturedContent] = useState([]);
   const [categories, setCategories] = useState([]);
   const [experiences, setExperiences] = useState([]);
+  const [loadError, setLoadError] = useState(null);
+  const heroOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
 
-  // Animation values
-  const heroOpacity = fadeIn();
-  const contentTranslateY = slideInRight();
-
-  // Start animations on mount
   useEffect(() => {
-    heroOpacity.start();
-    contentTranslateY.start();
-  }, [heroOpacity, contentTranslateY]);
+    Animated.parallel([
+      Animated.timing(heroOpacity, { toValue: 1, duration: 360, useNativeDriver: true }),
+      Animated.timing(contentTranslateY, { toValue: 0, duration: 360, useNativeDriver: true }),
+    ]).start();
+  }, [contentTranslateY, heroOpacity]);
 
-  // Mock data (in production, this would come from API)
-  const mockServices = useMemo(() => [
-    { id: 1, name: 'High-Speed WiFi', icon: '📶', description: 'Stay connected everywhere' },
-    { id: 2, name: 'Daily Cleaning', icon: '🧹', description: 'Fresh spaces daily' },
-    { id: 3, name: '24/7 Security', icon: '🔒', description: 'Safe & secure stay' },
-    { id: 4, name: 'Concierge Service', icon: '🎯', description: 'Personalized help' },
-    { id: 5, name: 'Smart Home', icon: '🏠', description: 'Voice-controlled comfort' },
-    { id: 6, name: 'Fitness Center', icon: '💪', description: 'Stay active on vacation' }
-  ], []);
+  const normalizeRoom = useCallback((room) => ({
+    id: room.id,
+    title: room.name || room.title || 'Untitled stay',
+    image: getRoomImage(room),
+    price: `${room.currency || 'KES'} ${Number(room.price_per_night || room.price || 0).toLocaleString()}/night`,
+    rating: Number(room.avg_rating || room.rating || 0).toFixed(1),
+    location: room.address || room.location || 'Location unavailable',
+    category: room.category || room.property_type || room.type || 'Stays',
+  }), []);
 
-  const mockFeaturedContent = useMemo(() => [
-    { 
-      id: 1, 
-      title: 'Luxury Villa with Ocean View', 
-      image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800', 
-      price: 'From $250/night', 
-      rating: 4.8, 
-      location: 'Malibu, CA' 
-    },
-    { 
-      id: 2, 
-      title: 'Modern Downtown Loft', 
-      image: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800', 
-      price: 'From $180/night', 
-      rating: 4.9, 
-      location: 'New York, NY' 
-    },
-    { 
-      id: 3, 
-      title: 'Cozy Mountain Cabin', 
-      image: 'https://images.unsplash.com/photo-1518780664697-55e3ddd9c728?w=800', 
-      price: 'From $120/night', 
-      rating: 4.7, 
-      location: 'Aspen, CO' 
+  const normalizeExperience = useCallback((experience) => ({
+    id: experience.id,
+    title: experience.title || experience.name || 'Experience',
+    image: getExperienceImage(experience),
+    price: experience.price ? `${experience.currency || 'KES'} ${Number(experience.price).toLocaleString()}` : 'View price',
+    duration: experience.duration_minutes ? `${Math.max(1, Math.round(Number(experience.duration_minutes) / 60))} hr` : '',
+    rating: Number(experience.avg_rating || experience.rating || 0).toFixed(1),
+  }), []);
+
+  const deriveCategories = useCallback((rooms) => {
+    const counts = new Map();
+    rooms.forEach((room) => {
+      const name = String(room.category || room.property_type || room.type || 'Stays');
+      counts.set(name, (counts.get(name) || 0) + 1);
+    });
+
+    return Array.from(counts.entries()).slice(0, 6).map(([name, count], index) => ({
+      id: `category-${name}-${index}`,
+      name,
+      count,
+    }));
+  }, []);
+
+  const loadContent = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+
+    const [roomsResponse, experiencesResponse] = await Promise.allSettled([
+      roomsAPI.getFeatured(),
+      experiencesAPI.getFeatured(),
+    ]);
+
+    const rooms =
+      roomsResponse.status === 'fulfilled' && Array.isArray(roomsResponse.value?.data)
+        ? roomsResponse.value.data
+        : [];
+    const experienceRows =
+      experiencesResponse.status === 'fulfilled' && Array.isArray(experiencesResponse.value?.data)
+        ? experiencesResponse.value.data
+        : [];
+
+    setFeaturedContent(rooms.map(normalizeRoom));
+    setCategories(deriveCategories(rooms));
+    setExperiences(experienceRows.map(normalizeExperience));
+
+    if (roomsResponse.status === 'rejected' && experiencesResponse.status === 'rejected') {
+      setLoadError('Content is unavailable. Check your API connection.');
     }
-  ], []);
 
-  const mockCategories = useMemo(() => [
-    { id: 1, name: 'Beachfront', icon: '🏖️', count: 234 },
-    { id: 2, name: 'Mountain', icon: '🏔️', count: 189 },
-    { id: 3, name: 'City Center', icon: '🏙️', count: 412 },
-    { id: 4, name: 'Countryside', icon: '🌾', count: 156 },
-    { id: 5, name: 'Luxury', icon: '💎', count: 98 },
-    { id: 6, name: 'Budget', icon: '💰', count: 267 }
-  ], []);
+    setLoading(false);
+  }, [deriveCategories, normalizeExperience, normalizeRoom]);
 
-  const mockExperiences = useMemo(() => [
-    { 
-      id: 1, 
-      title: 'Sunset Yoga Session', 
-      image: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400', 
-      price: '$45', 
-      duration: '2 hours', 
-      rating: 4.9 
-    },
-    { 
-      id: 2, 
-      title: 'Local Food Tour', 
-      image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400', 
-      price: '$65', 
-      duration: '3 hours', 
-      rating: 4.8 
-    },
-    { 
-      id: 3, 
-      title: 'Photography Workshop', 
-      image: 'https://images.unsplash.com/photo-1534215994763-1d1e05a7fc4c?w=400', 
-      price: '$85', 
-      duration: '4 hours', 
-      rating: 5.0 
-    }
-  ], []);
-
-  // Load content
   useEffect(() => {
-    const loadContent = async () => {
-      try {
-        // Simulate API loading
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        setServices(mockServices);
-        setFeaturedContent(mockFeaturedContent);
-        setCategories(mockCategories);
-        setExperiences(mockExperiences);
-        setLoading(false);
-      } catch (error) {
-        console.error('Failed to load content:', error);
-        setLoading(false);
-      }
-    };
-
     loadContent();
-  }, [mockServices, mockFeaturedContent, mockCategories, mockExperiences]);
+  }, [loadContent]);
 
-  // Pull to refresh (simplified)
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await loadContent();
     setRefreshing(false);
-  };
+  }, [loadContent]);
 
-  // Render functions
+  const heroImage = featuredContent[0]?.image;
+  const hasContent = featuredContent.length > 0 || categories.length > 0 || experiences.length > 0;
+
   const renderPropertyItem = useCallback(({ item }) => (
-    <EnhancedPropertyCard
-      key={item.id}
+    <PropertyCard
       item={item}
-      onPress={(item) => navigation.navigate('RoomDetails', { id: item.id })}
+      onPress={(room) => navigation.navigate('RoomDetails', { id: room.id })}
       style={styles.featuredListItem}
     />
   ), [navigation]);
 
   const renderCategoryItem = useCallback(({ item }) => (
-    <EnhancedCategoryCard
-      key={item.id}
+    <CategoryCard
       item={item}
-      onPress={(item) => navigation.navigate('Explore', { category: item.name })}
+      onPress={(category) => navigation.navigate('Explore', { category: category.name })}
     />
   ), [navigation]);
 
-  const renderServiceItem = useCallback(({ item }) => (
-    <EnhancedServiceCard
-      key={item.id}
-      item={item}
-    />
-  ), []);
-
-  const renderExperienceItem = useCallback(({ item }) => (
-    <View style={styles.experienceItem}>
-      <ImageBackground 
-        source={{ uri: item.image || 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400' }} 
-        style={styles.experienceImage}
-        imageStyle={{ borderRadius: borderRadius.lg }}
-      >
-        <View style={styles.experienceOverlay}>
-          <View style={styles.experienceBadge}>
-            <TrendingUp size={10} color={theme.colors.text.inverse} />
-            <Text style={styles.experienceBadgeText}>Popular</Text>
-          </View>
-          <View style={styles.experienceContent}>
-            <Text style={styles.experienceTitle}>{item.title}</Text>
-            <View style={styles.experienceMeta}>
-              <Star size={12} color={theme.colors.primary[500]} />
-              <Text style={styles.experienceRating}>{item.rating}</Text>
-              <Text style={styles.experienceDuration}>{item.duration}</Text>
-              <Text style={styles.experiencePrice}>{item.price}</Text>
-            </View>
-          </View>
-        </View>
-      </ImageBackground>
-    </View>
-  ), [theme]);
-
-  if (loading) {
-    return (
-      <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
-        <StatusBar barStyle="light-content" backgroundColor={theme.colors.background.dark} />
-        <View style={styles.loadingContainer}>
-          <Text style={[styles.loadingText, { color: theme.colors.text.secondary }]}>
-            Loading amazing experiences...
-          </Text>
-        </View>
-      </View>
-    );
-  }
+  const renderExperienceItem = useCallback(({ item }) => <ExperienceCard item={item} />, []);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
       <StatusBar barStyle="light-content" backgroundColor={theme.colors.background.dark} />
-      
-      <Animated.View 
-        style={[
-          styles.heroContainer,
-          {
-            opacity: heroOpacity.value,
-            transform: [{ translateY: contentTranslateY.value }],
-          }
-        ]}
-      >
-        <ImageBackground 
-          source={{ uri: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800' }} 
-          style={styles.heroImage}
-          resizeMode="cover"
-        >
-          <BlurView 
-            style={styles.heroBlur}
-            blurType="light"
-            blurAmount={10}
-            reducedTransparencyFallbackColor="rgba(0, 0, 0, 0.4)"
-          >
-            <View style={styles.heroOverlay}>
-              <View style={styles.heroContent}>
-                <View style={styles.heroBadge}>
-                  <Sparkles size={16} color={theme.colors.text.inverse} />
-                  <Text style={styles.heroBadgeText}>Discover Your Next Stay</Text>
-                </View>
-                <Text style={styles.heroTitle}>Stays That Fit Your Plans</Text>
-                <Text style={styles.heroSubtitle}>Browse unique homes and experiences</Text>
-                
-                <TouchableOpacity 
-                  style={styles.heroButton}
-                  onPress={() => navigation.navigate('Explore')}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Explore properties"
-                >
-                  <Text style={styles.heroButtonText}>Explore</Text>
-                  <ArrowRight color={theme.colors.text.inverse} size={20} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </BlurView>
-        </ImageBackground>
+
+      <Animated.View style={[styles.heroContainer, { opacity: heroOpacity, transform: [{ translateY: contentTranslateY }] }]}>
+        {heroImage ? (
+          <ImageBackground source={{ uri: heroImage }} style={styles.heroImage} resizeMode="cover">
+            <View style={styles.heroOverlay}>{renderHeroContent(navigation)}</View>
+          </ImageBackground>
+        ) : (
+          <View style={[styles.heroImage, styles.heroFallback]}>
+            <View style={styles.heroOverlay}>{renderHeroContent(navigation)}</View>
+          </View>
+        )}
       </Animated.View>
 
-      <ScrollView 
+      <FlatList
+        data={[{ id: 'content' }]}
+        keyExtractor={(item) => item.id}
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -398,106 +294,149 @@ export default function EnhancedHomeScreen() {
             colors={[theme.colors.primary[500]]}
           />
         }
-      >
-        {/* Categories Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Explore by Category</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
+        renderItem={() => (
+          <View>
+            {loadError ? (
+              <View style={styles.inlineNotice}>
+                <Text style={styles.inlineNoticeText}>{loadError}</Text>
+              </View>
+            ) : null}
+
+            {loading ? <LoadingBlocks /> : null}
+
+            {!loading && !hasContent ? (
+              <View style={styles.emptyState}>
+                <Search size={28} color={colors.primary[500]} />
+                <Text style={styles.emptyTitle}>No stays available yet</Text>
+                <Text style={styles.emptyText}>Pull to refresh after your backend has published listings.</Text>
+              </View>
+            ) : null}
+
+            {categories.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Explore by Category</Text>
+                  <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
+                    <Text style={styles.seeAllText}>See All</Text>
+                  </TouchableOpacity>
+                </View>
+                <FlatList
+                  data={categories}
+                  renderItem={renderCategoryItem}
+                  keyExtractor={(item) => item.id}
+                  numColumns={3}
+                  columnWrapperStyle={styles.categoriesGrid}
+                  scrollEnabled={false}
+                />
+              </View>
+            ) : null}
+
+            {featuredContent.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Places Guests Love</Text>
+                  <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
+                    <Text style={styles.seeAllText}>See All</Text>
+                  </TouchableOpacity>
+                </View>
+                <FlatList
+                  data={featuredContent}
+                  horizontal
+                  keyExtractor={(item) => `featured-${item.id}`}
+                  renderItem={renderPropertyItem}
+                  showsHorizontalScrollIndicator={false}
+                />
+              </View>
+            ) : null}
+
+            {experiences.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Local Experiences</Text>
+                  <TouchableOpacity onPress={() => navigation.navigate('Experiences')}>
+                    <Text style={styles.seeAllText}>See All</Text>
+                  </TouchableOpacity>
+                </View>
+                <FlatList
+                  data={experiences}
+                  horizontal
+                  keyExtractor={(item) => `experience-${item.id}`}
+                  renderItem={renderExperienceItem}
+                  showsHorizontalScrollIndicator={false}
+                />
+              </View>
+            ) : null}
+
+            <View style={{ paddingBottom: 100 }} />
           </View>
-          <FlatList 
-            data={categories} 
-            renderItem={renderCategoryItem} 
-            keyExtractor={(item) => item.id?.toString()} 
-            numColumns={3} 
-            columnWrapperStyle={styles.categoriesGrid} 
-            scrollEnabled={false} 
-          />
-        </View>
-
-        {/* Featured Properties */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Places Guests Love</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Explore')}>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {featuredContent.map((item) => renderPropertyItem({ item }))}
-          </ScrollView>
-        </View>
-
-        {/* Services Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>What We Offer</Text>
-          <FlatList 
-            data={services} 
-            renderItem={renderServiceItem} 
-            keyExtractor={(item) => item.id?.toString()} 
-            numColumns={2} 
-            columnWrapperStyle={styles.servicesGrid} 
-            scrollEnabled={false} 
-          />
-        </View>
-
-        {/* Experiences Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Local Experiences</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Experiences')}>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {experiences.map((item) => renderExperienceItem({ item }))}
-          </ScrollView>
-        </View>
-
-        {/* Bottom padding */}
-        <View style={{ paddingBottom: 100 }} />
-      </ScrollView>
+        )}
+      />
     </View>
   );
 }
 
-// =============================================================================
-// STYLES
-// =============================================================================
+function renderHeroContent(navigation) {
+  return (
+    <View style={styles.heroContent}>
+      <View style={styles.heroBadge}>
+        <Sparkles size={16} color={colors.text.inverse} />
+        <Text style={styles.heroBadgeText}>Discover Your Next Stay</Text>
+      </View>
+      <Text style={styles.heroTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+        Stays That Fit Your Plans
+      </Text>
+      <Text style={styles.heroSubtitle}>Browse unique homes and experiences</Text>
+
+      <TouchableOpacity
+        style={styles.heroButton}
+        onPress={() => navigation.navigate('Explore')}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Explore properties"
+      >
+        <Text style={styles.heroButtonText}>Explore</Text>
+        <ArrowRight color={colors.text.inverse} size={20} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function LoadingBlocks() {
+  return (
+    <View style={styles.section}>
+      <View style={styles.skeletonTitle} />
+      <View style={styles.skeletonGrid}>
+        {[0, 1, 2, 3, 4, 5].map((item) => <View key={item} style={styles.skeletonCard} />)}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.medium,
-  },
   heroContainer: {
-    height: height * 0.65,
+    height: Math.min(560, height * 0.58),
   },
   heroImage: {
     flex: 1,
   },
-  heroBlur: {
-    flex: 1,
+  heroFallback: {
+    backgroundColor: colors.background.dark,
   },
   heroOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(0, 0, 0, 0.46)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing[6],
+    paddingTop: spacing[12],
   },
   heroContent: {
     alignItems: 'center',
-    maxWidth: width * 0.9,
+    maxWidth: width - spacing[8],
+    width: '100%',
   },
   heroBadge: {
     flexDirection: 'row',
@@ -506,7 +445,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     borderRadius: borderRadius.full,
-    marginBottom: spacing[8],
+    marginBottom: spacing[6],
+    maxWidth: '100%',
   },
   heroBadgeText: {
     color: colors.text.inverse,
@@ -518,29 +458,32 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     color: colors.text.inverse,
-    fontSize: typography.fontSize['5xl'],
+    fontSize: Math.min(42, width * 0.105),
     fontWeight: typography.fontWeight.black,
-    letterSpacing: -1,
-    lineHeight: 1.2,
-    marginBottom: spacing[6],
+    letterSpacing: 0,
+    lineHeight: Math.min(50, width * 0.125),
+    marginBottom: spacing[3],
     textAlign: 'center',
+    width: '100%',
   },
   heroSubtitle: {
     color: colors.text.inverse,
     fontSize: typography.fontSize.base,
     opacity: 0.9,
-    marginBottom: spacing[12],
-    lineHeight: 1.5,
+    marginBottom: spacing[8],
+    lineHeight: 22,
     textAlign: 'center',
-    paddingHorizontal: spacing[4],
+    width: '100%',
   },
   heroButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.primary[500],
-    paddingHorizontal: spacing[6],
+    paddingHorizontal: spacing[8],
     paddingVertical: spacing[4],
     borderRadius: borderRadius.full,
+    minHeight: layout.touchTarget.lg,
     minWidth: 180,
   },
   heroButtonText: {
@@ -551,6 +494,35 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  inlineNotice: {
+    margin: spacing[6],
+    padding: spacing[4],
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.semantic.warning[50],
+    borderWidth: 1,
+    borderColor: colors.semantic.warning[200],
+  },
+  inlineNoticeText: {
+    color: colors.semantic.warning[800],
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
+  },
+  emptyState: {
+    alignItems: 'center',
+    padding: spacing[8],
+  },
+  emptyTitle: {
+    color: colors.text.primary,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    marginTop: spacing[3],
+  },
+  emptyText: {
+    color: colors.text.secondary,
+    fontSize: typography.fontSize.sm,
+    marginTop: spacing[2],
+    textAlign: 'center',
   },
   section: {
     padding: spacing[6],
@@ -566,7 +538,7 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize['2xl'],
     fontWeight: typography.fontWeight.bold,
     color: colors.text.primary,
-    letterSpacing: -0.5,
+    letterSpacing: 0,
   },
   seeAllText: {
     color: colors.primary[500],
@@ -577,11 +549,38 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing[3],
   },
-  servicesGrid: {
-    justifyContent: 'space-between',
+  categoryCard: {
+    alignItems: 'center',
+    flex: 1,
+    margin: spacing[1],
+    padding: spacing[4],
+    backgroundColor: colors.background.secondary,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border.primary,
+    minHeight: 132,
+  },
+  categoryIcon: {
+    width: layout.touchTarget.min,
+    height: layout.touchTarget.min,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary[100],
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: spacing[3],
   },
-  // Card styles
+  categoryName: {
+    color: colors.text.primary,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    textAlign: 'center',
+    marginBottom: spacing[1],
+  },
+  categoryCount: {
+    color: colors.text.secondary,
+    fontSize: typography.fontSize.xs,
+    textAlign: 'center',
+  },
   cardContainer: {
     marginBottom: spacing[4],
   },
@@ -595,12 +594,16 @@ const styles = StyleSheet.create({
   cardImage: {
     flex: 1,
   },
-  cardBlur: {
+  cardImageRadius: {
+    borderRadius: borderRadius.xl,
+  },
+  cardFallback: {
     flex: 1,
+    backgroundColor: colors.background.dark,
   },
   cardOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.34)',
     justifyContent: 'flex-end',
   },
   cardHeader: {
@@ -633,7 +636,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
   cardContent: {
     padding: spacing[4],
@@ -642,7 +645,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.semibold,
-    color: colors.text.primary,
+    color: colors.text.inverse,
     marginBottom: spacing[2],
   },
   cardMeta: {
@@ -656,7 +659,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ratingText: {
-    color: colors.text.primary,
+    color: colors.text.inverse,
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
     marginLeft: spacing[1],
@@ -671,104 +674,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   locationText: {
-    color: colors.text.secondary,
+    color: colors.neutral[200],
     fontSize: typography.fontSize.sm,
     marginLeft: spacing[1],
+    flex: 1,
   },
   featuredListItem: {
-    width: layout.card.medium.width,
     marginHorizontal: spacing[2],
   },
-  // Category styles
-  categoryCardContainer: {
-    marginBottom: spacing[3],
-  },
-  categoryCard: {
-    alignItems: 'center',
-    flex: 1,
-    margin: spacing[1],
-    padding: spacing[4],
-    backgroundColor: colors.background.secondary,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.primary,
-  },
-  categoryIcon: {
-    width: layout.touchTarget.min,
-    height: layout.touchTarget.min,
-    borderRadius: borderRadius.lg,
-    backgroundColor: colors.primary[100],
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing[3],
-  },
-  categoryIconText: {
-    fontSize: 24,
-  },
-  categoryName: {
-    color: colors.text.primary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-    textAlign: 'center',
-    marginBottom: spacing[1],
-  },
-  categoryCount: {
-    color: colors.text.secondary,
-    fontSize: typography.fontSize.xs,
-    textAlign: 'center',
-  },
-  // Service styles
-  serviceCardContainer: {
-    marginBottom: spacing[3],
-  },
-  serviceCard: {
-    alignItems: 'center',
-    flex: 1,
-    margin: spacing[2],
-    padding: spacing[4],
-    backgroundColor: colors.background.secondary,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.primary,
-  },
-  serviceIcon: {
-    width: layout.touchTarget.min,
-    height: layout.touchTarget.min,
-    borderRadius: borderRadius.lg,
-    backgroundColor: colors.primary[100],
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing[3],
-  },
-  serviceIconText: {
-    fontSize: 24,
-  },
-  serviceName: {
-    color: colors.text.primary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-    textAlign: 'center',
-    marginBottom: spacing[2],
-  },
-  serviceDescription: {
-    color: colors.text.secondary,
-    fontSize: typography.fontSize.xs,
-    textAlign: 'center',
-  },
-  // Experience styles
   experienceItem: {
-    width: 200,
+    width: 220,
     marginHorizontal: spacing[2],
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
     height: 240,
+    backgroundColor: colors.background.dark,
   },
   experienceImage: {
     flex: 1,
   },
+  experienceImageRadius: {
+    borderRadius: borderRadius.lg,
+  },
+  experienceFallback: {
+    flex: 1,
+    backgroundColor: colors.background.dark,
+  },
   experienceOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(0, 0, 0, 0.42)',
     padding: spacing[4],
     justifyContent: 'flex-end',
   },
@@ -776,6 +710,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing[3],
     right: spacing[3],
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.primary[500],
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
@@ -785,12 +721,13 @@ const styles = StyleSheet.create({
     color: colors.text.inverse,
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.semibold,
+    marginLeft: spacing[1],
   },
   experienceContent: {
     paddingBottom: spacing[2],
   },
   experienceTitle: {
-    color: colors.text.primary,
+    color: colors.text.inverse,
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
     marginBottom: spacing[2],
@@ -798,21 +735,43 @@ const styles = StyleSheet.create({
   experienceMeta: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   experienceRating: {
-    color: colors.text.primary,
+    color: colors.text.inverse,
     fontSize: typography.fontSize.sm,
     marginLeft: spacing[1],
     marginRight: spacing[3],
   },
   experienceDuration: {
-    color: colors.text.primary,
+    color: colors.text.inverse,
     fontSize: typography.fontSize.sm,
     marginRight: spacing[3],
   },
   experiencePrice: {
-    color: colors.primary,
+    color: colors.primary[500],
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
+  },
+  skeletonTitle: {
+    width: 190,
+    height: 28,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.neutral[200],
+    marginBottom: spacing[5],
+  },
+  skeletonGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  skeletonCard: {
+    width: '31%',
+    height: 132,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.neutral[100],
+    borderWidth: 1,
+    borderColor: colors.border.primary,
+    marginBottom: spacing[3],
   },
 });

@@ -29,7 +29,7 @@ export default function GiftCardsPage() {
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-bnb-cream tracking-tighter mb-3">Gift Cards</h1>
           <p className="text-bnb-silver/60">
-            Give the gift of a perfect stay. AIRBnb gift cards never expire.
+            Give the gift of a perfect stay. Hearth gift cards never expire.
           </p>
         </div>
 
@@ -130,7 +130,7 @@ export default function GiftCardsPage() {
             <div className="flex items-start gap-3 p-4 bg-white/[0.02] rounded-xl border border-bnb-silver/10">
               <Star className="w-4 h-4 text-bnb-accent flex-shrink-0 mt-0.5" />
               <p className="text-bnb-silver/60 text-xs leading-relaxed">
-                Gift cards never expire and can be used for stays, experiences, and services on AIRBnb. 
+                Gift cards never expire and can be used for stays, experiences, and services on Hearth. 
                 The recipient will receive an email with a unique code they can apply at checkout.
               </p>
             </div>

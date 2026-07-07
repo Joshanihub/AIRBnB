@@ -7,6 +7,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import api from '@/services/api';
 import { Check, Zap, Shield, Users, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Skeleton, SkeletonCard, SkeletonText } from '@/components/ui/Skeleton';
 import { clsx } from 'clsx';
 import { Toast, ToastType } from '@/components/ui/Toast';
 
@@ -76,7 +77,22 @@ export default function PricingPage() {
     }
   };
 
-  if (loading) return <div className="pt-40 text-center text-bnb-cream">Loading plans...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
+          <Skeleton className="mx-auto h-9 w-36 rounded-full" />
+          <SkeletonText className="mx-auto h-12 w-full max-w-xl" />
+          <SkeletonText className="mx-auto h-5 w-full max-w-2xl" />
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <SkeletonCard key={index} className="min-h-[420px]" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">

@@ -10,9 +10,21 @@ import { supabase } from '../lib/supabase';
 
 // API Configuration
 const getApiBaseUrl = () => {
+  const configuredUrl =
+    process.env.EXPO_PUBLIC_API_URL ||
+    process.env.EXPO_PUBLIC_API_BASE_URL;
+
+  if (configuredUrl) {
+    return Platform.OS === 'android' && configuredUrl.includes('://localhost')
+      ? configuredUrl.replace('://localhost', '://10.0.2.2')
+      : configuredUrl;
+  }
+
   // For development, use local backend
   if (__DEV__) {
-    return 'http://localhost:5000/api/v1';
+    return Platform.OS === 'android'
+      ? 'http://10.0.2.2:5000/api/v1'
+      : 'http://localhost:5000/api/v1';
   }
   
   try {
@@ -37,7 +49,7 @@ const api = axios.create({
 api.interceptors.request.use(
   async (config) => {
     try {
-      const { data } = await supabase.auth.getSession();
+      const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
       const token = data.session?.access_token;
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;

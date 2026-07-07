@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
             return (
               <div key={item.step} className="relative">
                 <div className="glass-panel rounded-2xl p-6 border border-white/10 text-center h-full flex flex-col">
-                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-info to-info-dark flex items-center justify-center mx-auto mb-4">
                     <Icon size={24} className="text-white" />
                   </div>
                   <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-bnb-accent text-bnb-dark font-bold flex items-center justify-center text-sm">

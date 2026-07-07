@@ -42,7 +42,7 @@ import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useNotifications } from '@/hooks/useNotifications';
-import { designTokens } from '@/tokens/design-tokens';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 export default function NotificationsPage() {
   const [filter, setFilter] = useState<'all' | 'unread' | 'booking' | 'message' | 'payment' | 'review' | 'system' | 'promotion' | 'security'>('all');
@@ -52,8 +52,8 @@ export default function NotificationsPage() {
   const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
-  // Mock user ID - in real app, this would come from auth
-  const userId = 'user123';
+  const { user } = useAuth();
+  const userId = user?.id?.toString() || '';
 
   const {
     notifications,

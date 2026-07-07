@@ -246,7 +246,7 @@ export const CloudinaryUpload: React.FC<CloudinaryUploadProps> = ({
       <div
         className={cn(
           'border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors',
-          dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400',
+          dragActive ? 'border-info bg-blue-50' : 'border-gray-300 hover:border-gray-400',
           (disabled || uploading) && 'opacity-50 cursor-not-allowed'
         )}
         onDragEnter={handleDrag}
@@ -286,7 +286,7 @@ export const CloudinaryUpload: React.FC<CloudinaryUploadProps> = ({
         <div className="mt-4">
           <div className="w-full bg-gray-200 rounded-full h-2">
             <div
-              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              className="bg-info-dark h-2 rounded-full transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>

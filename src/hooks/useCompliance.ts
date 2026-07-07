@@ -268,12 +268,11 @@ export const useCompliance = () => {
       
       const updatedRequirements = requirements.map(req => {
         if (req.automatedChecks) {
-          // Simulate check results
-          const isCompliant = Math.random() > 0.1; // 90% compliant for demo
-          
+          // Mark as pending_review until backend compliance API is integrated
+          // Backend endpoint: GET /api/v1/admin/compliance/check
           return {
             ...req,
-            status: (isCompliant ? 'compliant' : 'non_compliant') as 'compliant' | 'non_compliant' | 'pending_review' | 'exempt',
+            status: 'pending_review' as 'compliant' | 'non_compliant' | 'pending_review' | 'exempt',
             lastChecked: new Date()
           };
         }

@@ -13,6 +13,13 @@ import Constants from 'expo-constants';
 // =============================================================================
 const AnalyticsContext = createContext();
 
+const analyticsEndpoint =
+  process.env.EXPO_PUBLIC_ANALYTICS_ENDPOINT ||
+  Constants.expoConfig?.extra?.analyticsEndpoint ||
+  null;
+const analyticsEnabled =
+  Boolean(analyticsEndpoint) && process.env.EXPO_PUBLIC_ENABLE_ANALYTICS !== 'false';
+
 // =============================================================================
 // EVENT TYPES
 // =============================================================================
@@ -138,51 +145,21 @@ export const AnalyticsProvider = ({ children }) => {
     userProperties: {},
     events: [],
     config: {
-      enabled: true,
+      enabled: analyticsEnabled,
       debugMode: false,
       batchSize: 50,
       flushInterval: 30000, // 30 seconds
       maxRetries: 3,
-      apiEndpoint: 'https://api.bnb.app/analytics',
+      apiEndpoint: analyticsEndpoint,
     },
-    enabled: true,
+    enabled: analyticsEnabled,
     offlineMode: false,
   });
 
   const eventQueue = useRef([]);
   const flushTimeout = useRef(null);
-
-  // Initialize analytics
-  const initializeAnalytics = useCallback(async () => {
-    try {
-      // Generate session ID
-      const sessionId = generateSessionId();
-      dispatch({ type: 'SET_SESSION_ID', payload: sessionId });
-
-      // Set device properties
-      const deviceInfo = await getDeviceInfo();
-      dispatch({ type: 'SET_USER_PROPERTIES', payload: deviceInfo });
-
-      // Track app open
-      trackEvent(EVENT_TYPES.APP_OPEN, {
-        session_id: sessionId,
-        ...deviceInfo,
-      });
-
-      // Start periodic flush
-      startPeriodicFlush();
-
-      // Load user ID from storage
-      const storedUserId = await AsyncStorage.getItem('analytics_user_id');
-      if (storedUserId) {
-        dispatch({ type: 'SET_USER_ID', payload: storedUserId });
-      }
-
-      console.log('Analytics initialized');
-    } catch (error) {
-      console.error('Error initializing analytics:', error);
-    }
-  }, [getDeviceInfo, startPeriodicFlush, trackEvent]);
+  const initializedRef = useRef(false);
+  const analyticsStatusLoggedRef = useRef(false);
 
   // Get device information (using Expo Constants for compatibility)
   const getDeviceInfo = useCallback(async () => {
@@ -200,7 +177,7 @@ export const AnalyticsProvider = ({ children }) => {
     const version = Constants.expoConfig?.version || '1.0.0';
     const buildNumber = Constants.expoConfig?.android?.versionCode?.toString() || 
                        Constants.expoConfig?.ios?.buildNumber || '1';
-    const bundleId = Constants.expoConfig?.bundleIdentifier || 'com.josh.airbnbbnb';
+    const bundleId = Constants.expoConfig?.bundleIdentifier || 'com.josh.hearthbnb';
 
     return {
       [USER_PROPERTIES.DEVICE_ID]: deviceId,
@@ -256,7 +233,7 @@ export const AnalyticsProvider = ({ children }) => {
 
   // Track event
   const trackEvent = useCallback((eventName, properties = {}) => {
-    if (!state.enabled || state.offlineMode) return;
+    if (!state.enabled || state.offlineMode || !state.config.enabled || !state.config.apiEndpoint) return;
 
     const event = {
       event_name: eventName,
@@ -278,11 +255,8 @@ export const AnalyticsProvider = ({ children }) => {
       console.log('Analytics Event:', event);
     }
 
-    // Flush if batch size reached
-    if (eventQueue.current.length >= state.config.batchSize) {
-      flushEvents();
-    }
-  }, [state.enabled, state.offlineMode, state.sessionId, state.userId, state.userProperties, state.config.batchSize, state.config.debugMode, flushEvents]);
+    // Periodic flushing handles delivery when an analytics endpoint is configured.
+  }, [state.enabled, state.offlineMode, state.sessionId, state.userId, state.userProperties, state.config.debugMode, state.config.enabled, state.config.apiEndpoint]);
 
   // Track screen view
   const trackScreenView = useCallback((screenName, properties = {}) => {
@@ -379,7 +353,15 @@ export const AnalyticsProvider = ({ children }) => {
 
   // Flush events to server
   const flushEvents = useCallback(async () => {
-    if (eventQueue.current.length === 0 || state.offlineMode) return;
+    if (
+      eventQueue.current.length === 0 ||
+      state.offlineMode ||
+      !state.enabled ||
+      !state.config.enabled ||
+      !state.config.apiEndpoint
+    ) {
+      return;
+    }
 
     const events = [...eventQueue.current];
     eventQueue.current = [];
@@ -401,20 +383,22 @@ export const AnalyticsProvider = ({ children }) => {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      // Add events back to queue if failed
-      eventQueue.current.unshift(...events);
     } catch (error) {
-      console.error('Error flushing analytics events:', error);
+      if (__DEV__) {
+        console.warn('Analytics flush skipped:', error?.message || error);
+      }
       
       // Retry logic could be implemented here
       if (eventQueue.current.length < state.config.maxRetries * state.config.batchSize) {
         eventQueue.current.unshift(...events);
       }
     }
-  }, [state.config.apiEndpoint, state.config.maxRetries, state.config.batchSize, state.offlineMode, state.userProperties]);
+  }, [state.config.apiEndpoint, state.config.enabled, state.config.maxRetries, state.config.batchSize, state.enabled, state.offlineMode, state.userProperties]);
 
   // Start periodic flush
   const startPeriodicFlush = useCallback(() => {
+    if (!state.enabled || !state.config.enabled || !state.config.apiEndpoint) return;
+
     if (flushTimeout.current) {
       clearTimeout(flushTimeout.current);
     }
@@ -423,7 +407,65 @@ export const AnalyticsProvider = ({ children }) => {
       flushEvents();
       startPeriodicFlush();
     }, state.config.flushInterval);
-  }, [flushEvents, state.config.flushInterval]);
+  }, [flushEvents, state.config.apiEndpoint, state.config.enabled, state.config.flushInterval, state.enabled]);
+
+  // Initialize analytics
+  const initializeAnalytics = useCallback(async () => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
+    try {
+      // Generate session ID
+      const sessionId = generateSessionId();
+      dispatch({ type: 'SET_SESSION_ID', payload: sessionId });
+
+      // Set device properties
+      const deviceInfo = await getDeviceInfo();
+      dispatch({ type: 'SET_USER_PROPERTIES', payload: deviceInfo });
+
+      if (analyticsEnabled) {
+        // Track app open
+        eventQueue.current.push({
+          event_name: EVENT_TYPES.APP_OPEN,
+          timestamp: Date.now(),
+          session_id: sessionId,
+          user_id: null,
+          properties: {
+            ...deviceInfo,
+            session_id: sessionId,
+          },
+        });
+
+        dispatch({ type: 'ADD_EVENT', payload: {
+          event_name: EVENT_TYPES.APP_OPEN,
+          timestamp: Date.now(),
+          session_id: sessionId,
+          user_id: null,
+          properties: {
+            ...deviceInfo,
+            session_id: sessionId,
+          },
+        } });
+
+        // Start periodic flush
+        startPeriodicFlush();
+      }
+
+      // Load user ID from storage
+      const storedUserId = await AsyncStorage.getItem('analytics_user_id');
+      if (storedUserId) {
+        dispatch({ type: 'SET_USER_ID', payload: storedUserId });
+      }
+
+      if (!analyticsStatusLoggedRef.current) {
+        console.log(analyticsEnabled ? 'Analytics initialized' : 'Analytics disabled: no endpoint configured');
+        analyticsStatusLoggedRef.current = true;
+      }
+    } catch (error) {
+      initializedRef.current = false;
+      console.error('Error initializing analytics:', error);
+    }
+  }, [getDeviceInfo, startPeriodicFlush]);
 
   // Enable/disable analytics
   const setEnabled = useCallback((enabled) => {
@@ -494,7 +536,7 @@ export const AnalyticsProvider = ({ children }) => {
   // Initialize
   useEffect(() => {
     initializeAnalytics();
-  }, [initializeAnalytics]);
+  }, []);
 
   // Cleanup
   useEffect(() => {

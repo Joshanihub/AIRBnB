@@ -91,10 +91,10 @@ const resources: Resource[] = [
 ];
 
 const categoryConfig = {
-  'getting-started': { label: 'Getting Started', color: 'from-blue-500 to-blue-600' },
+  'getting-started': { label: 'Getting Started', color: 'from-info to-info-dark' },
   'best-practices': { label: 'Best Practices', color: 'from-green-500 to-green-600' },
   'security': { label: 'Security', color: 'from-red-500 to-red-600' },
-  'marketing': { label: 'Marketing', color: 'from-purple-500 to-purple-600' },
+  'marketing': { label: 'Marketing', color: 'from-[#FF5A1F] to-[#E04A0F]' },
   'legal': { label: 'Legal & Tax', color: 'from-orange-500 to-orange-600' }
 };
 

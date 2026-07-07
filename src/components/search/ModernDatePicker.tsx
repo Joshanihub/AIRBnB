@@ -14,6 +14,7 @@ interface ModernDatePickerProps {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  hideTrigger?: boolean;
 }
 
 export function ModernDatePicker({ 
@@ -23,7 +24,8 @@ export function ModernDatePicker({
   onCheckOutChange,
   isOpen = false,
   onOpenChange,
-  className 
+  className,
+  hideTrigger = false
 }: ModernDatePickerProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
@@ -128,56 +130,64 @@ export function ModernDatePicker({
   return (
     <div className={clsx('relative', className)}>
       {/* Trigger Button */}
-      <Button
-        variant="outline"
-        onClick={() => onOpenChange?.(!isOpen)}
-        className={clsx(
-          'flex items-center gap-3 px-4 py-3 bg-bnb-glass/60 border-bnb-silver/30 hover:border-bnb-accent/40 transition-all duration-300',
-          (checkIn || checkOut) && 'border-bnb-accent text-bnb-accent'
-        )}
-      >
-        <Calendar className="w-5 h-5" />
-        <div className="flex items-center gap-2">
-          {checkIn ? (
-            <span className="font-medium">{formatDisplayDate(checkIn)}</span>
-          ) : (
-            <span className="text-bnb-silver/60">Check-in</span>
+      {!hideTrigger && (
+        <Button
+          variant="outline"
+          onClick={() => onOpenChange?.(!isOpen)}
+          className={clsx(
+            'flex items-center gap-3 px-4 py-3 bg-bnb-glass/60 border-bnb-silver/30 hover:border-bnb-accent/40 transition-all duration-300',
+            (checkIn || checkOut) && 'border-bnb-accent text-bnb-accent'
           )}
-          {checkIn && (
-            <>
-              <span className="text-bnb-silver/40">→</span>
-              {checkOut ? (
-                <span className="font-medium">{formatDisplayDate(checkOut)}</span>
-              ) : (
-                <span className="text-bnb-silver/60">Check-out</span>
-              )}
-            </>
+        >
+          <Calendar className="w-5 h-5" />
+          <div className="flex items-center gap-2">
+            {checkIn ? (
+              <span className="font-medium">{formatDisplayDate(checkIn)}</span>
+            ) : (
+              <span className="text-bnb-silver/60">Check-in</span>
+            )}
+            {checkIn && (
+              <>
+                <span className="text-bnb-silver/40">→</span>
+                {checkOut ? (
+                  <span className="font-medium">{formatDisplayDate(checkOut)}</span>
+                ) : (
+                  <span className="text-bnb-silver/60">Check-out</span>
+                )}
+              </>
+            )}
+          </div>
+          {getNightsCount() > 0 && (
+            <span className="px-2 py-1 bg-bnb-accent/10 text-bnb-accent text-xs rounded-full">
+              {getNightsCount()} night{getNightsCount() !== 1 ? 's' : ''}
+            </span>
           )}
-        </div>
-        {getNightsCount() > 0 && (
-          <span className="px-2 py-1 bg-bnb-accent/10 text-bnb-accent text-xs rounded-full">
-            {getNightsCount()} night{getNightsCount() !== 1 ? 's' : ''}
-          </span>
-        )}
-      </Button>
+        </Button>
+      )}
 
-      {/* DatePicker Modal */}
+      {/* DatePicker Modal/Popover */}
       <AnimatePresence>
         {isOpen && (
           <>
+            {!hideTrigger && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => onOpenChange?.(false)}
+                className="fixed inset-0 bg-black/60 z-[200]" 
+              />
+            )}
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => onOpenChange?.(false)}
-              className="fixed inset-0 bg-black/60 z-[200]" 
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: hideTrigger ? -10 : 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.95, y: hideTrigger ? -10 : 20 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="fixed inset-x-4 top-20 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-auto bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-2xl z-[201] p-6"
+              className={clsx(
+                hideTrigger
+                  ? 'bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-xl z-[201] p-6'
+                  : 'fixed inset-x-4 top-20 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-auto bg-bnb-dark border border-bnb-silver/20 rounded-2xl shadow-2xl z-[201] p-6'
+              )}
               style={{ width: 'min(800px, 90vw)' }}
             >
               {/* Header */}

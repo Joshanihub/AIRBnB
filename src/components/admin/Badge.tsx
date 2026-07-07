@@ -12,7 +12,7 @@ export const Badge = ({ children, variant = 'neutral', className }: BadgeProps) 
     success: 'bg-success/10 text-success border-success/20',
     warning: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
     error: 'bg-error/10 text-error border-error/20',
-    info: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+    info: 'bg-info/10 text-info border-info/20',
     neutral: 'bg-white/5 text-bnb-silver border-white/10',
   };
 

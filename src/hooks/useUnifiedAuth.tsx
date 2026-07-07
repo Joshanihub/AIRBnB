@@ -260,7 +260,7 @@ export function useUnifiedAuth() {
     }
 
     if (!isSupabaseConfigured()) {
-      throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
+      throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY.');
     }
 
     setState((prev) => ({ ...prev, isLoading: true }));

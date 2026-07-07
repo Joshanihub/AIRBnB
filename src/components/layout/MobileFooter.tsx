@@ -34,7 +34,7 @@ export function MobileFooter() {
     {
       title: t('footer.hosting_solutions'),
       links: [
-        { name: t('footer.airbnb_your_home'), href: '/become-owner' },
+        { name: t('footer.hearth_your_home'), href: '/become-owner' },
         { name: t('footer.aircover_hosts'), href: '/aircover' },
         { name: t('footer.earnings_payouts'), href: '/host/earnings' },
         { name: t('footer.cohost_management'), href: '/host/cohost' },
@@ -225,7 +225,7 @@ export function MobileFooter() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2 text-xs text-bnb-silver/40">
             <span>© {new Date().getFullYear()}</span>
-            <Link href="/" className="font-bold text-bnb-cream">AIRBnb</Link>
+            <Link href="/" className="font-bold text-bnb-cream">Hearth</Link>
             <span>·</span>
             <Link href="/legal/privacy">{t('footer.privacy')}</Link>
             <span>·</span>

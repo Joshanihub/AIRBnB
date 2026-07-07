@@ -56,7 +56,7 @@ export const Badge = ({
           variant === 'success' && 'bg-success',
           variant === 'warning' && 'bg-amber-500',
           variant === 'error' && 'bg-error',
-          variant === 'info' && 'bg-blue-500',
+          variant === 'info' && 'bg-info',
           variant === 'primary' && 'bg-primary-500',
           variant === 'secondary' && 'bg-secondary-500',
           variant === 'default' && 'bg-neutral-500',

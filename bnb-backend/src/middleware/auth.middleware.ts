@@ -1,119 +1,159 @@
-import { Request, Response, NextFunction } from 'express';
-import { getUserPermissions } from './permissions.middleware.js';
-import { findOrCreateLocalUserForSupabaseUser, verifySupabaseAccessToken } from '../services/supabase-auth.service.js';
-import { normalizeRole, Role } from '../types/supabase.js';
+import { Request, Response, NextFunction } from 'express'
+import { createClient } from '@supabase/supabase-js'
+
+// Use SERVICE ROLE key — this is the only key that can validate
+// tokens issued by signInWithPassword on the client side
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    }
+  }
+)
 
 declare global {
   namespace Express {
     interface Request {
       user?: {
-        id: string;
-        role: Role;
-        email?: string;
-        name?: string;
-        supabaseAuthId?: string;
-        roles?: Role[];
-        permissions?: string[];
-      };
+        id: string
+        email: string
+        role: string
+        name?: string
+        supabaseAuthId?: string
+        roles?: string[]
+        permissions?: string[]
+      }
     }
   }
 }
 
 export interface AuthRequest extends Request {
   user?: {
-    id: string;
-    role: Role;
-    email?: string;
-    name?: string;
-    supabaseAuthId?: string;
-    roles?: Role[];
-    permissions?: string[];
-  };
+    id: string
+    email: string
+    role: string
+    name?: string
+    supabaseAuthId?: string
+    roles?: string[]
+    permissions?: string[]
+  }
 }
 
-const attachUser = async (req: AuthRequest, token: string) => {
-  const supabaseUser = await verifySupabaseAccessToken(token);
-  const syncedUser = await findOrCreateLocalUserForSupabaseUser(supabaseUser);
-  const permissions = await getUserPermissions(String(syncedUser.id));
-  const primaryRole = normalizeRole(syncedUser.role);
-  const roles = new Set<Role>([primaryRole]);
+export interface AuthenticatedRequest extends AuthRequest {}
 
-  if (Array.isArray((syncedUser as any).roles)) {
-    for (const role of (syncedUser as any).roles) roles.add(normalizeRole(role));
-  }
-
-  req.user = {
-    id: String(syncedUser.id),
-    email: syncedUser.email || '',
-    role: primaryRole,
-    name: syncedUser.name || '',
-    supabaseAuthId: syncedUser.supabase_auth_id || supabaseUser.id,
-    roles: Array.from(roles),
-    permissions: Array.from(permissions),
-  };
-};
-
-export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
+export const authenticate = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const authHeader = req.headers.authorization
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ success: false, error: 'unauthenticated', message: 'No Supabase session provided' });
-  }
-
-  try {
-    await attachUser(req, authHeader.slice('Bearer '.length));
-    next();
-  } catch (error: any) {
     return res.status(401).json({
       success: false,
-      error: 'unauthenticated',
-      message: `Invalid Supabase session: ${error.message}`,
-    });
-  }
-};
-
-export const optionalAuth = async (req: AuthRequest, _res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return next();
-
-  try {
-    await attachUser(req, authHeader.slice('Bearer '.length));
-  } catch {
-    // Optional auth intentionally ignores invalid sessions.
+      error: 'Authentication required',
+      code: 'AUTH_REQUIRED'
+    })
   }
 
-  next();
-};
+  const token = authHeader.replace('Bearer ', '').trim()
 
-export const requireRole = (roles: Role[]) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({ success: false, error: 'unauthenticated', message: 'Authentication required' });
+  // Use getUser() with the token — this validates against Supabase Auth
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
+
+  if (error || !user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Invalid or expired token',
+      code: 'AUTH_INVALID'
+    })
+  }
+
+  // Fetch role from profiles table
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .select('role, full_name')
+    .eq('id', user.id)
+    .single()
+
+  if (profileError || !profile) {
+    return res.status(401).json({
+      success: false,
+      error: 'User profile not found',
+      code: 'PROFILE_NOT_FOUND'
+    })
+  }
+
+  // Attach user to request
+  ;(req as AuthRequest).user = {
+    id: user.id,
+    email: user.email!,
+    role: profile.role,
+    name: profile.full_name,
+    roles: [profile.role]
+  }
+
+  next()
+}
+
+export const requireAuth = authenticate
+
+export const optionalAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const authHeader = req.headers.authorization
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next()
+  }
+
+  const token = authHeader.replace('Bearer ', '').trim()
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
+
+  if (!error && user) {
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('role, full_name')
+      .eq('id', user.id)
+      .single()
+
+    if (profile) {
+      ;(req as AuthRequest).user = {
+        id: user.id,
+        email: user.email!,
+        role: profile.role,
+        name: profile.full_name,
+        roles: [profile.role]
+      }
     }
+  }
 
-    const acceptedRoles = roles.map(normalizeRole);
-    const userRoles = req.user.roles || [req.user.role];
-    const hasRequiredRole = userRoles.some((role) => acceptedRoles.includes(normalizeRole(role)));
+  next()
+}
 
-    if (!hasRequiredRole) {
+// Support both array and rest params for requireRole
+export const requireRole = (...rolesArgs: any[]) => {
+  // If first arg is array, use it. Otherwise use all args
+  const roles = Array.isArray(rolesArgs[0]) ? rolesArgs[0] : rolesArgs;
+  
+  return (req: Request, res: Response, next: NextFunction) => {
+    const authReq = req as AuthRequest
+    if (!authReq.user || !roles.includes(authReq.user.role)) {
       return res.status(403).json({
         success: false,
-        error: 'forbidden',
-        message: `Insufficient role. Required one of: ${acceptedRoles.join(', ')}`,
-        required_roles: acceptedRoles,
-      });
+        error: `Access denied. Required: ${roles.join(' or ')}`,
+        code: 'FORBIDDEN'
+      })
     }
-
-    next();
-  };
-};
-
-export const requireSuperAdmin = requireRole([Role.SUPER_ADMIN]);
-
-export const refreshPermissions = async (req: AuthRequest, _res: Response, next: NextFunction) => {
-  if (req.user?.id) {
-    req.user.permissions = Array.from(await getUserPermissions(req.user.id));
+    next()
   }
-  next();
-};
+}
 
+export const requireHost = requireRole(['HOST', 'ADMIN', 'SUPER_ADMIN'])
+export const requireAdmin = requireRole(['ADMIN', 'SUPER_ADMIN'])
+export const requireSuperAdmin = requireRole(['SUPER_ADMIN'])

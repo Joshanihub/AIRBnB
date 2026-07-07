@@ -19,8 +19,8 @@ function MetricCard({ label, value, icon: Icon, sub, color = 'default' }: {
   const colors = {
     default: 'bg-bnb-silver/10 text-bnb-silver border-bnb-silver/20',
     green: 'bg-success/10 text-success border-success/20',
-    blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    purple: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+    blue: 'bg-info/10 text-info border-info/20',
+    purple: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
     orange: 'bg-bnb-accent/10 text-orange-400 border-bnb-accent/20',
     accent: 'bg-bnb-accent/10 text-bnb-accent border-bnb-accent/20',
   };

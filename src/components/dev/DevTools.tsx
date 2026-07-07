@@ -183,7 +183,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
         <Card className="w-96 max-h-[80vh] overflow-hidden shadow-xl">
           <div className="flex items-center justify-between p-4 border-b">
             <div className="flex items-center gap-2">
-              <Bug className="w-5 h-5 text-blue-600" />
+              <Bug className="w-5 h-5 text-info-dark" />
               <h3 className="font-semibold text-gray-900">Development Tools</h3>
               <Badge variant="primary" size="xs">
                 {config.mode.toUpperCase()}
@@ -211,7 +211,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ className = '' }) => {
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-1 px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
+                    ? 'border-info text-info-dark'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >

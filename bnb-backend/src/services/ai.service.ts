@@ -42,7 +42,7 @@ export class AIService {
    * Parses a natural language search query using the configured AI provider into structured database filters.
    */
   async parseSearchQuery(query: string): Promise<AISearchParams> {
-    const systemPrompt = `You are an AI search assistant for AIRBnB Global. 
+    const systemPrompt = `You are an AI search assistant for Hearth Global. 
 Your job is to parse natural language search queries from users and extract structured filters.
 Respond ONLY with a raw JSON object (no markdown, no backticks, no explanations).
 
@@ -108,7 +108,7 @@ Translate intent to English for the filters if queried in other languages.`;
     reasoning: string;
     marketDemandLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'PEAK';
   }> {
-    const systemPrompt = `You are an expert AI Real Estate and Short-Term Rental analyst for AIRBnB Global.
+    const systemPrompt = `You are an expert AI Real Estate and Short-Term Rental analyst for Hearth Global.
 Your job is to analyze the provided room data and suggest an optimal price per night (in USD) to maximize occupancy and revenue.
 Respond ONLY with a raw JSON object (no markdown, no backticks, no explanations).
 

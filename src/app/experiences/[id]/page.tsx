@@ -85,7 +85,7 @@ export default function ExperienceDetailsPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-bnb-dark/40" />
         
-        {/* Show all photos button - Airbnb style */}
+        {/* Show all photos button - Hearth style */}
         {experience.images && experience.images.length > 1 && (
           <div className="absolute bottom-12 right-6">
             <button 

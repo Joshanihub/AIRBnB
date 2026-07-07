@@ -1,6 +1,6 @@
 /**
  * Real-world content distribution algorithms for BNB platform
- * Implements fair distribution algorithms similar to Airbnb/Uber
+ * Implements fair distribution algorithms similar to Hearth/Uber
  */
 
 interface ContentItem {
@@ -51,7 +51,7 @@ class ContentDistributionService {
 
   /**
    * Distribute content using weighted scoring algorithm
-   * Similar to how Airbnb ranks search results
+   * Similar to how Hearth ranks search results
    */
   async distributeContent(
     items: ContentItem[], 

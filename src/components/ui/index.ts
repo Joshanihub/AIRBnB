@@ -10,6 +10,7 @@ export { Toast, ToastProvider, useToast, showSuccessToast, showErrorToast, showI
 export { Alert } from './Alert';
 export { Progress } from './Progress';
 export { Spinner } from './Spinner';
+export { Skeleton, SkeletonText, SkeletonCard, SkeletonGrid } from './Skeleton';
 
 // Mobile Components
 export { MobilePropertyCard, MobileServiceCard, MobileCardSkeleton } from './MobileCard';

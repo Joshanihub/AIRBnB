@@ -155,13 +155,13 @@ export default function FAQPage() {
             <div className="p-6 rounded-xl glass-panel border border-white/10 text-center">
               <Phone className="w-8 h-8 text-bnb-accent mx-auto mb-3" />
               <h3 className="font-bold text-bnb-cream">Call Us</h3>
-              <p className="text-sm text-bnb-silver/70 mt-2">1-800-AIRBNB-1</p>
+              <p className="text-sm text-bnb-silver/70 mt-2">1-800-HEARTH-1</p>
             </div>
 
             <div className="p-6 rounded-xl glass-panel border border-white/10 text-center">
               <Mail className="w-8 h-8 text-bnb-accent mx-auto mb-3" />
               <h3 className="font-bold text-bnb-cream">Email</h3>
-              <p className="text-sm text-bnb-silver/70 mt-2">support@airbnb.com</p>
+              <p className="text-sm text-bnb-silver/70 mt-2">support@hearth.com</p>
             </div>
           </div>
         </div>

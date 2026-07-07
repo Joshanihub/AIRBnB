@@ -16,14 +16,14 @@ export default function HostDashboard() {
       description: 'Manage your properties and listings',
       icon: Home,
       href: '/host/properties',
-      color: 'from-blue-500 to-blue-600'
+      color: 'from-[#FF5A1F] to-[#E04A0F]'
     },
     {
       title: 'Bookings',
       description: 'View and manage incoming reservations',
       icon: Calendar,
       href: '/host/bookings',
-      color: 'from-purple-500 to-purple-600'
+      color: 'from-[#1A1A2E] to-gray-800'
     },
     {
       title: 'Earnings & Payouts',
@@ -44,14 +44,14 @@ export default function HostDashboard() {
       description: 'View your property statistics',
       icon: TrendingUp,
       href: '/host/analytics',
-      color: 'from-pink-500 to-pink-600'
+      color: 'from-gray-700 to-gray-800'
     },
     {
       title: 'Hosting Resources',
       description: 'Tips, guides, and best practices',
       icon: HelpCircle,
       href: '/host/resources',
-      color: 'from-indigo-500 to-indigo-600'
+      color: 'from-gray-800 to-[#1A1A2E]'
     }
   ];
 

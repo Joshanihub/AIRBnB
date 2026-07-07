@@ -55,10 +55,10 @@ module.exports = {
           border:    '#FCA5A5',
         },
         info: {
-          DEFAULT: '#1D4ED8',
-          dark:    '#1E3A8A',
-          surface: '#EFF6FF',
-          border:     '#BFDBFE',
+          DEFAULT: '#0D9488',
+          dark:    '#0F766E',
+          surface: '#F0FDFA',
+          border:  '#99F6E4',
         },
         
         // SPECIAL PURPOSE
@@ -73,8 +73,8 @@ module.exports = {
           cream: '#FFFFFF',
           silver: '#717171',
           accent: '#FF5A1F',
-          dark: '#1A1A2E',
-          glass: '#484848',
+          dark: '#1A1A1A',
+          glass: '#2A2A2A',
           neutral: {
             0: '#FFFFFF',
             50: '#FAFAFA',

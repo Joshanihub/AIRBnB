@@ -123,7 +123,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
+        throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY.');
       }
 
       const phone = formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`;
@@ -170,7 +170,7 @@ export default function RegisterPage() {
           <div className="relative z-10">
 
           <div className="text-center mb-10">
-            <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">Join AIRBnb</h1>
+            <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">Join Hearth</h1>
             <p className="text-bnb-silver/60 text-sm">Start your journey into premium comfort.</p>
           </div>
 

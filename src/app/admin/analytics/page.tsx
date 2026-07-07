@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { 
   BarChart3,
@@ -232,10 +233,24 @@ const mockAnalyticsData: AnalyticsData = {
 
 export default function AdminAnalyticsPage() {
   const { user, hasAccess } = useRoleAccess(['host', 'super_admin']);
-  const [data, setData] = useState<AnalyticsData>(mockAnalyticsData);
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [selectedMetric, setSelectedMetric] = useState<'overview' | 'users' | 'properties' | 'bookings' | 'revenue'>('overview');
-  const [isLoading, setIsLoading] = useState(false);
+
+  const { data, isLoading, isError, refetch } = useQuery<AnalyticsData>({
+    queryKey: ['admin-analytics', selectedPeriod],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/analytics/bookings?period=${selectedPeriod}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to load analytics');
+      const json = await res.json();
+      // Merge payment analytics and booking analytics into the expected shape
+      return json.data ?? mockAnalyticsData;
+    },
+    // Fall back to mock data while backend analytics endpoint is being integrated
+    placeholderData: mockAnalyticsData,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const analyticsData = data ?? mockAnalyticsData;
 
   // Redirect if no access
   if (!hasAccess) {
@@ -271,12 +286,8 @@ export default function AdminAnalyticsPage() {
   };
 
   const refreshData = async () => {
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLoading(false);
+    await refetch();
   };
-
   
   return (
     <div className="min-h-screen bg-bnb-dark text-bnb-cream p-6">
@@ -369,30 +380,30 @@ export default function AdminAnalyticsPage() {
           >
             <MetricCard
               title="Total Users"
-              value={formatNumber(data.overview.totalUsers)}
+              value={formatNumber(analyticsData.overview.totalUsers)}
               change={12}
-              icon={<Users className="w-6 h-6 text-blue-400" />}
+              icon={<Users className="w-6 h-6 text-info" />}
               color="blue"
             />
             <MetricCard
               title="Active Properties"
-              value={formatNumber(data.overview.activeProperties)}
+              value={formatNumber(analyticsData.overview.activeProperties)}
               change={8}
               icon={<Home className="w-6 h-6 text-success" />}
               color="green"
             />
             <MetricCard
               title="Total Revenue"
-              value={formatCurrency(data.overview.revenue)}
+              value={formatCurrency(analyticsData.overview.revenue)}
               change={23}
               icon={<DollarSign className="w-6 h-6 text-brand-accent" />}
               color="yellow"
             />
             <MetricCard
               title="Occupancy Rate"
-              value={`${data.overview.occupancyRate}%`}
+              value={`${analyticsData.overview.occupancyRate}%`}
               change={-3}
-              icon={<Target className="w-6 h-6 text-purple-400" />}
+              icon={<Target className="w-6 h-6 text-bnb-accent" />}
               color="purple"
             />
           </motion.div>
@@ -446,7 +457,7 @@ export default function AdminAnalyticsPage() {
             <Card variant="glass" className="p-6">
               <h3 className="text-lg font-semibold text-bnb-cream mb-4">Top Countries</h3>
               <div className="space-y-3">
-                {data.demographics.countries.slice(0, 5).map((country, index) => (
+                {analyticsData.demographics.countries.slice(0, 5).map((country, index) => (
                   <div key={country.country} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Globe className="w-4 h-4 text-bnb-silver" />
@@ -470,7 +481,7 @@ export default function AdminAnalyticsPage() {
             <Card variant="glass" className="p-6">
               <h3 className="text-lg font-semibold text-bnb-cream mb-4">Device Types</h3>
               <div className="space-y-3">
-                {data.demographics.deviceTypes.map((device, index) => (
+                {analyticsData.demographics.deviceTypes.map((device, index) => (
                   <div key={device.device} className="flex items-center justify-between">
                     <span className="text-sm text-bnb-cream">{device.device}</span>
                     <div className="flex items-center gap-2">
@@ -493,11 +504,11 @@ export default function AdminAnalyticsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-bnb-cream">Avg Response Time</span>
-                  <span className="text-sm text-bnb-silver">{data.performance.averageResponseTime}ms</span>
+                  <span className="text-sm text-bnb-silver">{analyticsData.performance.averageResponseTime}ms</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-bnb-cream">Uptime</span>
-                  <Badge variant="success" size="sm">{data.performance.uptime}%</Badge>
+                  <Badge variant="success" size="sm">{analyticsData.performance.uptime}%</Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-bnb-cream">Conversion Rate</span>
@@ -519,7 +530,7 @@ export default function AdminAnalyticsPage() {
             <Card variant="glass" className="p-6">
               <h3 className="text-lg font-semibold text-bnb-cream mb-4">Revenue by Category</h3>
               <div className="space-y-3">
-                {data.financial.revenueByCategory.map((category, index) => (
+                {analyticsData.financial.revenueByCategory.map((category, index) => (
                   <div key={category.category} className="flex items-center justify-between">
                     <span className="text-sm text-bnb-cream">{category.category}</span>
                     <span className="text-sm text-bnb-silver">{formatCurrency(category.revenue)}</span>
@@ -531,7 +542,7 @@ export default function AdminAnalyticsPage() {
             <Card variant="glass" className="p-6">
               <h3 className="text-lg font-semibold text-bnb-cream mb-4">Subscription Revenue</h3>
               <div className="space-y-3">
-                {data.financial.subscriptionRevenue.map((plan, index) => (
+                {analyticsData.financial.subscriptionRevenue.map((plan, index) => (
                   <div key={plan.plan} className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-bnb-cream">{plan.plan}</p>

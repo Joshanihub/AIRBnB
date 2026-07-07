@@ -67,9 +67,9 @@ export const Footer = () => {
     {
       title: t('footer.hosting_solutions'),
       links: [
-        { name: t('footer.airbnb_your_home'), href: "/become-owner" },
-        { name: t('footer.airbnb_your_experience'), href: "/experiences" },
-        { name: t('footer.airbnb_your_service'), href: "/services" },
+        { name: t('footer.hearth_your_home'), href: "/become-owner" },
+        { name: t('footer.hearth_your_experience'), href: "/experiences" },
+        { name: t('footer.hearth_your_service'), href: "/services" },
         { name: t('footer.aircover_hosts'), href: "/aircover" },
         { name: t('footer.earnings_payouts'), href: "/host/earnings" },
         { name: t('footer.cohost_management'), href: "/host/cohost" },
@@ -187,13 +187,13 @@ export const Footer = () => {
           {/* Brand Identity Column */}
           <div className="col-span-2 space-y-10">
             <div className="space-y-6">
-              <Link href="/" className="flex items-center gap-4 group w-fit" aria-label="AIRBnb Home">
+              <Link href="/" className="flex items-center gap-4 group w-fit" aria-label="Hearth Home">
                 <div className="w-14 h-14 bg-bnb-accent rounded-[20px] flex items-center justify-center shadow-2xl shadow-bnb-accent/30 group-hover:rotate-6 transition-transform duration-500">
                   <span className="text-bnb-cream text-3xl font-black italic">A</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-black text-4xl tracking-tighter text-bnb-cream leading-none">
-                    AIRBnb
+                    Hearth
                   </span>
                   <p className="text-[10px] uppercase tracking-[0.3em] font-black text-bnb-accent mt-1">
                     {t('landing.global_os')}
@@ -299,7 +299,7 @@ export const Footer = () => {
         {/* Bottom bar: copyright + language/currency + privacy */}
         <div className="border-t border-white/5 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center gap-3 text-[12px] text-bnb-silver/40">
-            <span>© {new Date().getFullYear()} AIRBnb, Inc.</span>
+            <span>© {new Date().getFullYear()} Hearth, Inc.</span>
             <span className="text-bnb-silver/20">·</span>
             <Link href="/legal/privacy" className="hover:text-bnb-silver transition-colors">{t('footer.privacy')}</Link>
             <span className="text-bnb-silver/20">·</span>

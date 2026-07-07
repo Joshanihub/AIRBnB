@@ -95,7 +95,7 @@ load_env_file() {
 
 echo -e "${BLUE}"
 echo "╔════════════════════════════════════════════════════════════╗"
-echo "║     AIRBnB ENVIRONMENT VERIFICATION                         ║"
+echo "║     Hearth ENVIRONMENT VERIFICATION                         ║"
 echo "║     Checking all required env variables                     ║"
 echo "║     Time: ~5 minutes                                        ║"
 echo "╚════════════════════════════════════════════════════════════╝"

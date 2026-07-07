@@ -2,7 +2,7 @@ import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
 
 export interface CreateBookingInput {
-  user_id: string;
+  user_id: string; // guest_id
   room_id: string;
   check_in: string; // ISO date string
   check_out: string; // ISO date string
@@ -33,7 +33,7 @@ class BookingsService {
     roomId: string,
     checkIn: string,
     checkOut: string,
-    excludeBookingId?: number
+    excludeBookingId?: string
   ): Promise<boolean> {
     try {
       const checkInDate = new Date(checkIn);
@@ -53,7 +53,7 @@ class BookingsService {
         .from('bookings')
         .select('id, check_in, check_out, status')
         .eq('room_id', roomId)
-        .in('status', ['pending', 'confirmed', 'checked_in']);
+        .in('status', ['PENDING', 'CONFIRMED', 'CHECKED_IN']);
 
       if (excludeBookingId) {
         query = query.neq('id', excludeBookingId);
@@ -87,12 +87,12 @@ class BookingsService {
   /**
    * Validate room and user existence
    */
-  async validateBookingPrerequisites(roomId: string, userId: string): Promise<void> {
+  async validateBookingPrerequisites(roomId: string, userId: string): Promise<Record<string, unknown>> {
     try {
       // Check if room exists and is published
       const { data: room, error: roomError } = await supabaseAdmin
         .from('rooms')
-        .select('id, is_published, is_active, owner_id')
+        .select('id, status, host_id, price_per_night')
         .eq('id', roomId)
         .single();
 
@@ -100,19 +100,19 @@ class BookingsService {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (!room.is_published || !room.is_active) {
+      if (room.status !== 'PUBLISHED') {
         throw new Error('Room is not available for booking');
       }
 
       // Cannot book own room
-      if (room.owner_id === userId) {
+      if (room.host_id === userId) {
         throw new Error('You cannot book your own listing');
       }
 
-      // Check if user exists
+      // Check if user exists (profiles)
       const { data: user, error: userError } = await supabaseAdmin
-        .from('users')
-        .select('id, is_active, role')
+        .from('profiles')
+        .select('id, role')
         .eq('id', userId)
         .single();
 
@@ -120,9 +120,7 @@ class BookingsService {
         throw new Error(`User ${userId} not found`);
       }
 
-      if (!user.is_active) {
-        throw new Error('User account is inactive');
-      }
+      return room;
     } catch (err) {
       logger.error(`Booking prerequisites validation failed: ${err}`);
       throw err;
@@ -178,13 +176,18 @@ class BookingsService {
   /**
    * Create a new booking with full validation
    */
-  async createBooking(input: CreateBookingInput): Promise<any> {
+  async createBooking(input: CreateBookingInput): Promise<Record<string, unknown>> {
     try {
       // Validate input
       this.validateBookingInput(input);
 
       // Validate prerequisites
-      await this.validateBookingPrerequisites(input.room_id, input.user_id);
+      const room = await this.validateBookingPrerequisites(input.room_id, input.user_id);
+      
+      const checkInDate = new Date(input.check_in);
+      const checkOutDate = new Date(input.check_out);
+      const nights = this.calculateNights(checkInDate, checkOutDate);
+      const serverTotalPrice = (room.price_per_night as number) * nights;
 
       // Check availability
       const isAvailable = await this.checkAvailability(input.room_id, input.check_in, input.check_out);
@@ -197,12 +200,14 @@ class BookingsService {
       const { data: booking, error } = await supabaseAdmin
         .from('bookings')
         .insert({
-          user_id: input.user_id,
+          guest_id: input.user_id,
           room_id: input.room_id,
           check_in: input.check_in,
           check_out: input.check_out,
-          status: 'pending',
-          total_amount: input.total_amount,
+          status: 'PENDING',
+          total_price: serverTotalPrice,
+          guests: input.guests_count || 1,
+          currency: input.currency || 'KES',
         })
         .select('*')
         .single();
@@ -222,14 +227,14 @@ class BookingsService {
   /**
    * Get booking by ID
    */
-  async getBooking(bookingId: string): Promise<any> {
+  async getBooking(bookingId: string): Promise<Record<string, unknown>> {
     try {
       const { data: booking, error } = await supabaseAdmin
         .from('bookings')
         .select(`
           *,
-          users(id, name, email, phone, profile_picture_url),
-          rooms(id, name, description, price_per_night, capacity, address, images:room_images(*))
+          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
+          room:rooms!room_id(id, title, description, price_per_night, max_guests, location, images:room_images(*))
         `)
         .eq('id', bookingId)
         .single();
@@ -248,20 +253,20 @@ class BookingsService {
   /**
    * Get bookings for a user
    */
-  async getUserBookings(userId: string, status?: string): Promise<any[]> {
+  async getUserBookings(userId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
       let query = supabaseAdmin
         .from('bookings')
         .select(`
           *,
-          rooms(id, name, price_per_night, capacity, address, images:room_images(*)),
-          payments(id, status, paid_at)
+          room:rooms!room_id(id, title, price_per_night, max_guests, location, images:room_images(*)),
+          payments(id, status, created_at)
         `)
-        .eq('user_id', userId)
+        .eq('guest_id', userId)
         .order('created_at', { ascending: false });
 
       if (status) {
-        query = query.eq('status', status);
+        query = query.eq('status', status.toUpperCase());
       }
 
       const { data: bookings, error } = await query;
@@ -280,21 +285,21 @@ class BookingsService {
   /**
    * Get bookings for a host (as room owner)
    */
-  async getHostBookings(hostId: string, status?: string): Promise<any[]> {
+  async getHostBookings(hostId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
       let query = supabaseAdmin
         .from('bookings')
         .select(`
           *,
-          rooms!inner(id, owner_id),
-          users(id, name, email, phone, profile_picture_url),
-          payments(id, status, paid_at)
+          room:rooms!inner(id, host_id),
+          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
+          payments(id, status, created_at)
         `)
-        .eq('rooms.owner_id', hostId)
+        .eq('room.host_id', hostId)
         .order('created_at', { ascending: false });
 
       if (status) {
-        query = query.eq('status', status);
+        query = query.eq('status', status.toUpperCase());
       }
 
       const { data: bookings, error } = await query;
@@ -313,18 +318,19 @@ class BookingsService {
   /**
    * Update booking status
    */
-  async updateBookingStatus(bookingId: string, status: string, userId?: string): Promise<any> {
+  async updateBookingStatus(bookingId: string, status: string, userId?: string): Promise<Record<string, unknown>> {
     try {
-      const validStatuses = ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'];
+      const validStatuses = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED'];
+      const dbStatus = status.toUpperCase();
 
-      if (!validStatuses.includes(status)) {
+      if (!validStatuses.includes(dbStatus)) {
         throw new Error(`Invalid status: ${status}`);
       }
 
       // Get current booking to validate ownership if needed
       const { data: booking, error: getError } = await supabaseAdmin
         .from('bookings')
-        .select('id, user_id, room_id, status')
+        .select('id, guest_id, room_id, status')
         .eq('id', bookingId)
         .single();
 
@@ -334,14 +340,14 @@ class BookingsService {
 
       // If userId provided, verify they own this booking or the room
       if (userId) {
-        const isOwner = booking.user_id === userId;
+        const isOwner = booking.guest_id === userId;
         const { data: room } = await supabaseAdmin
           .from('rooms')
-          .select('owner_id')
+          .select('host_id')
           .eq('id', booking.room_id)
           .single();
 
-        const isRoomOwner = room?.owner_id === userId;
+        const isRoomOwner = room?.host_id === userId;
 
         if (!isOwner && !isRoomOwner) {
           throw new Error('Unauthorized to update this booking');
@@ -349,13 +355,13 @@ class BookingsService {
       }
 
       // Cannot cancel a completed booking
-      if (booking.status === 'checked_out' && status === 'cancelled') {
+      if (booking.status === 'CHECKED_OUT' && dbStatus === 'CANCELLED') {
         throw new Error('Cannot cancel a completed booking');
       }
 
       const { data: updatedBooking, error } = await supabaseAdmin
         .from('bookings')
-        .update({ status })
+        .update({ status: dbStatus })
         .eq('id', bookingId)
         .select('*')
         .single();
@@ -364,7 +370,7 @@ class BookingsService {
         throw error;
       }
 
-      logger.info(`Booking status updated: ID=${bookingId}, Status=${status}`);
+      logger.info(`Booking status updated: ID=${bookingId}, Status=${dbStatus}`);
       return updatedBooking;
     } catch (err) {
       logger.error(`Update booking status failed: ${err}`);
@@ -375,12 +381,12 @@ class BookingsService {
   /**
    * Cancel booking (refund logic handled separately)
    */
-  async cancelBooking(bookingId: string, userId?: string): Promise<any> {
+  async cancelBooking(bookingId: string, userId?: string): Promise<Record<string, unknown>> {
     try {
       // Get current booking
       const { data: booking } = await supabaseAdmin
         .from('bookings')
-        .select('id, user_id, status')
+        .select('id, guest_id, status')
         .eq('id', bookingId)
         .single();
 
@@ -389,16 +395,16 @@ class BookingsService {
       }
 
       // Verify ownership
-      if (userId && booking.user_id !== userId) {
+      if (userId && booking.guest_id !== userId) {
         throw new Error('Unauthorized to cancel this booking');
       }
 
       // Cannot cancel if already checked out or already cancelled
-      if (['checked_out', 'cancelled'].includes(booking.status)) {
+      if (['CHECKED_OUT', 'CANCELLED'].includes(booking.status)) {
         throw new Error(`Cannot cancel booking with status: ${booking.status}`);
       }
 
-      return this.updateBookingStatus(bookingId, 'cancelled', userId);
+      return this.updateBookingStatus(bookingId, 'CANCELLED', userId);
     } catch (err) {
       logger.error(`Cancel booking failed: ${err}`);
       throw err;
@@ -408,7 +414,7 @@ class BookingsService {
   /**
    * Get bookings by date range (for admin/reporting)
    */
-  async getBookingsByDateRange(startDate: string, endDate: string, roomId?: number): Promise<any[]> {
+  async getBookingsByDateRange(startDate: string, endDate: string, roomId?: string): Promise<Record<string, unknown>[]> {
     try {
       let query = supabaseAdmin
         .from('bookings')

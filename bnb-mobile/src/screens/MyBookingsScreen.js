@@ -15,6 +15,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Calendar, MapPin, DollarSign, Clock } from 'lucide-react-native';
+import { bookingsAPI } from '../services/api';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -38,48 +39,26 @@ const typography = {
 };
 
 // =============================================================================
-// NOTES
-// =============================================================================
-// This screen uses mock data for demonstration
-// Booking service integration can be added when backend is connected
-// =============================================================================
-// MOCK DATA
-// =============================================================================
-const mockBookings = [
-  {
-    id: 1,
-    room: { name: 'Luxury Beach Villa', location: 'Malibu, CA', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' },
-    check_in: '2024-02-15',
-    check_out: '2024-02-20',
-    total_price: 1750,
-    status: 'confirmed',
-  },
-  {
-    id: 2,
-    room: { name: 'Mountain Retreat', location: 'Aspen, CO', image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=400' },
-    check_in: '2024-03-01',
-    check_out: '2024-03-05',
-    total_price: 1100,
-    status: 'pending',
-  },
-];
-
-// =============================================================================
 // MAIN COMPONENT
 // =============================================================================
 export default function MyBookingsScreen({ navigation }) {
-  const [bookings, setBookings] = useState(mockBookings);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
 
   const fetchBookings = useCallback(async () => {
     setLoading(true);
     try {
-      // Use mock data for now - booking service integration can be added later
-      setBookings(mockBookings);
+      setError(null);
+      const response = await bookingsAPI.getAll();
+      setBookings(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.error('Fetch bookings error:', err);
-      setBookings(mockBookings);
+      if (__DEV__) {
+        console.warn('Bookings unavailable:', err?.message || err);
+      }
+      setError('Bookings are unavailable right now');
+      setBookings([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,16 +90,16 @@ export default function MyBookingsScreen({ navigation }) {
       activeOpacity={0.9}
     >
       <Image 
-        source={{ uri: item.room?.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400' }}
+        source={item.room?.image || item.room?.image_url || item.Room?.image || item.Room?.image_url ? { uri: item.room?.image || item.room?.image_url || item.Room?.image || item.Room?.image_url } : require('../../assets/icon.png')}
         style={styles.bookingImage}
         alt={`${item.room?.name || 'Property'} in ${item.room?.location || 'Location'}`}
         accessibilityLabel={`${item.room?.name || 'Property'} in ${item.room?.location || 'Location'}`}
       />
       <View style={styles.bookingContent}>
-        <Text style={styles.bookingTitle}>{item.room?.name || 'Property'}</Text>
+        <Text style={styles.bookingTitle}>{item.room?.name || item.Room?.name || 'Property'}</Text>
         <View style={styles.bookingLocation}>
           <MapPin size={12} color={COLORS.silver} />
-          <Text style={styles.bookingLocationText}>{item.room?.location || 'Location'}</Text>
+          <Text style={styles.bookingLocationText}>{item.room?.location || item.Room?.location || item.Room?.address || 'Location'}</Text>
         </View>
         <View style={styles.bookingDates}>
           <Calendar size={12} color={COLORS.accent} />
@@ -132,7 +111,7 @@ export default function MyBookingsScreen({ navigation }) {
           <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
             <Text style={styles.statusText}>{item.status}</Text>
           </View>
-          <Text style={styles.bookingPrice}>${item.total_price}</Text>
+          <Text style={styles.bookingPrice}>${item.total_price || item.total_amount || 0}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -157,13 +136,13 @@ export default function MyBookingsScreen({ navigation }) {
         <View style={styles.emptyContainer}>
           <Calendar size={64} color={COLORS.silver} />
           <Text style={styles.emptyTitle}>No bookings yet</Text>
-          <Text style={styles.emptySubtitle}>Start exploring and book your first stay!</Text>
+          <Text style={styles.emptySubtitle}>{error || 'Start exploring and book your first stay!'}</Text>
         </View>
       ) : (
         <FlatList
           data={bookings}
           renderItem={renderBookingItem}
-          keyExtractor={(item) => item.id?.toString()}
+          keyExtractor={(item, index) => item.id?.toString() || `booking-${index}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

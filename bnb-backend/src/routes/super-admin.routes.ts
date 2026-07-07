@@ -3,6 +3,7 @@
  * All routes require super admin role
  */
 
+import { z } from 'zod';
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireSuperAdmin, superAdminAuditLogger } from '../middleware/super-admin.middleware.js';
@@ -25,8 +26,14 @@ import {
   handleUpdateUser,
   handleUpdateBookingStatus,
 } from '../controllers/super-admin.controller.js';
+import { validateRequest, anyUuidParams, updateProfileSchema, updateBookingStatusSchema } from '../middleware/validate.js';
 
 const router = Router();
+
+// Shared body schemas for super-admin actions
+const reasonBody = z.object({ reason: z.string().min(1).max(500) });
+const reasonBodyOptional = z.object({ reason: z.string().max(500).optional() });
+const refundBody = z.object({ amount: z.coerce.number().positive(), reason: z.string().min(1).max(500) });
 
 /**
  * All routes require authentication + super admin role
@@ -95,61 +102,32 @@ router.get('/properties', handleGetProperties);
  * POST /api/v1/super-admin/hosts/:hostId/approve
  * Approve a host
  */
-router.post('/hosts/:hostId/approve', handleApproveHost);
-
-/**
- * POST /api/v1/super-admin/hosts/:hostId/suspend
- * Suspend/reject a host
- * Body: { reason: string }
- */
-router.post('/hosts/:hostId/suspend', handleSuspendHost);
+router.post('/hosts/:hostId/approve', validateRequest({ params: anyUuidParams }), handleApproveHost);
+router.post('/hosts/:hostId/suspend', validateRequest({ params: anyUuidParams, body: reasonBody }), handleSuspendHost);
 
 /**
  * POST /api/v1/super-admin/users/:userId/deactivate
  * Deactivate a user account
  * Body: { reason: string }
  */
-router.post('/users/:userId/deactivate', handleDeactivateUser);
-
-/**
- * POST /api/v1/super-admin/users/:userId/reactivate
- * Reactivate a user account
- */
-router.post('/users/:userId/reactivate', handleReactivateUser);
-
-/**
- * POST /api/v1/super-admin/users/:userId/ban
- * Ban a user (permanent)
- * Body: { reason: string }
- */
-router.post('/users/:userId/ban', handleBanUser);
+router.post('/users/:userId/deactivate', validateRequest({ params: anyUuidParams, body: reasonBody }), handleDeactivateUser);
+router.post('/users/:userId/reactivate', validateRequest({ params: anyUuidParams }), handleReactivateUser);
+router.post('/users/:userId/ban', validateRequest({ params: anyUuidParams, body: reasonBody }), handleBanUser);
 
 /**
  * POST /api/v1/super-admin/bookings/:bookingId/cancel
  * Cancel a booking
  * Body: { reason: string }
  */
-router.post('/bookings/:bookingId/cancel', handleCancelBooking);
-
-/**
- * POST /api/v1/super-admin/bookings/:bookingId/refund
- * Process a refund for a booking
- * Body: { amount: number, reason: string }
- */
-router.post('/bookings/:bookingId/refund', handleRefundBooking);
+router.post('/bookings/:bookingId/cancel', validateRequest({ params: anyUuidParams, body: reasonBody }), handleCancelBooking);
+router.post('/bookings/:bookingId/refund', validateRequest({ params: anyUuidParams, body: refundBody }), handleRefundBooking);
 
 /**
  * PATCH /api/v1/super-admin/users/:userId
  * Update user information
  * Body: { name?: string, email?: string, phone?: string, role?: string }
  */
-router.patch('/users/:userId', handleUpdateUser);
-
-/**
- * PATCH /api/v1/super-admin/bookings/:bookingId/status
- * Update booking status
- * Body: { status: string, reason?: string }
- */
-router.patch('/bookings/:bookingId/status', handleUpdateBookingStatus);
+router.patch('/users/:userId', validateRequest({ params: anyUuidParams, body: updateProfileSchema.partial() }), handleUpdateUser);
+router.patch('/bookings/:bookingId/status', validateRequest({ params: anyUuidParams, body: updateBookingStatusSchema }), handleUpdateBookingStatus);
 
 export default router;

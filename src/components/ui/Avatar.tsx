@@ -76,15 +76,15 @@ export const Avatar: React.FC<AvatarProps> = ({
     
     const colors = [
       'bg-error',
-      'bg-blue-500',
+      'bg-info',
       'bg-success',
       'bg-warning',
-      'bg-purple-500',
       'bg-bnb-accent',
-      'bg-indigo-500',
+      'bg-bnb-accent',
+      'bg-info',
       'bg-teal-500',
       'bg-bnb-accent',
-      'bg-cyan-500',
+      'bg-info',
     ];
     
     return colors[Math.abs(hash) % colors.length];

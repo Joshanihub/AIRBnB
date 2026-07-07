@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: string }) {
     success: { cls: 'bg-success/15 text-success border-success/20', icon: CheckCircle },
     failed: { cls: 'bg-error/15 text-error border-error/20', icon: XCircle },
     pending: { cls: 'bg-bnb-accent/15 text-bnb-accent border-bnb-accent/20', icon: Clock },
-    refunded: { cls: 'bg-blue-500/15 text-blue-400 border-blue-500/20', icon: RefreshCw },
+    refunded: { cls: 'bg-info/15 text-info border-info/20', icon: RefreshCw },
   };
   const cfg = map[s] || { cls: 'bg-bnb-silver/10 text-bnb-silver border-bnb-silver/20', icon: Clock };
   const Icon = cfg.icon;
