@@ -64,7 +64,7 @@ export default function GiftCardsPage() {
                     placeholder="Enter amount"
                     value={customAmount}
                     onChange={e => { setCustomAmount(e.target.value); setSelectedAmount(null); }}
-                    className="flex-1 bg-transparent text-bnb-cream outline-none text-sm font-semibold placeholder:text-bnb-silver/30"
+                    className="flex-1 bg-transparent text-bnb-cream outline-none text-sm font-semibold placeholder:text-white/55"
                   />
                 </div>
               </div>
@@ -80,7 +80,7 @@ export default function GiftCardsPage() {
                   placeholder="e.g. Jane Doe"
                   value={recipientName}
                   onChange={e => setRecipientName(e.target.value)}
-                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent transition-colors text-sm"
+                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent transition-colors text-sm"
                 />
               </div>
               <div>
@@ -90,7 +90,7 @@ export default function GiftCardsPage() {
                   placeholder="jane@example.com"
                   value={recipientEmail}
                   onChange={e => setRecipientEmail(e.target.value)}
-                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent transition-colors text-sm"
+                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent transition-colors text-sm"
                 />
               </div>
               <div>
@@ -100,7 +100,7 @@ export default function GiftCardsPage() {
                   placeholder="Add a personal note..."
                   value={message}
                   onChange={e => setMessage(e.target.value)}
-                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent transition-colors text-sm resize-none"
+                  className="w-full px-4 py-3 bg-bnb-silver/5 border border-bnb-silver/20 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent transition-colors text-sm resize-none"
                 />
               </div>
             </div>

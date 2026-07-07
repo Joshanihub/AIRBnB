@@ -314,7 +314,7 @@ export default function HostEarningsPage() {
             {revenueData.length > 0 ? (
               <SimpleBarChart data={revenueData} />
             ) : (
-              <div className="h-32 flex items-center justify-center text-bnb-silver/30 text-sm">
+              <div className="h-32 flex items-center justify-center text-white/55 text-sm">
                 <BarChart3 className="w-8 h-8 mx-auto mb-2 opacity-40" />
               </div>
             )}
@@ -343,7 +343,7 @@ export default function HostEarningsPage() {
                     placeholder="0.00"
                     value={payoutAmount}
                     onChange={e => setPayoutAmount(e.target.value)}
-                    className="flex-1 py-3 pr-3 bg-transparent text-bnb-cream text-sm outline-none placeholder:text-bnb-silver/20"
+                    className="flex-1 py-3 pr-3 bg-transparent text-bnb-cream text-sm outline-none placeholder:text-white/45"
                   />
                 </div>
               </div>
@@ -410,7 +410,7 @@ export default function HostEarningsPage() {
                   <tbody className="divide-y divide-white/5">
                     {payments.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-6 py-12 text-center text-bnb-silver/30 text-sm">
+                        <td colSpan={6} className="px-6 py-12 text-center text-white/55 text-sm">
                           No payments found for this period.
                         </td>
                       </tr>
@@ -446,7 +446,7 @@ export default function HostEarningsPage() {
                               <Download className="w-4 h-4" />
                             </button>
                           ) : (
-                            <Clock className="w-4 h-4 text-bnb-silver/20 mx-auto" />
+                            <Clock className="w-4 h-4 text-white/45 mx-auto" />
                           )}
                         </td>
                       </tr>
@@ -497,7 +497,7 @@ export default function HostEarningsPage() {
                 <tbody className="divide-y divide-white/5">
                   {payouts.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-bnb-silver/30 text-sm">
+                      <td colSpan={5} className="px-6 py-12 text-center text-white/55 text-sm">
                         No payouts yet. Request your first payout above.
                       </td>
                     </tr>

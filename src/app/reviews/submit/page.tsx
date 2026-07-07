@@ -40,7 +40,7 @@ function StarRating({ value, onChange, size = 'md' }: { value: number; onChange:
             className={`${sz} transition-colors ${
               star <= (hovered || value)
                 ? 'fill-brand-accent text-brand-accent'
-                : 'text-bnb-silver/20 fill-transparent'
+                : 'text-white/45 fill-transparent'
             }`}
           />
         </button>
@@ -263,11 +263,11 @@ function SubmitReviewContent() {
               minLength={10}
               rows={5}
               placeholder="Tell guests what you loved, what could be better, and anything they should know before booking..."
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors text-sm resize-none"
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent/50 transition-colors text-sm resize-none"
             />
             <div className="flex justify-between mt-2 text-xs">
               <span className={comment.length < 10 ? 'text-error/60' : 'text-bnb-silver/40'}>{comment.length} chars (min 10)</span>
-              <span className="text-bnb-silver/30">Reviews are public</span>
+              <span className="text-white/55">Reviews are public</span>
             </div>
           </div>
 

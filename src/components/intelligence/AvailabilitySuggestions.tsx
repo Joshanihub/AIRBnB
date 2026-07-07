@@ -96,7 +96,7 @@ export function AvailabilitySuggestions({
           </div>
           <div className="text-left">
             <p className="text-sm font-bold text-bnb-cream">Availability Insights</p>
-            <p className="text-[10px] font-bold text-bnb-silver/30 uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-white/55 uppercase tracking-widest">
               AI-powered booking intelligence
             </p>
           </div>
@@ -111,8 +111,8 @@ export function AvailabilitySuggestions({
           )}
           {isLoading && <Loader2 className="w-4 h-4 animate-spin text-bnb-accent" />}
           {isExpanded
-            ? <ChevronUp className="w-4 h-4 text-bnb-silver/30" />
-            : <ChevronDown className="w-4 h-4 text-bnb-silver/30" />
+            ? <ChevronUp className="w-4 h-4 text-white/55" />
+            : <ChevronDown className="w-4 h-4 text-white/55" />
           }
         </div>
       </button>

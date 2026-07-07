@@ -197,7 +197,7 @@ export default function HostHomesPage() {
       {/* Properties Grid */}
       {displayed.length === 0 ? (
         <div className="text-center py-20 glass-panel rounded-2xl border-dashed border-white/10">
-          <Home className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
+          <Home className="w-12 h-12 text-white/45 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-bnb-cream mb-2">No properties here</h3>
           <p className="text-bnb-silver/40 text-sm mb-6">
             {properties.length === 0 ? 'Add your first property to start earning.' : 'No properties match this filter.'}

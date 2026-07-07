@@ -100,7 +100,7 @@ export default function TeamManagementPage() {
         <GatedFeature featureCode="TEAM_EXPANSION">
             <form onSubmit={handleAddMember} className="flex gap-3 w-full lg:w-auto">
                 <div className="relative flex-1 lg:w-80">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/20" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45" />
                     <input
                         type="email"
                         required
@@ -125,7 +125,7 @@ export default function TeamManagementPage() {
                           <ShieldCheck size={18} className="text-bnb-accent" /> Active Team Members
                       </h3>
                       <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-bnb-silver/20" />
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/45" />
                           <input type="text" placeholder="Filter team..." className="bg-white/5 border border-white/5 rounded-xl pl-10 pr-4 py-2 text-xs text-bnb-cream outline-none focus:border-bnb-accent/20" />
                       </div>
                   </div>

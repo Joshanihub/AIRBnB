@@ -78,7 +78,7 @@ export function PriceRangeSlider({
           <span className="text-bnb-silver/40 text-xs">{currency} </span>
           <span className="font-bold text-bnb-cream">{low.toLocaleString()}</span>
         </div>
-        <span className="text-bnb-silver/30 text-xs">–</span>
+        <span className="text-white/55 text-xs">–</span>
         <div className="px-3 py-1.5 bg-white/5 rounded-xl border border-white/10">
           <span className="text-bnb-silver/40 text-xs">{currency} </span>
           <span className="font-bold text-bnb-cream">{high.toLocaleString()}</span>

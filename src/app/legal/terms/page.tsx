@@ -78,7 +78,7 @@ export default function TermsPage() {
           </section>
 
           <div className="text-center pt-12">
-              <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">End of Terms of Service Document</p>
+              <p className="text-[10px] font-bold text-white/45 uppercase tracking-widest">End of Terms of Service Document</p>
           </div>
         </div>
       </div>

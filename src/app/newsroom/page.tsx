@@ -106,7 +106,7 @@ export default function NewsroomPage() {
                 <h3 className="text-bnb-cream font-semibold text-base mb-1 group-hover:text-bnb-accent transition-colors">{item.title}</h3>
                 <p className="text-bnb-silver/50 text-sm leading-relaxed line-clamp-2">{item.excerpt}</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-bnb-silver/30 group-hover:text-bnb-accent transition-colors flex-shrink-0" />
+              <ExternalLink className="w-4 h-4 text-white/55 group-hover:text-bnb-accent transition-colors flex-shrink-0" />
             </Link>
           ))}
         </div>

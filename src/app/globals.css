@@ -265,6 +265,13 @@ textarea:focus {
 }
 .animate-skeleton { animation: skeleton 1.5s ease-in-out infinite; }
 
+/* ─── CONTRAST HELPERS — DARK SURFACE TEXT MINIMUMS ─────────── */
+/* Use these instead of bnb-silver/10–30 on dark backgrounds */
+.text-muted-dark   { color: rgba(255,255,255,0.50); } /* labels, helpers */
+.text-subtle-dark  { color: rgba(255,255,255,0.65); } /* body copy */
+.text-body-dark    { color: rgba(255,255,255,0.80); } /* main content */
+.text-strong-dark  { color: rgba(255,255,255,0.95); } /* headings */
+
 @layer base {
   body {
     @apply bg-bnb-dark text-bnb-text-primary antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;

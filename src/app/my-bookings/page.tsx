@@ -256,7 +256,7 @@ export default function MyBookingsPage() {
             ))
           ) : (
             <div className="text-center py-32 glass-panel rounded-[40px] border-dashed border-white/10">
-              <Clock className="w-16 h-16 text-bnb-silver/20 mx-auto mb-6" />
+              <Clock className="w-16 h-16 text-white/45 mx-auto mb-6" />
               <h3 className="text-2xl font-bold text-bnb-cream">No journeys planned yet</h3>
               <p className="text-bnb-silver/40 mt-2 mb-8">Start your Kenyan adventure today.</p>
               <Link href="/explore">
@@ -331,7 +331,7 @@ export default function MyBookingsPage() {
             </div>
           ) : (
             <div className="text-center py-32 glass-panel rounded-[40px] border-dashed border-white/10">
-              <Heart className="w-16 h-16 text-bnb-silver/20 mx-auto mb-6" />
+              <Heart className="w-16 h-16 text-white/45 mx-auto mb-6" />
               <h3 className="text-2xl font-bold text-bnb-cream">No favorites yet</h3>
               <p className="text-bnb-silver/40 mt-2 mb-8">Save your favorite places by clicking the heart icon.</p>
               <Link href="/explore">

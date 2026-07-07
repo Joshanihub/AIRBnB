@@ -224,9 +224,9 @@ export default function ContentManagementPage() {
               placeholder="Search experiences..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
+              className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/45"
             />
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55" />
           </div>
           <Button onClick={() => setIsAddModalOpen(true)} className="btn-primary h-12 gap-2 px-8">
             <Plus className="w-4 h-4" /> Add Experience
@@ -263,7 +263,7 @@ export default function ContentManagementPage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full bg-white/5 flex items-center justify-center text-bnb-silver/20">
+                          <div className="w-full h-full bg-white/5 flex items-center justify-center text-white/45">
                             <ImageIcon className="w-4 h-4" />
                           </div>
                         )}

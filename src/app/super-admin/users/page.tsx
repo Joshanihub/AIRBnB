@@ -177,7 +177,7 @@ export default function UserManagement() {
               {users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center">
-                    <Users className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <Users className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No users found</p>
                   </td>
                 </tr>

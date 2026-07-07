@@ -235,7 +235,7 @@ export default function MessagingPage() {
     return (
       <div className="h-screen bg-bnb-dark flex items-center justify-center">
         <div className="text-center">
-          <MessageSquare className="w-16 h-16 text-bnb-silver/20 mx-auto mb-4" />
+          <MessageSquare className="w-16 h-16 text-white/45 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-bnb-cream mb-2">Sign in to message</h2>
           <p className="text-bnb-silver mb-6">Log in to chat with hosts and guests</p>
           <Link href="/login?redirect=/messaging">
@@ -305,7 +305,7 @@ export default function MessagingPage() {
             <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-bnb-accent" /></div>
           ) : filteredConversations.length === 0 ? (
             <div className="p-8 text-center">
-              <MessageSquare className="w-10 h-10 text-bnb-silver/20 mx-auto mb-3" />
+              <MessageSquare className="w-10 h-10 text-white/45 mx-auto mb-3" />
               <p className="text-bnb-silver text-sm">No conversations yet</p>
               <Button variant="ghost" size="sm" className="mt-3" onClick={() => setShowNewChat(true)}>
                 Start a conversation
@@ -389,7 +389,7 @@ export default function MessagingPage() {
               <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-bnb-accent" /></div>
             ) : messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
-                <MessageSquare className="w-12 h-12 text-bnb-silver/20 mb-3" />
+                <MessageSquare className="w-12 h-12 text-white/45 mb-3" />
                 <p className="text-bnb-silver">No messages yet. Say hello!</p>
               </div>
             ) : (

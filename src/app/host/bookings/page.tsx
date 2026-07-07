@@ -177,7 +177,7 @@ export default function HostBookingsPage() {
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search by guest name, property..."
-            className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream placeholder:text-bnb-silver/30 text-sm focus:outline-none focus:border-[#FF5A1F]/50"
+            className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream placeholder:text-white/55 text-sm focus:outline-none focus:border-[#FF5A1F]/50"
           />
         </div>
         <select
@@ -197,7 +197,7 @@ export default function HostBookingsPage() {
       {/* Bookings List */}
       {paginated.length === 0 ? (
         <div className="text-center py-20 glass-panel rounded-2xl border-dashed border-white/10">
-          <Calendar className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
+          <Calendar className="w-12 h-12 text-white/45 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-bnb-cream mb-2">No bookings found</h3>
           <p className="text-bnb-silver/40 text-sm">
             {bookings.length === 0

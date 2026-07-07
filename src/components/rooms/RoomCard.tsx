@@ -114,7 +114,7 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
             )}
           </>
         ) : (
-          <div className="w-full h-full bg-white/5 flex items-center justify-center text-bnb-silver/20 font-bold uppercase tracking-widest text-xs">
+          <div className="w-full h-full bg-white/5 flex items-center justify-center text-white/45 font-bold uppercase tracking-widest text-xs">
             {t('common.no_preview_image')}
           </div>
         )}

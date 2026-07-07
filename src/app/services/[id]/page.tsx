@@ -797,7 +797,7 @@ function ServiceDetailPage() {
                             className={`w-4 h-4 ${
                               i < review.rating
                                 ? 'fill-bnb-accent text-bnb-accent'
-                                : 'text-bnb-silver/30'
+                                : 'text-white/55'
                             }`}
                           />
                         ))}
@@ -831,7 +831,7 @@ function ServiceDetailPage() {
                               className={`w-3 h-3 ${
                                 i < (review.communication_rating || 0)
                                   ? 'fill-bnb-accent text-bnb-accent'
-                                  : 'text-bnb-silver/30'
+                                  : 'text-white/55'
                               }`}
                             />
                           ))}
@@ -848,7 +848,7 @@ function ServiceDetailPage() {
                               className={`w-3 h-3 ${
                                 i < (review.value_rating || 0)
                                   ? 'fill-bnb-accent text-bnb-accent'
-                                  : 'text-bnb-silver/30'
+                                  : 'text-white/55'
                               }`}
                             />
                           ))}

@@ -18,7 +18,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 const MapView = dynamic(() => import('@/components/rooms/WebMapView'), {
   ssr: false,
-  loading: () => <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">Initializing Maps...</div>
+  loading: () => <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-white/45 uppercase tracking-widest font-bold">Initializing Maps...</div>
 });
 
 const outcomeIcons: Record<string, any> = {
@@ -261,7 +261,7 @@ function RoomsContent() {
                     <input
                         type="text"
                         placeholder={t('home.placeholder')}
-                        className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
+                        className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/55 text-bnb-cream"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />

@@ -73,7 +73,7 @@ export const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
           <input
             type="text"
             placeholder="Search bookings..."
-            className="w-full pl-12 pr-4 py-2 bg-bnb-glass/20 border border-bnb-silver/20 rounded-xl text-sm focus:ring-2 focus:ring-bnb-accent/20 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
+            className="w-full pl-12 pr-4 py-2 bg-bnb-glass/20 border border-bnb-silver/20 rounded-xl text-sm focus:ring-2 focus:ring-bnb-accent/20 outline-none transition-all placeholder:text-white/55 text-bnb-cream"
           />
         </div>
       </div>

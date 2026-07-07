@@ -185,7 +185,7 @@ const ServiceListItem = ({
                     className={`w-3 h-3 ${
                       i < Math.floor(service.avg_rating || 0)
                         ? 'fill-bnb-accent text-bnb-accent'
-                        : 'text-bnb-silver/30'
+                        : 'text-white/55'
                     }`}
                   />
                 ))}

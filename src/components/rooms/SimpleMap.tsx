@@ -157,7 +157,7 @@ export default function SimpleMap({ rooms }: SimpleMapProps) {
 
   if (!isLoaded || !MapComponent) {
     return (
-      <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">
+      <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-white/45 uppercase tracking-widest font-bold">
         Loading map...
       </div>
     );

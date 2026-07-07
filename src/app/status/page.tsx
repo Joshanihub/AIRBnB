@@ -40,7 +40,7 @@ export default function StatusPage() {
               </div>
               <div className="flex items-center gap-8">
                 <div className="text-right">
-                    <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest leading-none mb-1">Uptime (30d)</p>
+                    <p className="text-[10px] font-bold text-white/45 uppercase tracking-widest leading-none mb-1">Uptime (30d)</p>
                     <p className="text-sm font-black text-bnb-silver/60">{service.uptime}</p>
                 </div>
                 <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${
@@ -56,7 +56,7 @@ export default function StatusPage() {
         {/* Incident History */}
         <div className="space-y-8">
             <h2 className="text-2xl font-black text-bnb-cream tracking-tight flex items-center gap-3">
-                <Clock size={24} className="text-bnb-silver/20" /> Past Incidents
+                <Clock size={24} className="text-white/45" /> Past Incidents
             </h2>
             <div className="space-y-4">
                 {[

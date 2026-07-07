@@ -150,7 +150,7 @@ export default function HostManagement() {
               {hosts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center">
-                    <Home className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <Home className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No hosts found</p>
                   </td>
                 </tr>
@@ -168,7 +168,7 @@ export default function HostManagement() {
                     </div>
                   </td>
                   <td className="px-5 py-4 text-sm text-bnb-silver/70 hidden md:table-cell">
-                    {host.business_name || <span className="text-bnb-silver/30">N/A</span>}
+                    {host.business_name || <span className="text-white/55">N/A</span>}
                   </td>
                   <td className="px-5 py-4">
                     {host.host_approved ? (

@@ -522,7 +522,7 @@ export default function WeatherWidget({
       )}
       
       {/* Last Updated */}
-      <p className="text-center text-[10px] text-bnb-silver/30">
+      <p className="text-center text-[10px] text-white/55">
         Weather data updated {new Date(weather.last_updated).toLocaleString()}
       </p>
     </motion.div>

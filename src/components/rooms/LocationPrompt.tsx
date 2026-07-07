@@ -91,7 +91,7 @@ export const LocationPrompt = ({ onLocationFound }: LocationPromptProps) => {
           </div>
           <button 
             onClick={handleDismiss}
-            className="text-bnb-silver/20 hover:text-bnb-cream transition-colors"
+            className="text-white/45 hover:text-bnb-cream transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

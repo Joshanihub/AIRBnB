@@ -36,7 +36,6 @@ export const Footer = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Render mobile footer on mobile devices
   if (isMobile) {
     return <MobileFooter />;
   }
@@ -44,9 +43,7 @@ export const Footer = () => {
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
-
     setIsSubscribing(true);
-    // TODO: Implement newsletter subscription
     setTimeout(() => {
       setIsSubscribing(false);
       setEmail('');
@@ -126,7 +123,7 @@ export const Footer = () => {
   };
 
   return (
-    <footer id="footer" className="relative bg-bnb-dark border-t border-bnb-gray-200 pt-24 pb-12 overflow-hidden">
+    <footer id="footer" className="relative bg-bnb-dark border-t border-white/10 pt-24 pb-12 overflow-hidden">
       {/* Visual Depth Elements */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-bnb-accent/30 to-transparent" />
       <div className="absolute -bottom-48 -right-48 w-[600px] h-[600px] bg-bnb-accent/[0.03] rounded-full blur-[120px] pointer-events-none" />
@@ -135,24 +132,25 @@ export const Footer = () => {
       <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-16 relative z-10">
 
         {/* Top CTA Section: Newsletter & Brand Hook */}
-        <div className="grid lg:grid-cols-12 gap-12 pb-24 border-b border-white/5 items-center">
+        <div className="grid lg:grid-cols-12 gap-12 pb-24 border-b border-white/10 items-center">
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bnb-accent/10 border border-bnb-accent/20 text-bnb-accent text-[10px] font-black uppercase tracking-[0.2em]">
               <Zap size={14} className="fill-bnb-accent" aria-hidden="true" />
               {t('landing.join_movement')}
             </div>
-            <h2 className="text-4xl md:text-6xl font-black text-bnb-cream tracking-tighter leading-[0.9]">
+            <h2 className="text-4xl md:text-6xl font-black text-white tracking-tighter leading-[0.9]">
               {t('landing.stay_smart')} <br />
-              <span className="text-bnb-silver/40">{t('landing.travel_purpose')}</span>
+              {/* Subtler tagline — lighter grey so it reads */}
+              <span className="text-white/55">{t('landing.travel_purpose')}</span>
             </h2>
-            <p className="text-bnb-silver/60 text-lg max-w-xl font-medium">
+            <p className="text-white/65 text-lg max-w-xl font-medium">
               {t('landing.subscribe_alerts')}
             </p>
           </div>
           <div className="lg:col-span-5">
             <form onSubmit={handleSubscribe} className="relative">
               <div className="glass-panel rounded-[32px] border-white/10 flex items-center group focus-within:border-bnb-accent/50 transition-all duration-500 shadow-2xl bg-white/[0.02] relative overflow-hidden">
-                <div className="pl-6 text-bnb-silver/40 group-focus-within:text-bnb-accent transition-colors">
+                <div className="pl-6 text-white/40 group-focus-within:text-bnb-accent transition-colors">
                   <Mail size={20} aria-hidden="true" />
                 </div>
                 <div className="flex-1 flex items-center">
@@ -161,7 +159,7 @@ export const Footer = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('landing.enter_email')}
-                    className="flex-1 bg-transparent px-4 py-5 text-sm font-bold text-bnb-cream outline-none placeholder:text-bnb-silver/20"
+                    className="flex-1 bg-transparent px-4 py-5 text-sm font-bold text-white outline-none placeholder:text-white/35"
                     aria-label={t('login.email_address')}
                     required
                   />
@@ -175,7 +173,7 @@ export const Footer = () => {
                   </button>
                 </div>
               </div>
-              <p className="mt-4 text-[10px] text-bnb-silver/30 font-bold uppercase tracking-widest text-center lg:text-left px-4">
+              <p className="mt-4 text-[10px] text-white/45 font-bold uppercase tracking-widest text-center lg:text-left px-4">
                 {t('landing.zero_spam')}
               </p>
             </form>
@@ -183,16 +181,16 @@ export const Footer = () => {
         </div>
 
         {/* Main Footer Content: Brand + Link Sections */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 py-16 border-b border-white/5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 py-16 border-b border-white/10">
           {/* Brand Identity Column */}
           <div className="col-span-2 space-y-10">
             <div className="space-y-6">
               <Link href="/" className="flex items-center gap-4 group w-fit" aria-label="Hearth Home">
                 <div className="w-14 h-14 bg-bnb-accent rounded-[20px] flex items-center justify-center shadow-2xl shadow-bnb-accent/30 group-hover:rotate-6 transition-transform duration-500">
-                  <span className="text-bnb-cream text-3xl font-black italic">A</span>
+                  <span className="text-white text-3xl font-black italic">A</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-black text-4xl tracking-tighter text-bnb-cream leading-none">
+                  <span className="font-black text-4xl tracking-tighter text-white leading-none">
                     Hearth
                   </span>
                   <p className="text-[10px] uppercase tracking-[0.3em] font-black text-bnb-accent mt-1">
@@ -200,13 +198,14 @@ export const Footer = () => {
                   </p>
                 </div>
               </Link>
-              <p className="text-bnb-silver/40 text-base leading-relaxed max-w-sm font-medium">
+              {/* Brand description — raised to white/65 for readability */}
+              <p className="text-white/65 text-base leading-relaxed max-w-sm font-medium">
                 {t('landing.subtitle')}
               </p>
             </div>
 
             <div className="flex flex-col gap-6">
-              <p className="text-[10px] font-black text-bnb-cream uppercase tracking-[0.2em]">
+              <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">
                 {t('landing.connect_community')}
               </p>
               <div className="flex items-center gap-3">
@@ -215,7 +214,7 @@ export const Footer = () => {
                     key={social.name}
                     href={social.href}
                     aria-label={`${t('landing.social_media')}: ${social.name}`}
-                    className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-bnb-silver/40 hover:text-bnb-accent hover:border-bnb-accent/30 hover:bg-bnb-accent/5 transition-all duration-500 group"
+                    className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/55 hover:text-bnb-accent hover:border-bnb-accent/30 hover:bg-bnb-accent/5 transition-all duration-500 group"
                   >
                     <span className="group-hover:scale-110 transition-transform">{social.icon}</span>
                   </a>
@@ -227,16 +226,18 @@ export const Footer = () => {
           {/* Dynamic Link Sections */}
           {footerSections.map((section) => (
             <div key={section.title} className="space-y-8">
-              <h4 className="text-[11px] font-black text-bnb-cream uppercase tracking-[0.2em] relative w-fit">
+              {/* Column headers — full white */}
+              <h4 className="text-[11px] font-black text-white uppercase tracking-[0.2em] relative w-fit">
                 {section.title}
                 <span className="absolute -bottom-2 left-0 w-4 h-[2px] bg-bnb-accent" />
               </h4>
               <ul className="space-y-5">
                 {section.links.map((link) => (
                   <li key={link.name}>
+                    {/* Links raised to white/65 — readable on dark bg, accent on hover */}
                     <Link
                       href={link.href}
-                      className="text-[13px] font-bold text-bnb-silver/40 hover:text-bnb-accent transition-all flex items-center gap-2 group w-fit"
+                      className="text-[13px] font-medium text-white/65 hover:text-bnb-accent transition-all flex items-center gap-2 group w-fit"
                     >
                       <span className="group-hover:translate-x-1 transition-transform duration-300">{link.name}</span>
                       <ChevronRight size={12} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-bnb-accent" />
@@ -253,30 +254,28 @@ export const Footer = () => {
 
           <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
             <div className="flex flex-col gap-1 items-center md:items-start">
-              <p className="text-[10px] font-black text-bnb-silver/20 uppercase tracking-[0.3em]">
+              <p className="text-[10px] font-black text-white/50 uppercase tracking-[0.3em]">
                 {t('landing.copyright', { year: new Date().getFullYear() })}
               </p>
-              <p className="text-[9px] font-bold text-bnb-silver/10 uppercase tracking-widest">
+              <p className="text-[9px] font-bold text-white/35 uppercase tracking-widest">
                 {t('landing.tagline_footer')}
               </p>
             </div>
 
-            <div className="h-8 w-[1px] bg-white/5 hidden md:block" aria-hidden="true" />
+            <div className="h-8 w-[1px] bg-white/10 hidden md:block" aria-hidden="true" />
 
-            <div className="flex items-center gap-6 opacity-40 hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-6 opacity-60 hover:opacity-100 transition-opacity">
                <ShieldCheck size={20} className="text-success" aria-hidden="true" />
-               <div className="text-[10px] font-black text-bnb-silver/60 uppercase tracking-[0.2em] flex flex-col">
+               <div className="text-[10px] font-black text-white/65 uppercase tracking-[0.2em] flex flex-col">
                   <span>{t('landing.pci_compliant')}</span>
-                  <span className="text-success/60 font-bold">{t('landing.encrypted')}</span>
+                  <span className="text-success font-bold">{t('landing.encrypted')}</span>
                </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
             <CurrencySelector isOpen={currencySelectorOpen} onToggle={() => setCurrencySelectorOpen(!currencySelectorOpen)} onClose={() => setCurrencySelectorOpen(false)} />
-
             <LanguageSelector isOpen={languageSelectorOpen} onToggle={() => setLanguageSelectorOpen(!languageSelectorOpen)} onClose={() => setLanguageSelectorOpen(false)} />
-
             <button
               onClick={scrollToTop}
               className="w-12 h-12 rounded-2xl bg-bnb-accent/10 border border-bnb-accent/20 flex items-center justify-center text-bnb-accent hover:bg-bnb-accent hover:text-white transition-all group"
@@ -287,25 +286,25 @@ export const Footer = () => {
           </div>
         </div>
 
-        {/* Global Compliance & Payment Partners Row */}
-        <div className="mt-16 flex flex-wrap justify-center items-center gap-12 opacity-10 filter grayscale contrast-200" role="img" aria-label={t('landing.payment_partners')}>
-            <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">VISA</span>
-            <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">MASTERCARD</span>
-            <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">MPESA</span>
-            <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">AMEX</span>
-            <span className="text-xs font-black uppercase tracking-[0.4em] text-bnb-silver">STRIPE</span>
+        {/* Payment Partners Row */}
+        <div className="mt-16 flex flex-wrap justify-center items-center gap-12 opacity-20 filter grayscale contrast-200" role="img" aria-label={t('landing.payment_partners')}>
+            <span className="text-xs font-black uppercase tracking-[0.4em] text-white">VISA</span>
+            <span className="text-xs font-black uppercase tracking-[0.4em] text-white">MASTERCARD</span>
+            <span className="text-xs font-black uppercase tracking-[0.4em] text-white">MPESA</span>
+            <span className="text-xs font-black uppercase tracking-[0.4em] text-white">AMEX</span>
+            <span className="text-xs font-black uppercase tracking-[0.4em] text-white">STRIPE</span>
         </div>
 
-        {/* Bottom bar: copyright + language/currency + privacy */}
-        <div className="border-t border-white/5 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[12px] text-bnb-silver/40">
+        {/* Bottom bar */}
+        <div className="border-t border-white/10 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[12px] text-white/50">
             <span>© {new Date().getFullYear()} Hearth, Inc.</span>
-            <span className="text-bnb-silver/20">·</span>
-            <Link href="/legal/privacy" className="hover:text-bnb-silver transition-colors">{t('footer.privacy')}</Link>
-            <span className="text-bnb-silver/20">·</span>
-            <Link href="/legal/terms" className="hover:text-bnb-silver transition-colors">{t('footer.cancellation')}</Link>
-            <span className="text-bnb-silver/20">·</span>
-            <Link href="/legal/privacy" className="hover:text-bnb-silver transition-colors">{t('footer.your_privacy_choices')}</Link>
+            <span className="text-white/25">·</span>
+            <Link href="/legal/privacy" className="hover:text-white transition-colors">{t('footer.privacy')}</Link>
+            <span className="text-white/25">·</span>
+            <Link href="/legal/terms" className="hover:text-white transition-colors">{t('footer.cancellation')}</Link>
+            <span className="text-white/25">·</span>
+            <Link href="/legal/privacy" className="hover:text-white transition-colors">{t('footer.your_privacy_choices')}</Link>
           </div>
         </div>
       </div>

@@ -177,7 +177,7 @@ export default function ExperiencesPage() {
                   <input
                     type="text"
                     placeholder="Find safaris, tours, activities..."
-                    className="w-full sm:w-96 pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/30 text-bnb-cream"
+                    className="w-full sm:w-96 pl-12 pr-4 py-3.5 bg-white/5 border border-white/5 rounded-2xl text-sm focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/55 text-bnb-cream"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -364,7 +364,7 @@ export default function ExperiencesPage() {
           ) : (
             <div className="col-span-full py-40 text-center">
               <div className="w-20 h-20 bg-white/5 rounded-[30px] mx-auto flex items-center justify-center mb-6">
-                 <Compass className="w-8 h-8 text-bnb-silver/10" />
+                 <Compass className="w-8 h-8 text-white/40" />
               </div>
               <h3 className="text-xl font-bold text-bnb-cream mb-2">No experiences found</h3>
               <p className="text-bnb-silver/40 text-sm max-w-xs mx-auto mb-6">Try adjusting your filters or search query to discover new adventures.</p>

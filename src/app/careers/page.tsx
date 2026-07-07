@@ -74,7 +74,7 @@ export default function CareersPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-6">
-                  <span className="text-[10px] font-black text-bnb-silver/20 uppercase tracking-widest">{job.type}</span>
+                  <span className="text-[10px] font-black text-white/45 uppercase tracking-widest">{job.type}</span>
                   <Button variant="glass" className="h-12 px-8 border-white/5 group-hover:bg-bnb-accent group-hover:text-white transition-all">Apply Now</Button>
                 </div>
               </div>

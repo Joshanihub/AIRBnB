@@ -47,7 +47,7 @@ export default function PressPage() {
                   { date: "Aug 15, 2024", title: "The 2024 Global Trust Index Report" }
                 ].map((news, i) => (
                   <div key={i} className="group cursor-pointer">
-                    <p className="text-[10px] font-bold text-bnb-silver/30 uppercase tracking-widest mb-1">{news.date}</p>
+                    <p className="text-[10px] font-bold text-white/55 uppercase tracking-widest mb-1">{news.date}</p>
                     <h4 className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors leading-snug">{news.title}</h4>
                   </div>
                 ))}

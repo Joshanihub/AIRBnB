@@ -127,7 +127,7 @@ export function HostOptimizationTips({ propertyId, propertyName }: HostOptimizat
                 <p className="text-[10px] text-bnb-silver/40 font-medium">{data.tips.length} suggestion{data.tips.length !== 1 ? 's' : ''}</p>
               </div>
             </div>
-            <div className="text-bnb-silver/30 group-hover:text-bnb-accent transition-colors">
+            <div className="text-white/55 group-hover:text-bnb-accent transition-colors">
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </div>
           </button>

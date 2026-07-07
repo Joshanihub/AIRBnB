@@ -144,7 +144,7 @@ export default function SuperAdminAuditLogsPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-5 py-12 text-center">
-                    <Shield className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <Shield className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No audit logs found</p>
                   </td>
                 </tr>
@@ -152,7 +152,7 @@ export default function SuperAdminAuditLogsPage() {
                 <tr key={log.id} className="hover:bg-bnb-silver/5 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3 h-3 text-bnb-silver/30 shrink-0" />
+                      <Clock className="w-3 h-3 text-white/55 shrink-0" />
                       <span className="text-xs text-bnb-silver/60 font-mono">{formatDate(log.created_at)}</span>
                     </div>
                   </td>

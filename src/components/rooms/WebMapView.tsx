@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 // Simple dynamic import for the entire map
 const SimpleMap = dynamic(() => import('./SimpleMap'), { 
   ssr: false,
-  loading: () => <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">Loading map...</div>
+  loading: () => <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-white/45 uppercase tracking-widest font-bold">Loading map...</div>
 });
 
 interface WebMapViewProps {
@@ -25,14 +25,14 @@ export default function WebMapView({ rooms }: WebMapViewProps) {
 
   if (!isClient) {
     return (
-      <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">
+      <div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-white/45 uppercase tracking-widest font-bold">
         Initializing map...
       </div>
     );
   }
 
   return (
-    <Suspense fallback={<div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-bnb-silver/20 uppercase tracking-widest font-bold">Loading map...</div>}>
+    <Suspense fallback={<div className="w-full h-full bg-bnb-dark/50 animate-pulse flex items-center justify-center text-white/45 uppercase tracking-widest font-bold">Loading map...</div>}>
       <SimpleMap rooms={rooms} />
     </Suspense>
   );

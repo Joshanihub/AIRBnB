@@ -246,7 +246,7 @@ export default function AssetsPage() {
       {/* Empty State */}
       {filteredAssets.length === 0 && (
         <div className="text-center py-20">
-          <Building2 className="w-16 h-16 text-bnb-silver/20 mx-auto mb-6" />
+          <Building2 className="w-16 h-16 text-white/45 mx-auto mb-6" />
           <h3 className="text-xl font-bold text-bnb-cream mb-2">No assets found</h3>
           <p className="text-bnb-silver/60 mb-8">
             {searchTerm ? 'Try adjusting your search terms' : 'Get started by adding your first asset'}

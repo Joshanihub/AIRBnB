@@ -124,7 +124,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 className={clsx(
                   "w-full h-full flex items-center justify-center text-sm font-bold rounded-xl transition-all",
                   {
-                    "text-bnb-silver/20 cursor-not-allowed": isDateDisabled(date) && !isDateBooked(date),
+                    "text-white/45 cursor-not-allowed": isDateDisabled(date) && !isDateBooked(date),
                     "bg-error/20 text-error cursor-not-allowed border border-red-500/30": isDateBooked(date),
                     "bg-bnb-accent text-bnb-cream hover:bg-bnb-accent/80": isDateSelected(date) && !isDateDisabled(date),
                     "hover:bg-white/5 text-bnb-cream": !isDateDisabled(date) && !isDateSelected(date),

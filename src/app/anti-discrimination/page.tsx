@@ -104,7 +104,7 @@ export default function AntiDiscriminationPage() {
                     <p className="font-semibold text-bnb-cream text-sm group-hover:text-bnb-accent transition-colors">{item.title}</p>
                     <p className="text-bnb-silver/50 text-xs mt-0.5">{item.desc}</p>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-bnb-silver/30 rotate-180 group-hover:text-bnb-accent transition-colors" />
+                  <ArrowLeft className="w-4 h-4 text-white/55 rotate-180 group-hover:text-bnb-accent transition-colors" />
                 </Link>
               ))}
             </div>

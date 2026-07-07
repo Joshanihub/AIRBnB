@@ -269,7 +269,7 @@ export default function SavedPage() {
         {filteredItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
             <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-6">
-              <Heart className="w-10 h-10 text-bnb-silver/20" />
+              <Heart className="w-10 h-10 text-white/45" />
             </div>
             <h2 className="text-2xl font-bold text-bnb-cream mb-2">
               {savedItems.length === 0 ? 'No saved stays yet' : 'No items match your filters'}

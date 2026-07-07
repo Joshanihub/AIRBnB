@@ -127,7 +127,7 @@ export default function CoHostPage() {
     }
   };
 
-  const inputClass = "w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors text-sm";
+  const inputClass = "w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent/50 transition-colors text-sm";
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-28 pb-16 px-4 sm:px-6">
@@ -242,7 +242,7 @@ export default function CoHostPage() {
           </div>
         ) : coHosts.length === 0 ? (
           <div className="text-center py-20 glass-panel rounded-2xl border border-dashed border-white/10">
-            <Users className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
+            <Users className="w-12 h-12 text-white/45 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-bnb-cream mb-2">No co-hosts yet</h3>
             <p className="text-bnb-silver/50 text-sm mb-6 max-w-sm mx-auto">
               Add trusted co-hosts to help manage your properties, respond to guests, and coordinate check-ins.
@@ -269,7 +269,7 @@ export default function CoHostPage() {
                       </div>
                       <p className="text-bnb-silver/40 text-xs">{cohost.user?.email}</p>
                       {cohost.property && (
-                        <p className="text-bnb-silver/30 text-xs mt-0.5">
+                        <p className="text-white/55 text-xs mt-0.5">
                           <Home className="w-3 h-3 inline mr-1" />{cohost.property.name}
                         </p>
                       )}

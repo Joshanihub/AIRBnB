@@ -81,7 +81,7 @@ export default function AIToolsPage() {
                     <p className="text-sm font-bold text-bnb-cream group-hover:text-bnb-accent transition-colors">{log.action}</p>
                     <p className="text-xs text-bnb-silver/40">{log.guest} • {log.property}</p>
                   </div>
-                  <span className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">{log.time}</span>
+                  <span className="text-[10px] font-bold text-white/45 uppercase tracking-widest">{log.time}</span>
                 </div>
               ))}
             </div>

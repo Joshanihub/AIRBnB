@@ -161,7 +161,7 @@ export default function SuperAdminBookingsPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center">
-                    <Calendar className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <Calendar className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No bookings found</p>
                   </td>
                 </tr>
@@ -179,7 +179,7 @@ export default function SuperAdminBookingsPage() {
                     </div>
                   </td>
                   <td className="px-5 py-4 text-sm text-bnb-silver/70">
-                    {booking.users?.name || booking.users?.email || <span className="text-bnb-silver/30">Unknown</span>}
+                    {booking.users?.name || booking.users?.email || <span className="text-white/55">Unknown</span>}
                   </td>
                   <td className="px-5 py-4 text-xs text-bnb-silver/60 hidden md:table-cell">
                     {formatDate(booking.check_in)} → {formatDate(booking.check_out)}

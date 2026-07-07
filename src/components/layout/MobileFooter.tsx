@@ -193,7 +193,7 @@ export function MobileFooter() {
             <Globe className="w-4 h-4" />
             <span>English (US)</span>
           </button>
-          <span className="text-bnb-silver/20">·</span>
+          <span className="text-white/45">·</span>
           <button className="text-sm text-bnb-silver/60">USD</button>
         </div>
       </div>

@@ -230,7 +230,7 @@ export function AIChatbot({ roomContext }: AIChatbotProps) {
                           >
                             {msg.content}
                           </div>
-                          <p className={clsx('text-[9px] text-bnb-silver/30 font-medium', msg.role === 'user' ? 'text-right' : 'text-left')}>
+                          <p className={clsx('text-[9px] text-white/55 font-medium', msg.role === 'user' ? 'text-right' : 'text-left')}>
                             {formatTime(msg.timestamp)}
                           </p>
                         </div>
@@ -260,7 +260,7 @@ export function AIChatbot({ roomContext }: AIChatbotProps) {
                   {/* Quick prompts */}
                   {messages.length <= 1 && (
                     <div className="px-4 pb-2 shrink-0">
-                      <p className="text-[9px] font-bold text-bnb-silver/30 uppercase tracking-widest mb-2">Quick questions</p>
+                      <p className="text-[9px] font-bold text-white/55 uppercase tracking-widest mb-2">Quick questions</p>
                       <div className="flex flex-wrap gap-1.5">
                         {QUICK_PROMPTS.map(q => (
                           <button
@@ -285,7 +285,7 @@ export function AIChatbot({ roomContext }: AIChatbotProps) {
                         onChange={e => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Ask anything about your stay..."
-                        className="flex-1 bg-transparent text-sm text-bnb-cream placeholder:text-bnb-silver/30 outline-none"
+                        className="flex-1 bg-transparent text-sm text-bnb-cream placeholder:text-white/55 outline-none"
                         disabled={isLoading}
                         aria-label="Chat message input"
                       />
@@ -298,7 +298,7 @@ export function AIChatbot({ roomContext }: AIChatbotProps) {
                         <Send className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="text-[9px] text-bnb-silver/20 text-center mt-1.5 font-medium">
+                    <p className="text-[9px] text-white/45 text-center mt-1.5 font-medium">
                       Powered by Hearth AI · Responses may not always be accurate
                     </p>
                   </div>

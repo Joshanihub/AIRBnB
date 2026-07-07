@@ -169,7 +169,7 @@ export default function SettingsPage() {
                   </div>
                   {payoutData.payout_preference === 'bank' && <ShieldCheck size={14} />}
                 </button>
-                <button className="p-4 rounded-2xl border border-dashed border-white/10 flex items-center justify-center gap-3 text-bnb-silver/20 hover:text-bnb-accent transition-all">
+                <button className="p-4 rounded-2xl border border-dashed border-white/10 flex items-center justify-center gap-3 text-white/45 hover:text-bnb-accent transition-all">
                    <Plus size={14} /> <span className="text-xs font-bold uppercase tracking-widest">Connect New Method</span>
                 </button>
               </div>
@@ -187,7 +187,7 @@ export default function SettingsPage() {
                       onChange={e => setPayoutData({...payoutData, business_phone: e.target.value})}
                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
                     />
-                    {!showSensitive && <Lock className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/20" />}
+                    {!showSensitive && <Lock className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45" />}
                   </div>
                 </div>
               ) : (
@@ -201,7 +201,7 @@ export default function SettingsPage() {
                       onChange={e => setPayoutData({...payoutData, bank_account_number: e.target.value})}
                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
                     />
-                    {!showSensitive && <Lock className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/20" />}
+                    {!showSensitive && <Lock className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45" />}
                   </div>
                 </div>
               )}

@@ -103,7 +103,7 @@ export default function BookingsManagementPage() {
       accessor: (item: Booking) => (
         <div className="space-y-1">
           <p className="font-medium text-bnb-silver text-xs">{item.room_name}</p>
-          <p className="text-[10px] text-bnb-silver/30 font-bold">{item.check_in} — {item.check_out}</p>
+          <p className="text-[10px] text-white/55 font-bold">{item.check_in} — {item.check_out}</p>
         </div>
       )
     },
@@ -173,13 +173,13 @@ export default function BookingsManagementPage() {
             <button onClick={() => setViewMode('archived')} className={clsx("px-6 py-2 rounded-xl text-xs font-bold transition-all", viewMode === 'archived' ? "bg-bnb-accent text-bnb-cream shadow-lg" : "text-bnb-silver/40")}>Archives</button>
           </div>
           <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30 group-focus-within:text-bnb-accent transition-colors" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55 group-focus-within:text-bnb-accent transition-colors" />
             <input 
               type="text" 
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
+              className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/45"
             />
           </div>
           <button

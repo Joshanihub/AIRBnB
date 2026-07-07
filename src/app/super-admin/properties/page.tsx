@@ -145,7 +145,7 @@ export default function SuperAdminPropertiesPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-5 py-12 text-center">
-                    <Home className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <Home className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No properties found</p>
                   </td>
                 </tr>
@@ -163,7 +163,7 @@ export default function SuperAdminPropertiesPage() {
                     </div>
                   </td>
                   <td className="px-5 py-4 text-sm text-bnb-silver/70 hidden md:table-cell">
-                    {property.users?.name || property.users?.email || <span className="text-bnb-silver/30">Unknown</span>}
+                    {property.users?.name || property.users?.email || <span className="text-white/55">Unknown</span>}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5 flex-wrap">

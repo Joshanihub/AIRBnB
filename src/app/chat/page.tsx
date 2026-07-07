@@ -350,7 +350,7 @@ function ChatPage() {
           <div className="p-8 border-b border-white/5">
             <h1 className="text-2xl font-bold text-bnb-cream tracking-tight mb-6">Messages</h1>
             <div className="relative mb-4">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55" />
               <input
                 type="text"
                 placeholder="Search conversations..."
@@ -378,7 +378,7 @@ function ChatPage() {
           {showUserSearch && (
             <div className="border-b border-white/5 p-4 bg-white/[0.02]">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55" />
                 <input
                   type="text"
                   value={userSearchQuery}
@@ -448,7 +448,7 @@ function ChatPage() {
               <div className="p-6 text-xs text-bnb-silver/40 uppercase tracking-widest">Loading conversations...</div>
             ) : filteredConversations.length === 0 ? (
               <div className="p-10 text-center space-y-4">
-                <MessageSquare className="w-10 h-10 text-bnb-silver/10 mx-auto" />
+                <MessageSquare className="w-10 h-10 text-white/40 mx-auto" />
                 <p className="text-xs font-bold text-bnb-silver/40 uppercase tracking-widest">
                   {conversationSearchQuery ? 'No conversations found' : 'No conversations yet'}
                 </p>
@@ -615,7 +615,7 @@ function ChatPage() {
                         <div className={clsx('max-w-[70%] p-5 rounded-3xl text-sm font-medium', isMe ? 'bg-bnb-accent text-bnb-cream rounded-tr-none' : 'bg-white/5 text-bnb-silver rounded-tl-none border border-white/5')}>
                           {msg.content}
                         </div>
-                        <div className="mt-1 text-[9px] text-bnb-silver/30">{format(new Date(msg.created_at), 'p')}</div>
+                        <div className="mt-1 text-[9px] text-white/55">{format(new Date(msg.created_at), 'p')}</div>
                       </div>
                     );
                   })
@@ -641,7 +641,7 @@ function ChatPage() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-20 space-y-6">
               <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center">
-                <MessageSquare className="w-10 h-10 text-bnb-silver/10" />
+                <MessageSquare className="w-10 h-10 text-white/40" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-bnb-cream">Secure Chat</h2>

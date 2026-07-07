@@ -715,7 +715,7 @@ export default function ExplorePage() {
                             <p className="text-bnb-cream font-medium mb-1">{search.location}</p>
                             <p className="text-bnb-silver/40 text-xs">{search.dates}</p>
                           </div>
-                          <ChevronRight className="w-4 h-4 text-bnb-silver/20 group-hover:text-bnb-accent transition-colors" />
+                          <ChevronRight className="w-4 h-4 text-white/45 group-hover:text-bnb-accent transition-colors" />
                         </div>
                       </motion.button>
                     ))}
@@ -1509,7 +1509,7 @@ export default function ExplorePage() {
                                 className={`w-4 h-4 ${
                                   i < Math.floor(Number(item.rating || 0))
                                     ? 'fill-bnb-accent text-bnb-accent'
-                                    : 'text-bnb-silver/30'
+                                    : 'text-white/55'
                                 }`}
                               />
                             ))}

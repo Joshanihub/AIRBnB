@@ -128,11 +128,11 @@ function BookingSuccessContent() {
 
             <div className="grid grid-cols-2 gap-8 py-8 border-y border-white/5">
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">Check In</p>
+                <p className="text-[10px] font-bold text-white/45 uppercase tracking-widest">Check In</p>
                 <p className="text-lg font-bold text-bnb-cream">{new Date(booking.check_in).toLocaleDateString()}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-bnb-silver/20 uppercase tracking-widest">Check Out</p>
+                <p className="text-[10px] font-bold text-white/45 uppercase tracking-widest">Check Out</p>
                 <p className="text-lg font-bold text-bnb-cream">{new Date(booking.check_out).toLocaleDateString()}</p>
               </div>
             </div>

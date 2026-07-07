@@ -232,14 +232,14 @@ export default function ExpensesPage() {
       {/* Modern Filter Section */}
       <div className="flex flex-wrap items-center gap-4 glass-panel p-6 rounded-[28px] border-white/5">
         <div className="flex-1 min-w-[240px] relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30 group-focus-within:text-bnb-accent transition-colors" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55 group-focus-within:text-bnb-accent transition-colors" />
           <input 
             type="text" 
             placeholder="Search by notes or category (Press Enter)..."
             value={displaySearch}
             onChange={(e) => setDisplaySearch(e.target.value)}
             onKeyDown={handleSearchKeyPress}
-            className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-bnb-silver/20"
+            className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/45"
           />
         </div>
 

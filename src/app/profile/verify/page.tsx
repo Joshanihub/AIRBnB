@@ -325,7 +325,7 @@ export default function VerifyProfilePage() {
                   value={phoneNumber}
                   onChange={e => setPhoneNumber(e.target.value)}
                   placeholder="+254 700 000 000"
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-bnb-silver/30 outline-none focus:border-bnb-accent/50 transition-colors text-sm"
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-bnb-cream placeholder:text-white/55 outline-none focus:border-bnb-accent/50 transition-colors text-sm"
                 />
                 <button onClick={handleSendPhoneOtp} disabled={submitting} className="w-full py-3.5 bg-success hover:bg-green-600 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-colors">
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}

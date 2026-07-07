@@ -155,7 +155,7 @@ const ServiceCard = ({ service, onBookNow, onClick, onSave, isSaved }: {
                   className={`w-3.5 h-3.5 ${
                     i < Math.floor(service.avg_rating || 0)
                       ? 'fill-bnb-accent text-bnb-accent'
-                      : 'text-bnb-silver/30'
+                      : 'text-white/55'
                   }`}
                 />
               ))}

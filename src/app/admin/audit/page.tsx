@@ -251,7 +251,7 @@ export default function AuditPage() {
 
         {filteredLogs.length === 0 ? (
           <div className="text-center py-12">
-            <FileText className="w-12 h-12 text-bnb-silver/20 mx-auto mb-4" />
+            <FileText className="w-12 h-12 text-white/45 mx-auto mb-4" />
             <p className="text-bnb-silver/40">No audit logs found matching your criteria</p>
           </div>
         ) : (

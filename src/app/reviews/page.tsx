@@ -161,7 +161,7 @@ function ReviewsPageContent() {
               </>
             ) : (
               <>
-                <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-bnb-silver/20 mb-4">
+                <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-white/45 mb-4">
                   <Star size={32} />
                 </div>
                 <p className="text-xl font-bold text-bnb-cream tracking-tight">Standard Stay</p>
@@ -174,7 +174,7 @@ function ReviewsPageContent() {
         {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4 mb-12">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-bnb-silver/30" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55" />
             <input
               type="text"
               placeholder="Search in reviews..."
@@ -214,7 +214,7 @@ function ReviewsPageContent() {
         <div className="space-y-8">
           {reviews.length === 0 ? (
             <div className="py-20 text-center">
-              <MessageSquare className="w-12 h-12 text-bnb-silver/10 mx-auto mb-4" />
+              <MessageSquare className="w-12 h-12 text-white/40 mx-auto mb-4" />
               <p className="text-bnb-silver/40 font-bold uppercase tracking-widest text-xs">No reviews found matching your criteria</p>
             </div>
           ) : (

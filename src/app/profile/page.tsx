@@ -129,7 +129,7 @@ export default function ProfilePage() {
                 {fullUser?.avatar_url ? (
                   <Image src={fullUser.avatar_url} alt="Profile picture" fill className="object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-bnb-silver/20">
+                  <div className="w-full h-full flex items-center justify-center text-white/45">
                     <UserIcon className="w-12 h-12" />
                   </div>
                 )}

@@ -119,7 +119,7 @@ export default function SupportCenter() {
               </div>
               <h3 className="font-bold text-bnb-cream mb-1.5 text-sm">{cat.title}</h3>
               <p className="text-bnb-silver/60 text-xs leading-relaxed">{cat.description}</p>
-              <ChevronRight className="w-3.5 h-3.5 text-bnb-silver/30 group-hover:text-bnb-accent mt-3 transition-colors" />
+              <ChevronRight className="w-3.5 h-3.5 text-white/55 group-hover:text-bnb-accent mt-3 transition-colors" />
             </button>
           );
         })}
@@ -131,7 +131,7 @@ export default function SupportCenter() {
         <div className="space-y-2">
           {helpResults.length === 0 ? (
             <div className="text-center py-10">
-              <HelpCircle className="w-8 h-8 text-bnb-silver/20 mx-auto mb-3" />
+              <HelpCircle className="w-8 h-8 text-white/45 mx-auto mb-3" />
               <p className="text-bnb-silver/40 text-sm">No articles matched your search.</p>
             </div>
           ) : (

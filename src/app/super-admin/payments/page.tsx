@@ -160,7 +160,7 @@ export default function SuperAdminPaymentsPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center">
-                    <CreditCard className="w-8 h-8 text-bnb-silver/20 mx-auto mb-2" />
+                    <CreditCard className="w-8 h-8 text-white/45 mx-auto mb-2" />
                     <p className="text-bnb-silver/40 text-sm">No payments found</p>
                   </td>
                 </tr>
@@ -180,10 +180,10 @@ export default function SuperAdminPaymentsPage() {
                         <div>Booking #{payment.Booking.id}</div>
                         {payment.Booking?.Room?.name && <div className="text-xs text-bnb-silver/40">{payment.Booking.Room.name}</div>}
                       </div>
-                    ) : <span className="text-bnb-silver/30">N/A</span>}
+                    ) : <span className="text-white/55">N/A</span>}
                   </td>
                   <td className="px-5 py-4 text-sm text-bnb-silver/70">
-                    {payment.Booking?.users?.name || payment.Booking?.users?.email || <span className="text-bnb-silver/30">Unknown</span>}
+                    {payment.Booking?.users?.name || payment.Booking?.users?.email || <span className="text-white/55">Unknown</span>}
                   </td>
                   <td className="px-5 py-4">
                     <span className="text-sm font-bold text-bnb-cream">
@@ -194,7 +194,7 @@ export default function SuperAdminPaymentsPage() {
                     <StatusBadge status={payment.status} />
                   </td>
                   <td className="px-5 py-4 text-xs text-bnb-silver/50 hidden md:table-cell font-mono">
-                    {payment.mpesa_transaction_id || <span className="text-bnb-silver/30">—</span>}
+                    {payment.mpesa_transaction_id || <span className="text-white/55">—</span>}
                   </td>
                 </tr>
               ))}

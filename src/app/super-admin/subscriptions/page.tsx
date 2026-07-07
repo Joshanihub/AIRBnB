@@ -145,9 +145,9 @@ export default function SuperAdminSubscriptionsPage() {
 
       {plans.length === 0 && (
         <div className="text-center py-20">
-          <CreditCard className="w-12 h-12 text-bnb-silver/20 mx-auto mb-3" />
+          <CreditCard className="w-12 h-12 text-white/45 mx-auto mb-3" />
           <p className="text-bnb-silver/40">No subscription plans found.</p>
-          <p className="text-bnb-silver/30 text-sm mt-1">Configure plans via the billing settings.</p>
+          <p className="text-white/55 text-sm mt-1">Configure plans via the billing settings.</p>
         </div>
       )}
     </div>

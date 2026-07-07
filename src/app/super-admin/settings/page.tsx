@@ -79,7 +79,7 @@ export default function SuperAdminSettingsPage() {
                 <div className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${c}`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-bnb-silver/30 group-hover:text-bnb-accent transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-white/55 group-hover:text-bnb-accent transition-colors" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-bnb-cream mb-1">{card.title}</h3>

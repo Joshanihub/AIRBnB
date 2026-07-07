@@ -613,7 +613,7 @@ export default function RoomDetailsPage() {
 
             <div className="mt-8 flex items-center justify-center gap-2">
                <ShieldCheck size={14} className="text-success" />
-               <p className="text-[10px] text-bnb-silver/30 uppercase font-bold tracking-[0.2em]">Global Trust Protection</p>
+               <p className="text-[10px] text-white/55 uppercase font-bold tracking-[0.2em]">Global Trust Protection</p>
             </div>
           </div>
         </div>
