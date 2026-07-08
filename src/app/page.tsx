@@ -184,7 +184,7 @@ export default function HomePage() {
               onClick={() => setShowAiModal(true)}
             >
               <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-brand-accent group-hover:animate-pulse" />
-              AI Magic Search
+              Smart Search
             </button>
             <button
               onClick={() => setShowLocationModal(true)}

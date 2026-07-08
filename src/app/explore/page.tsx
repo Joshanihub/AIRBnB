@@ -505,7 +505,7 @@ export default function ExplorePage() {
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-bnb-accent/20 to-bnb-accent/10 rounded-full border border-bnb-accent/30">
                     <Sparkles className="w-4 h-4 text-bnb-accent" />
-                    <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">AI-Powered Search</span>
+                    <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Smart Search</span>
                   </div>
                   {debouncedSearchQuery && (
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-bnb-glass/20 rounded-full border border-white/10">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback, FormEvent } from 'react';
-import { Sparkles, ArrowRight, Loader2, X } from 'lucide-react';
+import { Search, ArrowRight, Loader2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
@@ -88,7 +88,7 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
               {isFetching ? (
                 <Loader2 className="w-5 h-5 text-[#FF5A1F] animate-spin" />
               ) : (
-                <Sparkles className="w-5 h-5 text-[#FF5A1F] animate-pulse" />
+                <Search className="w-5 h-5 text-[#FF5A1F]" />
               )}
             </div>
           </div>
@@ -136,7 +136,6 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
       {variant === 'default' && data?.rooms && data.rooms.length > 0 && query.length >= 3 && (
         <div className="absolute top-full left-0 right-0 mt-2 text-center">
           <p className="text-sm font-medium text-[#FF5A1F] flex items-center justify-center gap-1">
-            <Sparkles className="w-3 h-3" />
             {data.rooms.length} places found — press Enter to view all
           </p>
         </div>
@@ -144,8 +143,8 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
 
       {variant === 'default' && !data && (
         <div className="absolute top-full left-0 right-0 mt-4 text-center">
-          <p className="text-sm font-medium text-gray-400 flex items-center justify-center gap-2">
-            Powered by <Sparkles className="w-4 h-4 text-[#FF5A1F]" /> Smart Stay Intelligence
+          <p className="text-sm font-medium text-gray-400">
+            Smart Stay Intelligence
           </p>
         </div>
       )}

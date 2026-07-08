@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, MapPin, Calendar, Users, Sparkles, TrendingUp, Compass } from 'lucide-react';
+import { Search, MapPin, Calendar, Users, Star, TrendingUp, Compass } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface MobileHeroProps {
@@ -142,7 +142,7 @@ export function MobileHero({ onSearchClick }: MobileHeroProps) {
               {/* Quick Categories */}
               <div className="flex gap-2 mt-3 pt-3 border-t border-white/5 overflow-x-auto scrollbar-hide">
                 {[
-                  { icon: Sparkles, label: 'Iconic' },
+                  { icon: Star, label: 'Iconic' },
                   { icon: TrendingUp, label: 'Trending' },
                   { icon: Compass, label: 'Explore' },
                 ].map((cat) => (

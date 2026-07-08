@@ -57,7 +57,7 @@ export default function AiSearchModal({ isOpen, onClose }: AiSearchModalProps) {
         <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gradient-to-r from-brand-primary/5 to-transparent">
           <h2 className="text-xl font-bold flex items-center gap-2 text-brand-primary">
             <Sparkles className="h-5 w-5" />
-            AI Magic Search
+            Smart Search
           </h2>
           <button 
             onClick={onClose}

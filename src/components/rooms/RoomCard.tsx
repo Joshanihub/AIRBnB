@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Room } from '@/types';
 import { Button } from '../ui/Button';
-import { ArrowRight, Star, Heart, MapPin, Sparkles, Lock, ShieldCheck, Zap, MessageCircle } from 'lucide-react';
+import { ArrowRight, Star, Heart, MapPin, Lock, ShieldCheck, Zap, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useTranslation, TranslationContextType } from '@/hooks/useTranslation';
@@ -120,9 +120,9 @@ export const RoomCard = ({ room, showSaveButton = true }: RoomCardProps) => {
         )}
 
         {/* Intelligence Preview */}
-        {!hasIntelligence && (
-            <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 group/intel">
-                <Sparkles size={12} className="text-bnb-accent animate-pulse" />
+        {hasIntelligence && (
+            <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
+                <Zap size={12} className="text-bnb-accent" />
                 <span className="text-[10px] font-black text-white uppercase tracking-widest">{t('common.ai_insight')}</span>
             </div>
         )}

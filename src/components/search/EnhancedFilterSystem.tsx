@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, MapPin, Calendar, Users, SlidersHorizontal, X, ChevronRight, Check, Star, Wifi, Car, Dumbbell, 
-  Utensils, Waves, Mountain, Trees, Building, Camera, Filter, Home, Briefcase, Compass, Sparkles, 
+  Utensils, Waves, Mountain, Trees, Building, Camera, Filter, Home, Briefcase, Compass, 
   Clock, TrendingUp, Navigation, Loader2, Grid3x3, Heart, Shield, Award, DollarSign, Zap, 
   Wind, Sun, Baby, Coffee, ThermometerSnowflake, Tv, Laptop
 } from 'lucide-react';
@@ -38,7 +38,7 @@ const propertyTypes = [
   { id: 'entire', label: 'Entire Place', icon: <Home className="w-5 h-5" /> },
   { id: 'private', label: 'Private Room', icon: <Shield className="w-5 h-5" /> },
   { id: 'shared', label: 'Shared Room', icon: <Users className="w-5 h-5" /> },
-  { id: 'unique', label: 'Unique Stay', icon: <Sparkles className="w-5 h-5" /> },
+  { id: 'unique', label: 'Unique Stay', icon: <Compass className="w-5 h-5" /> },
 ];
 
 const quickFilters = [

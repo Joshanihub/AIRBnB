@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, ChevronLeft, ChevronRight, X, Check, Clock, Sun, Moon, Sparkles } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, X, Check, Clock, Sun, Moon, Star } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Button } from '@/components/ui/Button';
 
@@ -76,7 +76,7 @@ export function SingleDatePicker({
   const quickDateRanges = [
     { label: 'Tonight', days: 0, icon: <Moon className="w-4 h-4" /> },
     { label: 'Tomorrow', days: 1, icon: <Sun className="w-4 h-4" /> },
-    { label: 'This weekend', days: 2, icon: <Sparkles className="w-4 h-4" /> },
+    { label: 'This weekend', days: 2, icon: <Star className="w-4 h-4" /> },
     { label: 'Next week', days: 7, icon: <Calendar className="w-4 h-4" /> },
     { label: 'In 2 weeks', days: 14, icon: <Calendar className="w-4 h-4" /> },
   ];
