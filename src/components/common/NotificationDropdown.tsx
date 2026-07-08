@@ -34,7 +34,7 @@ const getIconStyle = (type: string) => {
     case 'info': return "bg-info/10 text-info";
     case 'success': return "bg-success/10 text-success";
     case 'warning': return "bg-bnb-accent/10 text-bnb-accent";
-    case 'offer': return "bg-bnb-accent/10 text-bnb-accent shadow-purple-500/5";
+    case 'offer': return "bg-bnb-accent/10 text-bnb-accent shadow-bnb-accent/5";
     default: return "bg-white/5 text-bnb-silver";
   }
 };

@@ -79,22 +79,25 @@ module.exports = {
         
         // SEMANTIC COLORS
         success: {
-          DEFAULT: '#0A7B3E',
-          dark:    '#065C2D',
-          surface: '#E6F5EC',
-          border:  '#A3D9B8',
+          DEFAULT: '#22C55E',
+          light:   '#DCFCE7',
+          dark:    '#15803D',
+          surface: '#DCFCE7',
+          border:  '#86EFAC',
         },
         warning: {
-          DEFAULT: '#92550A',
-          dark:    '#6B3C07',
-          surface: '#FDF3E3',
-          border:  '#F5C97A',
+          DEFAULT: '#F59E0B',
+          light:   '#FEF3C7',
+          dark:    '#B45309',
+          surface: '#FEF3C7',
+          border:  '#FCD34D',
         },
         error: {
-          DEFAULT: '#B91C1C',
-          dark:    '#991B1B',
-          surface: '#FEF2F2',
-          border:    '#FCA5A5',
+          DEFAULT: '#EF4444',
+          light:   '#FEE2E2',
+          dark:    '#B91C1C',
+          surface: '#FEE2E2',
+          border:  '#FCA5A5',
         },
         info: {
           DEFAULT: '#3B82F6',
@@ -197,8 +200,19 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Sora', 'Plus Jakarta Sans', 'Inter', 'sans-serif'],
         serif: ['Georgia', 'serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'monospace'],
+      },
+      ringColor: {
+        DEFAULT: '#FF5A1F',
+        brand: '#FF5A1F',
+      },
+      borderColor: {
+        DEFAULT: '#DEE2E6',
+        brand: '#FF5A1F',
+        surface: '#DEE2E6',
+        dark: '#1A1A2E',
       },
       fontSize: {
         'xs': ['0.75rem', { lineHeight: '1rem' }],

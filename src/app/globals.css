@@ -110,14 +110,25 @@
   --color-gray-100: #F5F5F5;
   --color-gray-50: #FAFAFA;
   --color-white: #FFFFFF;
+  --color-surface: #F8F9FA;
+  --color-surface-card: #FFFFFF;
+  --color-surface-input: #FFFFFF;
+  --color-surface-dark: #1A1A2E;
+  --color-text-primary: #212529;
+  --color-text-secondary: #495057;
+  --color-text-muted: #868E96;
+  --color-text-inverse: #FFFFFF;
+  --color-border: #DEE2E6;
+  --color-border-focus: #FF5A1F;
+  --color-border-strong: #ADB5BD;
 
   /* --- SEMANTIC COLORS (MEANING-LOCKED) --- */
   /* SUCCESS â€” only for: confirmed, paid, verified, complete, active */
   --color-success: #0A7B3E;
-  --color-success-dark: #065C2D;
-  --color-success-surface: #E6F5EC;
-  --color-success-border: #A3D9B8;
-  --color-success-icon: #0A7B3E;
+  --color-success-dark: #15803D;
+  --color-success-surface: #DCFCE7;
+  --color-success-border: #86EFAC;
+  --color-success-icon: #22C55E;
 
   /* WARNING â€” only for: pending, attention needed, action required, expiring */
   --color-warning: #92550A;
@@ -134,11 +145,11 @@
   --color-error-icon: #DC2626;
 
   /* INFO â€” only for: informational, tips, neutral announcements, links */
-  --color-info: #0D9488;
-  --color-info-dark: #0F766E;
-  --color-info-surface: #F0FDFA;
-  --color-info-border: #99F6E4;
-  --color-info-icon: #0D9488;
+  --color-info: #3B82F6;
+  --color-info-dark: #1D4ED8;
+  --color-info-surface: #DBEAFE;
+  --color-info-border: #BFDBFE;
+  --color-info-icon: #3B82F6;
 
   /* --- SPECIAL PURPOSE --- */
   --color-rating: #FFD700;
@@ -177,6 +188,15 @@
   --bnb-text-disabled: var(--color-gray-400);
   --bnb-text-on-light: var(--color-gray-900);
   --bnb-text-muted-on-light: var(--color-gray-500);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* Ring (focus) */
+  --tw-ring-color: #FF5A1F;
 }
 
 
@@ -195,7 +215,7 @@
   --color-border:         #DEE2E6;
   --color-border-focus:   #FF5A1F;
 
-  /* Info — updated to actual blue per Phase 1 spec */
+  /* Info — semantic informational token per Phase 1 spec */
   --color-info:         #3B82F6;
   --color-info-dark:    #1D4ED8;
   --color-info-surface: #DBEAFE;
@@ -274,7 +294,7 @@ textarea:focus {
 
 @layer base {
   body {
-    @apply bg-bnb-dark text-bnb-text-primary antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
+    @apply bg-surface text-surface-950 antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
 
