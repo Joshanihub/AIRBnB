@@ -3,7 +3,7 @@ export const COLORS = {
   // Primary Palette - Enhanced for Accessibility
   cream: '#FFFCF2',
   silver: '#A0A0A0', // Darkened from #CCC5B9 for better contrast
-  accent: '#FF385C',
+  accent: '#FF5A1F',
   dark: '#1A1A1A', // Darkened from #252422 for better contrast
   glass: '#2A2A2A', // Lightened from #403D39 for better text contrast
   

@@ -6,11 +6,11 @@ import { Colors } from './colors';
 
 export const Colors = {
   // Brand
-  brand:          '#FF385C',
-  brandDark:      '#D6002D',
-  brandDeeper:    '#A80022',
-  brandLight:     '#FFE4EA',
-  brandLighter:   '#FFF5F7',
+  brand:          '#FF5A1F',
+  brandDark:      '#E04A0F',
+  brandDeeper:    '#B83500',
+  brandLight:     '#FFE6D6',
+  brandLighter:   '#FFF7F2',
   
   // Neutrals
   black:          Colors.black,

@@ -16,11 +16,11 @@ module.exports = {
         current: 'currentColor',
         
         brand: {
-          DEFAULT:  '#FF385C',
-          dark:     '#D6002D',
-          deeper:   '#A80022',
-          light:    '#FFE4EA',
-          lighter:  '#FFF5F7',
+          DEFAULT:  '#FF5A1F',
+          dark:     '#E04A0F',
+          deeper:   '#B83500',
+          light:    '#FFE6D6',
+          lighter:  '#FFF7F2',
         },
         
         gray: {
@@ -64,14 +64,14 @@ module.exports = {
         rating:   '#E05C00',
         verified: '#0055CC',
         premium:  '#92601A',
-        superhost: '#FF385C',
+        superhost: '#FF5A1F',
         eco:      '#166534',
         
         // LEGACY BNB TOKENS (Mapped to MIRA for backward compatibility)
         bnb: {
           cream: '#FFFFFF',
           silver: '#9B9B9B',
-          accent: '#FF385C',
+          accent: '#FF5A1F',
           dark: '#111111',
           glass: '#484848',
           text: {
@@ -84,17 +84,17 @@ module.exports = {
           },
         },
         primary: {
-          50: '#FFF5F7',
-          100: '#FFE4EA',
-          200: '#FFC2CF',
-          300: '#FF91A8',
-          400: '#FF5C7A',
-          500: '#FF385C',
-          600: '#D6002D',
-          700: '#A80022',
-          800: '#7A0019',
-          900: '#5C0013',
-          950: '#35000B',
+          50: '#FFF7F2',
+          100: '#FFE6D6',
+          200: '#FFC49E',
+          300: '#FF9D66',
+          400: '#F77737',
+          500: '#FF5A1F',
+          600: '#E04A0F',
+          700: '#B83500',
+          800: '#7A290F',
+          900: '#5C1F0B',
+          950: '#351005',
         },
       },
       borderRadius: {
