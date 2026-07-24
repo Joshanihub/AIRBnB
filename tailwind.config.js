@@ -66,6 +66,36 @@ module.exports = {
         premium:  '#92601A',
         superhost: '#FF385C',
         eco:      '#166534',
+        
+        // LEGACY BNB TOKENS (Mapped to MIRA for backward compatibility)
+        bnb: {
+          cream: '#FFFFFF',
+          silver: '#9B9B9B',
+          accent: '#FF385C',
+          dark: '#111111',
+          glass: '#484848',
+          text: {
+            primary: '#FFFFFF',
+            secondary: '#F5F5F5',
+            muted: '#C8C8C8',
+            disabled: '#9B9B9B',
+            'on-light': '#222222',
+            'muted-on-light': '#717171',
+          },
+        },
+        primary: {
+          50: '#FFF5F7',
+          100: '#FFE4EA',
+          200: '#FFC2CF',
+          300: '#FF91A8',
+          400: '#FF5C7A',
+          500: '#FF385C',
+          600: '#D6002D',
+          700: '#A80022',
+          800: '#7A0019',
+          900: '#5C0013',
+          950: '#35000B',
+        },
       },
       borderRadius: {
         'bnb': '12px',
