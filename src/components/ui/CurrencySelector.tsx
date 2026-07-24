@@ -137,7 +137,7 @@ export const CurrencySelector = ({ isOpen, onToggle, onClose, variant = 'default
         <div className="absolute bottom-full mb-2 right-0 w-80 bg-bnb-dark/95 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl z-50 max-h-96 overflow-y-auto">
           <div className="p-4">
             <h3 className="text-sm font-bold text-bnb-cream mb-3 uppercase tracking-wider">
-              Select Currency
+              {t('common.select_currency')}
             </h3>
             <div className="space-y-4">
               {Object.entries(currencyGroups).map(([region, currencies]) => (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Sparkles } from 'lucide-react';
+import { Lock, Award } from 'lucide-react';
 import { useSubscription } from '@/hooks/useSubscription';
 import { clsx } from 'clsx';
 import Link from 'next/link';
@@ -52,7 +52,7 @@ export const PlanBadge: React.FC<{ planName?: string }> = ({ planName }) => {
 
     return (
         <div className="flex items-center gap-1.5 px-3 py-1 bg-bnb-accent/10 border border-bnb-accent/20 rounded-full">
-            <Sparkles size={10} className="text-bnb-accent fill-bnb-accent" />
+            <Award size={10} className="text-bnb-accent" />
             <span className="text-[9px] font-black text-bnb-accent uppercase tracking-widest">{planName}</span>
         </div>
     );

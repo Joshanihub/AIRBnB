@@ -1,5 +1,5 @@
 /**
- * AI-Powered Property Management System - World-class AI automation
+ * Property management intelligence system
  * Smart property optimization, automated insights, and AI-driven management
  */
 

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, Sparkles, MessageSquare, Award, AlertTriangle, Umbrella, Search, Home, Calendar, Heart, Settings, Compass, Briefcase, Plus } from 'lucide-react';
+import { Menu, X, Bell, User, LogOut, ChevronDown, ShieldCheck, XCircle, Globe, MessageSquare, Award, AlertTriangle, Umbrella, Search, Home, Calendar, Heart, Settings, Compass, Briefcase, Plus } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { clsx } from 'clsx';
@@ -128,18 +128,18 @@ export const Navbar = () => {
   }
 
   const navLinks: Array<{ name: string; href: string; icon: typeof Compass; requiresAuth?: boolean }> = [
-    { name: 'Stays', href: '/rooms', icon: Home },
-    { name: 'Studios/Experiences', href: '/experiences', icon: Compass },
-    { name: 'Services', href: '/services', icon: Briefcase },
-    { name: 'Host', href: '/host/homes', icon: Plus },
-    { name: 'Pricing', href: '/pricing', icon: Award },
+    { name: t('nav.stays'), href: '/rooms', icon: Home },
+    { name: t('nav.experiences'), href: '/experiences', icon: Compass },
+    { name: t('nav.services'), href: '/services', icon: Briefcase },
+    { name: t('nav.host'), href: '/host/homes', icon: Plus },
+    { name: t('nav.pricing'), href: '/pricing', icon: Award },
   ];
 
   const mobileMenuLinks: Array<{ name: string; href: string; icon: typeof Compass; requiresAuth?: boolean }> = [
     ...navLinks,
-    { name: 'My Bookings', href: '/my-bookings', icon: Calendar, requiresAuth: true },
-    { name: 'Saved', href: '/saved', icon: Heart, requiresAuth: true },
-    { name: 'Profile', href: '/profile', icon: Settings, requiresAuth: true },
+    { name: t('nav.my_bookings'), href: '/my-bookings', icon: Calendar, requiresAuth: true },
+    { name: t('nav.saved'), href: '/saved', icon: Heart, requiresAuth: true },
+    { name: t('nav.profile'), href: '/profile', icon: Settings, requiresAuth: true },
   ];
 
   // Page Scope Logic:
@@ -177,16 +177,16 @@ export const Navbar = () => {
                         user.is_verified ? (
                           <>
                             <ShieldCheck className="w-2.5 h-2.5 text-success" />
-                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-success/80">Verified Host</span>
+                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-success/80">{t('nav.verified_host')}</span>
                           </>
                         ) : (
                           <>
                             <XCircle className="w-2.5 h-2.5 text-bnb-accent" />
-                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">Host Not Verified</span>
+                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-accent/80">{t('nav.host_not_verified')}</span>
                           </>
                         )
                       ) : (
-                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-silver/60">Guest Account</span>
+                        <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-bnb-silver/60">{t('nav.guest_account')}</span>
                       )}
                     </div>
                     <PlanBadge planName={subscription?.Plan?.name} />
@@ -194,7 +194,7 @@ export const Navbar = () => {
                 ) : (
                   <div className="flex items-center gap-1">
                     <XCircle className="w-2.5 h-2.5 text-error" />
-                    <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-error/80">Guest Access</span>
+                    <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-error/80">{t('nav.guest_account')}</span>
                   </div>
                 )}
               </div>
@@ -237,7 +237,7 @@ export const Navbar = () => {
                     className="flex items-center gap-2 px-4 py-2 bg-surface-primary border border-border-default rounded-full text-sm font-medium text-text-primary hover:border-brand-primary hover:text-brand-primary transition-all shadow-sm"
                   >
                     <Search className="w-4 h-4" />
-                    <span>Search Stays</span>
+                    <span>{t('nav.search_stays')}</span>
                   </Link>
                 </div>
               </>
@@ -379,7 +379,7 @@ export const Navbar = () => {
                 className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-bnb-accent hover:bg-bnb-accent/5 transition-all"
                 onClick={() => setShowUserDropdown(false)}
               >
-                <Sparkles className="w-4 h-4" /> Upgrade Plan
+                <Award className="w-4 h-4" /> Upgrade Plan
               </Link>
               <button
                 onClick={() => { logout(); setShowUserDropdown(false); }}
@@ -466,7 +466,7 @@ export const Navbar = () => {
               <div className="flex flex-col h-full">
                 {/* Drawer Header */}
                 <div className="flex items-center justify-between p-4 border-b border-white/10">
-                  <span className="font-bold text-lg text-bnb-cream">Menu</span>
+                  <span className="font-bold text-lg text-bnb-cream">{t('nav.menu')}</span>
                   <motion.button
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setIsOpen(false)}
@@ -547,15 +547,15 @@ export const Navbar = () => {
                         onClick={() => setIsOpen(false)}
                         className="block w-full py-3 text-center bg-bnb-accent text-white font-bold rounded-xl"
                       >
-                        <Sparkles className="w-4 h-4 inline mr-2" />
-                        Upgrade Plan
+                        <Award className="w-4 h-4 inline mr-2" />
+                        {t('nav.upgrade_plan')}
                       </Link>
                       <button
                         onClick={() => { logout(); setIsOpen(false); }}
                         className="w-full py-3 text-center text-error font-medium border border-red-400/30 rounded-xl hover:bg-error/10 transition-colors"
                       >
                         <LogOut className="w-4 h-4 inline mr-2" />
-                        Sign Out
+                        {t('nav.sign_out')}
                       </button>
                     </>
                   ) : (
@@ -594,7 +594,7 @@ export const Navbar = () => {
             >
               <div className="mobile-sheet-handle" />
               <div className="p-4 border-b border-white/10">
-                <h3 className="font-bold text-lg text-bnb-cream">Notifications</h3>
+                <h3 className="font-bold text-lg text-bnb-cream">{t('alerts.notifications')}</h3>
               </div>
               <div className="mobile-sheet-content p-4">
                 <NotificationDropdown

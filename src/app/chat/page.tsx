@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import axios from 'axios';
-import { ArrowLeft, Search, MessageSquare, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Search, MessageSquare, Send, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { format } from 'date-fns';

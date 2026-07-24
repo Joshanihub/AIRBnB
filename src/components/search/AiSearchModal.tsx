@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X, Sparkles, Loader2 } from 'lucide-react';
+import { Search, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui';
 
 interface AiSearchModalProps {
@@ -56,8 +56,8 @@ export default function AiSearchModal({ isOpen, onClose }: AiSearchModalProps) {
       <div className="w-full max-w-2xl bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-top-4 duration-300 mx-4 border border-brand-primary/20">
         <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gradient-to-r from-brand-primary/5 to-transparent">
           <h2 className="text-xl font-bold flex items-center gap-2 text-brand-primary">
-            <Sparkles className="h-5 w-5" />
-            Smart Search
+            <Search className="h-5 w-5" />
+            Natural language search
           </h2>
           <button 
             onClick={onClose}
@@ -69,7 +69,7 @@ export default function AiSearchModal({ isOpen, onClose }: AiSearchModalProps) {
 
         <form onSubmit={handleSearch} className="p-6">
           <p className="text-gray-600 dark:text-gray-300 mb-6 text-lg">
-            Describe your perfect stay in plain English. Our AI will handle the rest.
+            Describe your perfect stay in English or Swahili and Hearth will translate it into search filters.
           </p>
           
           <div className="relative">
@@ -84,7 +84,7 @@ export default function AiSearchModal({ isOpen, onClose }: AiSearchModalProps) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search stays with AI (e.g., quiet studio in Nairobi under $50 per night)"
+              placeholder="Search stays naturally (e.g., quiet studio in Nairobi under 3000 KES)"
               className="w-full pl-12 pr-4 py-5 bg-gray-50 dark:bg-gray-800 border-2 border-transparent focus:border-brand-primary focus:bg-white dark:focus:bg-gray-900 rounded-2xl text-lg outline-none transition-all shadow-inner"
               autoFocus
               disabled={isSearching}

@@ -12,7 +12,9 @@ import {
   getAllPayments,
   getAuditLogs,
   getSystemHealth,
+  getSystemSettings,
   getAllProperties,
+  updateSystemSettings,
   approveHost,
   suspendHost,
   deactivateUser,
@@ -190,6 +192,57 @@ export async function handleGetHealth(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       error: 'Failed to fetch system health',
+    });
+  }
+}
+
+/**
+ * GET /api/v1/super-admin/system-settings
+ * Get persisted platform system settings
+ */
+export async function handleGetSystemSettings(req: Request, res: Response) {
+  try {
+    const settings = await getSystemSettings();
+
+    return res.status(200).json({
+      success: true,
+      data: settings,
+    });
+  } catch (error) {
+    logger.error('[SUPER_ADMIN_CONTROLLER] Error getting system settings:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to fetch system settings',
+    });
+  }
+}
+
+/**
+ * PUT /api/v1/super-admin/system-settings
+ * Persist platform system settings
+ */
+export async function handleUpdateSystemSettings(req: Request, res: Response) {
+  try {
+    const adminId = req.user?.id;
+    if (!adminId) return res.status(400).json({ error: 'Invalid request' });
+
+    const result = await updateSystemSettings(req.body, String(adminId));
+
+    await logSuperAdminAction(String(adminId), 'SYSTEM_SETTINGS_UPDATED', 'platform_settings', undefined, {
+      keys: Object.keys(req.body),
+      persisted: result.persisted,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result.settings,
+      persisted: result.persisted,
+    });
+  } catch (error) {
+    logger.error('[SUPER_ADMIN_CONTROLLER] Error updating system settings:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to update system settings',
     });
   }
 }

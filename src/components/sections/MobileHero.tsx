@@ -143,7 +143,7 @@ export function MobileHero({ onSearchClick }: MobileHeroProps) {
               <div className="flex gap-2 mt-3 pt-3 border-t border-white/5 overflow-x-auto scrollbar-hide">
                 {[
                   { icon: Star, label: 'Iconic' },
-                  { icon: TrendingUp, label: 'Trending' },
+                  { icon: TrendingUp, label: 'Popular' },
                   { icon: Compass, label: 'Explore' },
                 ].map((cat) => (
                   <div

@@ -15,7 +15,9 @@ import {
   handleGetPayments,
   handleGetAuditLogs,
   handleGetHealth,
+  handleGetSystemSettings,
   handleGetProperties,
+  handleUpdateSystemSettings,
   handleApproveHost,
   handleSuspendHost,
   handleDeactivateUser,
@@ -34,6 +36,17 @@ const router = Router();
 const reasonBody = z.object({ reason: z.string().min(1).max(500) });
 const reasonBodyOptional = z.object({ reason: z.string().max(500).optional() });
 const refundBody = z.object({ amount: z.coerce.number().positive(), reason: z.string().min(1).max(500) });
+const systemSettingsBody = z.object({
+  platformName: z.string().min(1).max(80),
+  maintenanceMode: z.boolean(),
+  registrationEnabled: z.boolean(),
+  maxPropertiesPerHost: z.coerce.number().int().min(1).max(1000),
+  commissionRate: z.coerce.number().min(0).max(50),
+  supportEmail: z.string().email(),
+  emergencyMode: z.boolean(),
+  apiRateLimit: z.coerce.number().int().min(100).max(100000),
+  sessionTimeout: z.coerce.number().int().min(1).max(720),
+});
 
 /**
  * All routes require authentication + super admin role
@@ -90,6 +103,13 @@ router.get('/audit-logs', handleGetAuditLogs);
  * Get system health status
  */
 router.get('/health', handleGetHealth);
+
+/**
+ * GET/PUT /api/v1/super-admin/system-settings
+ * Get and update platform-wide system settings
+ */
+router.get('/system-settings', handleGetSystemSettings);
+router.put('/system-settings', validateRequest({ body: systemSettingsBody }), handleUpdateSystemSettings);
 
 /**
  * GET /api/v1/super-admin/properties

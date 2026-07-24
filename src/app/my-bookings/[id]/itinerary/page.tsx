@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, MapPin, Clock, Calendar, Zap, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, MapPin, Clock, Calendar, Zap, Route, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import api from '@/services/api';
 import { Button } from '@/components/ui/Button';
@@ -59,7 +59,7 @@ export default function SmartItineraryPage() {
           </p>
         </div>
         <div className="glass-panel p-6 rounded-3xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-4">
-            <Sparkles className="text-bnb-accent" />
+            <Route className="text-bnb-accent" />
             <div>
                 <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Optimized For</p>
                 <p className="text-sm font-bold text-bnb-cream capitalize">{booking?.room?.experience_tags?.[0]?.replace('-', ' ') || 'General Stay'}</p>

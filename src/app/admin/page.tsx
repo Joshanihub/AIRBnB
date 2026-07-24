@@ -7,7 +7,7 @@ import {
   DollarSign, 
   CalendarCheck,
   Zap,
-  Sparkles
+  Award
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -94,7 +94,7 @@ export default function AdminDashboard() {
         {subscription?.Plan?.name === 'Starter' && (
             <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4 hover:border-bnb-accent/30 transition-all">
                 <div className="flex items-center gap-3">
-                    <Sparkles className="text-bnb-accent" size={20} />
+                    <Award className="text-bnb-accent" size={20} />
                     <div>
                         <p className="text-xs font-bold text-bnb-cream">Unlock AI Forecasting</p>
                         <p className="text-[10px] text-bnb-silver/40 uppercase">Pro Plan Required</p>

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/hooks/useUnifiedAuth';
+import api from '@/services/api';
 import type { AIProviderName } from '@/lib/ai/providers';
 import { Settings, Save, RefreshCw, AlertTriangle, CheckCircle, Database, Shield, Globe } from 'lucide-react';
 
@@ -22,21 +23,23 @@ interface SystemSettings {
   aiModel: string;
 }
 
+const defaultSettings: SystemSettings = {
+  platformName: 'Hearth',
+  maintenanceMode: false,
+  registrationEnabled: true,
+  maxPropertiesPerHost: 10,
+  commissionRate: 15,
+  supportEmail: 'support@hearth.app',
+  emergencyMode: false,
+  apiRateLimit: 1000,
+  sessionTimeout: 24,
+  aiProvider: 'openai',
+  aiModel: '',
+};
+
 export default function SystemSettings() {
   const { user } = useAuth();
-  const [settings, setSettings] = useState<SystemSettings>({
-    platformName: 'Mira Platform',
-    maintenanceMode: false,
-    registrationEnabled: true,
-    maxPropertiesPerHost: 10,
-    commissionRate: 15,
-    supportEmail: 'support@mira.app',
-    emergencyMode: false,
-    apiRateLimit: 1000,
-    sessionTimeout: 24,
-    aiProvider: 'openai',
-    aiModel: '',
-  });
+  const [settings, setSettings] = useState<SystemSettings>(defaultSettings);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -45,19 +48,31 @@ export default function SystemSettings() {
     const loadSettings = async () => {
       setLoading(true);
       try {
-        const response = await fetch('/api/ai-provider');
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data?.error || 'Unable to load AI provider settings');
+        const [systemResult, aiResult] = await Promise.allSettled([
+          api.get('/super-admin/system-settings'),
+          fetch('/api/ai-provider').then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data?.error || 'Unable to load AI provider settings');
+            return data;
+          }),
+        ]);
+
+        if (systemResult.status === 'fulfilled') {
+          setSettings((prev) => ({
+            ...prev,
+            ...systemResult.value.data.data,
+          }));
         }
 
-        setSettings((prev) => ({
-          ...prev,
-          aiProvider: data.provider || 'openai',
-          aiModel: data.model || '',
-        }));
+        if (aiResult.status === 'fulfilled') {
+          setSettings((prev) => ({
+            ...prev,
+            aiProvider: aiResult.value.provider || 'openai',
+            aiModel: aiResult.value.model || '',
+          }));
+        }
       } catch (err: any) {
-        console.error('Unable to load AI provider settings:', err);
+        setMessage({ type: 'error', text: err?.message || 'Unable to load system settings' });
       } finally {
         setLoading(false);
       }
@@ -71,22 +86,42 @@ export default function SystemSettings() {
     setMessage(null);
 
     try {
-      const response = await fetch('/api/ai-provider', {
+      const systemPayload = {
+        platformName: settings.platformName,
+        maintenanceMode: settings.maintenanceMode,
+        registrationEnabled: settings.registrationEnabled,
+        maxPropertiesPerHost: settings.maxPropertiesPerHost,
+        commissionRate: settings.commissionRate,
+        supportEmail: settings.supportEmail,
+        emergencyMode: settings.emergencyMode,
+        apiRateLimit: settings.apiRateLimit,
+        sessionTimeout: settings.sessionTimeout,
+      };
+
+      const [systemResponse, aiResponse] = await Promise.all([
+        api.put('/super-admin/system-settings', systemPayload),
+        fetch('/api/ai-provider', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider: settings.aiProvider,
           model: settings.aiModel || undefined,
         }),
-      });
+        }),
+      ]);
 
-      const data = await response.json();
-      if (!response.ok) {
+      const data = await aiResponse.json();
+      if (!aiResponse.ok) {
         throw new Error(data?.error || 'Failed to update AI provider settings');
       }
 
-      // TODO: Persist remaining system settings through an API when available.
-      setMessage({ type: 'success', text: 'AI provider selection saved successfully!' });
+      setSettings((prev) => ({ ...prev, ...systemResponse.data.data }));
+      setMessage({
+        type: 'success',
+        text: systemResponse.data.persisted
+          ? 'System settings saved successfully.'
+          : 'System settings accepted. Create the platform_settings table to persist them.',
+      });
     } catch (error: any) {
       setMessage({ type: 'error', text: error?.message || 'Failed to update system settings' });
     } finally {
@@ -99,22 +134,31 @@ export default function SystemSettings() {
     setMessage(null);
 
     try {
-      // Mock API call - replace with actual implementation
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const systemPayload = {
+        platformName: defaultSettings.platformName,
+        maintenanceMode: defaultSettings.maintenanceMode,
+        registrationEnabled: defaultSettings.registrationEnabled,
+        maxPropertiesPerHost: defaultSettings.maxPropertiesPerHost,
+        commissionRate: defaultSettings.commissionRate,
+        supportEmail: defaultSettings.supportEmail,
+        emergencyMode: defaultSettings.emergencyMode,
+        apiRateLimit: defaultSettings.apiRateLimit,
+        sessionTimeout: defaultSettings.sessionTimeout,
+      };
 
-      setSettings({
-        platformName: 'Mira Platform',
-        maintenanceMode: false,
-        registrationEnabled: true,
-        maxPropertiesPerHost: 10,
-        commissionRate: 15,
-        supportEmail: 'support@mira.app',
-        emergencyMode: false,
-        apiRateLimit: 1000,
-        sessionTimeout: 24,
-        aiProvider: 'openai',
-        aiModel: '',
-      });
+      await Promise.all([
+        api.put('/super-admin/system-settings', systemPayload),
+        fetch('/api/ai-provider', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider: defaultSettings.aiProvider,
+            model: undefined,
+          }),
+        }),
+      ]);
+
+      setSettings(defaultSettings);
 
       setMessage({ type: 'success', text: 'Settings reset to defaults' });
     } catch (error) {

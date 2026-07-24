@@ -24,7 +24,8 @@
   min-height: 44px;
   width: 100%;
   padding: 14px 16px;
-  font-size: 16px; /* Prevents iOS zoom on focus */
+  font-size: 16px;
+  /* Prevents iOS zoom on focus */
   background: rgba(64, 61, 57, 0.4);
   border: 1px solid rgba(204, 197, 185, 0.2);
   border-radius: 14px;
@@ -110,25 +111,14 @@
   --color-gray-100: #F5F5F5;
   --color-gray-50: #FAFAFA;
   --color-white: #FFFFFF;
-  --color-surface: #F8F9FA;
-  --color-surface-card: #FFFFFF;
-  --color-surface-input: #FFFFFF;
-  --color-surface-dark: #1A1A2E;
-  --color-text-primary: #212529;
-  --color-text-secondary: #495057;
-  --color-text-muted: #868E96;
-  --color-text-inverse: #FFFFFF;
-  --color-border: #DEE2E6;
-  --color-border-focus: #FF5A1F;
-  --color-border-strong: #ADB5BD;
 
   /* --- SEMANTIC COLORS (MEANING-LOCKED) --- */
   /* SUCCESS â€” only for: confirmed, paid, verified, complete, active */
   --color-success: #0A7B3E;
-  --color-success-dark: #15803D;
-  --color-success-surface: #DCFCE7;
-  --color-success-border: #86EFAC;
-  --color-success-icon: #22C55E;
+  --color-success-dark: #065C2D;
+  --color-success-surface: #E6F5EC;
+  --color-success-border: #A3D9B8;
+  --color-success-icon: #0A7B3E;
 
   /* WARNING â€” only for: pending, attention needed, action required, expiring */
   --color-warning: #92550A;
@@ -145,11 +135,11 @@
   --color-error-icon: #DC2626;
 
   /* INFO â€” only for: informational, tips, neutral announcements, links */
-  --color-info: #3B82F6;
-  --color-info-dark: #1D4ED8;
-  --color-info-surface: #DBEAFE;
-  --color-info-border: #BFDBFE;
-  --color-info-icon: #3B82F6;
+  --color-info: #0D9488;
+  --color-info-dark: #0F766E;
+  --color-info-surface: #F0FDFA;
+  --color-info-border: #99F6E4;
+  --color-info-icon: #0D9488;
 
   /* --- SPECIAL PURPOSE --- */
   --color-rating: #FFD700;
@@ -163,12 +153,10 @@
   --color-overlay-medium: rgba(0, 0, 0, 0.08);
   --color-overlay-modal: rgba(0, 0, 0, 0.50);
   --color-overlay-heavy: rgba(0, 0, 0, 0.70);
-  --color-overlay-image-gradient: linear-gradient(
-    to bottom,
-    rgba(0,0,0,0) 0%,
-    rgba(0,0,0,0) 40%,
-    rgba(0,0,0,0.65) 100%
-  );
+  --color-overlay-image-gradient: linear-gradient(to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0) 40%,
+      rgba(0, 0, 0, 0.65) 100%);
 
   /* --- SKELETON / LOADING --- */
   --color-skeleton-base: #E8E8E8;
@@ -188,15 +176,6 @@
   --bnb-text-disabled: var(--color-gray-400);
   --bnb-text-on-light: var(--color-gray-900);
   --bnb-text-muted-on-light: var(--color-gray-500);
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-
-  /* Ring (focus) */
-  --tw-ring-color: #FF5A1F;
 }
 
 
@@ -204,23 +183,23 @@
 
 /* Surface scale */
 :root {
-  --color-surface:        #F8F9FA;
-  --color-surface-card:   #FFFFFF;
-  --color-surface-input:  #FFFFFF;
-  --color-surface-200:    #F1F3F5;
-  --color-surface-300:    #E9ECEF;
-  --color-surface-400:    #DEE2E6;
+  --color-surface: #F8F9FA;
+  --color-surface-card: #FFFFFF;
+  --color-surface-input: #FFFFFF;
+  --color-surface-200: #F1F3F5;
+  --color-surface-300: #E9ECEF;
+  --color-surface-400: #DEE2E6;
 
   /* Brand border / ring */
-  --color-border:         #DEE2E6;
-  --color-border-focus:   #FF5A1F;
+  --color-border: #DEE2E6;
+  --color-border-focus: #FF5A1F;
 
-  /* Info — semantic informational token per Phase 1 spec */
-  --color-info:         #3B82F6;
-  --color-info-dark:    #1D4ED8;
+  /* Info — updated to actual blue per Phase 1 spec */
+  --color-info: #3B82F6;
+  --color-info-dark: #1D4ED8;
   --color-info-surface: #DBEAFE;
-  --color-info-border:  #BFDBFE;
-  --color-info-icon:    #3B82F6;
+  --color-info-border: #BFDBFE;
+  --color-info-icon: #3B82F6;
 
   /* Tailwind ring default → brand orange */
   --tw-ring-color: rgba(255, 90, 31, 0.5);
@@ -229,7 +208,9 @@
 /* ─── FOCUS RING: KEYBOARD ONLY — NO MOUSE CLICK RINGS ──────── */
 
 /* Step 1: Remove outline on ALL focus (we control it manually) */
-*:focus { outline: none; }
+*:focus {
+  outline: none;
+}
 
 /* Step 2: For mouse/touch clicks — kill both outline AND box-shadow ring.
    Tailwind's ring-* uses box-shadow, ring-offset-* adds a white box-shadow gap.
@@ -248,7 +229,10 @@
 /* ─── BROWSER-NATIVE FORM ELEMENT BRAND OVERRIDES ───────────── */
 input[type="checkbox"],
 input[type="radio"],
-input[type="range"] { accent-color: #FF5A1F; cursor: pointer; }
+input[type="range"] {
+  accent-color: #FF5A1F;
+  cursor: pointer;
+}
 
 select:focus {
   border-color: #FF5A1F !important;
@@ -270,35 +254,81 @@ textarea:focus {
 }
 
 /* ─── SCROLLBAR ─────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #FF5A1F; }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FF5A1F;
+}
 
 /* ─── SELECTION ─────────────────────────────────────────────── */
-::selection { background-color: rgba(255, 90, 31, 0.25); }
+::selection {
+  background-color: rgba(255, 90, 31, 0.25);
+}
 
 /* ─── SKELETON ANIMATION ────────────────────────────────────── */
 @keyframes skeleton {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.55; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
 }
-.animate-skeleton { animation: skeleton 1.5s ease-in-out infinite; }
+
+.animate-skeleton {
+  animation: skeleton 1.5s ease-in-out infinite;
+}
 
 /* ─── CONTRAST HELPERS — DARK SURFACE TEXT MINIMUMS ─────────── */
 /* Use these instead of bnb-silver/10–30 on dark backgrounds */
-.text-muted-dark   { color: rgba(255,255,255,0.50); } /* labels, helpers */
-.text-subtle-dark  { color: rgba(255,255,255,0.65); } /* body copy */
-.text-body-dark    { color: rgba(255,255,255,0.80); } /* main content */
-.text-strong-dark  { color: rgba(255,255,255,0.95); } /* headings */
+.text-muted-dark {
+  color: rgba(255, 255, 255, 0.50);
+}
+
+/* labels, helpers */
+.text-subtle-dark {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* body copy */
+.text-body-dark {
+  color: rgba(255, 255, 255, 0.80);
+}
+
+/* main content */
+.text-strong-dark {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+/* headings */
 
 @layer base {
   body {
-    @apply bg-surface text-surface-950 antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
+    @apply bg-bnb-dark text-bnb-text-primary antialiased selection:bg-bnb-accent/30 selection:text-bnb-text-on-light;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply tracking-tight text-bnb-text-on-light;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
@@ -314,12 +344,13 @@ textarea:focus {
     @apply absolute inset-0 w-full h-full;
   }
 
-  .google-signin-container > div {
+  .google-signin-container>div {
     @apply relative z-10;
   }
 }
 
 @layer components {
+
   /* High-Performance Glassmorphism with Enhanced Contrast */
   .glass-panel {
     background: rgba(64, 61, 57, 0.75);
@@ -346,15 +377,11 @@ textarea:focus {
 
   /* Input Fields - Enhanced Contrast */
   .mira-input {
-    @apply h-12 px-4 bg-white border border-bnb-neutral-300 rounded-lg text-bnb-neutral-800 placeholder:text-bnb-neutral-500 outline-none
-           focus:border-2 focus:border-bnb-accent focus:ring-2 focus:ring-bnb-accent/20
-           transition-all duration-150;
+    @apply h-12 px-4 bg-white border border-bnb-neutral-300 rounded-lg text-bnb-neutral-800 placeholder:text-bnb-neutral-500 outline-none focus:border-2 focus:border-bnb-accent focus:ring-2 focus:ring-bnb-accent/20 transition-all duration-150;
   }
 
   .mira-input-error {
-    @apply h-12 px-4 bg-white border-2 border-bnb-error rounded-lg text-bnb-neutral-800 placeholder:text-bnb-neutral-500 outline-none
-           focus:ring-2 focus:ring-bnb-error/20
-           transition-all duration-150;
+    @apply h-12 px-4 bg-white border-2 border-bnb-error rounded-lg text-bnb-neutral-800 placeholder:text-bnb-neutral-500 outline-none focus:ring-2 focus:ring-bnb-error/20 transition-all duration-150;
   }
 
   .mira-input-label {
@@ -371,32 +398,23 @@ textarea:focus {
 
   /* Premium Buttons - Enhanced Contrast */
   .btn-primary {
-    @apply h-12 px-6 bg-bnb-accent text-white rounded-lg font-semibold text-sm
-           hover:bg-primary-600 hover:shadow-lg hover:-translate-y-0.5
-           active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
+    @apply h-12 px-6 bg-bnb-accent text-white rounded-lg font-semibold text-sm hover:bg-primary-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
   }
 
   .btn-secondary {
-    @apply h-12 px-6 bg-white border-2 border-bnb-neutral-300 text-bnb-neutral-800 rounded-lg font-semibold text-sm
-           hover:bg-bnb-neutral-100 hover:shadow-md hover:border-bnb-neutral-400 active:scale-[0.98]
-           transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
+    @apply h-12 px-6 bg-white border-2 border-bnb-neutral-300 text-bnb-neutral-800 rounded-lg font-semibold text-sm hover:bg-bnb-neutral-100 hover:shadow-md hover:border-bnb-neutral-400 active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
   }
 
   .btn-ghost {
-    @apply h-12 px-6 text-bnb-accent rounded-lg font-semibold text-sm
-           hover:bg-bnb-accent/10 hover:text-bnb-primary-700 active:scale-[0.98]
-           transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
+    @apply h-12 px-6 text-bnb-accent rounded-lg font-semibold text-sm hover:bg-bnb-accent/10 hover:text-bnb-primary-700 active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
   }
 
   .btn-danger {
-    @apply h-12 px-6 bg-bnb-error text-white rounded-lg font-semibold text-sm
-           hover:bg-red-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]
-           transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
+    @apply h-12 px-6 bg-bnb-error text-white rounded-lg font-semibold text-sm hover:bg-red-600 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
   }
 
   .btn-disabled {
-    @apply h-12 px-6 bg-bnb-neutral-200 text-bnb-neutral-500 rounded-lg font-semibold text-sm
-           cursor-not-allowed transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
+    @apply h-12 px-6 bg-bnb-neutral-200 text-bnb-neutral-500 rounded-lg font-semibold text-sm cursor-not-allowed transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap;
   }
 
   /* Cards - Exact Mira Specifications */
@@ -510,6 +528,7 @@ select option:checked {
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
+
   .glass-card-premium,
   .btn-primary,
   .btn-glass,
@@ -604,7 +623,8 @@ select option:checked {
 /* Mobile Inputs */
 .mobile-input {
   @apply w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 text-bnb-cream text-sm outline-none focus:border-bnb-accent/50 focus:ring-2 focus:ring-bnb-accent/20 transition-all;
-  font-size: 16px; /* Prevents iOS zoom on focus */
+  font-size: 16px;
+  /* Prevents iOS zoom on focus */
 }
 
 .mobile-input::placeholder {
@@ -776,6 +796,7 @@ select option:checked {
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
+
   .glass-card-premium,
   .btn-primary,
   .btn-glass,
@@ -870,7 +891,8 @@ select option:checked {
 /* Mobile Inputs */
 .mobile-input {
   @apply w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 text-bnb-cream text-sm outline-none focus:border-bnb-accent/50 focus:ring-2 focus:ring-bnb-accent/20 transition-all;
-  font-size: 16px; /* Prevents iOS zoom on focus */
+  font-size: 16px;
+  /* Prevents iOS zoom on focus */
 }
 
 .mobile-input::placeholder {
@@ -1030,6 +1052,7 @@ select option:checked {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -1095,7 +1118,7 @@ select option:checked {
 
 /* Ensure modals have solid backgrounds for visibility */
 .modal-content,
-[role="dialog"] > div,
+[role="dialog"]>div,
 .glass-modal {
   @apply relative bg-bnb-dark border border-white/10;
 }

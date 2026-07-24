@@ -19,6 +19,7 @@ class ScheduledJobsService {
         this.checkoutReminders(),
         this.cleanupOldData(),
         this.updateAvailabilityCache(),
+        this.retryFailedPayments(),
       ]);
 
       logger.info('All scheduled jobs completed');
@@ -190,11 +191,13 @@ class ScheduledJobsService {
    */
   async retryFailedPayments(): Promise<void> {
     try {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const { data: failedPayments } = await supabaseAdmin
         .from('payments')
-        .select('id, user_id, booking_id, amount')
+        .select('id, user_id, booking_id, amount, retry_count')
         .eq('status', 'failed')
-        .lt('retry_count', 3);
+        .lt('retry_count', 3)
+        .lt('updated_at', oneHourAgo);
 
       if (!failedPayments || failedPayments.length === 0) {
         logger.info('No failed payments to retry');
@@ -202,9 +205,39 @@ class ScheduledJobsService {
       }
 
       for (const payment of failedPayments) {
-        // TODO: Implement payment retry logic
-        // This would attempt to charge the payment again
-        logger.info(`Retry attempt for payment ${payment.id}`);
+        const retryCount = Number(payment.retry_count || 0) + 1;
+        const checkoutRequestId = `RETRY${Date.now()}${String(payment.id).slice(0, 8)}`;
+
+        const { error } = await supabaseAdmin
+          .from('payments')
+          .update({
+            status: 'pending',
+            retry_count: retryCount,
+            checkout_request_id: checkoutRequestId,
+            error_message: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', payment.id);
+
+        if (error) {
+          logger.error(`Failed to reopen payment ${payment.id} for retry:`, error);
+          continue;
+        }
+
+        await notificationsService.createNotification({
+          user_id: payment.user_id,
+          type: 'payment',
+          title: 'Payment retry ready',
+          message: `We reopened your payment for booking ${payment.booking_id}. Please complete the payment prompt to confirm your stay.`,
+          data: {
+            payment_id: payment.id,
+            booking_id: payment.booking_id,
+            checkout_request_id: checkoutRequestId,
+            retry_count: retryCount,
+          },
+        });
+
+        logger.info(`Reopened payment ${payment.id} for retry attempt ${retryCount}`);
       }
     } catch (error) {
       logger.error('Error in retryFailedPayments:', error);

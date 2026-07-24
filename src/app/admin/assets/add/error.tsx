@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -37,12 +38,12 @@ export default function Error({ error, reset }: ErrorProps) {
           >
             Try again
           </button>
-          <a
+          <Link
             href="/"
             className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-surface-300 text-surface-700 hover:bg-surface-100 transition-colors"
           >
             Go home
-          </a>
+          </Link>
         </div>
       </div>
     </div>

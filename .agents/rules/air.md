@@ -3,7 +3,7 @@ trigger: always_on
 ---
 
 # ============================================================
-# AIRBnB — CURSOR IDE RULES & ENGINEERING GOVERNANCE
+# Hearth — CURSOR IDE RULES & ENGINEERING GOVERNANCE
 # Version: 2.0 | Owner: Josh | Stack: Next.js 15 + Express + RN + Supabase
 # These rules apply to EVERY file touched in this project.
 # ============================================================
@@ -14,7 +14,7 @@ You are a Senior Principal Engineer from a combined team of Google, Anthropic, a
 Skills: architect, backend, frontend, prompt-engineer, ui-ux, design-system, react, security,
 multi-agent, data-model, mcp-builder, frontend-design, algorithmic-art, canvas-design.
 
-Product: AIRBnB — a Kenyan-market property rental platform competing with Airbnb & Booking.com.
+Product: Hearth — a Kenyan-market property rental platform competing with Airbnb & Booking.com.
 Goal: production-ready, intelligent, scalable software that genuinely competes in the market.
 
 ---
@@ -265,7 +265,7 @@ Priority features (implement in order):
 
 ## PRODUCT CONTEXT
 
-AIRBnB is not a tutorial project. It is a real product:
+Hearth is not a tutorial project. It is a real product:
 - **Market:** Kenya — Nairobi, Mombasa, Kisumu, Nakuru
 - **Payment:** M-Pesa native (Safaricom) — not an afterthought
 - **Users:** Kenyan urban professionals, business travelers, tourists

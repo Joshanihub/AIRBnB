@@ -1,5 +1,7 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import logger from '../utils/logger.js';
+import { sendEmail } from './email.service.js';
+import { sendSms } from './sms.service.js';
 
 interface NotificationInput {
   user_id: string;
@@ -51,6 +53,7 @@ class NotificationsService {
 
       // Send email notification in background
       this.sendEmailNotification(input);
+      this.sendSmsNotification(input);
 
       logger.info(`Notification created for user ${input.user_id}`);
       return notification;
@@ -210,17 +213,12 @@ class NotificationsService {
         return;
       }
 
-      // TODO: Implement email sending (SendGrid, AWS SES, etc.)
-      // For now, just log
-      logger.info(`Email notification queued for ${user.email}: ${input.title}`);
-
-      // In production, this would be sent via an email service:
-      // await sendEmailViaService({
-      //   to: user.email,
-      //   subject: input.title,
-      //   body: input.message,
-      //   type: input.type
-      // });
+      await sendEmail({
+        to: user.email,
+        subject: input.title,
+        text: input.message,
+        html: `<p>${input.message}</p>`,
+      });
     } catch (error) {
       logger.error('Error sending email notification:', error);
       // Don't throw - email failure shouldn't break in-app notification
@@ -230,20 +228,32 @@ class NotificationsService {
   /**
    * Send SMS notification (background task)
    */
-  private async sendSmsNotification(
-    userId: string,
-    phone: string,
-    message: string
-  ): Promise<void> {
+  private async sendSmsNotification(input: NotificationInput): Promise<void> {
     try {
-      // TODO: Implement SMS sending (Twilio, AWS SNS, etc.)
-      logger.info(`SMS queued for ${phone}: ${message}`);
+      const { data: user } = await supabaseAdmin
+        .from('users')
+        .select('phone, phone_number, notification_preferences')
+        .eq('id', input.user_id)
+        .single();
 
-      // In production:
-      // await sendSmsViaTwilio({
-      //   to: phone,
-      //   body: message
-      // });
+      if (!user) {
+        logger.warn(`User ${input.user_id} not found for SMS notification`);
+        return;
+      }
+
+      const phone = user.phone || user.phone_number;
+      if (!phone) return;
+
+      const prefs = user.notification_preferences || {};
+      if (prefs[`sms_${input.type}`] === false) {
+        logger.info(`User ${input.user_id} opted out of ${input.type} SMS`);
+        return;
+      }
+
+      await sendSms({
+        to: phone,
+        message: input.message,
+      });
     } catch (error) {
       logger.error('Error sending SMS notification:', error);
     }

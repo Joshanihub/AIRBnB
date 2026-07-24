@@ -13,6 +13,38 @@ interface PaginationParams {
   filter?: string;
 }
 
+export interface SystemSettings {
+  platformName: string;
+  maintenanceMode: boolean;
+  registrationEnabled: boolean;
+  maxPropertiesPerHost: number;
+  commissionRate: number;
+  supportEmail: string;
+  emergencyMode: boolean;
+  apiRateLimit: number;
+  sessionTimeout: number;
+}
+
+const defaultSystemSettings: SystemSettings = {
+  platformName: 'Hearth',
+  maintenanceMode: false,
+  registrationEnabled: true,
+  maxPropertiesPerHost: 10,
+  commissionRate: 15,
+  supportEmail: 'support@hearth.app',
+  emergencyMode: false,
+  apiRateLimit: 1000,
+  sessionTimeout: 24,
+};
+
+function coerceSystemSetting(key: keyof SystemSettings, value: unknown) {
+  const defaultValue = defaultSystemSettings[key];
+
+  if (typeof defaultValue === 'boolean') return value === true || value === 'true';
+  if (typeof defaultValue === 'number') return Number(value) || defaultValue;
+  return typeof value === 'string' ? value : defaultValue;
+}
+
 /**
  * Get platform overview statistics
  */
@@ -75,6 +107,13 @@ export async function getPlatformOverview() {
       currency: 'USD',
     };
 
+    const { count: activeSubscriptions, error: subscriptionsError } = await supabaseAdmin
+      .from('subscriptions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'ACTIVE');
+
+    if (subscriptionsError && subscriptionsError.code !== '42P01') throw subscriptionsError;
+
     logger.info('[SUPER_ADMIN_SERVICE] ✓ Platform overview fetched');
 
     return {
@@ -82,10 +121,71 @@ export async function getPlatformOverview() {
       properties: propertyStats,
       bookings: bookingStats,
       revenue,
-      subscriptions: { active: 0 }, // TODO: Implement subscriptions
+      subscriptions: { active: activeSubscriptions || 0 },
     };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error fetching overview:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get platform-wide system settings.
+ */
+export async function getSystemSettings(): Promise<SystemSettings> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('platform_settings')
+      .select('key, value');
+
+    if (error) {
+      if (error.code === '42P01') return defaultSystemSettings;
+      throw error;
+    }
+
+    return (data || []).reduce<SystemSettings>((settings, row: any) => {
+      if (row.key in defaultSystemSettings) {
+        const key = row.key as keyof SystemSettings;
+        return {
+          ...settings,
+          [key]: coerceSystemSetting(key, row.value),
+        };
+      }
+
+      return settings;
+    }, defaultSystemSettings);
+  } catch (error) {
+    logger.error('[SUPER_ADMIN_SERVICE] Error fetching system settings:', error);
+    throw error;
+  }
+}
+
+/**
+ * Persist platform-wide system settings.
+ */
+export async function updateSystemSettings(settings: SystemSettings, adminId: string) {
+  try {
+    const rows = Object.entries(settings).map(([key, value]) => ({
+      key,
+      value,
+      updated_by: adminId,
+      updated_at: new Date().toISOString(),
+    }));
+
+    const { error } = await supabaseAdmin
+      .from('platform_settings')
+      .upsert(rows, { onConflict: 'key' });
+
+    if (error) {
+      if (error.code === '42P01') {
+        return { settings: { ...defaultSystemSettings, ...settings }, persisted: false };
+      }
+      throw error;
+    }
+
+    return { settings: { ...defaultSystemSettings, ...settings }, persisted: true };
+  } catch (error) {
+    logger.error('[SUPER_ADMIN_SERVICE] Error updating system settings:', error);
     throw error;
   }
 }

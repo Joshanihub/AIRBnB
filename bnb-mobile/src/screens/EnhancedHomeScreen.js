@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowRight, Heart, Home as HomeIcon, MapPin, Search, Sparkles, Star, TrendingUp } from 'lucide-react-native';
+import { ArrowRight, Heart, Home as HomeIcon, MapPin, Search, Star, TrendingUp } from 'lucide-react-native';
 import { useTheme } from '../theme/useTheme';
 import { designTokens } from '../theme/design-tokens';
 import { roomsAPI, experiencesAPI } from '../services/api';
@@ -55,7 +55,7 @@ function PropertyCard({ item, onPress, style }) {
     <View style={styles.cardOverlay}>
       <View style={styles.cardHeader}>
         <View style={styles.cardBadge}>
-          <Sparkles size={12} color={theme.colors.text.inverse} />
+          <Star size={12} color={theme.colors.text.inverse} />
           <Text style={styles.cardBadgeText}>Featured</Text>
         </View>
         <View style={styles.favoriteButton}>
@@ -379,7 +379,7 @@ function renderHeroContent(navigation) {
   return (
     <View style={styles.heroContent}>
       <View style={styles.heroBadge}>
-        <Sparkles size={16} color={colors.text.inverse} />
+        <Search size={16} color={colors.text.inverse} />
         <Text style={styles.heroBadgeText}>Discover Your Next Stay</Text>
       </View>
       <Text style={styles.heroTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>

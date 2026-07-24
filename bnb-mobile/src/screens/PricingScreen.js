@@ -236,7 +236,7 @@ export default function PricingScreen({ navigation, route }) {
               <Zap color={COLORS.accent} size={22} />
               <View style={styles.smartPricingText}>
                 <Text style={styles.smartPricingTitle}>Smart Pricing</Text>
-                <Text style={styles.smartPricingDesc}>AI-powered demand-based pricing</Text>
+                <Text style={styles.smartPricingDesc}>Demand-based pricing guidance</Text>
               </View>
             </View>
             <TouchableOpacity

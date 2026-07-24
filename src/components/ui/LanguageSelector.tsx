@@ -12,6 +12,7 @@ const languageOptions = [
   { code: 'zh' as const, name: 'Chinese', nativeName: '中文', flag: '🇨🇳' },
   { code: 'de' as const, name: 'German', nativeName: 'Deutsch', flag: '🇩🇪' },
   { code: 'ja' as const, name: 'Japanese', nativeName: '日本語', flag: '🇯🇵' },
+  { code: 'sw' as const, name: 'Swahili', nativeName: 'Kiswahili', flag: '🇰🇪' },
 ];
 
 interface LanguageSelectorProps {

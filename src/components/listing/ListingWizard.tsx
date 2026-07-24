@@ -822,19 +822,75 @@ function PhotosStep({ data, onChange, errors }) {
 }
 
 function CalendarStep({ data, onChange, errors }) {
+  const availabilityWindows = data.availabilityWindows || [{ startDate: '', endDate: '' }];
+  const blockedDates = data.blockedDates || [''];
+  const seasonalPrices = data.seasonalPrices || [{ name: '', startDate: '', endDate: '', price: '' }];
+
+  const updateAvailabilityWindow = (index: number, field: 'startDate' | 'endDate', value: string) => {
+    const nextWindows = availabilityWindows.map((window, windowIndex) =>
+      windowIndex === index ? { ...window, [field]: value } : window
+    );
+    onChange('availabilityWindows', nextWindows);
+  };
+
+  const updateBlockedDate = (index: number, value: string) => {
+    const nextDates = blockedDates.map((date, dateIndex) => dateIndex === index ? value : date);
+    onChange('blockedDates', nextDates);
+  };
+
+  const updateSeasonalPrice = (index: number, field: 'name' | 'startDate' | 'endDate' | 'price', value: string) => {
+    const nextPrices = seasonalPrices.map((season, seasonIndex) =>
+      seasonIndex === index ? { ...season, [field]: value } : season
+    );
+    onChange('seasonalPrices', nextPrices);
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Available Dates
+          Availability Windows
         </label>
         <p className="text-sm text-gray-500 mb-4">
-          Select the dates when your property is available for booking.
+          Add date ranges when your property is available for booking.
         </p>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-gray-500 text-center">
-            Calendar component would be implemented here
-          </p>
+        <div className="space-y-3 border rounded-lg p-4">
+          {availabilityWindows.map((window, index) => (
+            <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Start date</label>
+                <Input
+                  type="date"
+                  value={window.startDate}
+                  onChange={(event) => updateAvailabilityWindow(index, 'startDate', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">End date</label>
+                <Input
+                  type="date"
+                  value={window.endDate}
+                  onChange={(event) => updateAvailabilityWindow(index, 'endDate', event.target.value)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange('availabilityWindows', availabilityWindows.filter((_, itemIndex) => itemIndex !== index))}
+                disabled={availabilityWindows.length === 1}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onChange('availabilityWindows', [...availabilityWindows, { startDate: '', endDate: '' }])}
+          >
+            Add availability window
+          </Button>
+          {errors.availableDates && <p className="text-error text-sm">{errors.availableDates}</p>}
         </div>
       </div>
 
@@ -845,10 +901,34 @@ function CalendarStep({ data, onChange, errors }) {
         <p className="text-sm text-gray-500 mb-4">
           Select dates when your property is not available.
         </p>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-gray-500 text-center">
-            Calendar component would be implemented here
-          </p>
+        <div className="space-y-3 border rounded-lg p-4">
+          {blockedDates.map((date, index) => (
+            <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Blocked date</label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(event) => updateBlockedDate(index, event.target.value)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange('blockedDates', blockedDates.filter((_, itemIndex) => itemIndex !== index))}
+                disabled={blockedDates.length === 1}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onChange('blockedDates', [...blockedDates, ''])}
+          >
+            Add blocked date
+          </Button>
         </div>
       </div>
 
@@ -859,10 +939,60 @@ function CalendarStep({ data, onChange, errors }) {
         <p className="text-sm text-gray-500 mb-4">
           Set different pricing for peak seasons.
         </p>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-gray-500 text-center">
-            Seasonal pricing component would be implemented here
-          </p>
+        <div className="space-y-3 border rounded-lg p-4">
+          {seasonalPrices.map((season, index) => (
+            <div key={index} className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-3 items-end">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Season name</label>
+                <Input
+                  value={season.name}
+                  onChange={(event) => updateSeasonalPrice(index, 'name', event.target.value)}
+                  placeholder="High season"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Start date</label>
+                <Input
+                  type="date"
+                  value={season.startDate}
+                  onChange={(event) => updateSeasonalPrice(index, 'startDate', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">End date</label>
+                <Input
+                  type="date"
+                  value={season.endDate}
+                  onChange={(event) => updateSeasonalPrice(index, 'endDate', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Nightly price</label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={season.price}
+                  onChange={(event) => updateSeasonalPrice(index, 'price', event.target.value)}
+                  placeholder="150"
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange('seasonalPrices', seasonalPrices.filter((_, itemIndex) => itemIndex !== index))}
+                disabled={seasonalPrices.length === 1}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onChange('seasonalPrices', [...seasonalPrices, { name: '', startDate: '', endDate: '', price: '' }])}
+          >
+            Add seasonal price
+          </Button>
         </div>
       </div>
     </div>
@@ -1107,9 +1237,50 @@ function validatePhotos(data: any) {
 
 function validateCalendar(data: any) {
   const errors: Record<string, string> = {};
+  const availabilityWindows = data.availabilityWindows || [];
+  const hasLegacyAvailableDates = Array.isArray(data.availableDates) && data.availableDates.length > 0;
+  const hasAvailabilityWindow = availabilityWindows.some((window: any) => window.startDate && window.endDate);
   
-  if (!data.availableDates || data.availableDates.length === 0) {
-    errors.availableDates = 'At least one available date is required';
+  if (!hasLegacyAvailableDates && !hasAvailabilityWindow) {
+    errors.availableDates = 'Add at least one availability window';
+  }
+
+  availabilityWindows.forEach((window: any, index: number) => {
+    if (window.startDate && window.endDate && window.endDate < window.startDate) {
+      errors[`availabilityWindow${index}`] = 'Availability end date must be after the start date';
+    }
+  });
+
+  (data.seasonalPrices || []).forEach((season: any, index: number) => {
+    const hasSeasonData = season.name || season.startDate || season.endDate || season.price;
+
+    if (hasSeasonData && (!season.name || !season.startDate || !season.endDate || !season.price)) {
+      errors[`seasonalPrice${index}`] = 'Complete every seasonal pricing field or remove the row';
+    }
+
+    if (season.startDate && season.endDate && season.endDate < season.startDate) {
+      errors[`seasonalPriceRange${index}`] = 'Seasonal price end date must be after the start date';
+    }
+
+    if (season.price && Number(season.price) <= 0) {
+      errors[`seasonalPriceAmount${index}`] = 'Seasonal price must be greater than zero';
+    }
+  });
+
+  (data.blockedDates || []).forEach((date: string, index: number) => {
+    if (date && availabilityWindows.length > 0) {
+      const isInsideAvailability = availabilityWindows.some((window: any) =>
+        window.startDate && window.endDate && date >= window.startDate && date <= window.endDate
+      );
+
+      if (!isInsideAvailability) {
+        errors[`blockedDate${index}`] = 'Blocked dates must fall inside an availability window';
+      }
+    }
+  });
+
+  if (Object.keys(errors).length > 0 && !errors.availableDates) {
+    errors.availableDates = 'Review availability, blocked dates, and seasonal pricing';
   }
   
   return {

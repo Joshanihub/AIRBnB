@@ -1,8 +1,8 @@
 ---
-description: airbnb workflow
+description: Hearth workflow
 ---
 
-# 🔄 AIRBnB DEVELOPMENT WORKFLOW
+# 🔄 Hearth DEVELOPMENT WORKFLOW
 # The daily operating procedure for building this application.
 
 ---
@@ -223,7 +223,7 @@ EXPO_PUBLIC_API_URL=http://localhost:3001/api/v1
 Keep this file updated in PROGRESS.md:
 
 ```markdown
-# AIRBnB Build Progress
+# Hearth Build Progress
 
 ## Current Phase: [PHASE NUMBER & NAME]
 ## Current Feature: [WHAT YOU'RE BUILDING NOW]

@@ -52,6 +52,7 @@
     "src/services/super-admin.service.ts",
     "src/services/users.service.ts",
     "src/types/database.ts",
+    "src/types/africastalking.d.ts",
     "src/types/supabase.ts",
     "src/utils/healthCheck.ts",
     "src/utils/logger.ts",

@@ -1,6 +1,6 @@
 /**
  * Phase 3: Advanced AI & Machine Learning Features
- * World-class AI-powered features for the BNB mobile app
+ * AI and machine-learning features for the Hearth mobile app
  */
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';

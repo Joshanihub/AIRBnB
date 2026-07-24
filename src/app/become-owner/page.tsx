@@ -60,12 +60,12 @@ export default function BecomeOwnerPage() {
               Scale your <br /> <span className="text-bnb-accent">Global Portfolio.</span>
             </h1>
             <p className="text-bnb-silver/60 text-xl font-medium leading-relaxed">
-              Hearth Global OS isn&apos;t just a platform—it&apos;s your business partner. Automate payouts, optimize rates with AI, and reach high-trust travelers.
+              Hearth Global OS isn&apos;t just a platform; it&apos;s your business partner. Automate payouts, optimize rates with market insights, and reach high-trust travelers.
             </p>
             
             <div className="grid sm:grid-cols-2 gap-6">
               <Benefit icon={<DollarSign />} title="Smart Payouts" desc="Global currency support and automated reconciliation." />
-              <Benefit icon={<TrendingUp />} title="Yield AI" desc="Predictive pricing to maximize your property ROI." />
+              <Benefit icon={<TrendingUp />} title="Yield tools" desc="Pricing insights to maximize your property ROI." />
               <Benefit icon={<ShieldCheck />} title="Trust Shield" desc="Manually verified guest network with trust scores." />
               <Benefit icon={<Globe />} title="Global Reach" desc="Instant exposure to travelers in 140+ countries." />
             </div>
@@ -123,7 +123,7 @@ export default function BecomeOwnerPage() {
                         <Zap className="text-bnb-accent fill-bnb-accent" /> Global OS Hosting
                     </h3>
                     <ul className="space-y-4">
-                        <ComparisonItem label="AI Predictive Smart Pricing" />
+                        <ComparisonItem label="Demand-aware smart pricing" />
                         <ComparisonItem label="Biometric & Behavioral Trust Scores" />
                         <ComparisonItem label="Unified Multi-Channel Communications" />
                         <ComparisonItem label="Instant Global Payout Infrastructure" />

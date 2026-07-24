@@ -6,6 +6,7 @@
 import supabaseAdmin from '../config/supabase.js';
 import { validatePassword } from '../utils/password-validator.js';
 import logger from '../utils/logger.js';
+import { sendEmail } from './email.service.js';
 
 interface ChangePasswordResult {
   success: boolean;
@@ -258,8 +259,12 @@ async function logPasswordChange(
  */
 async function sendPasswordChangeEmail(email: string) {
   try {
-    // TODO: Integrate with email service (SendGrid, Resend, etc.)
-    logger.info(`[EMAIL] Would send password change confirmation to ${email}`);
+    await sendEmail({
+      to: email,
+      subject: 'Your Hearth password was changed',
+      text: 'Your Hearth account password was changed. If you did not make this change, reset your password immediately and contact support.',
+      html: '<p>Your Hearth account password was changed.</p><p>If you did not make this change, reset your password immediately and contact support.</p>',
+    });
   } catch (error) {
     logger.error(`[EMAIL] Failed to send confirmation email:`, error);
     // Don't fail the operation if email fails

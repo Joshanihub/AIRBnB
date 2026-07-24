@@ -8,7 +8,7 @@ const PRESS_RELEASES = [
     date: 'February 2026',
     tag: 'Product',
     title: '2026 Summer Release: Introducing Smart Stay Intelligence™ 2.0',
-    excerpt: 'Our biggest product update yet — AI-powered stay predictions, enhanced host tools, and a reimagined search experience with real-time map pricing.',
+    excerpt: 'Our biggest product update yet — smarter stay planning, enhanced host tools, and a reimagined search experience with real-time map pricing.',
     link: '/press'
   },
   {
@@ -80,8 +80,8 @@ export default function NewsroomPage() {
             2026 Summer Release: Introducing Smart Stay Intelligence™ 2.0
           </h2>
           <p className="text-bnb-silver/60 leading-relaxed mb-6">
-            Our biggest product update yet — AI-powered stay predictions, enhanced host tools, and a reimagined search experience with real-time map pricing.
-            Just like knowing you need your right hand for the cup and your left for the burger, our AI anticipates every need of your perfect stay before you even ask.
+            Our biggest product update yet — smarter stay planning, enhanced host tools, and a reimagined search experience with real-time map pricing.
+            Hearth now helps guests compare stays, services, and local context before they book.
           </p>
           <Link href="/press" className="inline-flex items-center gap-2 text-bnb-accent hover:text-bnb-cream font-semibold text-sm transition-colors">
             Read more <ExternalLink className="w-3.5 h-3.5" />

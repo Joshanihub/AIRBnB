@@ -181,6 +181,9 @@ const en = {
     select_currency: "Select Currency",
     per_night: "per night",
     language_selector: "Change language"
+  ,
+    entire_place: "Entire place",
+    guests: "guests"
   },
   home: {
     hero: "Find stays that fit your plans — fast.",
@@ -244,6 +247,17 @@ const en = {
     emergency_stays: "Emergency stays",
     // Bottom bar
     your_privacy_choices: "Your Privacy Choices"
+  ,
+    about_us: "About Us",
+    how_it_works: "How It Works",
+    getting_started: "Getting Started",
+    safety_security: "Safety & Security",
+    cancellation_policy: "Cancellation Policy",
+    reviews_guide: "Reviews Guide",
+    privacy_policy: "Privacy Policy",
+    terms_conditions: "Terms & Conditions",
+    disputes: "Disputes",
+    join: "Join"
   },
   prompt: {
     detected: "We've detected your language as {langName}.",
@@ -309,6 +323,19 @@ const en = {
     resend_code: "Resend code",
     code_sent: "Verification code sent",
     invalid_code: "Invalid verification code"
+  ,
+    admin_portal: "Admin Portal",
+    property_management_dashboard: "Property Management Dashboard",
+    sign_in_admin: "Sign In to Admin Portal",
+    register_as_property_manager: "Register as property manager",
+    looking_for_guest: "Looking for guest account?",
+    sign_in_guest: "Sign in as guest",
+    become_property_manager: "Become a Property Manager",
+    start_earning: "Start earning with your properties",
+    business_name: "Business Name",
+    confirm_password: "Confirm Password",
+    already_have_account: "Already have an account?",
+    register_as_guest: "Register as guest"
   },
   register: {
     join_hearth: "Join Hearth",
@@ -322,6 +349,11 @@ const en = {
     create_account: "Create Account",
     already_member: "Already a member?",
     sign_in: "Sign in"
+  ,
+    continue_with_google: "Continue with Google",
+    or_register_with_email: "or register with email",
+    phone_number: "Phone number",
+    register_here: "Register here"
   },
   alerts: {
     no_active_alerts: "No active alerts.",
@@ -614,6 +646,8 @@ const en = {
     custom_range: "Custom Range",
     apply_filters: "Apply Filters",
     clear_filters: "Clear Filters"
+  ,
+    performance: "Performance"
   },
   host: {
     host_dashboard: "Host Dashboard",
@@ -683,6 +717,28 @@ const en = {
     average_rating: "Average Rating",
     response_rate: "Response Rate",
     acceptance_rate: "Acceptance Rate"
+  ,
+    ai_behavior: "AI Behavior",
+    ai_guest_concierge: "AI Guest Concierge",
+    auto_resolved: "Auto-resolved",
+    automated_guest_communication: "Automated Guest Communication",
+    automation_status: "Automation Status",
+    avg_response_time: "Avg. Response Time",
+    based_on_ai_feedback: "Based on AI feedback",
+    concise_direct: "Concise & Direct",
+    enable_auto_pricing: "Enable Auto Pricing",
+    enterprise_intelligence: "Enterprise Intelligence",
+    guest_sentiment: "Guest Sentiment",
+    helpful_warm_default: "Helpful & Warm (Default)",
+    human_avg: "Human avg.",
+    inquiries_handled: "Inquiries Handled",
+    languages_supported: "Languages Supported",
+    live_automation_feed: "Live Automation Feed",
+    professional_formal: "Professional & Formal",
+    smart_pricing_description: "AI-powered dynamic pricing based on demand, season, and local events.",
+    tone_of_voice: "Tone of Voice",
+    update_knowledge_base: "Update Knowledge Base",
+    view_history: "View History"
   },
   explore: {
     hero_title: "Explore {type}",
@@ -930,6 +986,24 @@ const en = {
     ticket_submitted: "Support ticket submitted",
     well_get_back: "We'll get back to you within 24 hours"
   }
+,
+  nav: {
+    stays: "Stays",
+    search_stays: "Search stays",
+    experiences: "Experiences",
+    services: "Services",
+    host: "Become a Host",
+    verified_host: "Verified Host",
+    host_not_verified: "Host (unverified)",
+    menu: "Menu",
+    profile: "Profile",
+    my_bookings: "My Bookings",
+    saved: "Saved",
+    pricing: "Pricing",
+    upgrade_plan: "Upgrade Plan",
+    guest_account: "Guest Account",
+    sign_out: "Sign Out"
+  }
 };
 
 const es = {
@@ -965,6 +1039,9 @@ const es = {
     back: "Volver",
     upgrade: "Mejorar",
     close: "Cerrar"
+  ,
+    entire_place: "Lugar entero",
+    guests: "huéspedes"
   },
   home: {
     hero: "Encuentra estancias que se ajusten a tus planes, rápido.",
@@ -999,6 +1076,17 @@ const es = {
     privacy: "Control de Privacidad",
     accessibility: "Accesibilidad",
     status: "Estado del Sistema"
+  ,
+    about_us: "Sobre Nosotros",
+    how_it_works: "Cómo Funciona",
+    getting_started: "Cómo Empezar",
+    safety_security: "Seguridad",
+    cancellation_policy: "Política de Cancelación",
+    reviews_guide: "Guía de Reseñas",
+    privacy_policy: "Política de Privacidad",
+    terms_conditions: "Términos y Condiciones",
+    disputes: "Disputas",
+    join: "Unirse"
   },
   prompt: {
     detected: "Hemos detectado tu idioma como Español.",
@@ -1162,6 +1250,83 @@ const es = {
     trust_pricing_desc_stays: "Precios transparentes sin tarifas ocultas. Mejor precio garantizado",
     trust_pricing_desc_services: "Tarifas competitivas de proveedores de calidad"
   }
+,
+  nav: {
+    stays: "Estancias",
+    search_stays: "Buscar estancias",
+    experiences: "Experiencias",
+    services: "Servicios",
+    host: "Ser Anfitrión",
+    verified_host: "Anfitrión Verificado",
+    host_not_verified: "Anfitrión (no verificado)",
+    menu: "Menú",
+    profile: "Perfil",
+    my_bookings: "Mis Reservas",
+    saved: "Guardados",
+    pricing: "Precios",
+    upgrade_plan: "Mejorar Plan",
+    guest_account: "Cuenta de Huésped",
+    sign_out: "Cerrar Sesión"
+  }
+,
+  admin: {
+    performance: "Rendimiento"
+  }
+,
+  host: {
+    ai_behavior: "Comportamiento de IA",
+    ai_guest_concierge: "Conserje de IA para Huéspedes",
+    auto_resolved: "Resuelto automáticamente",
+    automated_guest_communication: "Comunicación Automatizada con Huéspedes",
+    automation_status: "Estado de Automatización",
+    avg_response_time: "Tiempo de Respuesta Promedio",
+    based_on_ai_feedback: "Basado en retroalimentación de IA",
+    concise_direct: "Conciso y Directo",
+    enable_auto_pricing: "Activar Precios Automáticos",
+    enterprise_intelligence: "Inteligencia Empresarial",
+    guest_sentiment: "Sentimiento del Huésped",
+    helpful_warm_default: "Útil y Amigable (Predeterminado)",
+    human_avg: "Promedio humano.",
+    inquiries_handled: "Consultas Atendidas",
+    languages_supported: "Idiomas Soportados",
+    live_automation_feed: "Flujo de Automatización en Vivo",
+    professional_formal: "Profesional y Formal",
+    smart_pricing_description: "Precios dinámicos impulsados por IA basados en la demanda, la temporada y los eventos locales.",
+    tone_of_voice: "Tono de Voz",
+    update_knowledge_base: "Actualizar Base de Conocimiento",
+    view_history: "Ver Historial"
+  }
+,
+  login: {
+    are_you_property_manager: "¿Eres administrador de propiedades?",
+    access_admin_portal: "Ir al Portal de Administración",
+    admin_portal: "Portal de Administración",
+    property_management_dashboard: "Panel de Administración de Propiedades",
+    sign_in_admin: "Iniciar Sesión en el Portal de Administración",
+    register_as_property_manager: "Registrarse como administrador",
+    looking_for_guest: "¿Buscas una cuenta de huésped?",
+    sign_in_guest: "Iniciar sesión como huésped",
+    become_property_manager: "Conviértete en Administrador",
+    start_earning: "Empieza a ganar con tus propiedades",
+    business_name: "Nombre del Negocio",
+    confirm_password: "Confirmar Contraseña",
+    already_have_account: "¿Ya tienes una cuenta?",
+    register_as_guest: "Registrarse como huésped"
+  }
+,
+  register: {
+    join_hearth: "Únete a Hearth",
+    start_journey: "Comienza tu viaje hacia el confort premium.",
+    continue_with_google: "Continuar con Google",
+    or_register_with_email: "o registrarse con email",
+    first_name: "Nombre",
+    last_name: "Apellidos",
+    phone_number: "Número de teléfono",
+    create_account: "Crear Cuenta",
+    already_member: "¿Ya eres miembro?",
+    sign_in: "Iniciar sesión",
+    register_here: "Regístrate aquí"
+  }
 };
 
 const fr = {
@@ -1197,6 +1362,9 @@ const fr = {
     back: "Retour",
     upgrade: "Mettre à niveau",
     close: "Fermer"
+  ,
+    entire_place: "Logement entier",
+    guests: "voyageurs"
   },
   home: {
     hero: "Trouvez des séjours qui vous conviennent — rapidement.",
@@ -1231,6 +1399,17 @@ const fr = {
     privacy: "Confidentialité",
     accessibility: "Accessibilité",
     status: "État du Système"
+  ,
+    about_us: "À Propos",
+    how_it_works: "Comment Ça Marche",
+    getting_started: "Commencer",
+    safety_security: "Sécurité",
+    cancellation_policy: "Politique d'Annulation",
+    reviews_guide: "Guide des Avis",
+    privacy_policy: "Politique de Confidentialité",
+    terms_conditions: "Conditions Générales",
+    disputes: "Litiges",
+    join: "Rejoindre"
   },
   prompt: {
     detected: "Nous avons détecté que vous parlez Français.",
@@ -1437,6 +1616,83 @@ const fr = {
     mpesa_payment: "Payer avec M-Pesa",
     agree_terms: "J'accepte les Termes et Politique d'Annulation"
   }
+,
+  nav: {
+    stays: "Séjours",
+    search_stays: "Rechercher des séjours",
+    experiences: "Expériences",
+    services: "Services",
+    host: "Devenir Hôte",
+    verified_host: "Hôte Vérifié",
+    host_not_verified: "Hôte (non vérifié)",
+    menu: "Menu",
+    profile: "Profil",
+    my_bookings: "Mes Réservations",
+    saved: "Enregistrés",
+    pricing: "Tarifs",
+    upgrade_plan: "Améliorer le Plan",
+    guest_account: "Compte Voyageur",
+    sign_out: "Se Déconnecter"
+  }
+,
+  admin: {
+    performance: "Performance"
+  }
+,
+  host: {
+    ai_behavior: "Comportement de l'IA",
+    ai_guest_concierge: "Concierge IA pour Voyageurs",
+    auto_resolved: "Résolu automatiquement",
+    automated_guest_communication: "Communication Automatisée avec les Voyageurs",
+    automation_status: "Statut de l'Automatisation",
+    avg_response_time: "Temps de Réponse Moyen",
+    based_on_ai_feedback: "Basé sur les retours IA",
+    concise_direct: "Concis et Direct",
+    enable_auto_pricing: "Activer la Tarification Automatique",
+    enterprise_intelligence: "Intelligence d'Entreprise",
+    guest_sentiment: "Sentiment des Voyageurs",
+    helpful_warm_default: "Utile et Chaleureux (Défaut)",
+    human_avg: "Moy. humaine.",
+    inquiries_handled: "Demandes Traitées",
+    languages_supported: "Langues Supportées",
+    live_automation_feed: "Flux d'Automatisation en Direct",
+    professional_formal: "Professionnel et Formel",
+    smart_pricing_description: "Tarification dynamique basée sur l'IA, la demande, la saison et les événements locaux.",
+    tone_of_voice: "Ton de la Voix",
+    update_knowledge_base: "Mettre à Jour la Base de Connaissances",
+    view_history: "Voir l'Historique"
+  }
+,
+  login: {
+    are_you_property_manager: "Êtes-vous un gestionnaire immobilier ?",
+    access_admin_portal: "Aller au Portail d'Administration",
+    admin_portal: "Portail d'Administration",
+    property_management_dashboard: "Tableau de Bord de Gestion Immobilière",
+    sign_in_admin: "Se Connecter au Portail",
+    register_as_property_manager: "S'inscrire comme gestionnaire",
+    looking_for_guest: "Vous cherchez un compte voyageur ?",
+    sign_in_guest: "Se connecter comme voyageur",
+    become_property_manager: "Devenir Gestionnaire",
+    start_earning: "Commencez à gagner avec vos propriétés",
+    business_name: "Nom de l'Entreprise",
+    confirm_password: "Confirmer le Mot de Passe",
+    already_have_account: "Vous avez déjà un compte ?",
+    register_as_guest: "S'inscrire comme voyageur"
+  }
+,
+  register: {
+    join_hearth: "Rejoindre Hearth",
+    start_journey: "Commencez votre voyage vers le confort premium.",
+    continue_with_google: "Continuer avec Google",
+    or_register_with_email: "ou s'inscrire par email",
+    first_name: "Prénom",
+    last_name: "Nom",
+    phone_number: "Numéro de téléphone",
+    create_account: "Créer un Compte",
+    already_member: "Déjà membre ?",
+    sign_in: "Se connecter",
+    register_here: "S'inscrire ici"
+  }
 };
 
 const zh = {
@@ -1472,6 +1728,9 @@ const zh = {
     back: "返回",
     upgrade: "升级",
     close: "关闭"
+  ,
+    entire_place: "整个房源",
+    guests: "位房客"
   },
   home: {
     hero: "快速找到适合您计划的住宿。",
@@ -1506,6 +1765,17 @@ const zh = {
     privacy: "隐私控制",
     accessibility: "无障碍",
     status: "系统状态"
+  ,
+    about_us: "关于我们",
+    how_it_works: "如何使用",
+    getting_started: "快速入门",
+    safety_security: "安全保障",
+    cancellation_policy: "取消政策",
+    reviews_guide: "评价指南",
+    privacy_policy: "隐私政策",
+    terms_conditions: "条款与条件",
+    disputes: "纠纷",
+    join: "加入"
   },
   prompt: {
     detected: "我们检测到您的语言是中文。",
@@ -1712,6 +1982,83 @@ const zh = {
     mpesa_payment: "使用M-Pesa支付",
     agree_terms: "我同意条款和取消政策"
   }
+,
+  nav: {
+    stays: "住宿",
+    search_stays: "搜索住宿",
+    experiences: "体验",
+    services: "服务",
+    host: "成为房东",
+    verified_host: "认证房东",
+    host_not_verified: "房东（未认证）",
+    menu: "菜单",
+    profile: "个人资料",
+    my_bookings: "我的预订",
+    saved: "已收藏",
+    pricing: "定价",
+    upgrade_plan: "升级方案",
+    guest_account: "住客账户",
+    sign_out: "退出登录"
+  }
+,
+  admin: {
+    performance: "性能"
+  }
+,
+  host: {
+    ai_behavior: "AI行为",
+    ai_guest_concierge: "AI礼宾服务",
+    auto_resolved: "自动解决",
+    automated_guest_communication: "自动化房客沟通",
+    automation_status: "自动化状态",
+    avg_response_time: "平均响应时间",
+    based_on_ai_feedback: "基于AI反馈",
+    concise_direct: "简洁直接",
+    enable_auto_pricing: "启用自动定价",
+    enterprise_intelligence: "企业智能",
+    guest_sentiment: "房客情绪",
+    helpful_warm_default: "热情友好（默认）",
+    human_avg: "人工平均。",
+    inquiries_handled: "已处理咨询",
+    languages_supported: "支持的语言",
+    live_automation_feed: "实时自动化动态",
+    professional_formal: "专业正式",
+    smart_pricing_description: "基于AI的动态定价，根据需求、季节和本地活动调整。",
+    tone_of_voice: "语气风格",
+    update_knowledge_base: "更新知识库",
+    view_history: "查看历史"
+  }
+,
+  login: {
+    are_you_property_manager: "您是物业经理吗？",
+    access_admin_portal: "前往管理门户",
+    admin_portal: "管理门户",
+    property_management_dashboard: "物业管理仪表板",
+    sign_in_admin: "登录管理门户",
+    register_as_property_manager: "注册为物业经理",
+    looking_for_guest: "正在寻找房客账户？",
+    sign_in_guest: "作为房客登录",
+    become_property_manager: "成为物业经理",
+    start_earning: "开始用您的房产赚钱",
+    business_name: "公司名称",
+    confirm_password: "确认密码",
+    already_have_account: "已经有账户？",
+    register_as_guest: "注册为房客"
+  }
+,
+  register: {
+    join_hearth: "加入 Hearth",
+    start_journey: "开启您的尊贵舒适之旅。",
+    continue_with_google: "通过 Google 继续",
+    or_register_with_email: "或通过电子邮件注册",
+    first_name: "名字",
+    last_name: "姓氏",
+    phone_number: "电话号码",
+    create_account: "创建账户",
+    already_member: "已经是会员？",
+    sign_in: "登录",
+    register_here: "在此注册"
+  }
 };
 
 const de = {
@@ -1747,6 +2094,9 @@ const de = {
     back: "Zurück",
     upgrade: "Upgrade",
     close: "Schließen"
+  ,
+    entire_place: "Ganze Unterkunft",
+    guests: "Gäste"
   },
   home: {
     hero: "Finden Sie Unterkünfte, die zu Ihren Plänen passen.",
@@ -1781,6 +2131,17 @@ const de = {
     privacy: "Datenschutzkontrolle",
     accessibility: "Barrierefreiheit",
     status: "Systemstatus"
+  ,
+    about_us: "Über Uns",
+    how_it_works: "So Funktioniert Es",
+    getting_started: "Erste Schritte",
+    safety_security: "Sicherheit",
+    cancellation_policy: "Stornierungsrichtlinie",
+    reviews_guide: "Bewertungsanleitung",
+    privacy_policy: "Datenschutzrichtlinie",
+    terms_conditions: "Allgemeine Geschäftsbedingungen",
+    disputes: "Streitigkeiten",
+    join: "Beitreten"
   },
   prompt: {
     detected: "Wir haben Ihre Sprache als Deutsch erkannt.",
@@ -1987,6 +2348,83 @@ const de = {
     mpesa_payment: "Mit M-Pesa bezahlen",
     agree_terms: "Ich stimme den Bedingungen und Stornierungsrichtlinien zu"
   }
+,
+  nav: {
+    stays: "Unterkünfte",
+    search_stays: "Unterkünfte suchen",
+    experiences: "Erlebnisse",
+    services: "Dienstleistungen",
+    host: "Gastgeber werden",
+    verified_host: "Verifizierter Gastgeber",
+    host_not_verified: "Gastgeber (unverifiziert)",
+    menu: "Menü",
+    profile: "Profil",
+    my_bookings: "Meine Buchungen",
+    saved: "Gespeichert",
+    pricing: "Preise",
+    upgrade_plan: "Plan upgraden",
+    guest_account: "Gastkonto",
+    sign_out: "Abmelden"
+  }
+,
+  admin: {
+    performance: "Leistung"
+  }
+,
+  host: {
+    ai_behavior: "KI-Verhalten",
+    ai_guest_concierge: "KI-Gäste-Concierge",
+    auto_resolved: "Automatisch gelöst",
+    automated_guest_communication: "Automatisierte Gästekommunikation",
+    automation_status: "Automatisierungsstatus",
+    avg_response_time: "Durchschn. Antwortzeit",
+    based_on_ai_feedback: "Basierend auf KI-Feedback",
+    concise_direct: "Präzise & Direkt",
+    enable_auto_pricing: "Automatische Preisgestaltung aktivieren",
+    enterprise_intelligence: "Enterprise-Intelligenz",
+    guest_sentiment: "Gästestimmung",
+    helpful_warm_default: "Hilfreich & Freundlich (Standard)",
+    human_avg: "Menschl. Durchschn.",
+    inquiries_handled: "Bearbeitete Anfragen",
+    languages_supported: "Unterstützte Sprachen",
+    live_automation_feed: "Live-Automatisierungsfeed",
+    professional_formal: "Professionell & Formell",
+    smart_pricing_description: "KI-gestützte dynamische Preisgestaltung basierend auf Nachfrage, Saison und lokalen Events.",
+    tone_of_voice: "Tonalität",
+    update_knowledge_base: "Wissensdatenbank aktualisieren",
+    view_history: "Verlauf anzeigen"
+  }
+,
+  login: {
+    are_you_property_manager: "Sind Sie ein Immobilienverwalter?",
+    access_admin_portal: "Zum Admin-Portal",
+    admin_portal: "Admin-Portal",
+    property_management_dashboard: "Immobilienverwaltungs-Dashboard",
+    sign_in_admin: "Im Admin-Portal anmelden",
+    register_as_property_manager: "Als Immobilienverwalter registrieren",
+    looking_for_guest: "Suchen Sie ein Gastkonto?",
+    sign_in_guest: "Als Gast anmelden",
+    become_property_manager: "Immobilienverwalter werden",
+    start_earning: "Verdienen Sie mit Ihren Immobilien",
+    business_name: "Firmenname",
+    confirm_password: "Passwort bestätigen",
+    already_have_account: "Haben Sie bereits ein Konto?",
+    register_as_guest: "Als Gast registrieren"
+  }
+,
+  register: {
+    join_hearth: "Hearth beitreten",
+    start_journey: "Beginnen Sie Ihre Reise zu Premium-Komfort.",
+    continue_with_google: "Mit Google fortfahren",
+    or_register_with_email: "oder mit E-Mail registrieren",
+    first_name: "Vorname",
+    last_name: "Nachname",
+    phone_number: "Telefonnummer",
+    create_account: "Konto erstellen",
+    already_member: "Bereits Mitglied?",
+    sign_in: "Anmelden",
+    register_here: "Hier registrieren"
+  }
 };
 
 const ja = {
@@ -2022,6 +2460,9 @@ const ja = {
     back: "戻る",
     upgrade: "アップグレード",
     close: "閉じる"
+  ,
+    entire_place: "まるまる貸切",
+    guests: "人のゲスト"
   },
   home: {
     hero: "あなたの計画にぴったりの宿泊先を素早く見つけましょう。",
@@ -2056,6 +2497,17 @@ const ja = {
     privacy: "プライバシーコントロール",
     accessibility: "アクセシビリティ",
     status: "ステータスページ"
+  ,
+    about_us: "会社概要",
+    how_it_works: "仕組み",
+    getting_started: "はじめに",
+    safety_security: "安全・セキュリティ",
+    cancellation_policy: "キャンセルポリシー",
+    reviews_guide: "レビューガイド",
+    privacy_policy: "プライバシーポリシー",
+    terms_conditions: "利用規約",
+    disputes: "紛争",
+    join: "参加する"
   },
   prompt: {
     detected: "言語設定を日本語として検出しました。",
@@ -2262,6 +2714,83 @@ const ja = {
     mpesa_payment: "M-Pesaで支払う",
     agree_terms: "利用規約とキャンセルポリシーに同意する"
   }
+,
+  nav: {
+    stays: "宿泊先",
+    search_stays: "宿泊先を検索",
+    experiences: "体験",
+    services: "サービス",
+    host: "ホストになる",
+    verified_host: "認証済みホスト",
+    host_not_verified: "ホスト（未認証）",
+    menu: "メニュー",
+    profile: "プロフィール",
+    my_bookings: "予約一覧",
+    saved: "保存済み",
+    pricing: "料金プラン",
+    upgrade_plan: "プランをアップグレード",
+    guest_account: "ゲストアカウント",
+    sign_out: "ログアウト"
+  }
+,
+  admin: {
+    performance: "パフォーマンス"
+  }
+,
+  host: {
+    ai_behavior: "AIの動作",
+    ai_guest_concierge: "AIゲストコンシェルジュ",
+    auto_resolved: "自動解決済み",
+    automated_guest_communication: "ゲスト自動コミュニケーション",
+    automation_status: "オートメーションステータス",
+    avg_response_time: "平均応答時間",
+    based_on_ai_feedback: "AIフィードバックに基づく",
+    concise_direct: "簡潔・直接的",
+    enable_auto_pricing: "自動価格設定を有効にする",
+    enterprise_intelligence: "エンタープライズインテリジェンス",
+    guest_sentiment: "ゲストの感情",
+    helpful_warm_default: "親切で温かい（デフォルト）",
+    human_avg: "人間の平均。",
+    inquiries_handled: "対応済み問い合わせ",
+    languages_supported: "対応言語",
+    live_automation_feed: "ライブオートメーションフィード",
+    professional_formal: "プロフェッショナル・フォーマル",
+    smart_pricing_description: "AI駆動の動的価格設定。需要、季節、地元のイベントに基づいて調整。",
+    tone_of_voice: "話し方のトーン",
+    update_knowledge_base: "ナレッジベースを更新",
+    view_history: "履歴を表示"
+  }
+,
+  login: {
+    are_you_property_manager: "物件管理者ですか？",
+    access_admin_portal: "管理ポータルへ",
+    admin_portal: "管理ポータル",
+    property_management_dashboard: "物件管理ダッシュボード",
+    sign_in_admin: "管理ポータルにログイン",
+    register_as_property_manager: "物件管理者として登録",
+    looking_for_guest: "ゲストアカウントをお探しですか？",
+    sign_in_guest: "ゲストとしてログイン",
+    become_property_manager: "物件管理者になる",
+    start_earning: "あなたの物件で収入を得ましょう",
+    business_name: "ビジネス名",
+    confirm_password: "パスワードを確認",
+    already_have_account: "すでにアカウントをお持ちですか？",
+    register_as_guest: "ゲストとして登録"
+  }
+,
+  register: {
+    join_hearth: "Hearthに参加",
+    start_journey: "プレミアムな快適さへの旅を始めましょう。",
+    continue_with_google: "Googleで続行",
+    or_register_with_email: "またはメールで登録",
+    first_name: "名",
+    last_name: "姓",
+    phone_number: "電話番号",
+    create_account: "アカウント作成",
+    already_member: "すでにメンバーですか？",
+    sign_in: "ログイン",
+    register_here: "こちらで登録"
+  }
 };
 
 const sw = {
@@ -2370,6 +2899,9 @@ const sw = {
     select_currency: "Chagua Sarafu",
     per_night: "kwa usiku",
     language_selector: "Badilisha lugha"
+  ,
+    entire_place: "Sehemu nzima",
+    guests: "wageni"
   },
   home: {
     hero: "Pata makazi yanayofaa mipango yako — haraka.",
@@ -2429,6 +2961,17 @@ const sw = {
     gift_cards: "Kadi za Zawadi",
     emergency_stays: "Makazi ya Dharura",
     your_privacy_choices: "Maamuzi Yako ya Faragha"
+  ,
+    about_us: "Kuhusu Sisi",
+    how_it_works: "Jinsi Inavyofanya Kazi",
+    getting_started: "Kuanza",
+    safety_security: "Usalama",
+    cancellation_policy: "Sera ya Kufuta",
+    reviews_guide: "Mwongozo wa Tathmini",
+    privacy_policy: "Sera ya Faragha",
+    terms_conditions: "Masharti na Hali",
+    disputes: "Migogoro",
+    join: "Jiunge"
   },
   prompt: {
     detected: "Tumegundua lugha yako ni {langName}.",
@@ -2494,6 +3037,19 @@ const sw = {
     resend_code: "Tuma nambari tena",
     code_sent: "Nambari ya uthibitisho imetumwa",
     invalid_code: "Nambari ya uthibitisho si sahihi"
+  ,
+    admin_portal: "Tovuti ya Usimamizi",
+    property_management_dashboard: "Dashibodi ya Usimamizi wa Mali",
+    sign_in_admin: "Ingia kwenye Tovuti ya Usimamizi",
+    register_as_property_manager: "Jisajili kama meneja wa mali",
+    looking_for_guest: "Unatafuta akaunti ya mgeni?",
+    sign_in_guest: "Ingia kama mgeni",
+    become_property_manager: "Kuwa Meneja wa Mali",
+    start_earning: "Anza kupata mapato na mali zako",
+    business_name: "Jina la Biashara",
+    confirm_password: "Thibitisha Nenosiri",
+    already_have_account: "Tayari una akaunti?",
+    register_as_guest: "Jisajili kama mgeni"
   },
   register: {
     join_hearth: "Jiunge na Hearth",
@@ -2507,6 +3063,11 @@ const sw = {
     create_account: "Unda Akaunti",
     already_member: "Tayari ni mwanachama?",
     sign_in: "Ingia"
+  ,
+    continue_with_google: "Endelea na Google",
+    or_register_with_email: "au jisajili kwa barua pepe",
+    phone_number: "Nambari ya simu",
+    register_here: "Jisajili hapa"
   },
   alerts: {
     no_active_alerts: "Hakuna tahadhari amilifu.",
@@ -2799,6 +3360,8 @@ const sw = {
     custom_range: "Muda Maalum",
     apply_filters: "Tumia Vichujio",
     clear_filters: "Futa Vichujio"
+  ,
+    performance: "Utendaji"
   },
   host: {
     host_dashboard: "Dashibodi ya Mwenyeji",
@@ -2868,6 +3431,28 @@ const sw = {
     average_rating: "Alama ya Wastani",
     response_rate: "Kiwango cha Majibu",
     acceptance_rate: "Kiwango cha Kukubali"
+  ,
+    ai_behavior: "Tabia ya AI",
+    ai_guest_concierge: "Msaidizi wa AI kwa Wageni",
+    auto_resolved: "Ilisuluhiwa Kiotomatiki",
+    automated_guest_communication: "Mawasiliano ya Kiotomatiki ya Wageni",
+    automation_status: "Hali ya Otomatiki",
+    avg_response_time: "Wakati wa Majibu wa Wastani",
+    based_on_ai_feedback: "Kulingana na maoni ya AI",
+    concise_direct: "Mfupi na wa Moja kwa Moja",
+    enable_auto_pricing: "Wezesha Bei za Kiotomatiki",
+    enterprise_intelligence: "Akili ya Biashara",
+    guest_sentiment: "Hisia za Mgeni",
+    helpful_warm_default: "Msaada na Joto (Chaguo-msingi)",
+    human_avg: "Wastani wa binadamu.",
+    inquiries_handled: "Maswali Yaliyoshughulikiwa",
+    languages_supported: "Lugha Zinazouungwa Mkono",
+    live_automation_feed: "Mlisho wa Otomatiki wa Moja kwa Moja",
+    professional_formal: "Kitaalamu na Rasmi",
+    smart_pricing_description: "Bei za nguvu zinazoendeshwa na AI kulingana na mahitaji, msimu, na matukio ya ndani.",
+    tone_of_voice: "Sauti ya Mazungumzo",
+    update_knowledge_base: "Sasisha Msingi wa Maarifa",
+    view_history: "Angalia Historia"
   },
   explore: {
     hero_title: "Gundua {type}",
@@ -3114,6 +3699,24 @@ const sw = {
     submit: "Wasilisha",
     ticket_submitted: "Tiketi ya msaada imewasilishwa",
     well_get_back: "Tutawasiliana nawe ndani ya masaa 24"
+  }
+,
+  nav: {
+    stays: "Makazi",
+    search_stays: "Tafuta makazi",
+    experiences: "Matukio",
+    services: "Huduma",
+    host: "Kuwa Mwenyeji",
+    verified_host: "Mwenyeji Aliyethibitishwa",
+    host_not_verified: "Mwenyeji (hajathibitishwa)",
+    menu: "Menyu",
+    profile: "Wasifu",
+    my_bookings: "Uhifadhi Wangu",
+    saved: "Zilizohifadhiwa",
+    pricing: "Bei",
+    upgrade_plan: "Boresha Mpango",
+    guest_account: "Akaunti ya Mgeni",
+    sign_out: "Toka"
   }
 };
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, MapPin, Calendar, Users, Filter, Home, Briefcase, Compass, Star, Clock, DollarSign, ChevronRight, Heart, Shield, Award, Wifi, Car, Dumbbell, Utensils, Waves, Mountain, Trees, Building, Camera, Sparkles, Zap, X, SlidersHorizontal, Grid3x3, Loader2, TrendingUp, Navigation, Loader } from 'lucide-react';
+import { Search, MapPin, Calendar, Users, Filter, Home, Briefcase, Compass, Star, Clock, DollarSign, ChevronRight, Heart, Shield, Award, Wifi, Car, Dumbbell, Utensils, Waves, Mountain, Trees, Building, Camera, Zap, X, SlidersHorizontal, Grid3x3, Loader2, TrendingUp, Navigation, Loader } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button, Card, CardContent, Input, Select, Modal, Avatar, SkeletonCard } from '@/components/ui';
 import api from '@/services/api';
@@ -504,7 +504,7 @@ export default function ExplorePage() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-bnb-accent/20 to-bnb-accent/10 rounded-full border border-bnb-accent/30">
-                    <Sparkles className="w-4 h-4 text-bnb-accent" />
+                    <Search className="w-4 h-4 text-bnb-accent" />
                     <span className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Smart Search</span>
                   </div>
                   {debouncedSearchQuery && (
@@ -564,7 +564,7 @@ export default function ExplorePage() {
                     onChange={(e) => setSortBy(e.target.value as any)}
                     className="bg-bnb-glass/20 border border-bnb-silver/20 rounded-xl px-4 py-2.5 text-bnb-cream text-sm outline-none focus:border-bnb-accent/50 focus:ring-2 focus:ring-bnb-accent/20 transition-all duration-300"
                   >
-                    <option value="popularity">Trending Now</option>
+                    <option value="popularity">Most popular</option>
                     <option value="price_low">Price: Low to High</option>
                     <option value="price_high">Price: High to Low</option>
                     <option value="rating">Highest Rated</option>
@@ -723,13 +723,13 @@ export default function ExplorePage() {
                 </div>
               )}
 
-              {/* Trending Destinations */}
+              {/* Popular destinations */}
               <div className="mb-10">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/10 rounded-xl flex items-center justify-center">
                     <TrendingUp className="w-4 h-4 text-success" />
                   </div>
-                  <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Trending Destinations</h4>
+                  <h4 className="text-sm font-bold text-bnb-cream uppercase tracking-wider">Popular destinations</h4>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {worldwideLocations.filter(loc => loc.type === 'seaside' || loc.type === 'urban').slice(0, 8).map((location, index) => (
@@ -746,7 +746,7 @@ export default function ExplorePage() {
                           {location.type === 'seaside' && '🏖️'}
                           {location.type === 'urban' && '🏙️'}
                           {location.type === 'nature' && '🏔️'}
-                          {location.type === 'hidden' && '✨'}
+                          {location.type === 'hidden' && <Star className="w-4 h-4 text-bnb-accent" />}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-bnb-cream font-medium text-sm mb-1 truncate">{location.name}</p>
@@ -877,7 +877,7 @@ export default function ExplorePage() {
                           )}
                           {location.type === 'hidden' && (
                             <div className="w-8 h-8 bg-warning/20 rounded-lg flex items-center justify-center">
-                              <span className="text-sm">💎</span>
+                              <Star className="w-4 h-4 text-bnb-accent" />
                             </div>
                           )}
                         </div>
@@ -1080,8 +1080,8 @@ export default function ExplorePage() {
             >
               <h2 className="text-3xl md:text-4xl font-bold text-bnb-cream">Popular Stays</h2>
               <div className="flex items-center gap-2 px-3 py-1 bg-bnb-accent/10 rounded-full">
-                <Sparkles className="w-4 h-4 text-bnb-accent" />
-                <span className="text-xs font-bold text-bnb-accent uppercase tracking-wider">Trending</span>
+                <Award className="w-4 h-4 text-bnb-accent" />
+                <span className="text-xs font-bold text-bnb-accent uppercase tracking-wider">Popular</span>
               </div>
             </motion.div>
             <motion.div

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { AiSearchInput } from './AiSearchInput';
 import { ModernDatePicker } from './ModernDatePicker';
 import { GuestSelect } from './GuestSelect';
@@ -57,9 +57,9 @@ export function DesktopSearchBar() {
             "h-full px-4 flex items-center justify-center border-r border-border-default transition-colors rounded-l-full",
             mode === 'ai' ? "bg-surface-secondary" : "hover:bg-surface-secondary/50"
           )}
-          title={mode === 'manual' ? "Switch to AI Search" : "Switch to Manual Search"}
+          title={mode === 'manual' ? "Switch to natural language search" : "Switch to manual search"}
         >
-          <Sparkles className={clsx("w-4 h-4", mode === 'ai' ? "text-brand-primary" : "text-text-secondary")} />
+          <Search className={clsx("w-4 h-4", mode === 'ai' ? "text-brand-primary" : "text-text-secondary")} />
         </button>
 
         {/* Input Area */}

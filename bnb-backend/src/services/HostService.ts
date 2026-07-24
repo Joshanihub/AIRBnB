@@ -1,6 +1,27 @@
 import { createClient } from '@supabase/supabase-js';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { Database } from '../types/database.js';
+import { sendEmail } from './email.service.js';
+
+interface CoHostPermissions {
+  manageBookings?: boolean;
+  viewAnalytics?: boolean;
+  editListings?: boolean;
+  managePayments?: boolean;
+  can_manage_bookings?: boolean;
+  can_view_analytics?: boolean;
+  can_edit_listings?: boolean;
+  can_manage_payments?: boolean;
+}
+
+function normalizeCoHostPermissions(permissions: CoHostPermissions) {
+  return {
+    manageBookings: Boolean(permissions.manageBookings ?? permissions.can_manage_bookings),
+    viewAnalytics: Boolean(permissions.viewAnalytics ?? permissions.can_view_analytics),
+    editListings: Boolean(permissions.editListings ?? permissions.can_edit_listings),
+    managePayments: Boolean(permissions.managePayments ?? permissions.can_manage_payments),
+  };
+}
 
 // Use untyped client: co_host_permissions/payouts/co_host_invitations tables
 // are in the DB but not yet in the generated Database type.
@@ -159,22 +180,27 @@ export class HostService {
   /**
    * Invite a co-host
    */
-  static async inviteCoHost(hostId: string, email: string, initialPermissions: any) {
+  static async inviteCoHost(hostId: string, email: string, initialPermissions: CoHostPermissions) {
+    const permissions = normalizeCoHostPermissions(initialPermissions);
     const { data, error } = await supabase
       .from('co_host_invitations')
       .insert({
         host_id: hostId,
         invited_email: email,
         status: 'pending',
-        initial_permissions: initialPermissions
+        initial_permissions: permissions
       })
       .select()
       .single();
 
     if (error) throw error;
 
-    // TODO: Send invitation email to the co-host
-    console.log(`Invitation sent to ${email}`);
+    await sendEmail({
+      to: email,
+      subject: 'You have been invited to co-host on Hearth',
+      text: 'A Hearth host invited you to help manage their properties. Sign in to Hearth to review and accept the invitation.',
+      html: '<p>A Hearth host invited you to help manage their properties.</p><p>Sign in to Hearth to review and accept the invitation.</p>',
+    });
 
     return data;
   }
@@ -193,7 +219,7 @@ export class HostService {
     if (invError) throw invError;
 
     // Create co_host_permissions entry
-    const permissions = invitation.initial_permissions;
+    const permissions = normalizeCoHostPermissions(invitation.initial_permissions || {});
     const { error: permError } = await supabase
       .from('co_host_permissions')
       .insert({
@@ -201,10 +227,10 @@ export class HostService {
         co_host_id: coHostId,
         status: 'accepted',
         joined_at: new Date().toISOString(),
-        can_manage_bookings: permissions.can_manage_bookings,
-        can_view_analytics: permissions.can_view_analytics,
-        can_edit_listings: permissions.can_edit_listings,
-        can_manage_payments: permissions.can_manage_payments
+        can_manage_bookings: permissions.manageBookings,
+        can_view_analytics: permissions.viewAnalytics,
+        can_edit_listings: permissions.editListings,
+        can_manage_payments: permissions.managePayments
       });
 
     if (permError) throw permError;
@@ -223,14 +249,15 @@ export class HostService {
   /**
    * Update co-host permissions
    */
-  static async updateCoHostPermissions(hostId: string, coHostId: string, permissions: any) {
+  static async updateCoHostPermissions(hostId: string, coHostId: string, permissions: CoHostPermissions) {
+    const normalizedPermissions = normalizeCoHostPermissions(permissions);
     const { error } = await supabase
       .from('co_host_permissions')
       .update({
-        can_manage_bookings: permissions.manageBookings,
-        can_view_analytics: permissions.viewAnalytics,
-        can_edit_listings: permissions.editListings,
-        can_manage_payments: permissions.managePayments
+        can_manage_bookings: normalizedPermissions.manageBookings,
+        can_view_analytics: normalizedPermissions.viewAnalytics,
+        can_edit_listings: normalizedPermissions.editListings,
+        can_manage_payments: normalizedPermissions.managePayments
       })
       .eq('host_id', hostId)
       .eq('co_host_id', coHostId);

@@ -22,7 +22,6 @@ import {
   Lock,
   Check,
   Verified,
-  Sparkles,
   Zap,
   Briefcase,
   Waves,
@@ -338,7 +337,7 @@ export default function RoomDetailsPage() {
              )}
              <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-info/10 flex items-center justify-center text-info">
-                   <Sparkles size={24} />
+                   <ShieldCheck size={24} />
                 </div>
                 <div>
                    <p className="text-xs font-bold text-bnb-cream uppercase tracking-wider">Reliability</p>

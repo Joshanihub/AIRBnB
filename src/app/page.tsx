@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star, Shield, Award, Users, Loader2 } from 'lucide-react';
+import { Wifi, Dumbbell, Wind, Utensils, Flame, ArrowRight, Compass, Anchor, MapPin, Star, Shield, Award, Users, Loader2, Search } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Button, GlassButton, Card, CardContent, PropertyCard, ServiceCard, Badge, RatingBadge, PriceBadge } from '@/components/ui';
 import EnhancedExperienceCard from '@/components/experiences/EnhancedExperienceCard';
 import EnhancedServiceCard from '@/components/services/EnhancedServiceCard';
 import LocationSearchModal from '@/components/search/LocationSearchModal';
 import AiSearchModal from '@/components/search/AiSearchModal';
-import { Sparkles } from 'lucide-react';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
@@ -183,7 +182,7 @@ export default function HomePage() {
               className="bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 text-sm sm:text-base font-semibold px-6 sm:px-8 py-3 sm:py-4 rounded-xl w-full sm:w-auto transition-all hover:-translate-y-1 group flex items-center justify-center gap-2"
               onClick={() => setShowAiModal(true)}
             >
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-brand-accent group-hover:animate-pulse" />
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-brand-accent" />
               Smart Search
             </button>
             <button

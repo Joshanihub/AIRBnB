@@ -135,9 +135,9 @@ function LoginPageContent() {
               </Link>
             </p>
             <div className="text-center">
-              <p className="text-xs text-muted-foreground mb-2">Are you a property manager?</p>
+              <p className="text-xs text-muted-foreground mb-2">{t('login.are_you_property_manager')}</p>
               <Link href="/admin/login" className="font-medium text-bnb-accent hover:text-bnb-accent/80 text-sm">
-                Go to Admin Portal
+                {t('login.access_admin_portal')}
               </Link>
             </div>
           </div>

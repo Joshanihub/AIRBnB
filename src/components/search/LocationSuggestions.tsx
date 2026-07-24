@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  MapPin, Clock, TrendingUp, Navigation, Search, X, ChevronRight, Sparkles, 
+  MapPin, Clock, TrendingUp, Navigation, Search, X, ChevronRight, 
   Globe, Plane, Train, Car, Building, Trees, Waves, Mountain, Sun, Heart
 } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -247,7 +247,7 @@ export function LocationSuggestions({
               {/* Tab Navigation */}
               <div className="flex items-center gap-1 p-2 border-b border-bnb-silver/10">
                 {[
-                  { id: 'trending', label: 'Trending', icon: <TrendingUp className="w-4 h-4" /> },
+                  { id: 'trending', label: 'Popular', icon: <TrendingUp className="w-4 h-4" /> },
                   { id: 'nearby', label: 'Near me', icon: <Navigation className="w-4 h-4" /> },
                   { id: 'worldwide', label: 'Worldwide', icon: <Globe className="w-4 h-4" /> },
                   { id: 'recent', label: 'Recent', icon: <Clock className="w-4 h-4" /> },
@@ -303,12 +303,12 @@ export function LocationSuggestions({
                   </div>
                 )}
 
-                {/* Trending Destinations */}
+                {/* Popular destinations */}
                 {activeTab === 'trending' && !value && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
                       <TrendingUp className="w-4 h-4 text-success" />
-                      <h4 className="text-sm font-semibold text-bnb-cream">Trending Destinations</h4>
+                      <h4 className="text-sm font-semibold text-bnb-cream">Popular destinations</h4>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       {trendingLocations.map((location) => (

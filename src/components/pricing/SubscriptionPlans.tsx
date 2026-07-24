@@ -44,7 +44,7 @@ const plans: Plan[] = [
     popular: true,
     features: [
       '5 property listings',
-      'AI-powered pricing suggestions',
+      'Smart pricing suggestions',
       'Advanced analytics & reports',
       'Automated check-in/out notifications',
       'Seasonal offers management',

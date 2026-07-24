@@ -6,7 +6,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter, usePathname } from 'next/navigation';
 import { AdminSidebar } from '@/components/layout/AdminSidebar';
 import { AdminTopbar } from '@/components/layout/AdminTopbar';
-import { Lock, Sparkles } from 'lucide-react';
+import { Lock, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -122,7 +122,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </div>
               </div>
               <Button onClick={() => router.push('/pricing')} className="btn-primary h-12 px-8 whitespace-nowrap gap-2">
-                <Sparkles size={16} /> Upgrade to Pro
+                <Award size={16} /> Upgrade to Pro
               </Button>
             </div>
           )}

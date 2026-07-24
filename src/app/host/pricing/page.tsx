@@ -334,7 +334,7 @@ function HostPricingContent() {
                   </div>
                   <div>
                     <h2 className="font-bold text-bnb-cream text-sm">Smart Pricing</h2>
-                    <p className="text-bnb-silver/40 text-xs">AI-powered demand-based pricing</p>
+                    <p className="text-bnb-silver/40 text-xs">Demand-based pricing guidance</p>
                   </div>
                 </div>
                 <button

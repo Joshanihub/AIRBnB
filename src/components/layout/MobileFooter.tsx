@@ -44,11 +44,11 @@ export function MobileFooter() {
       title: t('footer.support_legal'),
       links: [
         { name: t('footer.help_center'), href: '/faq' },
-        { name: 'How It Works', href: '/how-it-works' },
-        { name: 'Getting Started', href: '/help/getting-started' },
-        { name: 'Safety & Security', href: '/help/safety-security' },
-        { name: 'Cancellation Policy', href: '/help/cancellation-policy' },
-        { name: 'Reviews Guide', href: '/help/reviews-guide' },
+        { name: t('footer.how_it_works'), href: '/how-it-works' },
+        { name: t('footer.getting_started'), href: '/help/getting-started' },
+        { name: t('footer.safety_security'), href: '/help/safety-security' },
+        { name: t('footer.cancellation_policy'), href: '/help/cancellation-policy' },
+        { name: t('footer.reviews_guide'), href: '/help/reviews-guide' },
         { name: t('footer.safety_issue'), href: '/support/emergency' },
         { name: t('footer.anti_discrimination'), href: '/anti-discrimination' },
       ]
@@ -119,7 +119,7 @@ export function MobileFooter() {
             disabled={isSubscribing}
             className="absolute right-2 top-1/2 -translate-y-1/2 bg-bnb-accent text-white px-4 py-2 rounded-xl text-xs font-bold"
           >
-            {isSubscribing ? '...' : 'Join'}
+            {isSubscribing ? '...' : t('footer.join')}
           </button>
         </form>
       </div>
