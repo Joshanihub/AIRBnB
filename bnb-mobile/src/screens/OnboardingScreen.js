@@ -13,7 +13,8 @@ import {
   FlatList,
   ImageBackground,
 } from 'react-native';
-import { ArrowRight, ChevronRight } from 'lucide-react-native';
+import { ArrowRight, ChevronRight } from 'lucide-react-native';import { Colors } from '../constants/colors';
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,7 +24,7 @@ const { width, height } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };

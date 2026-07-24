@@ -24,13 +24,14 @@ import {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };
 import { useSubscription } from '../hooks/useSubscription';
 import { useAuth } from '../hooks/useAuth';
-import { useTranslation } from '../hooks/useTranslation';
+import { useTranslation } from '../hooks/useTranslation';import { Colors } from '../constants/colors';
+
 
 export default function SubscriptionScreen({ navigation }) {
   const { token, user } = useAuth();
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.2)'
   },
-  cancelBtnText: { color: '#ef4444', fontSize: 14, fontWeight: 'bold' },
+  cancelBtnText: { color: Colors.error, fontSize: 14, fontWeight: 'bold' },
   sectionTitle: { 
     color: COLORS.cream, 
     fontSize: 24, 
@@ -464,11 +465,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(235, 94, 40, 0.05)'
   },
   upgradeCard: {
-    borderColor: '#22c55e',
+    borderColor: Colors.success,
     backgroundColor: 'rgba(34, 197, 94, 0.05)'
   },
   downgradeCard: {
-    borderColor: '#f59e0b',
+    borderColor: Colors.warning,
     backgroundColor: 'rgba(245, 158, 11, 0.05)'
   },
   planHeader: {
@@ -533,10 +534,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.accent
   },
   upgradeBtn: {
-    backgroundColor: '#22c55e'
+    backgroundColor: Colors.success
   },
   downgradeBtn: {
-    backgroundColor: '#f59e0b'
+    backgroundColor: Colors.warning
   },
   disabledBtn: {
     backgroundColor: 'rgba(107, 114, 128, 0.3)',
@@ -548,14 +549,14 @@ const styles = StyleSheet.create({
   downgradeBtnText: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
   currentBtnText: { color: COLORS.accent, fontSize: 16, fontWeight: 'bold' },
   upgradeBadge: {
-    backgroundColor: '#22c55e',
+    backgroundColor: Colors.success,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8
   },
   upgradeBadgeText: { color: COLORS.cream, fontSize: 10, fontWeight: 'bold' },
   downgradeBadge: {
-    backgroundColor: '#f59e0b',
+    backgroundColor: Colors.warning,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8
@@ -573,7 +574,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   restrictionText: { 
-    color: '#f59e0b', 
+    color: Colors.warning, 
     fontSize: 12, 
     flex: 1,
     lineHeight: 16

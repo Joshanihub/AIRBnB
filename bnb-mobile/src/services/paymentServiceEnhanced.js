@@ -4,7 +4,8 @@
  */
 
 import { paymentsAPI } from './api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';import { Colors } from '../constants/colors';
+
 
 const PAYMENT_STATUS_KEY = 'payment_status_';
 
@@ -218,12 +219,12 @@ export const paymentServiceEnhanced = {
     const statusDescriptions = {
       pending: {
         text: 'Payment is being processed',
-        color: '#F59E0B',
+        color: Colors.warning,
         icon: 'clock'
       },
       processing: {
         text: 'Payment is being verified',
-        color: '#3B82F6',
+        color: Colors.info,
         icon: 'refresh'
       },
       completed: {
@@ -233,7 +234,7 @@ export const paymentServiceEnhanced = {
       },
       failed: {
         text: 'Payment failed. Please try again',
-        color: '#EF4444',
+        color: Colors.error,
         icon: 'x-circle'
       },
       cancelled: {
@@ -248,7 +249,7 @@ export const paymentServiceEnhanced = {
       },
       refund_requested: {
         text: 'Refund request submitted',
-        color: '#F59E0B',
+        color: Colors.warning,
         icon: 'clock'
       },
       partial_refund: {

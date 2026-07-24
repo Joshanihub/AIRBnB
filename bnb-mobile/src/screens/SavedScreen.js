@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Heart, MapPin, Star } from 'lucide-react-native';
 import { favoritesAPI } from '../services/api';
+import { Colors } from '../constants/colors';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -23,7 +24,7 @@ import { favoritesAPI } from '../services/api';
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };

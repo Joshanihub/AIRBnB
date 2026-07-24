@@ -20,7 +20,8 @@ import {
   Image,
   Dimensions,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';import { Colors } from '../constants/colors';
+
 import { 
   Search, 
   Map as MapIcon, 
@@ -45,13 +46,13 @@ const { width, height } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  primary: '#EB5E28',
-  success: '#22C55E',
-  error: '#EF4444',
-  white: '#FFFFFF',
+  primary: Colors.brand,
+  success: Colors.success,
+  error: Colors.error,
+  white: Colors.white,
 };
 
 const spacing = { 

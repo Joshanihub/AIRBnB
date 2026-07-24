@@ -14,7 +14,8 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';import { Colors } from '../constants/colors';
+
 import { 
   ArrowLeft, 
   CheckCircle, 
@@ -31,13 +32,13 @@ import {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  error: '#EF4444',
-  warning: '#F59E0B',
-  info: '#3B82F6',
+  success: Colors.success,
+  error: Colors.error,
+  warning: Colors.warning,
+  info: Colors.info,
 };
 
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };

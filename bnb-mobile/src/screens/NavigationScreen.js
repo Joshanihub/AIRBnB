@@ -17,14 +17,15 @@ try {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };
 
 import axios from 'axios';
 import { API_URL } from '../config/api';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../hooks/useAuth';import { Colors } from '../constants/colors';
+
 
 const NAV_TASK = 'NAV_TASK';
 
@@ -331,5 +332,5 @@ const darkMapStyle = [
   { "elementType": "labels.icon", "stylers": [{ "visibility": "off" }] },
   { "elementType": "labels.text.fill", "stylers": [{ "color": "#757575" }] },
   { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#303030" }] },
-  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#000000" }] }
+  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": Colors.black }] }
 ];

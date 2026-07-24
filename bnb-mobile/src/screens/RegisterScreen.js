@@ -18,7 +18,8 @@ import {
   Image,
 } from 'react-native';
 import { Mail, Lock, User, Phone, ChevronRight, ArrowLeft } from 'lucide-react-native';
-import supabase from '../lib/supabase';
+import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+
 
 // =============================================================================
 // THEME CONSTANTS
@@ -26,11 +27,11 @@ import supabase from '../lib/supabase';
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  error: '#EF4444',
+  success: Colors.success,
+  error: Colors.error,
 };
 
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
@@ -430,13 +431,13 @@ const styles = StyleSheet.create({
   },
   googleBtn: {
     height: 56,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     borderRadius: borderRadius.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -448,7 +449,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.md 
   },
   googleBtnText: {
-    color: '#000', 
+    color: Colors.black, 
     fontWeight: '700', 
     fontSize: typography.fontSize.base 
   },

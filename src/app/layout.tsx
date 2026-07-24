@@ -91,7 +91,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: 'cover',
-  themeColor: '#FF5A1F',
+  themeColor: '#FF385C',
 };
 
 // ─── Root Layout ───────────────────────────────────────────────────────────────

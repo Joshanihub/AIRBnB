@@ -3,7 +3,8 @@
  * Secure, self-sovereign, and privacy-preserving digital identity management
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -737,7 +738,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Decentralized Identity</Text>
         <View style={styles.identityBadge}>
-          <Shield size={20} color="#007AFF" />
+          <Shield size={20} color=Colors.info />
           <Text style={styles.identityStatus}>{identity ? 'Active' : 'Inactive'}</Text>
         </View>
       </View>
@@ -755,7 +756,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                 style={styles.copyButton}
                 onPress={() => console.log('Copy DID')}
               >
-                <Copy size={16} color="#007AFF" />
+                <Copy size={16} color=Colors.info />
               </TouchableOpacity>
             </View>
           </View>
@@ -778,9 +779,9 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                   onPress={() => setShowPrivateKey(!showPrivateKey)}
                 >
                   {showPrivateKey ? (
-                    <EyeOff size={16} color="#666" />
+                    <EyeOff size={16} color=Colors.gray700 />
                   ) : (
-                    <Eye size={16} color="#666" />
+                    <Eye size={16} color=Colors.gray700 />
                   )}
                 </TouchableOpacity>
               </View>
@@ -801,7 +802,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
           <Text style={styles.achievementsTitle}>Achievements</Text>
           {reputation.achievements.map((achievement, index) => (
             <View key={index} style={styles.achievementItem}>
-              <Award size={16} color="#FFD700" />
+              <Award size={16} color=Colors.rating />
               <Text style={styles.achievementName}>{achievement.name}</Text>
             </View>
           ))}
@@ -824,7 +825,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                 style={styles.verifyButton}
                 onPress={() => handleVerifyCredential(credential)}
               >
-                <CheckCircle size={16} color="#22C55E" />
+                <CheckCircle size={16} color=Colors.success />
               </TouchableOpacity>
             </View>
             <Text style={styles.credentialIssuer}>
@@ -876,7 +877,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
         <View style={styles.privacyCard}>
           <View style={styles.privacyHeader}>
             <Text style={styles.privacyLevel}>Current Level: {privacyLevel}</Text>
-            <Lock size={20} color="#007AFF" />
+            <Lock size={20} color=Colors.info />
           </View>
           <Text style={styles.privacyDescription}>
             Your identity is protected with {privacyLevel} privacy settings
@@ -886,7 +887,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}
@@ -900,7 +901,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
 const styles = StyleSheet.create({
   dashboardContainer: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -908,12 +909,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   identityBadge: {
     flexDirection: 'row',
@@ -922,19 +923,19 @@ const styles = StyleSheet.create({
   },
   identityStatus: {
     fontSize: 14,
-    color: '#22C55E',
+    color: Colors.success,
     fontWeight: '500',
   },
   identitySection: {
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     margin: 16,
     borderRadius: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 16,
   },
   sectionHeader: {
@@ -949,7 +950,7 @@ const styles = StyleSheet.create({
   didLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 8,
   },
   didRow: {
@@ -960,9 +961,9 @@ const styles = StyleSheet.create({
   didValue: {
     flex: 1,
     fontSize: 12,
-    color: '#333',
+    color: Colors.gray900,
     fontFamily: 'monospace',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: Colors.gray100,
     padding: 8,
     borderRadius: 6,
   },
@@ -978,14 +979,14 @@ const styles = StyleSheet.create({
   keyLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#666',
+    color: Colors.gray700,
   },
   keyValue: {
     flex: 1,
     fontSize: 12,
-    color: '#333',
+    color: Colors.gray900,
     fontFamily: 'monospace',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: Colors.gray100,
     padding: 8,
     borderRadius: 6,
   },
@@ -1002,7 +1003,7 @@ const styles = StyleSheet.create({
     margin: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   reputationHeader: {
     flexDirection: 'row',
@@ -1013,16 +1014,16 @@ const styles = StyleSheet.create({
   reputationScore: {
     fontSize: 32,
     fontWeight: '700',
-    color: '#007AFF',
+    color: Colors.info,
   },
   reputationBadge: {
-    backgroundColor: '#FFD700',
+    backgroundColor: Colors.rating,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   reputationLevel: {
-    color: '#333',
+    color: Colors.gray900,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -1032,7 +1033,7 @@ const styles = StyleSheet.create({
   achievementsTitle: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 8,
   },
   achievementItem: {
@@ -1042,30 +1043,30 @@ const styles = StyleSheet.create({
   },
   achievementName: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   credentialsSection: {
     padding: 16,
   },
   addButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   addButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 12,
     fontWeight: '500',
   },
   credentialCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -1080,19 +1081,19 @@ const styles = StyleSheet.create({
   credentialType: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   verifyButton: {
     padding: 4,
   },
   credentialIssuer: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 4,
   },
   credentialDate: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 8,
   },
   credentialClaims: {
@@ -1100,18 +1101,18 @@ const styles = StyleSheet.create({
   },
   claimText: {
     fontSize: 12,
-    color: '#333',
+    color: Colors.gray900,
   },
   verificationSection: {
     padding: 16,
   },
   verificationMethodCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   verificationMethodHeader: {
     flexDirection: 'row',
@@ -1122,7 +1123,7 @@ const styles = StyleSheet.create({
   verificationMethodType: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   verificationMethodStatus: {
     fontSize: 12,
@@ -1132,31 +1133,31 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   enabled: {
-    backgroundColor: '#22C55E',
-    color: '#fff',
+    backgroundColor: Colors.success,
+    color: Colors.white,
   },
   disabled: {
-    backgroundColor: '#EF4444',
-    color: '#fff',
+    backgroundColor: Colors.error,
+    color: Colors.white,
   },
   confidenceText: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 4,
   },
   lastUsedText: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   privacySection: {
     padding: 16,
   },
   privacyCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   privacyHeader: {
     flexDirection: 'row',
@@ -1167,11 +1168,11 @@ const styles = StyleSheet.create({
   privacyLevel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   privacyDescription: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   processingContainer: {
     flexDirection: 'row',
@@ -1182,7 +1183,7 @@ const styles = StyleSheet.create({
   processingText: {
     marginLeft: 12,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

@@ -17,7 +17,7 @@ export default function RootError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1A1A2E] to-[#0F0F1A] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-dark to-[#0F0F1A] flex items-center justify-center p-6">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -53,7 +53,7 @@ export default function RootError({ error, reset }: ErrorProps) {
           <button
             onClick={reset}
             className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl
-                       bg-[#FF5A1F] hover:bg-[#E04A0F] text-white font-medium
+                       bg-brand hover:bg-brand-dark text-white font-medium
                        transition-all duration-200 hover:scale-105 active:scale-95"
           >
             <RefreshCw className="w-4 h-4" />

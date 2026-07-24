@@ -3,7 +3,8 @@
  * Smart property optimization, automated insights, and AI-driven management
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -800,7 +801,7 @@ export const AIPropertyDashboard = ({ propertyId, style }) => {
       
       {isProcessing && (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.loadingText}>AI Analysis in Progress...</Text>
         </View>
       )}
@@ -851,29 +852,29 @@ const formatInsightValue = (type, data) => {
 const styles = StyleSheet.create({
   dashboardContainer: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
   scoreContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     margin: 16,
     borderRadius: 12,
   },
@@ -881,7 +882,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -889,11 +890,11 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   scoreLabel: {
     fontSize: 14,
-    color: '#333',
+    color: Colors.gray900,
     fontWeight: '500',
   },
   insightsGrid: {
@@ -901,12 +902,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   insightCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -921,19 +922,19 @@ const styles = StyleSheet.create({
   insightTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   insightConfidence: {
     fontSize: 12,
-    color: '#666',
-    backgroundColor: '#f0f0f0',
+    color: Colors.gray700,
+    backgroundColor: Colors.gray100,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
   insightValue: {
     fontSize: 14,
-    color: '#333',
+    color: Colors.gray900,
     lineHeight: 20,
     marginBottom: 8,
   },
@@ -942,28 +943,28 @@ const styles = StyleSheet.create({
   },
   recommendation: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 2,
   },
   recommendationsSection: {
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: Colors.gray100,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 16,
   },
   recommendationCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -978,7 +979,7 @@ const styles = StyleSheet.create({
   recommendationTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     flex: 1,
   },
   priorityBadge: {
@@ -989,35 +990,35 @@ const styles = StyleSheet.create({
   priorityText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   urgent: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   high: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: Colors.warning,
   },
   medium: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: Colors.info,
   },
   low: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   recommendationDescription: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 12,
     lineHeight: 20,
   },
   actionButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
     alignSelf: 'flex-start',
   },
   actionButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -1030,7 +1031,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginLeft: 12,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

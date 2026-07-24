@@ -12,58 +12,17 @@ module.exports = {
         // MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
         // ============================================
         
-        // BRAND
+        transparent: 'transparent',
+        current: 'currentColor',
+        
         brand: {
-          DEFAULT:  '#FF5A1F',
-          dark:     '#E04A0F',
-          light:    '#FF7A45',
-          secondary: '#1A1A2E',
-          accent:   '#FFD700',
-          50:       '#FFF3EE',
-          100:      '#FFE6D9',
-          200:      '#FFCDB3',
-          300:      '#FFB48E',
-          400:      '#FF8A59',
-          500:      '#FF5A1F',
-          600:      '#E64D18',
-          700:      '#CC4010',
-          800:      '#B33308',
-          900:      '#992800',
-          950:      '#7A1F00',
-        },
-
-        // SURFACE SCALE
-        surface: {
-          DEFAULT:  '#F8F9FA',
-          50:       '#FFFFFF',
-          100:      '#F8F9FA',
-          200:      '#F1F3F5',
-          300:      '#E9ECEF',
-          400:      '#DEE2E6',
-          500:      '#CED4DA',
-          600:      '#ADB5BD',
-          700:      '#868E96',
-          800:      '#495057',
-          900:      '#343A40',
-          950:      '#212529',
-        },
-
-        // DARK / NAVY
-        dark: {
-          DEFAULT:  '#1A1A2E',
-          navy:     '#1A1A2E',
-          charcoal: '#16213E',
-          deep:     '#0F0F1E',
-        },
-
-        // GOLD
-        gold: {
-          DEFAULT: '#FFD700',
-          muted:   '#F5C518',
-          dark:    '#E6B800',
+          DEFAULT:  '#FF385C',
+          dark:     '#D6002D',
+          deeper:   '#A80022',
+          light:    '#FFE4EA',
+          lighter:  '#FFF5F7',
         },
         
-        // NEUTRALS (THE BACKBONE)
         gray: {
           900: '#222222',
           700: '#484848',
@@ -77,100 +36,36 @@ module.exports = {
         black:  '#111111',
         white:  '#FFFFFF',
         
-        // SEMANTIC COLORS
         success: {
-          DEFAULT: '#22C55E',
-          light:   '#DCFCE7',
-          dark:    '#15803D',
-          surface: '#DCFCE7',
-          border:  '#86EFAC',
+          DEFAULT: '#0A7B3E',
+          dark:    '#065C2D',
+          surface: '#E6F5EC',
+          border:  '#A3D9B8',
         },
         warning: {
-          DEFAULT: '#F59E0B',
-          light:   '#FEF3C7',
-          dark:    '#B45309',
-          surface: '#FEF3C7',
-          border:  '#FCD34D',
+          DEFAULT: '#92550A',
+          dark:    '#6B3C07',
+          surface: '#FDF3E3',
+          border:  '#F5C97A',
         },
         error: {
-          DEFAULT: '#EF4444',
-          light:   '#FEE2E2',
-          dark:    '#B91C1C',
-          surface: '#FEE2E2',
+          DEFAULT: '#B91C1C',
+          dark:    '#991B1B',
+          surface: '#FEF2F2',
           border:  '#FCA5A5',
         },
         info: {
-          DEFAULT: '#3B82F6',
-          dark:    '#1D4ED8',
-          surface: '#DBEAFE',
+          DEFAULT: '#1D4ED8',
+          dark:    '#1E3A8A',
+          surface: '#EFF6FF',
           border:  '#BFDBFE',
         },
         
-        // SPECIAL PURPOSE
         rating:   '#E05C00',
         verified: '#0055CC',
         premium:  '#92601A',
-        superhost: '#EB5E28',
+        superhost: '#FF385C',
         eco:      '#166534',
-        
-        // LEGACY BNB TOKENS (for backward compatibility)
-        bnb: {
-          cream: '#FFFFFF',
-          silver: '#717171',
-          accent: '#FF5A1F',
-          dark: '#1A1A1A',
-          glass: '#2A2A2A',
-          neutral: {
-            0: '#FFFFFF',
-            50: '#FAFAFA',
-            100: '#F7F7F7',
-            200: '#EBEBEB',
-            300: '#E5E5E5',
-            400: '#D4D4D4',
-            500: '#717171',
-            600: '#525252',
-            700: '#484848',
-            800: '#222222',
-            900: '#171717',
-            950: '#0A0A0A',
-          },
-          text: {
-            primary: '#FFFFFF',
-            secondary: '#F5F5F5',
-            muted: '#E0E0E0',
-            disabled: '#B0B0B0',
-            'on-light': '#222222',
-            'muted-on-light': '#666666',
-          },
-        },
-        // Standard Tailwind colors (aligned with BNB)
-        primary: {
-          50: '#FFF8F5',
-          100: '#FFECE5',
-          200: '#FFD1BF',
-          300: '#FFB193',
-          400: '#FF8A5E',
-          500: '#FF5A1F',
-          600: '#E04A0F',
-          700: '#B83500',
-          800: '#8F2700',
-          900: '#661A00',
-          950: '#3D0D00',
-        },
-        neutral: {
-          0: '#FFFFFF',
-          50: '#FAFAFA',
-          100: '#F7F7F7',
-          200: '#EBEBEB',
-          300: '#E5E5E5',
-          400: '#D4D4D4',
-          500: '#717171',
-          600: '#525252',
-          700: '#484848',
-          800: '#222222',
-          900: '#171717',
-          950: '#0A0A0A',
-        },
       },
       borderRadius: {
         'bnb': '12px',
@@ -205,12 +100,12 @@ module.exports = {
         mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'monospace'],
       },
       ringColor: {
-        DEFAULT: '#FF5A1F',
-        brand: '#FF5A1F',
+        DEFAULT: '#FF385C',
+        brand: '#FF385C',
       },
       borderColor: {
         DEFAULT: '#DEE2E6',
-        brand: '#FF5A1F',
+        brand: '#FF385C',
         surface: '#DEE2E6',
         dark: '#1A1A2E',
       },

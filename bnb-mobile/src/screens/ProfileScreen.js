@@ -3,7 +3,8 @@
  * Refactored for stability and proper rendering
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';import { Colors } from '../constants/colors';
+
 import {
   View,
   Text,
@@ -35,12 +36,12 @@ import {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  primary: '#EB5E28',
-  success: '#22C55E',
-  error: '#EF4444',
+  primary: Colors.brand,
+  success: Colors.success,
+  error: Colors.error,
 };
 
 const spacing = { 
@@ -62,14 +63,14 @@ const typography = {
 
 const shadows = {
   md: {
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
     elevation: 4,
   },
   lg: {
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
     shadowRadius: 15,

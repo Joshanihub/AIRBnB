@@ -60,7 +60,7 @@ function DashboardLoading() {
 
 export function RouteLoading({ variant = 'detail', label = 'Loading page' }: RouteLoadingProps) {
   return (
-    <main className={cn('min-h-[60vh] bg-[#F8F9FA]')} aria-busy="true" aria-label={label}>
+    <main className={cn('min-h-[60vh] bg-surface')} aria-busy="true" aria-label={label}>
       {variant === 'form' && <FormLoading />}
       {variant === 'dashboard' && <DashboardLoading />}
       {variant === 'detail' && <SkeletonDetailPage />}

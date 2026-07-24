@@ -188,7 +188,7 @@ export default function RegisterPage() {
                     alert('Google Sign-In is loading. Please wait a moment and try again.');
                   }
                 }}
-                className="flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-3.5 font-semibold text-gray-900 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#FF5A1F] focus:ring-offset-2 focus:ring-offset-bnb-dark"
+                className="flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-3.5 font-semibold text-gray-900 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-bnb-dark"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="var(--color-info)" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

@@ -1,3 +1,4 @@
+import { Colors } from './colors';
 // ============================================
 // MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
 // Import this everywhere in React Native — NEVER use raw hex strings
@@ -5,23 +6,23 @@
 
 export const Colors = {
   // Brand
-  brand:          '#EB5E28',
-  brandDark:      '#C94A1C',
-  brandDeeper:    '#9F3513',
-  brandLight:     '#FFE6D6',
-  brandLighter:   '#FFF7F2',
+  brand:          '#FF385C',
+  brandDark:      '#D6002D',
+  brandDeeper:    '#A80022',
+  brandLight:     '#FFE4EA',
+  brandLighter:   '#FFF5F7',
   
   // Neutrals
-  black:          '#111111',
-  gray900:        '#222222',
-  gray700:        '#484848',
-  gray500:        '#717171',
-  gray400:        '#9B9B9B',
-  gray300:        '#C8C8C8',
-  gray200:        '#EBEBEB',
-  gray100:        '#F5F5F5',
-  gray50:         '#FAFAFA',
-  white:          '#FFFFFF',
+  black:          Colors.black,
+  gray900:        Colors.gray900,
+  gray700:        Colors.gray700,
+  gray500:        Colors.gray500,
+  gray400:        Colors.gray400,
+  gray300:        Colors.gray300,
+  gray200:        Colors.gray200,
+  gray100:        Colors.gray100,
+  gray50:         Colors.gray50,
+  white:          Colors.white,
   
   // Semantic
   success:        '#0A7B3E',
@@ -41,7 +42,7 @@ export const Colors = {
   infoBorder:     '#BFDBFE',
   
   // Special
-  rating:         '#E05C00',
+  rating:         Colors.rating,
   verified:       '#0055CC',
   premium:        '#92601A',
   
@@ -52,7 +53,7 @@ export const Colors = {
   
   // Skeleton
   skeletonBase:   '#E8E8E8',
-  skeletonShine:  '#F5F5F5',
+  skeletonShine:  Colors.gray100,
 };
 
 // ============================================
@@ -95,7 +96,7 @@ export const ForbiddenCombinations = {
   gray400OnLight: Colors.gray400,      // 2.8:1 - FAIL
   gray300OnLight: Colors.gray300,      // 1.6:1 - FAIL
   whiteOnLight: Colors.white,          // 1.0:1 - INVISIBLE
-  yellowOnWhite: '#FFD700',          // 1.1:1 - COMPLETELY INVISIBLE
+  yellowOnWhite: Colors.rating,          // 1.1:1 - COMPLETELY INVISIBLE
   orangeOnWhite: '#FFA500',          // 2.2:1 - FAIL
   lightRedOnWhite: '#FF6B6B',        // 3.1:1 - FAIL
   midGrayOnWhite: '#A0A0A0',        // 3.9:1 - FAIL

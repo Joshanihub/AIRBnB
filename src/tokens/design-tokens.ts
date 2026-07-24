@@ -7,17 +7,17 @@
 export const colors = {
   // Mira Brand Colors
   primary: {
-    50: '#FFF7F2',
-    100: '#FFE6D6',
-    200: '#FFC49E',
-    300: '#FF9D66',
-    400: '#F77737',
-    500: '#FF5A1F', // Main brand color
-    600: '#E04A0F',
-    700: '#B83500',
-    800: '#7A290F',
-    900: '#5C1F0B',
-    950: '#351005',
+    50: '#FFF5F7',
+    100: '#FFE4EA',
+    200: '#FFC2CF',
+    300: '#FF91A8',
+    400: '#FF5C7A',
+    500: '#FF385C', // MIRA brand
+    600: '#D6002D',
+    700: '#A80022',
+    800: '#7A0019',
+    900: '#5C0013',
+    950: '#35000B',
   },
 
   // Mira Neutral Palette (exact specifications)
@@ -94,11 +94,11 @@ export const colors = {
 
   // Special Mira colors (exact specifications)
   mira: {
-    mapAccent: '#FF5A1F', // Map Accent
+    mapAccent: '#FF385C', // Map Accent
     ratingGold: '#E05C00', // Rating Gold
-    verifiedBlue: '#0066FF', // Verified Blue
-    superhost: '#FF5A1F', // Superhost
-    premiumGold: '#B7924C', // Premium Gold
+    verifiedBlue: '#0055CC', // Verified Blue
+    superhost: '#FF385C', // Superhost
+    premiumGold: '#92601A', // Premium Gold
     overlay: 'rgba(0,0,0,0.5)', // Overlay
   },
 

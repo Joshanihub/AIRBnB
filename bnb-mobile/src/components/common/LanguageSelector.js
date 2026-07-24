@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet } from 'react-native';
 import { ChevronDown, Globe } from 'lucide-react-native';
-import { useTranslation } from '../hooks/useTranslation';
+import { useTranslation } from '../hooks/useTranslation';import { Colors } from '../../constants/colors';
+
 
 const languageOptions = [
   { code: 'en', name: 'English', nativeName: 'English' },
@@ -32,7 +33,7 @@ const LanguageSelector = ({ style, variant = 'default' }) => {
       onPress={() => handleLanguageSelect(item.code)}
     >
       <View style={styles.languageIcon}>
-        <Globe size={20} color={lang === item.code ? '#007AFF' : '#666'} />
+        <Globe size={20} color={lang === item.code ? Colors.info : Colors.gray700} />
       </View>
       <View style={styles.languageInfo}>
         <Text style={[
@@ -57,11 +58,11 @@ const LanguageSelector = ({ style, variant = 'default' }) => {
         style={styles.selectorButton}
         onPress={() => setModalVisible(true)}
       >
-        <Globe size={16} color="#666" style={styles.globeIcon} />
+        <Globe size={16} color=Colors.gray700 style={styles.globeIcon} />
         <Text style={styles.languageCode}>
           {currentLanguage?.nativeName || 'English'}
         </Text>
-        <ChevronDown size={16} color="#666" style={styles.dropdownIcon} />
+        <ChevronDown size={16} color=Colors.gray700 style={styles.dropdownIcon} />
       </TouchableOpacity>
 
       <Modal
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
   selectorButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
   languageCode: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#333',
+    color: Colors.gray900,
     marginRight: 8,
     flex: 1,
   },
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     textAlign: 'center',
   },
   languageList: {
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   selectedLanguageItem: {
     backgroundColor: '#f0f8ff',
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -175,22 +176,22 @@ const styles = StyleSheet.create({
   languageName: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 2,
   },
   selectedLanguageName: {
-    color: '#007AFF',
+    color: Colors.info,
     fontWeight: '600',
   },
   languageCode: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   selectedIndicator: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
 });
 

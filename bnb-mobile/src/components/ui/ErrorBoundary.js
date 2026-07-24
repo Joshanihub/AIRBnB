@@ -3,7 +3,8 @@
  * Catches and handles errors gracefully with user-friendly UI
  */
 
-import React, { Component } from 'react';
+import React, { Component } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -26,12 +27,12 @@ import {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  error: '#EF4444',
-  warning: '#F59E0B',
+  success: Colors.success,
+  error: Colors.error,
+  warning: Colors.warning,
 };
 
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, '2xl': 48 };

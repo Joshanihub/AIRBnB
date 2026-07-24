@@ -3,7 +3,8 @@
  * Multi-currency, multi-chain cryptocurrency payment processing
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -766,7 +767,7 @@ export const CryptoPaymentDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Cryptocurrency Payments</Text>
         <View style={styles.statusBadge}>
-          <Activity size={16} color="#22C55E" />
+          <Activity size={16} color=Colors.success />
           <Text style={styles.statusText}>Active</Text>
         </View>
       </View>
@@ -866,19 +867,19 @@ export const CryptoPaymentDashboard = ({ style }) => {
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         
         <TouchableOpacity style={styles.actionButton} onPress={handlePayment}>
-          <Send size={20} color="#fff" />
+          <Send size={20} color=Colors.white />
           <Text style={styles.actionButtonText}>Make Payment</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={[styles.actionButton, styles.convertButton]} onPress={handleConvert}>
-          <ArrowRight size={20} color="#fff" />
+          <ArrowRight size={20} color=Colors.white />
           <Text style={styles.actionButtonText}>Convert Crypto</Text>
         </TouchableOpacity>
       </View>
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}
@@ -892,7 +893,7 @@ export const CryptoPaymentDashboard = ({ style }) => {
 const styles = StyleSheet.create({
   dashboardContainer: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -900,12 +901,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -918,18 +919,18 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#fff',
+    color: Colors.white,
   },
   portfolioSection: {
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     margin: 16,
     borderRadius: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 12,
   },
   sectionHeader: {
@@ -941,23 +942,23 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: 32,
     fontWeight: '700',
-    color: '#007AFF',
+    color: Colors.info,
     marginBottom: 4,
   },
   lastUpdated: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 16,
   },
   portfolioChart: {
     gap: 12,
   },
   portfolioItem: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   portfolioHeader: {
     flexDirection: 'row',
@@ -968,44 +969,44 @@ const styles = StyleSheet.create({
   cryptoName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   cryptoPercentage: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   cryptoBalance: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 2,
   },
   cryptoValue: {
     fontSize: 14,
-    color: '#007AFF',
+    color: Colors.info,
   },
   walletsSection: {
     padding: 16,
   },
   addButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   addButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 12,
     fontWeight: '500',
   },
   walletCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -1020,7 +1021,7 @@ const styles = StyleSheet.create({
   walletName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   walletStatus: {
     fontSize: 12,
@@ -1030,21 +1031,21 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   active: {
-    backgroundColor: '#22C55E',
-    color: '#fff',
+    backgroundColor: Colors.success,
+    color: Colors.white,
   },
   inactive: {
     backgroundColor: '#6B7280',
-    color: '#fff',
+    color: Colors.white,
   },
   walletType: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 4,
   },
   walletAddress: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     fontFamily: 'monospace',
     marginBottom: 8,
   },
@@ -1053,22 +1054,22 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   balanceValue: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   balanceUSD: {
     fontSize: 14,
-    color: '#007AFF',
+    color: Colors.info,
   },
   transactionsSection: {
     padding: 16,
   },
   transactionCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 12,
     borderRadius: 8,
     marginBottom: 8,
@@ -1082,28 +1083,28 @@ const styles = StyleSheet.create({
   transactionCrypto: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   transactionAmount: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 2,
   },
   transactionUSD: {
     fontSize: 14,
-    color: '#007AFF',
+    color: Colors.info,
     marginBottom: 2,
   },
   transactionHash: {
     fontSize: 10,
-    color: '#666',
+    color: Colors.gray700,
     fontFamily: 'monospace',
     marginBottom: 2,
   },
   transactionTime: {
     fontSize: 10,
-    color: '#999',
+    color: Colors.gray400,
   },
   actionsSection: {
     padding: 16,
@@ -1113,33 +1114,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingVertical: 12,
     borderRadius: 8,
     gap: 8,
   },
   convertButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   actionButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
   pending: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: Colors.warning,
   },
   processing: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: Colors.info,
   },
   confirmed: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   completed: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   failed: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   cancelled: {
     backgroundColor: '#6B7280',
@@ -1156,7 +1157,7 @@ const styles = StyleSheet.create({
   processingText: {
     marginLeft: 12,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

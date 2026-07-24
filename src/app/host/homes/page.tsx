@@ -52,7 +52,7 @@ function ConfirmModal({
           <button
             onClick={onConfirm}
             className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-              danger ? 'bg-error hover:bg-red-600 text-white' : 'bg-[#FF5A1F] hover:bg-[#E04A0F] text-white'
+              danger ? 'bg-error hover:bg-red-600 text-white' : 'bg-brand hover:bg-brand-dark text-white'
             }`}
           >
             {danger ? 'Yes, remove' : 'Confirm'}
@@ -143,7 +143,7 @@ export default function HostHomesPage() {
     return (
       <div className="p-8 text-center">
         <p className="text-error mb-4">Could not load your properties.</p>
-        <button onClick={() => queryClient.invalidateQueries({ queryKey: ['host-homes'] })} className="px-6 py-2 bg-[#FF5A1F] text-white rounded-lg">
+        <button onClick={() => queryClient.invalidateQueries({ queryKey: ['host-homes'] })} className="px-6 py-2 bg-brand text-white rounded-lg">
           Retry
         </button>
       </div>
@@ -167,7 +167,7 @@ export default function HostHomesPage() {
           <p className="text-bnb-silver/60 text-sm mt-1">{properties.length} listing{properties.length !== 1 ? 's' : ''}</p>
         </div>
         <Link href="/host/listings/new">
-          <Button className="bg-[#FF5A1F] hover:bg-[#E04A0F] text-white flex items-center gap-2">
+          <Button className="bg-brand hover:bg-brand-dark text-white flex items-center gap-2">
             <Plus size={16} />
             Add Property
           </Button>
@@ -182,7 +182,7 @@ export default function HostHomesPage() {
             onClick={() => setActiveTab(tab)}
             className={`px-5 py-2.5 text-sm font-semibold capitalize border-b-2 -mb-[2px] transition-all ${
               activeTab === tab
-                ? 'text-[#FF5A1F] border-[#FF5A1F]'
+                ? 'text-brand border-brand'
                 : 'text-bnb-silver/50 border-transparent hover:text-bnb-silver'
             }`}
           >
@@ -204,7 +204,7 @@ export default function HostHomesPage() {
           </p>
           {properties.length === 0 && (
             <Link href="/host/listings/new">
-              <Button className="bg-[#FF5A1F] hover:bg-[#E04A0F] text-white">
+              <Button className="bg-brand hover:bg-brand-dark text-white">
                 <Plus size={16} className="mr-1" /> List Your Property
               </Button>
             </Link>
@@ -266,13 +266,13 @@ export default function HostHomesPage() {
                   <p className="text-xs text-bnb-silver/60 line-clamp-1">{property.location}</p>
                 )}
                 <div className="flex items-center justify-between pt-1">
-                  <p className="text-lg font-bold text-[#FF5A1F]">
+                  <p className="text-lg font-bold text-brand">
                     KES {(property.price_per_night || 0).toLocaleString()}
                     <span className="text-xs text-bnb-silver/40 font-normal">/night</span>
                   </p>
                   {property.avg_rating && property.avg_rating > 0 ? (
                     <div className="flex items-center gap-1">
-                      <Star size={12} className="text-[#FFD700] fill-[#FFD700]" />
+                      <Star size={12} className="text-rating fill-rating" />
                       <span className="text-xs font-bold text-bnb-cream">{property.avg_rating.toFixed(1)}</span>
                     </div>
                   ) : (

@@ -16,7 +16,8 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Compass, MapPin, Star, Clock, Filter } from 'lucide-react-native';
-import { experienceService } from '../services/experienceService';
+import { experienceService } from '../services/experienceService';import { Colors } from '../constants/colors';
+
 
 const { width } = Dimensions.get('window');
 
@@ -26,7 +27,7 @@ const { width } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };

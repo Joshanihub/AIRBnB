@@ -1,12 +1,13 @@
 import { Platform, StyleSheet } from 'react-native';
 import { COLORS } from './colors';
+import { Colors } from '../constants/colors';
 
 const glassPanelShadow = Platform.select({
   web: {
     boxShadow: '0px 8px 32px rgba(0, 0, 0, 0.3)',
   },
   default: {
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 32,

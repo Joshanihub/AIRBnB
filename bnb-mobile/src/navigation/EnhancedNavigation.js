@@ -44,7 +44,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '../theme/useTheme';
 import { useAnimation } from '../hooks/useAnimation';
-import { designTokens } from '../theme/design-tokens';
+import { designTokens } from '../theme/design-tokens';import { Colors } from '../constants/colors';
+
 
 const { colors, spacing, borderRadius, typography, animation } = designTokens;
 
@@ -306,7 +307,7 @@ function TabNavigator() {
           height: 60,
           paddingBottom: 0,
           elevation: 8,
-          shadowColor: '#000',
+          shadowColor: Colors.black,
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.1,
           shadowRadius: 4,

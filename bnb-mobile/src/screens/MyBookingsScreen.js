@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Calendar, MapPin, DollarSign, Clock } from 'lucide-react-native';
 import { bookingsAPI } from '../services/api';
+import { Colors } from '../constants/colors';
 
 // =============================================================================
 // THEME CONSTANTS
@@ -23,12 +24,12 @@ import { bookingsAPI } from '../services/api';
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  warning: '#F59E0B',
-  error: '#EF4444',
+  success: Colors.success,
+  warning: Colors.warning,
+  error: Colors.error,
 };
 
 const spacing = { 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };

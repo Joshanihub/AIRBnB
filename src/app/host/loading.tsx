@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function HostLoading() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex">
+    <div className="min-h-screen bg-surface flex">
       {/* Sidebar */}
       <div className="w-64 bg-white border-r border-gray-200 p-6 space-y-4 hidden lg:block">
         <Skeleton className="h-8 w-32 rounded-xl mb-8" />

@@ -3,7 +3,8 @@
  * Swipe, pinch, pan, and advanced touch interactions
  */
 
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   TouchableOpacity,
@@ -192,7 +193,7 @@ export const SwipeableListItem = ({
           style={[
             styles.swipeActions,
             styles.leftActions,
-            { backgroundColor: leftActions.color || '#22C55E' }
+            { backgroundColor: leftActions.color || Colors.success }
           ]}
         >
           {leftActions.component?.({ close: closeSwipe })}
@@ -205,7 +206,7 @@ export const SwipeableListItem = ({
           style={[
             styles.swipeActions,
             styles.rightActions,
-            { backgroundColor: rightActions.color || '#EF4444' }
+            { backgroundColor: rightActions.color || Colors.error }
           ]}
         >
           {rightActions.component?.({ close: closeSwipe })}

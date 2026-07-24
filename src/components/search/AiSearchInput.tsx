@@ -77,18 +77,18 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
     >
       {/* Glowing background effect */}
       {variant === 'default' && (
-        <div className="absolute -inset-1 bg-gradient-to-r from-[#FF5A1F] via-orange-400 to-rose-400 rounded-3xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200" />
+        <div className="absolute -inset-1 bg-gradient-to-r from-brand via-orange-400 to-rose-400 rounded-3xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200" />
       )}
 
       <div className="relative flex items-center bg-white rounded-3xl shadow-xl overflow-hidden p-2 border border-gray-100/50">
         {/* AI Icon */}
         {variant === 'default' && (
           <div className="flex items-center justify-center pl-4 pr-3">
-            <div className="w-10 h-10 rounded-full bg-[#FF5A1F]/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center">
               {isFetching ? (
-                <Loader2 className="w-5 h-5 text-[#FF5A1F] animate-spin" />
+                <Loader2 className="w-5 h-5 text-brand animate-spin" />
               ) : (
-                <Search className="w-5 h-5 text-[#FF5A1F]" />
+                <Search className="w-5 h-5 text-brand" />
               )}
             </div>
           </div>
@@ -121,8 +121,8 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
           <button
             type="submit"
             disabled={!query.trim()}
-            className="flex items-center justify-center w-14 h-14 bg-[#FF5A1F] text-white rounded-2xl 
-                       hover:bg-[#E04A0F] hover:scale-105 active:scale-95 transition-all 
+            className="flex items-center justify-center w-14 h-14 bg-brand text-white rounded-2xl 
+                       hover:bg-brand-dark hover:scale-105 active:scale-95 transition-all 
                        shadow-[0_10px_20px_rgba(255,90,31,0.3)] disabled:opacity-50 
                        disabled:hover:scale-100 mr-1"
             aria-label="Search"
@@ -135,7 +135,7 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
       {/* Result count hint */}
       {variant === 'default' && data?.rooms && data.rooms.length > 0 && query.length >= 3 && (
         <div className="absolute top-full left-0 right-0 mt-2 text-center">
-          <p className="text-sm font-medium text-[#FF5A1F] flex items-center justify-center gap-1">
+          <p className="text-sm font-medium text-brand flex items-center justify-center gap-1">
             {data.rooms.length} places found — press Enter to view all
           </p>
         </div>

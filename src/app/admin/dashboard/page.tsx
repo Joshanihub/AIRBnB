@@ -22,7 +22,7 @@ export default function AdminDashboard() {
     return (
       <div className="min-h-screen bg-bnb-dark flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border-4 border-[#FF5A1F] border-t-transparent animate-spin" />
+          <div className="w-12 h-12 rounded-full border-4 border-brand border-t-transparent animate-spin" />
           <p className="text-bnb-silver text-sm">Verifying session...</p>
         </div>
       </div>

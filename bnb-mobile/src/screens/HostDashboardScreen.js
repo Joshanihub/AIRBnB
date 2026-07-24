@@ -3,7 +3,8 @@
  * Matches frontend design with full feature parity
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';import { Colors } from '../constants/colors';
+
 import {
   View,
   Text,
@@ -31,14 +32,14 @@ const { width } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9',
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  primary: '#EB5E28',
-  success: '#22C55E',
-  error: '#EF4444',
-  warning: '#F59E0B',
-  info: '#3B82F6',
+  primary: Colors.brand,
+  success: Colors.success,
+  error: Colors.error,
+  warning: Colors.warning,
+  info: Colors.info,
 };
 
 const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };
@@ -1050,7 +1051,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     minWidth: 180,
     zIndex: 100,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.3,
     shadowRadius: 15,

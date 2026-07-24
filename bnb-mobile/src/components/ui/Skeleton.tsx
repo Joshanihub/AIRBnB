@@ -1,4 +1,5 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Colors } from '../../constants/colors';
 
 type SkeletonProps = {
   style?: StyleProp<ViewStyle>;
@@ -70,8 +71,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EBEBEB',
+    backgroundColor: Colors.white,
+    borderColor: Colors.gray200,
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 20,
@@ -109,8 +110,8 @@ const styles = StyleSheet.create({
   },
   listItem: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EBEBEB',
+    backgroundColor: Colors.white,
+    borderColor: Colors.gray200,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',

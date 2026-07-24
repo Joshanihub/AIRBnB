@@ -5,7 +5,8 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { debounce } from 'lodash';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';import { Colors } from '../../constants/colors';
+
 
 // =============================================================================
 // SEARCH CONTEXT
@@ -540,7 +541,7 @@ export const AISearchInput = ({
         onFocus={() => setIsFocused(true)}
         onBlur={() => setTimeout(() => setIsFocused(false), 200)}
         placeholder={placeholder}
-        placeholderTextColor="#999"
+        placeholderTextColor=Colors.gray400
         returnKeyType="search"
         onSubmitEditing={() => handleSearch(query)}
       />
@@ -649,12 +650,12 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     height: 50,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.gray100,
     borderRadius: 25,
     paddingHorizontal: 20,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   suggestionsContainer: {
     position: 'absolute',
@@ -663,7 +664,7 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: 'white',
     borderRadius: 12,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -673,11 +674,11 @@ const styles = StyleSheet.create({
   suggestionItem: {
     padding: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   suggestionText: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
   },
   recommendationsContainer: {
     marginVertical: 20,
@@ -685,7 +686,7 @@ const styles = StyleSheet.create({
   recommendationsTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 15,
   },
   recommendationItem: {
@@ -698,17 +699,17 @@ const styles = StyleSheet.create({
   recommendationName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 5,
   },
   recommendationReason: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 5,
   },
   recommendationScore: {
     fontSize: 12,
-    color: '#007AFF',
+    color: Colors.info,
     fontWeight: '500',
   },
   historyContainer: {
@@ -717,7 +718,7 @@ const styles = StyleSheet.create({
   historyTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 15,
   },
   historyItem: {
@@ -726,15 +727,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   historyQuery: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
   },
   historyTime: {
     fontSize: 14,
-    color: '#999',
+    color: Colors.gray400,
   },
 });
 

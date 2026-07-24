@@ -29,7 +29,7 @@ describe('Date utilities', () => {
 
 describe('Brand constants', () => {
   it('uses correct brand primary color', () => {
-    const BRAND_PRIMARY = '#FF5A1F';
+    const BRAND_PRIMARY = '#FF385C';
     expect(BRAND_PRIMARY).toMatch(/^#[0-9A-F]{6}$/i);
   });
 });

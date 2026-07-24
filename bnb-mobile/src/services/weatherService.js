@@ -4,6 +4,7 @@
  */
 
 import { API_URL } from '../config/api';
+import { Colors } from '../constants/colors';
 
 const logWeatherMiss = (label, error) => {
   if (__DEV__) {
@@ -119,10 +120,10 @@ export const getWeatherIconName = (condition) => {
  * Get travel score color
  */
 export const getScoreColor = (score) => {
-  if (score >= 8) return '#22C55E'; // green
+  if (score >= 8) return Colors.success; // green
   if (score >= 6) return '#EAB308'; // yellow
-  if (score >= 4) return '#EB5E28'; // orange
-  return '#EF4444'; // red
+  if (score >= 4) return Colors.brand; // orange
+  return Colors.error; // red
 };
 
 /**

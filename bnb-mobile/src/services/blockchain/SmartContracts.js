@@ -3,7 +3,8 @@
  * Automated smart contract deployment, management, and execution
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -718,7 +719,7 @@ export const SmartContractDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Smart Contracts</Text>
         <View style={styles.statusBadge}>
-          <Activity size={16} color="#22C55E" />
+          <Activity size={16} color=Colors.success />
           <Text style={styles.statusText}>Active</Text>
         </View>
       </View>
@@ -768,7 +769,7 @@ export const SmartContractDashboard = ({ style }) => {
               style={styles.executeButton}
               onPress={() => handleExecuteContract(contract.id)}
             >
-              <Play size={16} color="#fff" />
+              <Play size={16} color=Colors.white />
               <Text style={styles.executeButtonText}>Execute</Text>
             </TouchableOpacity>
           </View>
@@ -831,7 +832,7 @@ export const SmartContractDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}
@@ -845,7 +846,7 @@ export const SmartContractDashboard = ({ style }) => {
 const styles = StyleSheet.create({
   dashboardContainer: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -853,12 +854,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -871,7 +872,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#fff',
+    color: Colors.white,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -882,27 +883,27 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   deployButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   deployButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 12,
     fontWeight: '500',
   },
   createButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   createButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 12,
     fontWeight: '500',
   },
@@ -910,13 +911,13 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   contractCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -934,16 +935,16 @@ const styles = StyleSheet.create({
   contractName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   contractType: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   contractAddress: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     fontFamily: 'monospace',
     marginBottom: 12,
   },
@@ -957,25 +958,25 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 10,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 2,
   },
   statValue: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   executeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingVertical: 8,
     borderRadius: 8,
     gap: 4,
   },
   executeButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 12,
     fontWeight: '500',
   },
@@ -983,12 +984,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   automationCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   automationHeader: {
     flexDirection: 'row',
@@ -999,21 +1000,21 @@ const styles = StyleSheet.create({
   automationName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   automationType: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 4,
   },
   automationTrigger: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 2,
   },
   automationAction: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 8,
   },
   automationStats: {
@@ -1022,17 +1023,17 @@ const styles = StyleSheet.create({
   },
   executionCount: {
     fontSize: 10,
-    color: '#666',
+    color: Colors.gray700,
   },
   lastExecution: {
     fontSize: 10,
-    color: '#666',
+    color: Colors.gray700,
   },
   logsSection: {
     padding: 16,
   },
   logCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 12,
     borderRadius: 8,
     marginBottom: 8,
@@ -1046,42 +1047,42 @@ const styles = StyleSheet.create({
   logFunction: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   logContract: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 2,
   },
   logGas: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 2,
   },
   logTime: {
     fontSize: 10,
-    color: '#999',
+    color: Colors.gray400,
   },
   active: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   deployed: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
   paused: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: Colors.warning,
   },
   terminated: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   success: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   error: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   enabled: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   disabled: {
     backgroundColor: '#6B7280',
@@ -1095,7 +1096,7 @@ const styles = StyleSheet.create({
   processingText: {
     marginLeft: 12,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';import { Colors } from '../../constants/colors';
+
 
 // Hardcoded colors to prevent import errors
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };
@@ -26,7 +27,7 @@ const darkMapStyle = [
   { "elementType": "labels.icon", "stylers": [{ "visibility": "off" }] },
   { "elementType": "labels.text.fill", "stylers": [{ "color": "#757575" }] },
   { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#303030" }] },
-  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#000000" }] }
+  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": Colors.black }] }
 ];
 
 export default function RoomMapView({ rooms, coords, onMarkerPress }) {

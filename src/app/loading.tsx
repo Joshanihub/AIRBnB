@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
  */
 export default function RootLoading() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-surface">
       {/* Navbar skeleton */}
       <div className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between shadow-sm">
         <Skeleton className="h-8 w-32 rounded-lg" />

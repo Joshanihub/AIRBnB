@@ -5,7 +5,8 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { Platform, View, Text, StyleSheet, ActivityIndicator } from 'react-native';import { Colors } from '../../constants/colors';
+
 
 // =============================================================================
 // AI CONTEXT
@@ -551,7 +552,7 @@ export const AIDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="small" color="#007AFF" />
+          <ActivityIndicator size="small" color=Colors.info />
           <Text style={styles.processingText}>AI Processing...</Text>
         </View>
       )}
@@ -564,7 +565,7 @@ export const AIDashboard = ({ style }) => {
 // =============================================================================
 const styles = StyleSheet.create({
   dashboardContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 20,
     borderRadius: 12,
     marginVertical: 8,
@@ -572,7 +573,7 @@ const styles = StyleSheet.create({
   dashboardTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 20,
   },
   section: {
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 12,
   },
   modelStatus: {
@@ -590,21 +591,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   modelName: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
   },
   modelStatusText: {
     fontSize: 14,
     fontWeight: '500',
   },
   loaded: {
-    color: '#22C55E',
+    color: Colors.success,
   },
   notLoaded: {
-    color: '#F59E0B',
+    color: Colors.warning,
   },
   processingContainer: {
     flexDirection: 'row',
@@ -614,7 +615,7 @@ const styles = StyleSheet.create({
   },
   processingText: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

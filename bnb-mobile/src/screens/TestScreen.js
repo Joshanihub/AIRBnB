@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { runIntegrationTests, quickHealthCheck } from '../utils/integrationTest';
+import { runIntegrationTests, quickHealthCheck } from '../utils/integrationTest';import { Colors } from '../constants/colors';
+
 
 const TestScreen = () => {
   const [testResults, setTestResults] = useState(null);
@@ -57,7 +58,7 @@ const TestScreen = () => {
   };
 
   return (
-    <ScrollView style={{ flex: 1, padding: 20, backgroundColor: '#f5f5f5' }}>
+    <ScrollView style={{ flex: 1, padding: 20, backgroundColor: Colors.gray100 }}>
       <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 20 }}>
         🧪 Integration Testing
       </Text>

@@ -22,18 +22,19 @@ import {
 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';import { Colors } from '../constants/colors';
+
 
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
+  success: Colors.success,
   warning: '#EAB308',
-  error: '#EF4444',
-  info: '#3B82F6',
+  error: Colors.error,
+  info: Colors.info,
 };
 
 export default function SecurityCenterScreen({ navigation }) {

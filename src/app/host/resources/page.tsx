@@ -94,7 +94,7 @@ const categoryConfig = {
   'getting-started': { label: 'Getting Started', color: 'from-info to-info-dark' },
   'best-practices': { label: 'Best Practices', color: 'from-green-500 to-green-600' },
   'security': { label: 'Security', color: 'from-red-500 to-red-600' },
-  'marketing': { label: 'Marketing', color: 'from-[#FF5A1F] to-[#E04A0F]' },
+  'marketing': { label: 'Marketing', color: 'from-brand to-brand-dark' },
   'legal': { label: 'Legal & Tax', color: 'from-orange-500 to-orange-600' }
 };
 

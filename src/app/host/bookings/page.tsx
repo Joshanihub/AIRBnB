@@ -34,7 +34,7 @@ interface HostBooking {
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   PENDING: { label: 'Pending', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
   CONFIRMED: { label: 'Confirmed', color: 'text-success bg-success/10 border-success/20', icon: CheckCircle },
-  CHECKED_IN: { label: 'Active Stay', color: 'text-[#FF5A1F] bg-[#FF5A1F]/10 border-[#FF5A1F]/20', icon: Users },
+  CHECKED_IN: { label: 'Active Stay', color: 'text-brand bg-brand/10 border-brand/20', icon: Users },
   CHECKED_OUT: { label: 'Completed', color: 'text-bnb-silver/60 bg-white/5 border-white/10', icon: CheckCircle },
   CANCELLED: { label: 'Cancelled', color: 'text-error bg-error/10 border-error/20', icon: XCircle },
 };
@@ -144,7 +144,7 @@ export default function HostBookingsPage() {
     return (
       <div className="p-8 text-center">
         <p className="text-error mb-4">Could not load bookings.</p>
-        <button onClick={() => refetch()} className="px-6 py-2 bg-[#FF5A1F] text-white rounded-lg font-medium hover:bg-[#E04A0F] transition-colors">
+        <button onClick={() => refetch()} className="px-6 py-2 bg-brand text-white rounded-lg font-medium hover:bg-brand-dark transition-colors">
           Try Again
         </button>
       </div>
@@ -177,13 +177,13 @@ export default function HostBookingsPage() {
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search by guest name, property..."
-            className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream placeholder:text-white/55 text-sm focus:outline-none focus:border-[#FF5A1F]/50"
+            className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream placeholder:text-white/55 text-sm focus:outline-none focus:border-brand/50"
           />
         </div>
         <select
           value={statusFilter}
           onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-          className="px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream text-sm focus:outline-none focus:border-[#FF5A1F]/50"
+          className="px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-bnb-cream text-sm focus:outline-none focus:border-brand/50"
         >
           <option value="all">All Statuses</option>
           <option value="PENDING">Pending</option>

@@ -31,7 +31,8 @@ import {
   CheckCircle,
 } from 'lucide-react-native';
 import { handleAuthSuccess } from '../utils/authRedirect';
-import supabase from '../lib/supabase';
+import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -41,12 +42,12 @@ const { width, height } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  primary: '#EB5E28',
-  success: '#22C55E',
-  error: '#EF4444',
+  primary: Colors.brand,
+  success: Colors.success,
+  error: Colors.error,
 };
 
 const spacing = { 
@@ -594,7 +595,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.15,
     shadowRadius: 40,
@@ -612,13 +613,13 @@ const styles = StyleSheet.create({
   },
   googleBtn: {
     height: 56,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     borderRadius: borderRadius.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -630,7 +631,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.md 
   },
   googleBtnText: {
-    color: '#000', 
+    color: Colors.black, 
     fontWeight: '700', 
     fontSize: typography.fontSize.base 
   },

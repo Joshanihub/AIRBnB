@@ -14,7 +14,8 @@ import {
   Linking,
   ActivityIndicator,
 } from 'react-native';
-import * as LocalAuthentication from 'expo-local-authentication';
+import * as LocalAuthentication from 'expo-local-authentication';import { Colors } from '../../constants/colors';
+
 import { 
   Fingerprint, 
   FaceIcon, 
@@ -303,9 +304,9 @@ export const BiometricProvider = ({ children }) => {
   // Get biometric icon
   const getBiometricIcon = useCallback((size = 24) => {
     if (state.supportedTypes.includes(BIOMETRIC_TYPES.FACE_ID)) {
-      return <FaceIcon size={size} color="#333" />;
+      return <FaceIcon size={size} color=Colors.gray900 />;
     }
-    return <Fingerprint size={size} color="#333" />;
+    return <Fingerprint size={size} color=Colors.gray900 />;
   }, [state.supportedTypes]);
 
   // Get biometric type name
@@ -412,7 +413,7 @@ export const BiometricAuth = ({
       
       {error && (
         <View style={styles.errorContainer}>
-          <AlertTriangle size={16} color="#EF4444" />
+          <AlertTriangle size={16} color=Colors.error />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
@@ -484,7 +485,7 @@ export const BiometricSettings = ({ style }) => {
     return (
       <View style={[styles.settingsContainer, style]}>
         <View style={styles.settingsHeader}>
-          <Shield size={24} color="#666" />
+          <Shield size={24} color=Colors.gray700 />
           <Text style={styles.settingsTitle}>Biometric Authentication</Text>
         </View>
         <Text style={styles.settingsDescription}>
@@ -498,14 +499,14 @@ export const BiometricSettings = ({ style }) => {
     return (
       <View style={[styles.settingsContainer, style]}>
         <View style={styles.settingsHeader}>
-          <AlertTriangle size={24} color="#F59E0B" />
+          <AlertTriangle size={24} color=Colors.warning />
           <Text style={styles.settingsTitle}>Biometric Setup Required</Text>
         </View>
         <Text style={styles.settingsDescription}>
           Please set up {getBiometricTypeName()} in your device settings first.
         </Text>
         <TouchableOpacity style={styles.setupButton} onPress={handleOpenSettings}>
-          <Settings size={20} color="#fff" />
+          <Settings size={20} color=Colors.white />
           <Text style={styles.setupButtonText}>Open Settings</Text>
         </TouchableOpacity>
       </View>
@@ -582,7 +583,7 @@ export const BiometricSettings = ({ style }) => {
       
       {settings.enabled && (
         <View style={styles.statusContainer}>
-          <CheckCircle size={16} color="#22C55E" />
+          <CheckCircle size={16} color=Colors.success />
           <Text style={styles.statusText}>
             {getBiometricTypeName()} is enabled and ready to use
           </Text>
@@ -636,7 +637,7 @@ export const withBiometricAuth = (Component, options = {}) => {
     if (isAuthenticating) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.loadingText}>Authenticating...</Text>
         </View>
       );
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   biometricIconContainer: {
     marginBottom: 24,
@@ -663,12 +664,12 @@ const styles = StyleSheet.create({
   biometricTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 8,
   },
   biometricSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     textAlign: 'center',
     marginBottom: 32,
   },
@@ -682,11 +683,11 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    color: '#EF4444',
+    color: Colors.error,
     marginLeft: 8,
   },
   authenticateButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 32,
     paddingVertical: 12,
     borderRadius: 8,
@@ -696,7 +697,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ccc',
   },
   authenticateButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -704,11 +705,11 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   cancelButtonText: {
-    color: '#007AFF',
+    color: Colors.info,
     fontSize: 16,
   },
   settingsContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 20,
     borderRadius: 12,
     marginVertical: 8,
@@ -721,12 +722,12 @@ const styles = StyleSheet.create({
   settingsTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginLeft: 12,
   },
   settingsDescription: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     lineHeight: 20,
     marginBottom: 20,
   },
@@ -741,36 +742,36 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
   },
   toggleButton: {
-    backgroundColor: '#e0e0e0',
+    backgroundColor: Colors.gray200,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 16,
   },
   toggleButtonEnabled: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
   toggleButtonText: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     fontWeight: '500',
   },
   toggleButtonTextEnabled: {
-    color: '#fff',
+    color: Colors.white,
   },
   setupButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 8,
     gap: 8,
   },
   setupButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -784,7 +785,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 14,
-    color: '#22C55E',
+    color: Colors.success,
     marginLeft: 8,
   },
   loadingContainer: {
@@ -795,7 +796,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

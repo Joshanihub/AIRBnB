@@ -1,14 +1,15 @@
-import React from 'react';
+﻿import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTranslation } from '../../hooks/useTranslation';
+import { Colors } from '../../constants/colors';
 
-// Hardcoded colors to prevent import errors
+// Local semantic aliases - all driven from the MIRA Colors token
 const COLORS = {
-  cream: '#FFFCF2',
-  silver: '#CCC5B9', 
-  accent: '#EB5E28',
-  dark: '#252422',
-  glass: '#403D39',
+  cream: Colors.white,
+  silver: Colors.gray400,
+  accent: Colors.brand,
+  dark: Colors.gray900,
+  glass: Colors.gray700,
 };
 
 const RoomCard = ({ room }) => {
@@ -140,14 +141,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   available: {
-    backgroundColor: 'rgba(46, 125, 50, 0.2)',
+    backgroundColor: 'rgba(10, 123, 62, 0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(46, 125, 50, 0.3)',
+    borderColor: 'rgba(10, 123, 62, 0.3)',
   },
   unavailable: {
-    backgroundColor: 'rgba(211, 47, 47, 0.2)',
+    backgroundColor: 'rgba(185, 28, 28, 0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(211, 47, 47, 0.3)',
+    borderColor: 'rgba(185, 28, 28, 0.3)',
   },
   statusText: {
     fontSize: 10,

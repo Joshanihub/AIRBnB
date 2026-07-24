@@ -24,7 +24,8 @@ import {
 import { COLORS } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '../hooks/useTranslation';
-import { reviewsAPI } from '../services/api';
+import { reviewsAPI } from '../services/api';import { Colors } from '../constants/colors';
+
 
 export default function ReviewsScreen({ route, navigation }) {
   const { roomId } = route.params;
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     gap: 4
   },
-  verifiedText: { color: '#22c55e', fontSize: 10, fontWeight: 'bold' },
+  verifiedText: { color: Colors.success, fontSize: 10, fontWeight: 'bold' },
   reviewComment: { color: COLORS.cream, fontSize: 14, lineHeight: 20, marginBottom: 16 },
   detailedRatingsDisplay: { marginBottom: 16 },
   detailedRatingDisplay: {

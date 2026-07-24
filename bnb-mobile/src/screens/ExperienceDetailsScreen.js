@@ -28,7 +28,8 @@ import {
   Calendar,
 } from 'lucide-react-native';
 import { experienceService } from '../services/experienceService';
-import { requireAuth } from '../utils/authRedirect';
+import { requireAuth } from '../utils/authRedirect';import { Colors } from '../constants/colors';
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -38,10 +39,10 @@ const { width, height } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
+  success: Colors.success,
 };
 
 const spacing = { 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };

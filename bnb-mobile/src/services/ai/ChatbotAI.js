@@ -3,7 +3,8 @@
  * Natural language processing, intent recognition, and automated responses
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback, useState } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useState } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -621,9 +622,9 @@ export const ChatbotInterface = ({ style, onClose }) => {
       ]}>
         <View style={styles.avatarContainer}>
           {isUser ? (
-            <User size={24} color="#fff" />
+            <User size={24} color=Colors.white />
           ) : (
-            <Bot size={24} color="#fff" />
+            <Bot size={24} color=Colors.white />
           )}
         </View>
         
@@ -669,7 +670,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>AI Assistant</Text>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <X size={24} color="#333" />
+          <X size={24} color=Colors.gray900 />
         </TouchableOpacity>
       </View>
       
@@ -682,7 +683,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
         
         {isTyping && (
           <View style={styles.typingIndicator}>
-            <Bot size={24} color="#666" />
+            <Bot size={24} color=Colors.gray700 />
             <Text style={styles.typingText}>AI is typing...</Text>
           </View>
         )}
@@ -704,9 +705,9 @@ export const ChatbotInterface = ({ style, onClose }) => {
             onPress={() => setIsVoiceEnabled(!isVoiceEnabled)}
           >
             {isVoiceEnabled ? (
-              <MicOff size={20} color="#666" />
+              <MicOff size={20} color=Colors.gray700 />
             ) : (
-              <Mic size={20} color="#666" />
+              <Mic size={20} color=Colors.gray700 />
             )}
           </TouchableOpacity>
           
@@ -715,7 +716,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
             onPress={handleSendMessage}
             disabled={!inputText.trim()}
           >
-            <Send size={20} color="#fff" />
+            <Send size={20} color=Colors.white />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -729,7 +730,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -737,12 +738,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   closeButton: {
     padding: 4,
@@ -768,30 +769,30 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: 8,
   },
   messageContent: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 12,
     borderRadius: 12,
   },
   userMessage: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
   messageText: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
     lineHeight: 22,
   },
   userMessageText: {
-    color: '#fff',
+    color: Colors.white,
   },
   botMessageText: {
-    color: '#333',
+    color: Colors.gray900,
   },
   quickRepliesContainer: {
     flexDirection: 'row',
@@ -800,20 +801,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   quickReply: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
   },
   quickReplyText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 14,
   },
   carousel: {
     marginTop: 8,
   },
   carouselItem: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 12,
     borderRadius: 8,
     marginRight: 8,
@@ -822,39 +823,39 @@ const styles = StyleSheet.create({
   carouselTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   carouselSubtitle: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   typingIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     borderRadius: 12,
     alignSelf: 'flex-start',
     maxWidth: '80%',
   },
   typingText: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: Colors.gray100,
     gap: 8,
   },
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   sendButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     width: 36,
     height: 36,
     borderRadius: 18,

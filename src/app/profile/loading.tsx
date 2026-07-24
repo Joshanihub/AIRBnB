@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function ProfileLoading() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-surface">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
         {/* Profile header */}
         <div className="bg-white rounded-2xl p-8 border border-gray-200 mb-6 flex items-start gap-6">

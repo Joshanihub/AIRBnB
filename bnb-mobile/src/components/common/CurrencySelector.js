@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet, SectionList } from 'react-native';
 import { ChevronDown, DollarSign, Euro, PoundSterling, CircleDollarSign, Coins } from 'lucide-react-native';
-import { useTranslation } from '../hooks/useTranslation';
+import { useTranslation } from '../hooks/useTranslation';import { Colors } from '../../constants/colors';
+
 
 // Group currencies by region
 const currencyGroups = [
@@ -110,7 +111,7 @@ const CurrencySelector = ({ style, variant = 'default' }) => {
         onPress={() => handleCurrencySelect(item.code)}
       >
         <View style={styles.currencyIcon}>
-          <Icon size={20} color={currency === item.code ? '#007AFF' : '#666'} />
+          <Icon size={20} color={currency === item.code ? Colors.info : Colors.gray700} />
         </View>
         <View style={styles.currencyInfo}>
           <Text style={[
@@ -148,7 +149,7 @@ const CurrencySelector = ({ style, variant = 'default' }) => {
         <Text style={styles.currencyCode}>
           {currentCurrency?.code || 'USD'}
         </Text>
-        <ChevronDown size={16} color="#666" style={styles.dropdownIcon} />
+        <ChevronDown size={16} color=Colors.gray700 style={styles.dropdownIcon} />
       </TouchableOpacity>
 
       <Modal
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   selectorButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -201,13 +202,13 @@ const styles = StyleSheet.create({
   currencySymbol: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginRight: 4,
   },
   currencyCode: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#666',
+    color: Colors.gray700,
     marginRight: 8,
   },
   dropdownIcon: {
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     textAlign: 'center',
   },
   currencyList: {
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   selectedCurrencyItem: {
     backgroundColor: '#f0f8ff',
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -266,25 +267,25 @@ const styles = StyleSheet.create({
   currencyName: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 2,
   },
   selectedCurrencyName: {
-    color: '#007AFF',
+    color: Colors.info,
     fontWeight: '600',
   },
   currencyCode: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   selectedIndicator: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
   sectionHeader: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
@@ -293,7 +294,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#666',
+    color: Colors.gray700,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },

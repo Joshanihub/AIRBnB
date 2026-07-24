@@ -6,7 +6,8 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { designTokens } from '../theme/design-tokens';
+import { designTokens } from '../theme/design-tokens';import { Colors } from '../constants/colors';
+
 
 const ThemeContext = createContext();
 
@@ -73,22 +74,22 @@ export function ThemeProvider({ children }) {
       ...(isHighContrast && {
         primary: {
           ...designTokens.colors.primary,
-          500: '#FFFFFF', // Higher contrast accent
-          600: '#000000', // Higher contrast for text
+          500: Colors.white, // Higher contrast accent
+          600: Colors.black, // Higher contrast for text
         },
         text: {
           ...designTokens.colors.text,
-          primary: '#FFFFFF', // Pure white for high contrast
-          secondary: '#000000', // Pure black for high contrast
+          primary: Colors.white, // Pure white for high contrast
+          secondary: Colors.black, // Pure black for high contrast
         },
         background: {
           ...designTokens.colors.background,
-          primary: '#000000', // Pure black background
-          dark: '#FFFFFF', // Pure white for dark mode
+          primary: Colors.black, // Pure black background
+          dark: Colors.white, // Pure white for dark mode
         },
         border: {
           ...designTokens.colors.border,
-          primary: '#FFFFFF', // High contrast borders
+          primary: Colors.white, // High contrast borders
         },
       }),
     },

@@ -6,7 +6,8 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';import { Colors } from '../../constants/colors';
+
 
 // =============================================================================
 // OFFLINE CONTEXT
@@ -385,10 +386,10 @@ export const OfflineIndicator = ({ style }) => {
   }
   
   const getStatusColor = () => {
-    if (!isConnected) return '#EF4444';
-    if (syncState === SYNC_STATES.ERROR) return '#F59E0B';
-    if (syncState === SYNC_STATES.SYNCING) return '#3B82F6';
-    return '#22C55E';
+    if (!isConnected) return Colors.error;
+    if (syncState === SYNC_STATES.ERROR) return Colors.warning;
+    if (syncState === SYNC_STATES.SYNCING) return Colors.info;
+    return Colors.success;
   };
   
   const getStatusText = () => {

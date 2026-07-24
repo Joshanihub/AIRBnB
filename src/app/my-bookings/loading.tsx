@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function BookingsLoading() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-surface">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
         <Skeleton className="h-9 w-48 rounded-xl mb-6" />
         {/* Tabs */}

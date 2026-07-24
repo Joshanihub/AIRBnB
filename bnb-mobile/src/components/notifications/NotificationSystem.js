@@ -3,7 +3,8 @@
  * Push notifications, in-app notifications, and real-time updates
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useRef, useState, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, useState, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -213,7 +214,7 @@ export const NotificationProvider = ({ children }) => {
       title,
       message,
       icon: CheckCircle,
-      color: '#22C55E',
+      color: Colors.success,
       ...options,
     });
   }, [addNotification]);
@@ -224,7 +225,7 @@ export const NotificationProvider = ({ children }) => {
       title,
       message,
       icon: XCircle,
-      color: '#EF4444',
+      color: Colors.error,
       ...options,
     });
   }, [addNotification]);
@@ -235,7 +236,7 @@ export const NotificationProvider = ({ children }) => {
       title,
       message,
       icon: AlertCircle,
-      color: '#F59E0B',
+      color: Colors.warning,
       ...options,
     });
   }, [addNotification]);
@@ -246,7 +247,7 @@ export const NotificationProvider = ({ children }) => {
       title,
       message,
       icon: Info,
-      color: '#3B82F6',
+      color: Colors.info,
       ...options,
     });
   }, [addNotification]);
@@ -390,7 +391,7 @@ const NotificationItem = ({ notification, onRemove, onPress }) => {
           onPress={handleRemove}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <X size={16} color="#666" />
+          <X size={16} color=Colors.gray700 />
         </TouchableOpacity>
       </TouchableOpacity>
     </View>
@@ -448,7 +449,7 @@ export const NotificationBadge = ({ style, onPress }) => {
 
   return (
     <TouchableOpacity style={[styles.notificationBadge, style]} onPress={onPress}>
-      <Bell size={24} color="#333" />
+      <Bell size={24} color=Colors.gray900 />
       {unreadCount > 0 && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>
@@ -551,7 +552,7 @@ const formatTime = (timestamp) => {
 const styles = StyleSheet.create({
   notificationList: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   notificationHeader: {
     flexDirection: 'row',
@@ -559,22 +560,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   notificationHeaderTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   clearAllButton: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: Colors.gray100,
     borderRadius: 16,
   },
   clearAllText: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
     fontWeight: '500',
   },
   emptyNotifications: {
@@ -586,12 +587,12 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#999',
+    color: Colors.gray400,
   },
   notificationItem: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   notificationContent: {
     flexDirection: 'row',
@@ -612,17 +613,17 @@ const styles = StyleSheet.create({
   notificationTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   notificationMessage: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 4,
   },
   notificationTime: {
     fontSize: 12,
-    color: '#999',
+    color: Colors.gray400,
   },
   notificationClose: {
     padding: 8,
@@ -635,7 +636,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -653,23 +654,23 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     borderRadius: 8,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
     elevation: 5,
   },
   toastSuccess: {
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.success,
   },
   toastError: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   toastWarning: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: Colors.warning,
   },
   toastInfo: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: Colors.info,
   },
   toastContent: {
     flexDirection: 'row',

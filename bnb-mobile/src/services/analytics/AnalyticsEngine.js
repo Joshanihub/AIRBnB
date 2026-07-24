@@ -6,7 +6,8 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import Constants from 'expo-constants';import { Colors } from '../../constants/colors';
+
 
 // =============================================================================
 // ANALYTICS CONTEXT
@@ -724,7 +725,7 @@ export const AnalyticsDashboard = ({ style }) => {
 // =============================================================================
 const styles = StyleSheet.create({
   dashboardContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 20,
     borderRadius: 12,
     marginVertical: 8,
@@ -732,30 +733,30 @@ const styles = StyleSheet.create({
   dashboardTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 8,
   },
   dashboardDescription: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 20,
     lineHeight: 24,
   },
   enableButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
     alignSelf: 'flex-start',
   },
   enableButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
   loadingText: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     textAlign: 'center',
     paddingVertical: 40,
   },
@@ -768,7 +769,7 @@ const styles = StyleSheet.create({
   summaryCard: {
     flex: 1,
     minWidth: '45%',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
@@ -776,12 +777,12 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   summaryLabel: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   section: {
     marginBottom: 24,
@@ -789,7 +790,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 12,
   },
   eventRow: {
@@ -798,20 +799,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   eventName: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
   },
   eventCount: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     fontWeight: '500',
   },
   performanceText: {
     fontSize: 16,
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 8,
   },
 });

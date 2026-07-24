@@ -17,14 +17,15 @@ import { ArrowLeft, Send, MessageSquare } from 'lucide-react-native';
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
 };
 import { API_URL } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import axios from 'axios';
-import { format } from 'date-fns';
+import { format } from 'date-fns';import { Colors } from '../constants/colors';
+
 
 const { width } = Dimensions.get('window');
 
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22 },
   headerInfo: { marginLeft: 12 },
   headerName: { color: COLORS.cream, fontSize: 16, fontWeight: 'bold' },
-  headerStatus: { color: '#22c55e', fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
+  headerStatus: { color: Colors.success, fontSize: 10, fontWeight: 'bold', textTransform: 'uppercase' },
   chatContent: { padding: 20, flexGrow: 1 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', opacity: 0.5 },
   emptyText: { color: COLORS.silver, fontSize: 12, marginTop: 16, fontWeight: 'bold' },

@@ -20,6 +20,7 @@ import {
   Loader2, Info, Zap, ChevronRight
 } from 'lucide-react-native';
 import { hostAPI } from '../services/api';
+import { Colors } from '../constants/colors';
 
 const { width } = Dimensions.get('window');
 
@@ -27,13 +28,13 @@ const { width } = Dimensions.get('window');
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9',
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  error: '#EF4444',
-  warning: '#F59E0B',
-  info: '#3B82F6',
+  success: Colors.success,
+  error: Colors.error,
+  warning: Colors.warning,
+  info: Colors.info,
 };
 
 const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 };

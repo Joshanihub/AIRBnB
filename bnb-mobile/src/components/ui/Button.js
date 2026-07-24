@@ -3,7 +3,8 @@
  * Fixed for dark theme compatibility
  */
 
-import React from 'react';
+import React from 'react';import { Colors } from '../../constants/colors';
+
 import {
   TouchableOpacity,
   Text,
@@ -17,12 +18,12 @@ import {
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  primary: '#EB5E28',
-  success: '#22C55E',
-  error: '#EF4444',
+  primary: Colors.brand,
+  success: Colors.success,
+  error: Colors.error,
 };
 
 const spacing = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48 };

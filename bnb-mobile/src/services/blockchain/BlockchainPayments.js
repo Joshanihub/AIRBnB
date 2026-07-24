@@ -3,7 +3,8 @@
  * Secure, decentralized, and transparent payment processing with smart contracts
  */
 
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';import { Colors } from '../../constants/colors';
+
 import {
   View,
   Text,
@@ -617,7 +618,7 @@ export const BlockchainPaymentDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Blockchain Payments</Text>
         <View style={styles.walletInfo}>
-          <Wallet size={20} color="#007AFF" />
+          <Wallet size={20} color=Colors.info />
           <Text style={styles.walletAddress}>
             {wallet?.address?.slice(0, 6)}...{wallet?.address?.slice(-4)}
           </Text>
@@ -702,7 +703,7 @@ export const BlockchainPaymentDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color=Colors.info />
           <Text style={styles.processingText}>Processing Transaction...</Text>
         </View>
       )}
@@ -716,7 +717,7 @@ export const BlockchainPaymentDashboard = ({ style }) => {
 const styles = StyleSheet.create({
   dashboardContainer: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -724,12 +725,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: Colors.gray100,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   walletInfo: {
     flexDirection: 'row',
@@ -738,30 +739,30 @@ const styles = StyleSheet.create({
   },
   walletAddress: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     fontFamily: 'monospace',
   },
   balanceSection: {
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     margin: 16,
     borderRadius: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 12,
   },
   totalBalance: {
     fontSize: 32,
     fontWeight: '700',
-    color: '#007AFF',
+    color: Colors.info,
     marginBottom: 4,
   },
   availableBalance: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     marginBottom: 16,
   },
   currencyBreakdown: {
@@ -770,32 +771,32 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   currencyItem: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   currencyCode: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   currencyAmount: {
     fontSize: 14,
-    color: '#007AFF',
+    color: Colors.info,
   },
   paymentMethodsSection: {
     padding: 16,
   },
   paymentMethodCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
+    borderColor: Colors.gray200,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -810,15 +811,15 @@ const styles = StyleSheet.create({
   paymentMethodTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   paymentMethodFees: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   paymentMethodTime: {
     fontSize: 14,
-    color: '#007AFF',
+    color: Colors.info,
     marginBottom: 8,
   },
   paymentMethodCurrencies: {
@@ -827,13 +828,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   currencyBadge: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
   },
   currencyBadgeText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 10,
     fontWeight: '500',
   },
@@ -841,12 +842,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   transactionCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.gray200,
   },
   transactionHeader: {
     flexDirection: 'row',
@@ -857,7 +858,7 @@ const styles = StyleSheet.create({
   transactionType: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
   },
   transactionStatus: {
     fontSize: 12,
@@ -867,42 +868,42 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   pending: {
-    backgroundColor: '#F59E0B',
-    color: '#fff',
+    backgroundColor: Colors.warning,
+    color: Colors.white,
   },
   completed: {
-    backgroundColor: '#22C55E',
-    color: '#fff',
+    backgroundColor: Colors.success,
+    color: Colors.white,
   },
   failed: {
-    backgroundColor: '#EF4444',
-    color: '#fff',
+    backgroundColor: Colors.error,
+    color: Colors.white,
   },
   transactionAmount: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   transactionTime: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.gray700,
   },
   gasEstimateSection: {
     padding: 16,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.gray50,
     margin: 16,
     borderRadius: 12,
   },
   gasPrice: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginBottom: 4,
   },
   gasUSD: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
   },
   processingContainer: {
     flexDirection: 'row',
@@ -913,7 +914,7 @@ const styles = StyleSheet.create({
   processingText: {
     marginLeft: 12,
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
   },
 });
 

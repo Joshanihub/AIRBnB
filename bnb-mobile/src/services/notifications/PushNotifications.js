@@ -17,7 +17,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
+import Constants from 'expo-constants';import { Colors } from '../../constants/colors';
+
 import { 
   Bell, 
   BellOff, 
@@ -366,7 +367,7 @@ export const NotificationSettings = ({ style }) => {
   return (
     <View style={[styles.settingsContainer, style]}>
       <View style={styles.settingsHeader}>
-        <Bell size={24} color="#007AFF" />
+        <Bell size={24} color=Colors.info />
         <Text style={styles.settingsTitle}>Notifications</Text>
       </View>
 
@@ -387,7 +388,7 @@ export const NotificationSettings = ({ style }) => {
         <View style={styles.settingsOptions}>
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <Bell size={20} color="#666" />
+              <Bell size={20} color=Colors.gray700 />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Sound</Text>
                 <Text style={styles.settingDescription}>Play sound for notifications</Text>
@@ -411,7 +412,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <MessageSquare size={20} color="#666" />
+              <MessageSquare size={20} color=Colors.gray700 />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Bookings</Text>
                 <Text style={styles.settingDescription}>Booking updates and reminders</Text>
@@ -435,7 +436,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <MessageSquare size={20} color="#666" />
+              <MessageSquare size={20} color=Colors.gray700 />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Messages</Text>
                 <Text style={styles.settingDescription}>New messages and replies</Text>
@@ -459,7 +460,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <Star size={20} color="#666" />
+              <Star size={20} color=Colors.gray700 />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Promotions</Text>
                 <Text style={styles.settingDescription}>Special offers and promotions</Text>
@@ -491,11 +492,11 @@ export const NotificationSettings = ({ style }) => {
 // =============================================================================
 const styles = StyleSheet.create({
   settingsContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     padding: 20,
     borderRadius: 12,
     marginVertical: 8,
-    shadowColor: '#000',
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -509,7 +510,7 @@ const styles = StyleSheet.create({
   settingsTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: Colors.gray900,
     marginLeft: 12,
   },
   permissionContainer: {
@@ -518,19 +519,19 @@ const styles = StyleSheet.create({
   },
   permissionText: {
     fontSize: 16,
-    color: '#666',
+    color: Colors.gray700,
     textAlign: 'center',
     marginBottom: 20,
     lineHeight: 24,
   },
   enableButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   enableButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -555,15 +556,15 @@ const styles = StyleSheet.create({
   settingLabel: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#333',
+    color: Colors.gray900,
   },
   settingDescription: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.gray700,
     marginTop: 2,
   },
   toggleButton: {
-    backgroundColor: '#e0e0e0',
+    backgroundColor: Colors.gray200,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 16,
@@ -571,15 +572,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toggleButtonEnabled: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
   },
   toggleButtonText: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#666',
+    color: Colors.gray700,
   },
   toggleButtonTextEnabled: {
-    color: '#fff',
+    color: Colors.white,
   },
 });
 

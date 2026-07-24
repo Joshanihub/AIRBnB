@@ -94,11 +94,11 @@
   accent-color: var(--color-brand);
 
   /* --- BRAND --- */
-  --color-brand: #FF5A1F;
-  --color-brand-dark: #E04A0F;
-  --color-brand-deeper: #B83500;
-  --color-brand-light: #FF7A45;
-  --color-brand-lighter: #FFF8F5;
+  --color-brand: #FF385C;
+  --color-brand-dark: #D6002D;
+  --color-brand-deeper: #A80022;
+  --color-brand-light: #FFE4EA;
+  --color-brand-lighter: #FFF5F7;
 
   /* --- NEUTRALS (THE BACKBONE) --- */
   --color-black: #111111;
@@ -135,17 +135,17 @@
   --color-error-icon: #DC2626;
 
   /* INFO â€” only for: informational, tips, neutral announcements, links */
-  --color-info: #0D9488;
-  --color-info-dark: #0F766E;
-  --color-info-surface: #F0FDFA;
-  --color-info-border: #99F6E4;
-  --color-info-icon: #0D9488;
+  --color-info: #1D4ED8;
+  --color-info-dark: #1E3A8A;
+  --color-info-surface: #EFF6FF;
+  --color-info-border: #BFDBFE;
+  --color-info-icon: #2563EB;
 
   /* --- SPECIAL PURPOSE --- */
-  --color-rating: #FFD700;
+  --color-rating: #E05C00;
   --color-verified: #0055CC;
   --color-premium: #92601A;
-  --color-superhost: #FF5A1F;
+  --color-superhost: #FF385C;
   --color-eco: #166534;
 
   /* --- OVERLAYS --- */
@@ -192,7 +192,7 @@
 
   /* Brand border / ring */
   --color-border: #DEE2E6;
-  --color-border-focus: #FF5A1F;
+  --color-border-focus: #FF385C;
 
   /* Info — updated to actual blue per Phase 1 spec */
   --color-info: #3B82F6;
@@ -201,8 +201,8 @@
   --color-info-border: #BFDBFE;
   --color-info-icon: #3B82F6;
 
-  /* Tailwind ring default → brand orange */
-  --tw-ring-color: rgba(255, 90, 31, 0.5);
+  /* Tailwind ring default → brand pink */
+  --tw-ring-color: rgba(255, 56, 92, 0.5);
 }
 
 /* ─── FOCUS RING: KEYBOARD ONLY — NO MOUSE CLICK RINGS ──────── */
@@ -222,7 +222,7 @@
 
 /* Step 3: Keyboard navigation only gets a subtle brand ring */
 *:focus-visible {
-  outline: 2px solid #FF5A1F;
+  outline: 2px solid #FF385C;
   outline-offset: 2px;
 }
 
@@ -230,13 +230,13 @@
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  accent-color: #FF5A1F;
+  accent-color: #FF385C;
   cursor: pointer;
 }
 
 select:focus {
-  border-color: #FF5A1F !important;
-  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15) !important;
+  border-color: #FF385C !important;
+  box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.15) !important;
   outline: none !important;
 }
 
@@ -248,8 +248,8 @@ input[type="tel"]:focus,
 input[type="search"]:focus,
 input[type="date"]:focus,
 textarea:focus {
-  border-color: #FF5A1F !important;
-  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15) !important;
+  border-color: #FF385C !important;
+  box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.15) !important;
   outline: none !important;
 }
 
@@ -269,12 +269,12 @@ textarea:focus {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #FF5A1F;
+  background: #FF385C;
 }
 
 /* ─── SELECTION ─────────────────────────────────────────────── */
 ::selection {
-  background-color: rgba(255, 90, 31, 0.25);
+  background-color: rgba(255, 56, 92, 0.25);
 }
 
 /* ─── SKELETON ANIMATION ────────────────────────────────────── */
@@ -501,7 +501,7 @@ select optgroup {
 }
 
 select option:checked {
-  background-color: var(--bnb-accent, #EB5E28);
+  background-color: var(--bnb-accent, #FF385C);
   color: var(--bnb-cream, #FFFCF2);
 }
 

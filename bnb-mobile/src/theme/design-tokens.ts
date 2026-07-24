@@ -1,3 +1,4 @@
+import { Colors } from '../constants/colors';
 /**
  * Mira Mobile Design System Tokens
  * React Native compatible design tokens for mobile applications
@@ -11,8 +12,8 @@ export const colors = {
     200: '#FFC49E',
     300: '#FF9D66',
     400: '#F77737',
-    500: '#EB5E28', // Primary accent
-    600: '#C94A1C',
+    500: Colors.brand, // Primary accent
+    600: Colors.brandDark,
     700: '#9F3513',
     800: '#7A290F',
     900: '#5C1F0B',
@@ -36,9 +37,9 @@ export const colors = {
 
   // Neutral palette
   neutral: {
-    0: '#FFFFFF',
-    50: '#FAFAFA',
-    100: '#F5F5F5',
+    0: Colors.white,
+    50: Colors.gray50,
+    100: Colors.gray100,
     200: '#E5E5E5',
     300: '#D4D4D4',
     400: '#A3A3A3',
@@ -58,7 +59,7 @@ export const colors = {
       200: '#BBF7D0',
       300: '#86EFAC',
       400: '#4ADE80',
-      500: '#22C55E',
+      500: Colors.success,
       600: '#16A34A',
       700: '#15803D',
       800: '#166534',
@@ -71,7 +72,7 @@ export const colors = {
       200: '#FDE68A',
       300: '#FCD34D',
       400: '#FBBF24',
-      500: '#F59E0B',
+      500: Colors.warning,
       600: '#D97706',
       700: '#B45309',
       800: '#92400E',
@@ -84,7 +85,7 @@ export const colors = {
       200: '#FECACA',
       300: '#FCA5A5',
       400: '#F87171',
-      500: '#EF4444',
+      500: Colors.error,
       600: '#DC2626',
       700: '#B91C1C',
       800: '#991B1B',
@@ -97,7 +98,7 @@ export const colors = {
       200: '#BFDBFE',
       300: '#93C5FD',
       400: '#60A5FA',
-      500: '#3B82F6',
+      500: Colors.info,
       600: '#2563EB',
       700: '#1D4ED8',
       800: '#1E40AF',
@@ -108,9 +109,9 @@ export const colors = {
 
   // Background colors
   background: {
-    primary: '#FFFFFF',
-    secondary: '#FAFAFA',
-    tertiary: '#F5F5F5',
+    primary: Colors.white,
+    secondary: Colors.gray50,
+    tertiary: Colors.gray100,
     dark: '#0A0A0A',
     'dark-secondary': '#171717',
     'dark-tertiary': '#262626',
@@ -121,7 +122,7 @@ export const colors = {
     primary: '#0A0A0A',
     secondary: '#525252',
     tertiary: '#737373',
-    inverse: '#FFFFFF',
+    inverse: Colors.white,
     'inverse-secondary': '#D4D4D4',
     'inverse-tertiary': '#A3A3A3',
   },

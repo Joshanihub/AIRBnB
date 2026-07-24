@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { Colors } from '../constants/colors';
 // Note: In a real app we would use @gorhom/bottom-sheet for a native drawer experience.
 // Here we mock the behavior for the architecture scaffold.
 
@@ -47,7 +48,7 @@ export function CheckoutBottomSheet({ isVisible, onClose, totalAmount }: { isVis
           </>
         ) : status === 'PROCESSING' ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color="#FF5A1F" />
+            <ActivityIndicator size="large" color=Colors.brand />
             <Text style={styles.statusText}>Awaiting M-Pesa PIN...</Text>
           </View>
         ) : (
@@ -66,10 +67,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
   title: { fontSize: 20, fontWeight: 'bold' },
   closeText: { fontSize: 20, color: '#6B7280' },
-  amount: { fontSize: 24, fontWeight: 'bold', color: '#FF5A1F', marginBottom: 20 },
+  amount: { fontSize: 24, fontWeight: 'bold', color: Colors.brand, marginBottom: 20 },
   label: { fontSize: 14, color: '#4B5563', marginBottom: 8 },
   input: { borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 8, padding: 16, fontSize: 18, marginBottom: 20 },
-  payButton: { backgroundColor: '#FF5A1F', padding: 16, borderRadius: 12, alignItems: 'center' },
+  payButton: { backgroundColor: Colors.brand, padding: 16, borderRadius: 12, alignItems: 'center' },
   payButtonText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   statusText: { marginTop: 16, fontSize: 16, color: '#4B5563' },

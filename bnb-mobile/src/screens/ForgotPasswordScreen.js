@@ -17,7 +17,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { ArrowLeft, Mail, CheckCircle, Key } from 'lucide-react-native';
-import supabase from '../lib/supabase';
+import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+
 
 // =============================================================================
 // THEME CONSTANTS
@@ -25,11 +26,11 @@ import supabase from '../lib/supabase';
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9',
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
-  error: '#EF4444',
+  success: Colors.success,
+  error: Colors.error,
 };
 
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };

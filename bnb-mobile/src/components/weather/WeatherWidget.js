@@ -17,18 +17,19 @@ import {
   Eye, Calendar, ChevronRight, AlertTriangle, MapPin,
   Umbrella, Shirt, Zap
 } from 'lucide-react-native';
-import { getWeatherForRoom, getWeatherForLocation, getScoreColor, getScoreText } from '../../services/weatherService';
+import { getWeatherForRoom, getWeatherForLocation, getScoreColor, getScoreText } from '../../services/weatherService';import { Colors } from '../../constants/colors';
+
 
 const COLORS = {
   cream: '#FFFCF2',
   silver: '#CCC5B9', 
-  accent: '#EB5E28',
+  accent: Colors.brand,
   dark: '#252422',
   glass: '#403D39',
-  success: '#22C55E',
+  success: Colors.success,
   warning: '#EAB308',
-  error: '#EF4444',
-  info: '#3B82F6',
+  error: Colors.error,
+  info: Colors.info,
 };
 
 // Get weather icon based on condition

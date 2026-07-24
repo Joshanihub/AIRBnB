@@ -21,7 +21,8 @@ import {
   Animated,
   Platform,
 } from 'react-native';
-import { MediaLibrary } from 'expo-media-library';
+import { MediaLibrary } from 'expo-media-library';import { Colors } from '../../constants/colors';
+
 import { 
   Camera as CameraIcon, 
   Eye, 
@@ -494,7 +495,7 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
   if (!hasPermission) {
     return (
       <View style={[styles.cameraContainer, style]}>
-        <CameraIcon size={48} color="#666" />
+        <CameraIcon size={48} color=Colors.gray700 />
         <Text style={styles.cameraText}>Camera permission required</Text>
         <TouchableOpacity style={styles.permissionButton} onPress={() => Linking.openSettings()}>
           <Text style={styles.permissionButtonText}>Enable Camera</Text>
@@ -506,7 +507,7 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
   return (
     <View style={[styles.cameraContainer, style]}>
       <View style={styles.cameraPlaceholder}>
-        <CameraIcon size={64} color="#666" />
+        <CameraIcon size={64} color=Colors.gray700 />
         <Text style={styles.cameraPlaceholderText}>AR Camera</Text>
         <Text style={styles.cameraPlaceholderSubtext}>
           Camera features require expo-camera integration
@@ -515,27 +516,27 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
       
       <View style={styles.cameraControls}>
         <TouchableOpacity style={styles.controlButton} onPress={handleTakePhoto}>
-          <CameraIcon size={24} color="#fff" />
+          <CameraIcon size={24} color=Colors.white />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={handleStartRecording}>
-          <Play size={24} color="#fff" />
+          <Play size={24} color=Colors.white />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={handleStopRecording}>
-          <Pause size={24} color="#fff" />
+          <Pause size={24} color=Colors.white />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <Home size={24} color="#fff" />
+          <Home size={24} color=Colors.white />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <Eye size={24} color="#fff" />
+          <Eye size={24} color=Colors.white />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <EyeOff size={24} color="#fff" />
+          <EyeOff size={24} color=Colors.white />
         </TouchableOpacity>
       </View>
     </View>
@@ -569,7 +570,7 @@ export const VRScene = ({ propertyData, onTourComplete, style }) => {
   return (
     <View style={[styles.vrContainer, style]}>
       <View style={styles.vrPlaceholder}>
-        <EyeOff size={64} color="#666" />
+        <EyeOff size={64} color=Colors.gray700 />
         <Text style={styles.vrPlaceholderText}>VR Scene</Text>
         <Text style={styles.vrPlaceholderSubtext}>
           360° VR tours require native module support
@@ -612,7 +613,7 @@ export const ARTour = ({ propertyData, onTourComplete, style }) => {
           {currentTour === TOUR_TYPES.GUIDED ? 'Guided Tour' : 'AR Tour'}
         </Text>
         <TouchableOpacity style={styles.closeButton} onPress={onTourComplete}>
-          <X size={24} color="#fff" />
+          <X size={24} color=Colors.white />
         </TouchableOpacity>
       </View>
       
@@ -733,7 +734,7 @@ export const ARColorVisualization = ({ style }) => {
           <View style={[styles.colorSwatch, { backgroundColor: '#FF6B6B' }]} />
           <View style={[styles.colorSwatch, { backgroundColor: '#4ECDC4' }]} />
           <View style={[styles.colorSwatch, { backgroundColor: '#45B7D1' }]} />
-          <View style={[styles.colorSwatch, { backgroundColor: '#F59E0B' }]} />
+          <View style={[styles.colorSwatch, { backgroundColor: Colors.warning }]} />
           <View style={[styles.colorSwatch, { backgroundColor: '#10B981' }]} />
         </View>
       </View>
@@ -788,24 +789,24 @@ const { width, height } = Dimensions.get('window');
 const styles = StyleSheet.create({
   cameraContainer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: Colors.black,
     justifyContent: 'center',
     alignItems: 'center',
   },
   cameraText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     textAlign: 'center',
     marginTop: 16,
   },
   permissionButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   permissionButtonText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -836,13 +837,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
   },
   cameraPlaceholderText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 20,
     fontWeight: '600',
     marginTop: 16,
   },
   cameraPlaceholderSubtext: {
-    color: '#999',
+    color: Colors.gray400,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
@@ -852,7 +853,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#000',
+    backgroundColor: Colors.black,
   },
   vrPlaceholder: {
     flex: 1,
@@ -861,20 +862,20 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   vrPlaceholderText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 20,
     fontWeight: '600',
     marginTop: 16,
   },
   vrPlaceholderSubtext: {
-    color: '#999',
+    color: Colors.gray400,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
     paddingHorizontal: 32,
   },
   vrText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 18,
     fontWeight: '600',
     marginBottom: 8,
@@ -904,17 +905,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   vrControlButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     padding: 12,
     borderRadius: 8,
   },
   vrControlText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 14,
     fontWeight: '500',
   },
   vrTourText: {
-    color: '#fff',
+    color: Colors.white,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
@@ -942,7 +943,7 @@ const styles = StyleSheet.create({
   tourTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   tourContent: {
     gap: 16,
@@ -955,13 +956,13 @@ const styles = StyleSheet.create({
   tourStepNumber: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#007AFF',
+    color: Colors.info,
     marginBottom: 8,
   },
   tourStepText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   tourStepDescription: {
     fontSize: 14,
@@ -985,7 +986,7 @@ const styles = StyleSheet.create({
   measurementTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   measurementDescription: {
     fontSize: 14,
@@ -998,13 +999,13 @@ const styles = StyleSheet.create({
   },
   measurementText: {
     fontSize: 16,
-    color: '#fff',
+    color: Colors.white,
     textAlign: 'center',
   },
   measurementGuide: {
     width: 200,
     height: 2,
-    backgroundColor: '#007AFF',
+    backgroundColor: Colors.info,
     marginVertical: 16,
   },
   measurementResult: {
@@ -1030,7 +1031,7 @@ const styles = StyleSheet.create({
   furnitureTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   furnitureDescription: {
     fontSize: 14,
@@ -1042,7 +1043,7 @@ const styles = StyleSheet.create({
   },
   furnitureText: {
     fontSize: 16,
-    color: '#fff',
+    color: Colors.white,
     textAlign: 'center',
   },
   furnitureGrid: {
@@ -1060,7 +1061,7 @@ const styles = StyleSheet.create({
   furnitureItemName: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#fff',
+    color: Colors.white,
     marginBottom: 4,
   },
   furnitureItemPrice: {
@@ -1085,7 +1086,7 @@ const styles = StyleSheet.create({
   colorTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   colorDescription: {
     fontSize: 14,
@@ -1097,7 +1098,7 @@ const styles = StyleSheet.create({
   },
   colorText: {
     fontSize: 16,
-    color: '#fff',
+    color: Colors.white,
     textAlign: 'center',
   },
   colorPalette: {
@@ -1129,7 +1130,7 @@ const styles = StyleSheet.create({
   planningTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: Colors.white,
   },
   planningDescription: {
     fontSize: 14,
@@ -1141,7 +1142,7 @@ const styles = StyleSheet.create({
   },
   planningText: {
     fontSize: 16,
-    color: '#fff',
+    color: Colors.white,
     textAlign: 'center',
   },
   planningGrid: {
@@ -1159,7 +1160,7 @@ const styles = StyleSheet.create({
   planningItemName: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#fff',
+    color: Colors.white,
     marginBottom: 4,
   },
   planningItemSize: {

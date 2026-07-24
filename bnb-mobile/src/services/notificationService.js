@@ -3,7 +3,8 @@
  * Handles push notifications, in-app notifications, and real-time updates
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';import { Colors } from '../constants/colors';
+
 
 // Mock WebSocket implementation for React Native
 // In production, this would use a proper WebSocket library
@@ -269,37 +270,37 @@ export const notificationService = {
         title: 'Booking Confirmed',
         body: `Your booking for ${data.propertyName} has been confirmed!`,
         icon: 'check-circle',
-        color: '#22C55E'
+        color: Colors.success
       },
       [notificationService.NOTIFICATION_TYPES.BOOKING_CANCELLED]: {
         title: 'Booking Cancelled',
         body: `Your booking for ${data.propertyName} has been cancelled.`,
         icon: 'x-circle',
-        color: '#EF4444'
+        color: Colors.error
       },
       [notificationService.NOTIFICATION_TYPES.PAYMENT_RECEIVED]: {
         title: 'Payment Received',
         body: `Payment of ${data.amount} has been received successfully.`,
         icon: 'credit-card',
-        color: '#22C55E'
+        color: Colors.success
       },
       [notificationService.NOTIFICATION_TYPES.PAYMENT_FAILED]: {
         title: 'Payment Failed',
         body: `Payment of ${data.amount} failed. Please try again.`,
         icon: 'alert-triangle',
-        color: '#EF4444'
+        color: Colors.error
       },
       [notificationService.NOTIFICATION_TYPES.CHECK_IN_REMINDER]: {
         title: 'Check-in Reminder',
         body: `Check-in for ${data.propertyName} is tomorrow at 3:00 PM.`,
         icon: 'calendar',
-        color: '#3B82F6'
+        color: Colors.info
       },
       [notificationService.NOTIFICATION_TYPES.CHECK_OUT_REMINDER]: {
         title: 'Check-out Reminder',
         body: `Check-out for ${data.propertyName} is today at 11:00 AM.`,
         icon: 'calendar',
-        color: '#F59E0B'
+        color: Colors.warning
       },
       [notificationService.NOTIFICATION_TYPES.NEW_MESSAGE]: {
         title: 'New Message',
@@ -311,7 +312,7 @@ export const notificationService = {
         title: 'Review Request',
         body: `How was your stay at ${data.propertyName}? Leave a review!`,
         icon: 'star',
-        color: '#F59E0B'
+        color: Colors.warning
       },
       [notificationService.NOTIFICATION_TYPES.PROMOTIONAL]: {
         title: data.title || 'Special Offer',
