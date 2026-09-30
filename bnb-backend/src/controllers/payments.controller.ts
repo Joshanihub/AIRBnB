@@ -216,36 +216,6 @@ export const validatePhone = async (req: Request, res: Response) => {
 };
 
 /**
- * Simulate M-Pesa payment (for testing only)
- * POST /api/v1/payments/simulate
- */
-export const simulateMpesaPayment = async (req: Request, res: Response) => {
-  try {
-    // Only allow in development/test mode
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(403).json({ message: 'Simulation not allowed in production' });
-    }
-
-    const { checkout_request_id, success } = req.body;
-
-    if (!checkout_request_id) {
-      return res.status(400).json({ message: 'checkout_request_id is required' });
-    }
-
-    const payment = await paymentsService.simulateMpesaPayment(checkout_request_id, success !== false);
-
-    return res.json({
-      success: true,
-      data: payment,
-      message: `Payment simulation processed: ${success !== false ? 'SUCCESS' : 'FAILED'}`,
-    });
-  } catch (err: any) {
-    logger.error(`Simulate payment error: ${err.message}`);
-    return res.status(500).json({ message: err.message });
-  }
-};
-
-/**
  * Extract M-Pesa callback data from various formats
  */
 function extractMpesaCallbackData(body: any): MpesaCallbackData {

@@ -332,7 +332,7 @@ export const deleteRoomImage = async (req: AuthRequest, res: Response, next: Nex
 
     const imageId = req.params.imageId;
 
-    if (!Number.isFinite(imageId)) {
+    if (!imageId || imageId.trim() === '') {
       res.status(400).json({ message: 'Invalid image ID' });
       return;
     }

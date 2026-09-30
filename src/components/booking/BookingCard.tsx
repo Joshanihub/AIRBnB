@@ -27,15 +27,15 @@ export const BookingCard = ({ booking, onPay }: BookingCardProps) => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-gray-400" />
+            <Calendar className="w-4 h-4 text-gray-500" />
             <span>{booking.check_in} — {booking.check_out}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Tag className="w-4 h-4 text-gray-400" />
+            <Tag className="w-4 h-4 text-gray-500" />
             <span className="font-semibold text-gray-900">${booking.total_amount} Total</span>
           </div>
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-gray-400" />
+            <Clock className="w-4 h-4 text-gray-500" />
             <span>Booked {new Date(booking.created_at || '').toLocaleDateString()}</span>
           </div>
         </div>

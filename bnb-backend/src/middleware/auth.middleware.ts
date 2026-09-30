@@ -72,11 +72,11 @@ export const authenticate = async (
     })
   }
 
-  // Fetch role from profiles table
+  // Fetch role from users table (authoritative source — profiles is deprecated)
   const { data: profile, error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .select('role, full_name')
-    .eq('id', user.id)
+    .from('users')
+    .select('id, role, name')
+    .eq('supabase_auth_id', user.id)
     .single()
 
   if (profileError || !profile) {
@@ -89,10 +89,11 @@ export const authenticate = async (
 
   // Attach user to request
   ;(req as AuthRequest).user = {
-    id: user.id,
+    id: String(profile.id),
     email: user.email!,
     role: profile.role,
-    name: profile.full_name,
+    name: profile.name,
+    supabaseAuthId: user.id,
     roles: [profile.role]
   }
 
@@ -117,17 +118,18 @@ export const optionalAuth = async (
 
   if (!error && user) {
     const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('role, full_name')
-      .eq('id', user.id)
+      .from('users')
+      .select('id, role, name')
+      .eq('supabase_auth_id', user.id)
       .single()
 
     if (profile) {
       ;(req as AuthRequest).user = {
-        id: user.id,
+        id: String(profile.id),
         email: user.email!,
         role: profile.role,
-        name: profile.full_name,
+        name: profile.name,
+        supabaseAuthId: user.id,
         roles: [profile.role]
       }
     }

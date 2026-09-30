@@ -347,24 +347,7 @@ class PaymentsService {
     }
   }
 
-  /**
-   * Simulate M-Pesa payment (for testing/demo)
-   */
-  async simulateMpesaPayment(checkoutRequestId: string, success: boolean = true): Promise<any> {
-    try {
-      const callbackData: MpesaCallbackData = {
-        checkout_request_id: checkoutRequestId,
-        status: success ? 'paid' : 'failed',
-        mpesa_transaction_id: success ? `MPESAxxx${Date.now()}` : undefined,
-        error_message: success ? undefined : 'User cancelled the transaction',
-      };
 
-      return this.handleMpesaCallback(callbackData);
-    } catch (err) {
-      logger.error(`Simulate M-Pesa payment failed: ${err}`);
-      throw err;
-    }
-  }
 }
 
 export default new PaymentsService();

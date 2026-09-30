@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/services/api';
 import { Search, Check, X, AlertTriangle, UserCheck, UserX, Eye, RefreshCw, Filter, Home } from 'lucide-react';
 
@@ -30,47 +31,43 @@ type PaginatedResponse = {
 };
 
 export default function HostManagement() {
-  const [hosts, setHosts] = useState<Host[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'approved' | 'pending'>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pagination, setPagination] = useState<PaginatedResponse['pagination'] | null>(null);
   const [selectedHost, setSelectedHost] = useState<Host | null>(null);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const queryClient = useQueryClient();
 
-  const fetchHosts = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({ page: String(currentPage), limit: '20' });
-      if (statusFilter !== 'all') params.append('status', statusFilter);
-      if (searchTerm) params.append('search', searchTerm);
-      const response = await api.get(`/super-admin/hosts?${params.toString()}`);
-      const payload: PaginatedResponse = response.data?.data || response.data;
-      setHosts(payload?.hosts || []);
-      setPagination(payload?.pagination || null);
-      setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Failed to load hosts');
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, statusFilter, searchTerm]);
+  const fetchHosts = async () => {
+    const params = new URLSearchParams({ page: String(currentPage), limit: '20' });
+    if (statusFilter !== 'all') params.append('status', statusFilter);
+    if (searchTerm) params.append('search', searchTerm);
+    const response = await api.get(`/super-admin/hosts?${params.toString()}`);
+    return response.data?.data || response.data;
+  };
 
-  useEffect(() => { fetchHosts(); }, [fetchHosts]);
+  const { data: payload, isLoading: loading, error: queryError, refetch } = useQuery<PaginatedResponse>({
+    queryKey: ['super-admin-hosts', currentPage, statusFilter, searchTerm],
+    queryFn: fetchHosts,
+  });
 
-  const runHostAction = async (hostId: number, action: 'approve' | 'suspend', reason?: string) => {
-    try {
-      setActionLoading(hostId);
+  const hosts = payload?.hosts || [];
+  const pagination = payload?.pagination || null;
+  const error = queryError ? (queryError as any)?.response?.data?.error || 'Failed to load hosts' : null;
+
+  const actionMutation = useMutation({
+    mutationFn: async ({ hostId, action, reason }: { hostId: number, action: 'approve' | 'suspend', reason?: string }) => {
       const path = action === 'approve' ? 'approve' : 'suspend';
       await api.post(`/super-admin/hosts/${hostId}/${path}`, reason ? { reason } : {});
-      await fetchHosts();
-    } catch {
-      alert(`Failed to ${action} host. Please try again.`);
-    } finally {
-      setActionLoading(null);
-    }
+    },
+    onMutate: (variables) => setActionLoading(variables.hostId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['super-admin-hosts'] }),
+    onError: () => alert('Failed to perform action. Please try again.'),
+    onSettled: () => setActionLoading(null)
+  });
+
+  const runHostAction = async (hostId: number, action: 'approve' | 'suspend', reason?: string) => {
+    actionMutation.mutate({ hostId, action, reason });
   };
 
   const formatDate = (v?: string) => v ? new Date(v).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A';
@@ -94,9 +91,9 @@ export default function HostManagement() {
           <h1 className="text-2xl font-bold text-bnb-cream">Host Management</h1>
           <p className="text-bnb-silver/60 mt-1 text-sm">Approve, suspend, and monitor all platform hosts.</p>
         </div>
-        <button onClick={fetchHosts} disabled={loading}
+        <button onClick={() => refetch()} disabled={loading || actionMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-bnb-silver/10 text-bnb-silver hover:text-bnb-cream hover:bg-bnb-silver/20 transition-all text-sm font-medium">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${(loading || actionMutation.isPending) ? 'animate-spin' : ''}`} />
           Refresh
         </button>
       </div>

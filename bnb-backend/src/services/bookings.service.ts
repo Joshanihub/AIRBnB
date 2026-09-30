@@ -1,5 +1,6 @@
 import supabaseAdmin from '../config/supabase.js';
 import logger from '../utils/logger.js';
+import notificationsService from './notifications.service.js';
 
 export interface CreateBookingInput {
   user_id: string; // guest_id
@@ -92,7 +93,7 @@ class BookingsService {
       // Check if room exists and is published
       const { data: room, error: roomError } = await supabaseAdmin
         .from('rooms')
-        .select('id, status, host_id, price_per_night')
+        .select('id, status, host_id, price_per_night, cleaning_fee')
         .eq('id', roomId)
         .single();
 
@@ -187,7 +188,9 @@ class BookingsService {
       const checkInDate = new Date(input.check_in);
       const checkOutDate = new Date(input.check_out);
       const nights = this.calculateNights(checkInDate, checkOutDate);
-      const serverTotalPrice = (room.price_per_night as number) * nights;
+      const basePrice = (room.price_per_night as number) * nights;
+      const cleaningFee = (room.cleaning_fee as number) || 0;
+      const serverTotalPrice = basePrice + cleaningFee;
 
       // Check availability
       const isAvailable = await this.checkAvailability(input.room_id, input.check_in, input.check_out);
@@ -217,6 +220,21 @@ class BookingsService {
       }
 
       logger.info(`Booking created: ID=${booking.id}, User=${input.user_id}, Room=${input.room_id}`);
+
+      // Fire-and-forget: notify the host about the new booking
+      const hostId = (room as Record<string, unknown>).host_id as string;
+      if (hostId) {
+        notificationsService.createNotification({
+          user_id: hostId,
+          type: 'booking',
+          title: 'New Booking Request',
+          message: `A guest has requested to book your property from ${input.check_in} to ${input.check_out}.`,
+          data: { booking_id: booking.id, room_id: input.room_id },
+        }).catch((notifyErr: unknown) =>
+          logger.warn(`Failed to send booking notification to host ${hostId}: ${notifyErr}`)
+        );
+      }
+
       return booking;
     } catch (err) {
       logger.error(`Booking creation failed: ${err}`);
@@ -357,6 +375,20 @@ class BookingsService {
       // Cannot cancel a completed booking
       if (booking.status === 'CHECKED_OUT' && dbStatus === 'CANCELLED') {
         throw new Error('Cannot cancel a completed booking');
+      }
+
+      // State machine logic
+      const currentStatus = booking.status;
+      const invalidTransition = () => new Error(`Cannot transition booking from ${currentStatus} to ${dbStatus}`);
+
+      if (currentStatus === 'PENDING') {
+        if (!['CONFIRMED', 'CANCELLED'].includes(dbStatus)) throw invalidTransition();
+      } else if (currentStatus === 'CONFIRMED') {
+        if (!['CHECKED_IN', 'CANCELLED'].includes(dbStatus)) throw invalidTransition();
+      } else if (currentStatus === 'CHECKED_IN') {
+        if (!['CHECKED_OUT'].includes(dbStatus)) throw invalidTransition();
+      } else if (currentStatus === 'CHECKED_OUT' || currentStatus === 'CANCELLED') {
+        throw new Error(`Booking is in terminal state: ${currentStatus}`);
       }
 
       const { data: updatedBooking, error } = await supabaseAdmin

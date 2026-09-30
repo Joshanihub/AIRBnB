@@ -100,7 +100,7 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="Search stays with AI ('quiet studio near CBD under 3000 KES')"
-          className="flex-1 bg-transparent border-none outline-none text-gray-800 text-lg sm:text-xl placeholder:text-gray-400 font-medium px-2 py-4"
+          className="flex-1 bg-transparent border-none outline-none text-gray-800 text-lg sm:text-xl placeholder:text-gray-500 font-medium px-2 py-4"
           aria-label="AI-powered property search"
         />
 
@@ -109,7 +109,7 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
           <button
             type="button"
             onClick={handleClear}
-            className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+            className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
             aria-label="Clear search"
           >
             <X className="w-4 h-4" />
@@ -143,7 +143,7 @@ export function AiSearchInput({ onSearch, className = '', initialQuery = '', var
 
       {variant === 'default' && !data && (
         <div className="absolute top-full left-0 right-0 mt-4 text-center">
-          <p className="text-sm font-medium text-gray-400">
+          <p className="text-sm font-medium text-gray-500">
             Smart Stay Intelligence
           </p>
         </div>

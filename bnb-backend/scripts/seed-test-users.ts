@@ -112,9 +112,28 @@ async function createTestUser(user: typeof TEST_USERS[0]) {
     })
 
   if (profileError) {
-    console.log(`  ℹ️  Profile table insertion skipped or failed (might be deprecated): ${profileError.message}`)
+    console.log(`  ℹ️  Profile table insertion skipped or failed: ${profileError.message}`)
+  }
+
+  // Create profile in users table (Main application relies on this)
+  const { error: userError } = await supabaseAdmin
+    .from('users')
+    .upsert({
+      supabase_auth_id: authData.user.id,
+      email: user.email,
+      name: user.full_name,
+      role: user.role,
+      auth_provider: 'EMAIL',
+      is_active: true,
+      is_verified: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'supabase_auth_id' })
+    
+  if (userError) {
+    console.log(`  ❌ User table insertion failed: ${userError.message}`)
   } else {
-    console.log(`  ✅ Profile created with role: ${user.role}`)
+    console.log(`  ✅ User and Profile created with role: ${user.role}`)
   }
 
   return authData.user

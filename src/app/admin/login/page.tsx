@@ -17,6 +17,29 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // If admin is already signed in, skip the form
+  useEffect(() => {
+    const check = async () => {
+      if (!isSupabaseConfigured()) return;
+      const supabase = createSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+
+      const { data: profile } = await supabase
+        .from('users')
+        .select('role')
+        .eq('supabase_auth_id', data.session.user.id)
+        .single();
+
+      const role = String(profile?.role || '').toLowerCase();
+      const adminRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
+      if (adminRoles.includes(role)) {
+        router.replace('/admin');
+      }
+    };
+    check();
+  }, [router]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);

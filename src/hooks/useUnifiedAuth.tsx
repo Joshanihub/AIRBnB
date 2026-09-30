@@ -3,7 +3,11 @@
 import { useState, useEffect, useContext, createContext, ReactNode, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
-import { clearLegacyAuthStorage, persistUserCompatibilityState } from '@/lib/supabase-session';
+import {
+  clearLegacyAuthStorage,
+  clearAllAuthStorage,
+  persistUserCompatibilityState,
+} from '@/lib/supabase-session';
 
 export type UnifiedUser = {
   id: number;
@@ -24,6 +28,15 @@ export type UnifiedUser = {
   preferred_currency?: string;
 };
 
+export type Permission =
+  | 'view_admin_dashboard'
+  | 'view_host_properties'
+  | 'create_property'
+  | 'manage_properties'
+  | 'view_analytics'
+  | 'manage_users'
+  | 'super_admin_access';
+
 interface AuthContextType {
   user: UnifiedUser | null;
   token: string | null;
@@ -34,15 +47,6 @@ interface AuthContextType {
   hasPermission: (permission: Permission) => boolean;
   switchToRole: (role: 'admin' | 'host') => void;
 }
-
-export type Permission =
-  | 'view_admin_dashboard'
-  | 'view_host_properties'
-  | 'create_property'
-  | 'manage_properties'
-  | 'view_analytics'
-  | 'manage_users'
-  | 'super_admin_access';
 
 const defaultAuthContext: AuthContextType = {
   user: null,
@@ -99,91 +103,78 @@ export function useUnifiedAuth() {
 
   const router = useRouter();
 
-  const syncSupabaseProfile = useCallback(async (accessToken: string): Promise<UnifiedUser | null> => {
-    const supabase = createSupabaseBrowserClient();
-    const {
-      data: { user: authUser },
-      error: authError,
-    } = await supabase.auth.getUser();
+  // ---------------------------------------------------------------------------
+  // syncSupabaseProfile
+  // Fetches the matching row from public.users using supabase_auth_id,
+  // normalizes it and stores it in React state + localStorage.
+  // ---------------------------------------------------------------------------
+  const syncSupabaseProfile = useCallback(
+    async (accessToken: string): Promise<UnifiedUser | null> => {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { user: authUser },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (authError || !authUser) {
-      throw new Error(authError?.message || 'Supabase session is not available');
-    }
+      if (authError || !authUser) {
+        throw new Error(authError?.message || 'Supabase session is not available');
+      }
 
-    console.log('[AUTH DEBUG] Step 1: Auth user retrieved', {
-      email: authUser.email,
-      id: authUser.id,
-      metadata: authUser.user_metadata,
-    });
-
-    const { data: existingProfile, error: profileError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('supabase_auth_id', authUser.id)
-      .maybeSingle();
-
-    if (profileError) throw profileError;
-
-    console.log('[AUTH DEBUG] Step 2: Fetched profile from database', {
-      profileExists: !!existingProfile,
-      profileRole: existingProfile?.role,
-      fullProfile: existingProfile,
-    });
-
-    let profile = existingProfile;
-
-    if (!profile) {
-      const metadata = authUser.user_metadata || {};
-      const requestedRole = String(metadata.requested_role || 'CLIENT').toUpperCase();
-
-      console.log('[AUTH DEBUG] Step 3: Creating new profile with role', {
-        requestedRole,
-        metadata,
-      });
-
-      const { data: createdProfile, error: createError } = await supabase
+      const { data: existingProfile, error: profileError } = await supabase
         .from('users')
-        .insert({
-          supabase_auth_id: authUser.id,
-          email: authUser.email || null,
-          phone: authUser.phone || metadata.phone || null,
-          name: metadata.name || metadata.full_name || authUser.email || authUser.phone || 'Guest',
-          role: ['CLIENT', 'HOST', 'ADMIN', 'STAFF', 'GATEKEEPER', 'SUPER_ADMIN'].includes(requestedRole) ? requestedRole : 'CLIENT',
-          auth_provider: metadata.provider === 'google' ? 'GOOGLE' : authUser.phone && !authUser.email ? 'PHONE' : 'EMAIL',
-          profile_picture_url: metadata.avatar_url || metadata.picture || null,
-          is_verified: Boolean(authUser.email_confirmed_at || authUser.phone_confirmed_at),
-          updated_at: new Date().toISOString(),
-        })
         .select('*')
-        .single();
+        .eq('supabase_auth_id', authUser.id)
+        .maybeSingle();
 
-      if (createError) throw createError;
-      profile = createdProfile;
+      if (profileError) throw profileError;
 
-      console.log('[AUTH DEBUG] Step 3b: Profile created', {
-        role: profile?.role,
-        email: profile?.email,
-      });
-    }
+      let profile = existingProfile;
 
-    const user = normalizeUser(profile);
-    console.log('[AUTH DEBUG] Step 4: User normalized', {
-      originalRole: profile?.role,
-      normalizedRole: user.role,
-      normalizedUser: user,
-    });
+      // Auto-create profile row for brand-new sign-ups (CLIENT / HOST only).
+      // Admin/privileged roles are always seeded via back-office scripts.
+      if (!profile) {
+        const metadata = authUser.user_metadata || {};
+        const requestedRole = String(metadata.requested_role || 'CLIENT').toUpperCase();
+        const safeRole = ['CLIENT', 'HOST'].includes(requestedRole) ? requestedRole : 'CLIENT';
 
-    persistUserCompatibilityState(accessToken, user);
-    console.log('[AUTH DEBUG] Step 5: User stored to localStorage', {
-      storedRole: user.role,
-      stored: localStorage.getItem('bnb_user'),
-    });
+        const { data: createdProfile, error: createError } = await supabase
+          .from('users')
+          .insert({
+            supabase_auth_id: authUser.id,
+            email: authUser.email || null,
+            phone: authUser.phone || metadata.phone || null,
+            name: metadata.name || metadata.full_name || authUser.email || authUser.phone || 'Guest',
+            role: safeRole,
+            auth_provider:
+              metadata.provider === 'google'
+                ? 'GOOGLE'
+                : authUser.phone && !authUser.email
+                ? 'PHONE'
+                : 'EMAIL',
+            profile_picture_url: metadata.avatar_url || metadata.picture || null,
+            is_verified: Boolean(authUser.email_confirmed_at || authUser.phone_confirmed_at),
+            updated_at: new Date().toISOString(),
+          })
+          .select('*')
+          .single();
 
-    setState({ user, token: accessToken, isLoading: false });
-    return user;
-  }, []);
+        if (createError) throw createError;
+        profile = createdProfile;
+      }
 
-  const refreshUser = useCallback(async () => {
+      const user = normalizeUser(profile);
+      persistUserCompatibilityState(accessToken, user);
+      setState({ user, token: accessToken, isLoading: false });
+      return user;
+    },
+    [],
+  );
+
+  // ---------------------------------------------------------------------------
+  // refreshUser
+  // Re-reads the Supabase session and re-syncs the profile.
+  // ---------------------------------------------------------------------------
+  const refreshUser = useCallback(async (): Promise<UnifiedUser | null> => {
     if (!isSupabaseConfigured()) {
       clearLegacyAuthStorage();
       localStorage.removeItem('bnb_user');
@@ -203,8 +194,8 @@ export function useUnifiedAuth() {
 
     try {
       return await syncSupabaseProfile(data.session.access_token);
-    } catch (error) {
-      console.error('Supabase profile sync failed:', error);
+    } catch (err) {
+      console.error('Supabase profile sync failed:', err);
       clearLegacyAuthStorage();
       localStorage.removeItem('bnb_user');
       setState({ user: null, token: null, isLoading: false });
@@ -212,6 +203,9 @@ export function useUnifiedAuth() {
     }
   }, [syncSupabaseProfile]);
 
+  // ---------------------------------------------------------------------------
+  // Bootstrap: run refreshUser on mount and subscribe to auth state changes.
+  // ---------------------------------------------------------------------------
   useEffect(() => {
     if (!isSupabaseConfigured()) {
       setState({ user: null, token: null, isLoading: false });
@@ -232,8 +226,8 @@ export function useUnifiedAuth() {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       if (session?.access_token) {
-        syncSupabaseProfile(session.access_token).catch((error) => {
-          console.error('Auth state sync failed:', error);
+        syncSupabaseProfile(session.access_token).catch((err) => {
+          console.error('Auth state sync failed:', err);
           clearLegacyAuthStorage();
           localStorage.removeItem('bnb_user');
           setState({ user: null, token: null, isLoading: false });
@@ -251,7 +245,15 @@ export function useUnifiedAuth() {
     };
   }, [refreshUser, syncSupabaseProfile]);
 
-  const login = async (email: string, password: string, compatibilityUser?: UnifiedUser) => {
+  // ---------------------------------------------------------------------------
+  // login
+  // Signs in via Supabase. Throws on failure so the caller can show the error.
+  // ---------------------------------------------------------------------------
+  const login = async (
+    email: string,
+    password: string,
+    compatibilityUser?: UnifiedUser,
+  ): Promise<void> => {
     if (compatibilityUser) {
       const user = normalizeUser(compatibilityUser);
       persistUserCompatibilityState(email, user);
@@ -260,15 +262,14 @@ export function useUnifiedAuth() {
     }
 
     if (!isSupabaseConfigured()) {
-      throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY.');
+      throw new Error(
+        'Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.',
+      );
     }
 
     setState((prev) => ({ ...prev, isLoading: true }));
     const supabase = createSupabaseBrowserClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error || !data.session?.access_token) {
       setState((prev) => ({ ...prev, isLoading: false }));
@@ -278,33 +279,37 @@ export function useUnifiedAuth() {
     await syncSupabaseProfile(data.session.access_token);
   };
 
-  const logout = async () => {
+  // ---------------------------------------------------------------------------
+  // logout
+  // Signs out of Supabase and clears ALL local state including admin_token.
+  // ---------------------------------------------------------------------------
+  const logout = async (): Promise<void> => {
     if (isSupabaseConfigured()) {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
     }
 
-    clearLegacyAuthStorage();
-    localStorage.removeItem('bnb_user');
+    clearAllAuthStorage(); // removes admin_token, admin_user, bnb_token, bnb_user, etc.
     setState({ user: null, token: null, isLoading: false });
     router.push('/login');
   };
 
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
   const hasPermission = (permission: Permission): boolean => {
     if (!state.user) return false;
     const userPermissions = ROLE_PERMISSIONS[state.user.role] || [];
     return userPermissions.includes(permission);
   };
 
-  const switchToRole = (targetRole: 'admin' | 'host') => {
+  const switchToRole = (targetRole: 'admin' | 'host'): void => {
     if (!state.user) return;
-
     const canSwitch =
       (targetRole === 'admin' && hasPermission('view_admin_dashboard')) ||
       (targetRole === 'host' && hasPermission('view_host_properties'));
-
     if (canSwitch) {
-      router.push(targetRole === 'admin' ? '/admin/assets' : '/host/homes');
+      router.push(targetRole === 'admin' ? '/admin' : '/host/homes');
     }
   };
 
@@ -325,7 +330,6 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useUnifiedAuth();
-
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }
 
@@ -342,33 +346,30 @@ export function withAuth<P extends object>(
         router.push('/login');
         return;
       }
-
       if (requiredPermissions) {
-        const hasAllPermissions = requiredPermissions.every((permission) => hasPermission(permission));
-        if (!hasAllPermissions) {
-          router.push('/unauthorized');
-        }
+        const hasAll = requiredPermissions.every((p) => hasPermission(p));
+        if (!hasAll) router.push('/unauthorized');
       }
     }, [user, router, hasPermission]);
 
     if (!user) return null;
 
-    const hasAllPermissions = requiredPermissions
-      ? requiredPermissions.every((permission) => hasPermission(permission))
+    const hasAll = requiredPermissions
+      ? requiredPermissions.every((p) => hasPermission(p))
       : true;
 
-    return hasAllPermissions ? <Component {...props} /> : null;
+    return hasAll ? <Component {...props} /> : null;
   };
 }
 
 export function useAdminAuth() {
   const { user } = useAuth();
-  return user && ['host', 'super_admin'].includes(user.role);
+  return user && ['admin', 'super_admin', 'staff', 'gatekeeper'].includes(user.role);
 }
 
 export function useHostAuth() {
   const { user } = useAuth();
-  return user && ['host', 'super_admin'].includes(user.role);
+  return user && ['host', 'admin', 'super_admin'].includes(user.role);
 }
 
 export function useSuperAdminAuth() {

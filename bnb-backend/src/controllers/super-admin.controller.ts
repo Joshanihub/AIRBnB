@@ -228,7 +228,7 @@ export async function handleUpdateSystemSettings(req: Request, res: Response) {
 
     const result = await updateSystemSettings(req.body, String(adminId));
 
-    await logSuperAdminAction(String(adminId), 'SYSTEM_SETTINGS_UPDATED', 'platform_settings', undefined, {
+    await logSuperAdminAction(String(adminId), 'SYSTEM_SETTINGS_UPDATED', 'platform_settings', 'platform', {
       keys: Object.keys(req.body),
       persisted: result.persisted,
     });

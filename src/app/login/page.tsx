@@ -10,6 +10,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+import { clearLegacyAuthStorage } from '@/lib/supabase-session';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -42,12 +43,21 @@ function LoginPageContent() {
     const user = await refreshUser();
     if (!user) throw new Error('Could not load your account profile.');
 
-    if (['admin', 'host', 'staff', 'gatekeeper', 'super_admin'].includes(user.role)) {
-      throw new Error('This account has management access. Please use the Admin Portal at /admin/login');
+    const managementRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
+    if (managementRoles.includes(user.role)) {
+      // Sign out of Supabase immediately — do not leave a ghost session
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut();
+      clearLegacyAuthStorage();
+      localStorage.removeItem('bnb_user');
+      throw new Error(
+        'This account has management access. Please sign in at /admin/login instead.',
+      );
     }
 
     router.push(redirectPath);
   }, [redirectPath, refreshUser, router]);
+
 
   const loginWithEmail = async () => {
     if (!email || !password) return;

@@ -14,7 +14,7 @@ import {
   getFeaturedRooms,
   getAmenities,
 } from '../controllers/rooms.controller.js';
-import { authenticate, optionalAuth } from '../middleware/auth.middleware.js';
+import { authenticate, optionalAuth, requireRole } from '../middleware/auth.middleware.js';
 import { validateRequest, createRoomSchema, updateRoomSchema } from '../middleware/validate.js';
 
 const router: Router = express.Router();
@@ -61,7 +61,7 @@ router.get('/:id', optionalAuth, getRoom);
  * POST /api/v1/rooms
  * Create a new room
  */
-router.post('/', authenticate, validateRequest({ body: createRoomSchema }), createRoom);
+router.post('/', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), validateRequest({ body: createRoomSchema }), createRoom);
 
 /**
  * GET /api/v1/rooms/host/my-rooms
@@ -73,36 +73,36 @@ router.get('/host/my-rooms', authenticate, getHostRooms);
  * PATCH /api/v1/rooms/:id
  * Update a room
  */
-router.patch('/:id', authenticate, validateRequest({ body: updateRoomSchema }), updateRoom);
+router.patch('/:id', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), validateRequest({ body: updateRoomSchema }), updateRoom);
 
 /**
  * DELETE /api/v1/rooms/:id
  * Delete a room
  */
-router.delete('/:id', authenticate, deleteRoom);
+router.delete('/:id', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), deleteRoom);
 
 /**
  * POST /api/v1/rooms/:id/publish
  * Publish a room
  */
-router.post('/:id/publish', authenticate, publishRoom);
+router.post('/:id/publish', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), publishRoom);
 
 /**
  * POST /api/v1/rooms/:id/unpublish
  * Unpublish a room
  */
-router.post('/:id/unpublish', authenticate, unpublishRoom);
+router.post('/:id/unpublish', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), unpublishRoom);
 
 /**
  * POST /api/v1/rooms/:id/images
  * Add room image
  */
-router.post('/:id/images', authenticate, addRoomImage);
+router.post('/:id/images', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), addRoomImage);
 
 /**
  * DELETE /api/v1/rooms/images/:imageId
  * Delete room image
  */
-router.delete('/images/:imageId', authenticate, deleteRoomImage);
+router.delete('/images/:imageId', authenticate, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), deleteRoomImage);
 
 export default router;

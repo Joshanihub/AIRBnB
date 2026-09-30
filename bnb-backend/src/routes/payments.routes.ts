@@ -16,15 +16,7 @@ router.get('/status/:checkoutRequestId', authenticate, paymentsController.getPay
 router.get('/mpesa/status/:checkoutRequestId', authenticate, paymentsController.getPaymentStatus);
 
 // Public routes (webhook callbacks and test endpoints)
-const isDev = (req: Request, res: Response, next: NextFunction) => {
-  if (process.env.NODE_ENV === 'production') {
-    return res.status(404).json({ success: false, error: 'Not found' });
-  }
-  next();
-};
-
 router.post('/mpesa/callback', paymentsController.mpesaCallback);
-router.post('/simulate', isDev, paymentsController.simulateMpesaPayment);
 router.get('/validate/:phone', generalLimiter, paymentsController.validatePhone);
 
 export default router;

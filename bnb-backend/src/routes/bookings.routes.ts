@@ -9,7 +9,7 @@ import {
   checkAvailability,
   getBookingsByDateRange,
 } from '../controllers/bookings.controller.js';
-import { authenticate, requireSuperAdmin } from '../middleware/auth.middleware.js';
+import { authenticate, requireSuperAdmin, requireRole } from '../middleware/auth.middleware.js';
 import { validateRequest, createBookingSchema, updateBookingStatusSchema } from '../middleware/validate.js';
 
 const router: Router = express.Router();
@@ -39,7 +39,7 @@ router.get('/my', getUserBookings);
  * GET /api/v1/bookings/host
  * Get host's bookings (as property owner)
  */
-router.get('/host', getHostBookings);
+router.get('/host', requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), getHostBookings);
 
 /**
  * GET /api/v1/bookings/admin/date-range
