@@ -39,7 +39,7 @@ const isPublicRoute = (pathname: string) =>
 const isProtectedRoute = (pathname: string) =>
   PROTECTED_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const supabaseResult = createSupabaseServerClientForMiddleware(request);
   const response = supabaseResult?.response ?? NextResponse.next();
