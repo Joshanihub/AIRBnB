@@ -24,7 +24,24 @@ import { validateRequest, anyUuidParams, paginationQuery } from '../middleware/v
 const router: Router = express.Router();
 
 /**
- * All admin routes require authentication and admin role
+ * GET /api/v1/admin/feature-enabled
+ * Check if admin features are enabled (public endpoint)
+ */
+router.get('/feature-enabled', (req, res) => {
+  // Backend determines if admin features are available
+  // This replaces the insecure NEXT_PUBLIC_ENABLE_SUPER_ADMIN
+  const adminFeaturesEnabled = process.env.ADMIN_SETUP_ENABLED === 'true';
+
+  res.json({
+    enabled: adminFeaturesEnabled,
+    message: adminFeaturesEnabled
+      ? 'Admin features are available'
+      : 'Admin features are disabled'
+  });
+});
+
+/**
+ * All other admin routes require authentication and admin role
  */
 router.use(authenticate);
 router.use(requireAdmin);
