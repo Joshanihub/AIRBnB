@@ -54,13 +54,13 @@ interface MapsService {
     longitude: number;
     accuracy?: number;
   }>;
-  
+
   // Mapbox search
   searchLocations(query: string, near?: Location): Promise<MapSearchResult[]>;
-  
+
   // Google Places search
   searchPlaces(query: string, location?: Location): Promise<MapSearchResult[]>;
-  
+
   // Reverse geocoding
   reverseGeocode(lat: number, lng: number): Promise<{
     address: string;
@@ -69,7 +69,7 @@ interface MapsService {
     country: string;
     postalCode?: string;
   }>;
-  
+
   // Static maps
   getStaticMapUrl(bounds: {
     north: number;
@@ -77,24 +77,16 @@ interface MapsService {
     east: number;
     west: number;
   }, style?: string): string;
-  
+
   // Distance calculation
   calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number;
 }
 
 // Maps service implementation
 class MapsService {
-  private apiClient;
-
   constructor() {
-    this.apiClient = axios.create({
-      baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1',
-      timeout: 10000,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ''}`
-      }
-    });
+    // Maps service uses Mapbox and Google APIs directly
+    // No backend API client needed
   }
 
   /**
@@ -174,7 +166,7 @@ class MapsService {
         const center = feature.center;
         const address = feature.place_name;
         const coordinates = feature.center;
-        
+
         return {
           id: feature.id,
           name: place,
@@ -307,7 +299,7 @@ class MapsService {
     params.set('bounds', `${bounds.north},${bounds.south},${bounds.east},${bounds.west}`);
     params.set('retina', 'png');
     params.set('auto', 'fitbounds');
-    
+
     return `https://api.mapbox.com/styles/v1/static/map/${params.toString()}`;
   }
 
@@ -321,7 +313,7 @@ class MapsService {
     const a = Math.sin(dLat / 2) * Math.sin(dLat / 2);
     const b = Math.sin(dLng / 2) * Math.sin(dLng / 2);
     const c = 2 * Math.atan2(Math.sqrt(a + b), Math.sqrt(1 - a - b));
-    
+
     return R * c;
   }
 }
@@ -350,31 +342,31 @@ function formatAddress(address: string): string {
  */
 function getCategoryIcon(category: string): React.ReactNode {
   switch (category) {
-    case 'restaurant': 
+    case 'restaurant':
       return React.createElement(Utensils, { size: 16 });
-    case 'hotel': 
+    case 'hotel':
       return React.createElement(Building, { size: 16 });
-    case 'attraction': 
+    case 'attraction':
       return React.createElement(Camera, { size: 16 });
-    case 'shopping': 
+    case 'shopping':
       return React.createElement(ShoppingBag, { size: 16 });
-    case 'entertainment': 
+    case 'entertainment':
       return React.createElement(Star, { size: 16 });
-    case 'park': 
+    case 'park':
       return React.createElement(Trees, { size: 16 });
-    case 'gas_station': 
+    case 'gas_station':
       return React.createElement(Zap, { size: 16 });
-    case 'pharmacy': 
+    case 'pharmacy':
       return React.createElement(Activity, { size: 16 });
-    case 'bank': 
+    case 'bank':
       return React.createElement(CreditCard, { size: 16 });
-    case 'atm': 
+    case 'atm':
       return React.createElement(CreditCard, { size: 16 });
-    case 'bus_stop': 
+    case 'bus_stop':
       return React.createElement(Bus, { size: 16 });
-    case 'subway_station': 
+    case 'subway_station':
       return React.createElement(Train, { size: 16 });
-    default: 
+    default:
       return React.createElement(MapPin, { size: 16 });
   }
 }

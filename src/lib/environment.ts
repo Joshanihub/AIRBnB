@@ -26,7 +26,6 @@ export interface ExtendedEnvironmentConfig extends EnvironmentConfig {
   googleMapsApiKey?: string;
   cloudinaryCloudName?: string;
   googleClientId?: string;
-  enableSuperAdmin: boolean;
 }
 
 // Get environment from variables or detection
@@ -36,7 +35,7 @@ const getEnvironment = (): EnvironmentMode => {
   if (explicitEnv && ['development', 'staging', 'production'].includes(explicitEnv)) {
     return explicitEnv;
   }
-  
+
   if (typeof window !== 'undefined') {
     // Browser environment detection
     const hostname = window.location.hostname;
@@ -46,7 +45,7 @@ const getEnvironment = (): EnvironmentMode => {
       return 'staging';
     }
   }
-  
+
   // Fallback to NODE_ENV
   return (process.env.NODE_ENV as EnvironmentMode) || 'development';
 };
@@ -56,7 +55,7 @@ export const getWebEnvironmentConfig = (): ExtendedEnvironmentConfig => {
   const env = getEnvironment();
   const isDev = env === 'development';
   const isProd = env === 'production';
-  
+
   const configs: Record<EnvironmentMode, ExtendedEnvironmentConfig> = {
     development: {
       mode: 'development',
@@ -75,7 +74,6 @@ export const getWebEnvironmentConfig = (): ExtendedEnvironmentConfig => {
       googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
       cloudinaryCloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
       googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-      enableSuperAdmin: process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true',
       features: {
         newBookingFlow: process.env.NEXT_PUBLIC_FEATURE_NEW_BOOKING === 'true',
         enhancedSearch: process.env.NEXT_PUBLIC_FEATURE_ENHANCED_SEARCH === 'true',
@@ -100,7 +98,6 @@ export const getWebEnvironmentConfig = (): ExtendedEnvironmentConfig => {
       googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
       cloudinaryCloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
       googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-      enableSuperAdmin: process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true',
       features: {
         newBookingFlow: true,
         enhancedSearch: true,
@@ -125,7 +122,6 @@ export const getWebEnvironmentConfig = (): ExtendedEnvironmentConfig => {
       googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
       cloudinaryCloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
       googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-      enableSuperAdmin: process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true',
       features: {
         newBookingFlow: true,
         enhancedSearch: true,
@@ -141,7 +137,7 @@ export const getWebEnvironmentConfig = (): ExtendedEnvironmentConfig => {
 // Enhanced mobile environment configuration
 export const getMobileEnvironmentConfig = (): ExtendedEnvironmentConfig => {
   const env = getEnvironment();
-  
+
   const configs: Record<EnvironmentMode, ExtendedEnvironmentConfig> = {
     development: {
       mode: 'development',

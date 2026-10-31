@@ -35,12 +35,26 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
   const [adminLoginEnabled, setAdminLoginEnabled] = useState(false);
   const router = useRouter();
 
-  // Check if admin login is enabled
+  // Check if admin login is enabled via backend config
   useEffect(() => {
-    setAdminLoginEnabled(
-      process.env.NEXT_PUBLIC_ENABLE_SUPER_ADMIN === 'true'
-    );
-  }, []);
+    const checkAdminFeature = async () => {
+      try {
+        const response = await fetch('/api/v1/admin/feature-enabled', {
+          method: 'GET',
+          credentials: 'include'
+        });
+        const data = await response.json();
+        setAdminLoginEnabled(data.enabled || false);
+      } catch (error) {
+        console.error('Failed to check admin feature:', error);
+        setAdminLoginEnabled(false);
+      }
+    };
+
+    if (isOpen) {
+      checkAdminFeature();
+    }
+  }, [isOpen]);
 
   // Check IP allowlist when modal opens
   const checkIpAllowlist = useCallback(async () => {
@@ -51,7 +65,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
       });
       const data = await response.json();
       setIsIpAllowed(data.allowed);
-      
+
       if (!data.allowed) {
         setError(`Access denied from this IP address. Allowed IPs: ${data.allowedIPs?.join(', ') || 'None configured'}`);
       }
@@ -72,7 +86,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
   // Handle credential submission
   const handleCredentialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (loginAttempts >= 5) {
       setIsBlocked(true);
       setBlockTimeLeft(300); // 5 minutes block
@@ -113,7 +127,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
       if (data.data?.token) {
         localStorage.setItem('admin_token', data.data.token);
         localStorage.setItem('admin_user', JSON.stringify(data.data.user));
-        
+
         toast.success('Admin access granted');
         router.push('/super-admin');
         onClose();
@@ -138,9 +152,9 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
-          tempToken, 
-          totpCode: totpCode.replace(/\s/g, '') 
+        body: JSON.stringify({
+          tempToken,
+          totpCode: totpCode.replace(/\s/g, '')
         }),
         credentials: 'include'
       });
@@ -150,7 +164,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
       if (response.ok) {
         localStorage.setItem('admin_token', data.token);
         localStorage.setItem('admin_user', JSON.stringify(data.user));
-        
+
         toast.success('Admin access granted');
         router.push('/admin/dashboard');
         onClose();
@@ -196,7 +210,7 @@ export default function HiddenAdminLogin({ isOpen, onClose }: HiddenAdminLoginPr
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[9999] p-4">
-      <div 
+      <div
         className="glass-panel rounded-3xl p-8 max-w-md w-full mx-4 border border-bnb-silver/10 relative overflow-hidden"
         onKeyDown={handleKeyDown}
       >
