@@ -1,9 +1,11 @@
 {
   "compilerOptions": {
-    "ignoreDeprecations": "5.0",
+    "ignoreDeprecations": "6.0",
     "target": "ES2022",
     "module": "ES2022",
-    "lib": ["es2020"],
+    "lib": [
+      "es2020"
+    ],
     "outDir": "./dist",
     "rootDir": "./src",
     "strict": true,
@@ -18,8 +20,13 @@
     "allowJs": true,
     "isolatedModules": true,
     "paths": {
-      "@/*": ["src/*"],
-      "*": ["node_modules/*", "src/types/*"]
+      "@/*": [
+        "src/*"
+      ],
+      "*": [
+        "node_modules/*",
+        "src/types/*"
+      ]
     }
   },
   "include": [
