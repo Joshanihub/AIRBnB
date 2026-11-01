@@ -1,5 +1,5 @@
 import logger from '../utils/logger.js';
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 
 class AdminService {
   /**
@@ -7,77 +7,23 @@ class AdminService {
    */
   async getPlatformStats(): Promise<any> {
     try {
-      // Total users
-      const { data: usersData } = await supabaseAdmin
-        .from('profiles')
-        .select('id', { count: 'exact' });
+      const totalUsers = await prisma.user.count();
+      const totalRooms = await prisma.room.count();
+      const totalBookings = await prisma.booking.count();
+      const totalHosts = await prisma.user.count({
+        where: { role: 'HOST' }
+      });
 
-      // Total rooms
-      const { data: roomsData } = await supabaseAdmin
-        .from('rooms')
-        .select('id', { count: 'exact' });
+      const payments = await prisma.payment.findMany({
+        where: {
+          status: {
+            in: ['COMPLETED', 'SUCCESS', 'paid']
+          }
+        },
+        select: { amount: true }
+      });
 
-      // Total bookings
-      const { data: bookingsData } = await supabaseAdmin
-        .from('bookings')
-        .select('id', { count: 'exact' });
-
-      // Total revenue (paid payments)
-      const { data: paymentsData } = await supabaseAdmin
-        .from('payments')
-        .select('amount')
-        .eq('status', 'COMPLETED'); // Assuming COMPLETED or SUCCESS
-
-      const totalRevenue = paymentsData?.reduce((sum: number, p: any) => sum + (p.amount || 0), 0) || 0;
-
-      // Hosts count
-      const { data: hostsData } = await supabaseAdmin
-        .from('profiles')
-        .select('id', { count: 'exact' })
-        .eq('role', 'HOST');
-
-      return {
-        total_users: usersData?.length || 0, // wait, count is returned in { count } but select('id') doesn't return count directly if we don't extract it from result count.
-        // Actually, in previous code: .select('count', { count: 'exact' }) returned an array of objects `{ count }`. But that's invalid PostgREST syntax.
-        // Let's get the exact count correctly using count property of response.
-        total_hosts: 0,
-        total_rooms: 0,
-        total_bookings: 0,
-        total_revenue_ksh: totalRevenue,
-      };
-    } catch (error) {
-      logger.error(`Exception in getPlatformStats: ${error}`);
-      throw error;
-    }
-  }
-
-  // A helper method to get counts correctly
-  private async getCount(table: string, match?: Record<string, any>): Promise<number> {
-    let query = supabaseAdmin.from(table).select('id', { count: 'exact', head: true });
-    if (match) {
-      query = query.match(match);
-    }
-    const { count, error } = await query;
-    if (error) {
-      logger.error(`Error counting ${table}: ${error.message}`);
-      return 0;
-    }
-    return count || 0;
-  }
-
-  async getPlatformStatsV2(): Promise<any> {
-    try {
-      const totalUsers = await this.getCount('profiles');
-      const totalRooms = await this.getCount('rooms');
-      const totalBookings = await this.getCount('bookings');
-      const totalHosts = await this.getCount('profiles', { role: 'HOST' });
-
-      const { data: paymentsData } = await supabaseAdmin
-        .from('payments')
-        .select('amount')
-        .in('status', ['COMPLETED', 'SUCCESS', 'paid']);
-
-      const totalRevenue = paymentsData?.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0) || 0;
+      const totalRevenue = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
       return {
         total_users: totalUsers,
@@ -92,8 +38,12 @@ class AdminService {
     }
   }
 
+  async getPlatformStatsV2(): Promise<any> {
+    return this.getPlatformStats();
+  }
+
   async getPlatformStatsFixed(): Promise<any> {
-    return this.getPlatformStatsV2();
+    return this.getPlatformStats();
   }
 
   /**
@@ -101,21 +51,26 @@ class AdminService {
    */
   async getAllUsers(limit: number = 50, offset: number = 0): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .select(`
-          id, name:full_name, email, phone:phone_number, role,
-          created_at
-        `)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
+      const data = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          createdAt: true,
+          isActive: true
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      });
 
-      if (error) {
-        logger.error(`Error fetching users: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return (data || []).map(u => ({ ...u, is_active: true }));
+      return data.map(u => ({
+        ...u,
+        created_at: u.createdAt,
+        is_active: u.isActive
+      }));
     } catch (error) {
       logger.error(`Exception in getAllUsers: ${error}`);
       throw error;
@@ -127,31 +82,50 @@ class AdminService {
    */
   async getAllBookings(limit: number = 50, offset: number = 0, status?: string): Promise<any[]> {
     try {
-      let query = supabaseAdmin
-        .from('bookings')
-        .select(`
-          id, user_id:guest_id, room_id, check_in, check_out, status,
-          total_amount:total_price, created_at,
-          guest:profiles!guest_id(name:full_name, email),
-          room:rooms!room_id(name:title)
-        `)
-        .order('created_at', { ascending: false });
-
+      const where: any = {};
       if (status) {
-        query = query.eq('status', status.toUpperCase());
+        where.status = status.toUpperCase();
       }
 
-      const { data, error } = await query.range(offset, offset + limit - 1);
+      const data = await prisma.booking.findMany({
+        where,
+        select: {
+          id: true,
+          userId: true,
+          roomId: true,
+          checkIn: true,
+          checkOut: true,
+          status: true,
+          totalAmount: true,
+          createdAt: true,
+          user: {
+            select: {
+              name: true,
+              email: true
+            }
+          },
+          room: {
+            select: {
+              title: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      });
 
-      if (error) {
-        logger.error(`Error fetching bookings: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return (data || []).map((b: any) => ({
-        ...b,
-        users: b.guest,
-        rooms: b.room,
+      return data.map(b => ({
+        id: b.id,
+        user_id: b.userId,
+        room_id: b.roomId,
+        check_in: b.checkIn,
+        check_out: b.checkOut,
+        status: b.status,
+        total_amount: b.totalAmount,
+        created_at: b.createdAt,
+        users: b.user,
+        rooms: { name: b.room?.title }
       }));
     } catch (error) {
       logger.error(`Exception in getAllBookings: ${error}`);
@@ -164,26 +138,42 @@ class AdminService {
    */
   async getAllPayments(limit: number = 50, offset: number = 0, status?: string): Promise<any[]> {
     try {
-      let query = supabaseAdmin
-        .from('payments')
-        .select(`
-          id, booking_id, amount, status, created_at,
-          bookings:booking_id(id, user_id:guest_id)
-        `)
-        .order('created_at', { ascending: false });
-
+      const where: any = {};
       if (status) {
-        query = query.eq('status', status.toUpperCase());
+        where.status = status.toUpperCase();
       }
 
-      const { data, error } = await query.range(offset, offset + limit - 1);
+      const data = await prisma.payment.findMany({
+        where,
+        select: {
+          id: true,
+          bookingId: true,
+          amount: true,
+          status: true,
+          createdAt: true,
+          booking: {
+            select: {
+              id: true,
+              userId: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      });
 
-      if (error) {
-        logger.error(`Error fetching payments: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return data || [];
+      return data.map(p => ({
+        id: p.id,
+        booking_id: p.bookingId,
+        amount: p.amount,
+        status: p.status,
+        created_at: p.createdAt,
+        bookings: {
+          id: p.booking?.id,
+          user_id: p.booking?.userId
+        }
+      }));
     } catch (error) {
       logger.error(`Exception in getAllPayments: ${error}`);
       throw error;
@@ -195,32 +185,47 @@ class AdminService {
    */
   async getAllRooms(limit: number = 50, offset: number = 0, published?: boolean): Promise<any[]> {
     try {
-      let query = supabaseAdmin
-        .from('rooms')
-        .select(`
-          id, name:title, owner_id:host_id, price_per_night, capacity:max_guests,
-          status, created_at,
-          host:profiles!host_id(name:full_name, email)
-        `)
-        .order('created_at', { ascending: false });
-
+      const where: any = {};
       if (published !== undefined) {
-        query = query.eq('status', published ? 'PUBLISHED' : 'DRAFT');
+        where.status = published ? 'PUBLISHED' : 'DRAFT';
       }
 
-      const { data, error } = await query.range(offset, offset + limit - 1);
+      const data = await prisma.room.findMany({
+        where,
+        select: {
+          id: true,
+          title: true,
+          hostId: true,
+          pricePerNight: true,
+          capacity: true,
+          status: true,
+          createdAt: true,
+          avgRating: true,
+          reviewCount: true,
+          host: {
+            select: {
+              name: true,
+              email: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      });
 
-      if (error) {
-        logger.error(`Error fetching rooms: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return (data || []).map((r: any) => ({
-        ...r,
+      return data.map(r => ({
+        id: r.id,
+        name: r.title,
+        owner_id: r.hostId,
+        price_per_night: r.pricePerNight,
+        capacity: r.capacity,
+        status: r.status,
+        created_at: r.createdAt,
         is_published: r.status === 'PUBLISHED',
         users: r.host,
-        avg_rating: 0,
-        review_count: 0
+        avg_rating: r.avgRating || 0,
+        review_count: r.reviewCount || 0
       }));
     } catch (error) {
       logger.error(`Exception in getAllRooms: ${error}`);
@@ -232,14 +237,32 @@ class AdminService {
    * Deactivate user (admin)
    */
   async deactivateUser(userId: string): Promise<boolean> {
-    return true; // Mock since is_active not in profiles
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { isActive: false }
+      });
+      return true;
+    } catch (error) {
+      logger.error(`Exception in deactivateUser: ${error}`);
+      return false;
+    }
   }
 
   /**
    * Activate user (admin)
    */
   async activateUser(userId: string): Promise<boolean> {
-    return true;
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { isActive: true }
+      });
+      return true;
+    } catch (error) {
+      logger.error(`Exception in activateUser: ${error}`);
+      return false;
+    }
   }
 
   /**
@@ -247,17 +270,10 @@ class AdminService {
    */
   async banRoom(roomId: string, reason: string): Promise<boolean> {
     try {
-      const { error } = await supabaseAdmin
-        .from('rooms')
-        .update({
-          status: 'BANNED'
-        })
-        .eq('id', roomId);
-
-      if (error) {
-        logger.error(`Error banning room: ${error.message}`);
-        throw new Error(error.message);
-      }
+      await prisma.room.update({
+        where: { id: roomId },
+        data: { status: 'BANNED' }
+      });
       return true;
     } catch (error) {
       logger.error(`Exception in banRoom: ${error}`);
@@ -270,15 +286,10 @@ class AdminService {
    */
   async unbanRoom(roomId: string): Promise<boolean> {
     try {
-      const { error } = await supabaseAdmin
-        .from('rooms')
-        .update({ status: 'DRAFT' })
-        .eq('id', roomId);
-
-      if (error) {
-        logger.error(`Error unbanning room: ${error.message}`);
-        throw new Error(error.message);
-      }
+      await prisma.room.update({
+        where: { id: roomId },
+        data: { status: 'DRAFT' }
+      });
       return true;
     } catch (error) {
       logger.error(`Exception in unbanRoom: ${error}`);
@@ -291,15 +302,10 @@ class AdminService {
    */
   async hideReview(reviewId: string, reason: string): Promise<boolean> {
     try {
-      const { error } = await supabaseAdmin
-        .from('reviews')
-        .update({ status: 'HIDDEN' })
-        .eq('id', reviewId);
-
-      if (error) {
-        logger.error(`Error hiding review: ${error.message}`);
-        throw new Error(error.message);
-      }
+      await prisma.review.update({
+        where: { id: Number(reviewId) },
+        data: { isVisible: false }
+      });
       return true;
     } catch (error) {
       logger.error(`Exception in hideReview: ${error}`);
@@ -312,15 +318,10 @@ class AdminService {
    */
   async unhideReview(reviewId: string): Promise<boolean> {
     try {
-      const { error } = await supabaseAdmin
-        .from('reviews')
-        .update({ status: 'PUBLISHED' })
-        .eq('id', reviewId);
-
-      if (error) {
-        logger.error(`Error unhiding review: ${error.message}`);
-        throw new Error(error.message);
-      }
+      await prisma.review.update({
+        where: { id: Number(reviewId) },
+        data: { isVisible: true }
+      });
       return true;
     } catch (error) {
       logger.error(`Exception in unhideReview: ${error}`);
@@ -333,25 +334,28 @@ class AdminService {
    */
   async getPaymentAnalytics(): Promise<any> {
     try {
-      const { data: payments, error } = await supabaseAdmin
-        .from('payments')
-        .select('amount, status, created_at')
-        .in('status', ['COMPLETED', 'SUCCESS', 'paid']);
-
-      if (error) {
-        logger.error(`Error fetching payment analytics: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const payments = await prisma.payment.findMany({
+        where: {
+          status: {
+            in: ['COMPLETED', 'SUCCESS', 'paid']
+          }
+        },
+        select: {
+          amount: true,
+          status: true,
+          createdAt: true
+        }
+      });
 
       if (!payments || payments.length === 0) {
         return {
-          total_paid: 0,
+          total_paid_ksh: 0,
           transaction_count: 0,
-          average_transaction: 0,
+          average_transaction_ksh: 0,
         };
       }
 
-      const totalPaid = payments.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+      const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
       const avgTransaction = Math.round(totalPaid / payments.length);
 
       return {
@@ -370,29 +374,28 @@ class AdminService {
    */
   async getBookingAnalytics(): Promise<any> {
     try {
-      const { data: bookings, error } = await supabaseAdmin
-        .from('bookings')
-        .select('status, total_price, created_at');
-
-      if (error) {
-        logger.error(`Error fetching booking analytics: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const bookings = await prisma.booking.findMany({
+        select: {
+          status: true,
+          totalAmount: true,
+          createdAt: true
+        }
+      });
 
       if (!bookings || bookings.length === 0) {
         return {
           total_bookings: 0,
-          confirmed: 0,
-          cancelled: 0,
-          total_revenue: 0,
+          confirmed_bookings: 0,
+          cancelled_bookings: 0,
+          estimated_revenue_ksh: 0,
         };
       }
 
-      const confirmed = bookings.filter((b: any) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN').length;
-      const cancelled = bookings.filter((b: any) => b.status === 'CANCELLED').length;
+      const confirmed = bookings.filter(b => ['CONFIRMED', 'CHECKED_IN'].includes(b.status)).length;
+      const cancelled = bookings.filter(b => b.status === 'CANCELLED').length;
       const totalRevenue = bookings
-        .filter((b: any) => ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'COMPLETED'].includes(b.status))
-        .reduce((sum: number, b: any) => sum + Number(b.total_price || 0), 0);
+        .filter(b => ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'COMPLETED'].includes(b.status))
+        .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
 
       return {
         total_bookings: bookings.length,
@@ -405,20 +408,14 @@ class AdminService {
       throw error;
     }
   }
+
   /**
    * Get all expenses
    */
   async getExpenses(limit: number = 50, offset: number = 0): Promise<{ expenses: any[]; total: number }> {
     try {
-      const { data, error, count } = await supabaseAdmin
-        .from('expenses')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-
-      if (error && error.code !== '42P01') throw error;
-      
-      return { expenses: data || [], total: count || 0 };
+      // Expenses table doesn't exist in Prisma schema - return mock data
+      return { expenses: [], total: 0 };
     } catch (error) {
       logger.error(`Exception in getExpenses: ${error}`);
       throw error;
@@ -430,18 +427,8 @@ class AdminService {
    */
   async createExpense(expenseData: any, adminId: string): Promise<any> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('expenses')
-        .insert({
-          ...expenseData,
-          created_by: adminId,
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-
-      if (error && error.code !== '42P01') throw error;
-      return data || { id: 'dummy', ...expenseData };
+      // Expenses table doesn't exist in Prisma schema - return mock
+      return { id: 'dummy', ...expenseData };
     } catch (error) {
       logger.error(`Exception in createExpense: ${error}`);
       throw error;
@@ -453,12 +440,7 @@ class AdminService {
    */
   async deleteExpense(expenseId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('expenses')
-        .delete()
-        .eq('id', expenseId);
-
-      if (error && error.code !== '42P01') throw error;
+      // Expenses table doesn't exist in Prisma schema - no-op
     } catch (error) {
       logger.error(`Exception in deleteExpense: ${error}`);
       throw error;
@@ -470,13 +452,8 @@ class AdminService {
    */
   async getExpenseCategories(): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('expense_categories')
-        .select('*')
-        .order('name');
-
-      if (error && error.code !== '42P01') throw error;
-      return data || [
+      // Return hardcoded categories since table doesn't exist
+      return [
         { id: '1', name: 'Marketing' },
         { id: '2', name: 'Server & Hosting' },
         { id: '3', name: 'Software Licenses' },
@@ -491,9 +468,4 @@ class AdminService {
   }
 }
 
-// In the original admin.service.ts, there was a bug where getPlatformStats uses the old way.
-// I'll override the method.
-const instance = new AdminService();
-instance.getPlatformStats = instance.getPlatformStatsFixed;
-
-export default instance;
+export default new AdminService();

@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 class SubscriptionsService {
@@ -7,23 +7,12 @@ class SubscriptionsService {
    */
   async getPlans(): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('subscription_plans')
-        .select('*')
-        .order('price', { ascending: true });
-
-      if (error) {
-        // Fallback for when the table doesn't exist yet
-        if (error.code === '42P01') {
-          return [
-            { id: 'free', name: 'Free', price: 0, max_rooms: 1, features: ['1 Room'] },
-            { id: 'pro', name: 'Pro', price: 2500, max_rooms: 10, features: ['10 Rooms', 'Priority Support'] },
-            { id: 'enterprise', name: 'Enterprise', price: 10000, max_rooms: 100, features: ['100 Rooms', 'AI Tools'] }
-          ];
-        }
-        throw error;
-      }
-      return data || [];
+      // For now return hardcoded plans - can be extended to use a DB table
+      return [
+        { id: 'free', name: 'Free', price: 0, max_rooms: 1, features: ['1 Room'] },
+        { id: 'pro', name: 'Pro', price: 2500, max_rooms: 10, features: ['10 Rooms', 'Priority Support'] },
+        { id: 'enterprise', name: 'Enterprise', price: 10000, max_rooms: 100, features: ['100 Rooms', 'AI Tools'] }
+      ];
     } catch (err) {
       logger.error(`Get plans failed: ${err}`);
       throw err;
@@ -35,21 +24,17 @@ class SubscriptionsService {
    */
   async getCurrentSubscription(userId: string): Promise<any> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .select('*, plan:plan_id(*)')
-        .eq('user_id', userId)
-        .eq('status', 'ACTIVE')
-        .single();
+      const data = await prisma.subscription.findUnique({
+        where: {
+          userId,
+          status: 'ACTIVE'
+        }
+      });
 
-      if (error && error.code !== 'PGRST116') {
-        if (error.code === '42P01') return null; // Table not found
-        throw error;
-      }
       return data;
     } catch (err) {
       logger.error(`Get current subscription failed: ${err}`);
-      throw err;
+      return null;
     }
   }
 
@@ -59,16 +44,19 @@ class SubscriptionsService {
   async getUsage(userId: string): Promise<any> {
     try {
       const subscription = await this.getCurrentSubscription(userId);
-      const limit = subscription?.plan?.max_rooms || 1;
 
-      const { count, error } = await supabaseAdmin
-        .from('Room')
-        .select('*', { count: 'exact', head: true })
-        .eq('host_id', userId);
+      // Map planId to limits (hardcoded for now)
+      const planLimits: Record<string, number> = {
+        'free': 1,
+        'pro': 10,
+        'enterprise': 100
+      };
 
-      if (error && error.code !== '42P01') {
-        throw error;
-      }
+      const limit = subscription?.planId ? planLimits[subscription.planId] || 1 : 1;
+
+      const count = await prisma.room.count({
+        where: { hostId: userId }
+      });
 
       return {
         used: count || 0,
@@ -88,23 +76,20 @@ class SubscriptionsService {
     try {
       // In a real M-Pesa flow, this would trigger STK Push
       // For now, we do a direct ledger update
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .upsert({
-          user_id: userId,
-          plan_id: planId,
+      const data = await prisma.subscription.upsert({
+        where: { userId },
+        update: {
+          planId,
           status: 'ACTIVE',
-          updated_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-
-      if (error) {
-        if (error.code === '42P01') {
-          return { message: 'Subscriptions table not created yet', plan_id: planId };
+          updatedAt: new Date()
+        },
+        create: {
+          userId,
+          planId,
+          status: 'ACTIVE'
         }
-        throw error;
-      }
+      });
+
       return data;
     } catch (err) {
       logger.error(`Upgrade failed: ${err}`);
@@ -117,18 +102,20 @@ class SubscriptionsService {
    */
   async downgrade(userId: string, planId: string): Promise<any> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .upsert({
-          user_id: userId,
-          plan_id: planId,
+      const data = await prisma.subscription.upsert({
+        where: { userId },
+        update: {
+          planId,
           status: 'ACTIVE', // Or pending next billing cycle
-          updated_at: new Date().toISOString()
-        })
-        .select()
-        .single();
+          updatedAt: new Date()
+        },
+        create: {
+          userId,
+          planId,
+          status: 'ACTIVE'
+        }
+      });
 
-      if (error && error.code !== '42P01') throw error;
       return data || { message: 'Downgraded successfully', plan_id: planId };
     } catch (err) {
       logger.error(`Downgrade failed: ${err}`);
@@ -141,14 +128,14 @@ class SubscriptionsService {
    */
   async cancel(userId: string): Promise<any> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
-        .eq('user_id', userId)
-        .select()
-        .single();
+      const data = await prisma.subscription.update({
+        where: { userId },
+        data: {
+          status: 'CANCELLED',
+          updatedAt: new Date()
+        }
+      });
 
-      if (error && error.code !== '42P01') throw error;
       return data || { message: 'Cancelled successfully' };
     } catch (err) {
       logger.error(`Cancel failed: ${err}`);
@@ -161,14 +148,14 @@ class SubscriptionsService {
    */
   async resume(userId: string): Promise<any> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .update({ status: 'ACTIVE', updated_at: new Date().toISOString() })
-        .eq('user_id', userId)
-        .select()
-        .single();
+      const data = await prisma.subscription.update({
+        where: { userId },
+        data: {
+          status: 'ACTIVE',
+          updatedAt: new Date()
+        }
+      });
 
-      if (error && error.code !== '42P01') throw error;
       return data || { message: 'Resumed successfully' };
     } catch (err) {
       logger.error(`Resume failed: ${err}`);
