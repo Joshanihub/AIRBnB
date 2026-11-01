@@ -1,12 +1,11 @@
 import { Request, Response } from 'express';
 import logger from '../utils/logger.js';
-import supabaseAdmin from '../config/supabase.js';
-import { serializeAuthUser } from '../services/supabase-auth.service.js';
+import { prisma } from '../services/prisma.service.js';
 
 export const deprecatedJwtAuth = async (_req: Request, res: Response) => {
   res.status(410).json({
     message:
-      'This endpoint has moved to Supabase Auth. Use supabase-js for login, signup, OAuth, password reset, and session refresh.',
+      'This endpoint has moved to JWT Auth with Prisma. Use the new auth endpoints for login, signup, and password reset.',
   });
 };
 
@@ -20,7 +19,7 @@ export const forgotPassword = deprecatedJwtAuth;
 export const resetPassword = deprecatedJwtAuth;
 
 export const logout = async (_req: Request, res: Response) => {
-  res.json({ message: 'Use supabase.auth.signOut() on the client. Backend compatibility state cleared.' });
+  res.json({ message: 'Logout successful. Clear your JWT token on the client.' });
 };
 
 export const getMe = async (req: Request, res: Response) => {
@@ -29,17 +28,15 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const { data: user, error } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', (req as any).user.id)
-      .single();
+    const user = await prisma.user.findUnique({
+      where: { id: (req as any).user.id }
+    });
 
-    if (error || !user) {
+    if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ user: serializeAuthUser(user) });
+    res.json({ user });
   } catch (error: any) {
     logger.error('Get profile error:', error);
     res.status(500).json({ message: error.message });
@@ -54,30 +51,31 @@ export const updateProfile = async (req: Request, res: Response) => {
     const allowedFields = [
       'name',
       'phone',
-      'profile_picture_url',
-      'preferred_language',
-      'preferred_currency',
-      'business_name',
-      'business_phone',
-      'bank_account_number',
-      'payout_preference',
+      'profilePictureUrl',
+      'preferredLanguage',
+      'preferredCurrency',
+      'businessName',
+      'businessPhone',
+      'bankAccountNumber',
+      'payoutPreference',
     ];
 
-    const updateData = Object.fromEntries(
-      allowedFields
-        .filter((field) => Object.prototype.hasOwnProperty.call(req.body, field))
-        .map((field) => [field, req.body[field]]),
-    );
+    const updateData: any = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        updateData[field] = req.body[field];
+      }
+    }
 
-    const { data: user, error } = await supabaseAdmin
-      .from('users')
-      .update({ ...updateData, updated_at: new Date().toISOString() })
-      .eq('id', userId)
-      .select('*')
-      .single();
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...updateData,
+        updatedAt: new Date()
+      }
+    });
 
-    if (error) throw error;
-    res.json({ user: serializeAuthUser(user) });
+    res.json({ user });
   } catch (error: any) {
     logger.error('Update profile error:', error);
     res.status(500).json({ message: error.message });
@@ -103,25 +101,25 @@ export const submitIdentityVerification = async (req: Request, res: Response) =>
       status: 'pending_review',
     };
 
-    const { error: updateError } = await supabaseAdmin
-      .from('users')
-      .update({
-        verification_data: verificationData,
-        identity_doc_type: id_type,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', userId);
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        verificationData: verificationData as any,
+        identityDocType: id_type,
+        updatedAt: new Date()
+      }
+    });
 
-    if (updateError) throw updateError;
-
-    await supabaseAdmin.from('AuditLog').insert({
-      user_id: userId,
-      action: 'IDENTITY_VERIFICATION_SUBMITTED',
-      entity: 'USER',
-      entity_id: userId,
-      new_values: { id_type, status: 'pending_review' },
-      ip_address: req.ip,
-      user_agent: req.get('User-Agent'),
+    await prisma.auditLog.create({
+      data: {
+        userId,
+        action: 'IDENTITY_VERIFICATION_SUBMITTED',
+        entity: 'USER',
+        entityId: userId,
+        newValues: { id_type, status: 'pending_review' } as any,
+        ipAddress: req.ip || 'unknown',
+        userAgent: req.get('User-Agent')
+      }
     });
 
     res.json({
