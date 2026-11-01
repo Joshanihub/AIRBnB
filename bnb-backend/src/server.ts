@@ -1,3 +1,6 @@
+// Import Sentry first, before any other modules
+import '../instrument.js';
+
 import http from 'http';
 import env from './config/env.js';
 import app from './app.js';

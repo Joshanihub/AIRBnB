@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "neon": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@neondatabase/mcp-server-neon"
+      ],
+      "env": {},
+      "disabled": false
+    },
+    "skillos": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "skillos-mcp-server@3.0.2"
+      ],
+      "env": {},
+      "disabled": false
+    }
+  }
+}
