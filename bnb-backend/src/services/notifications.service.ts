@@ -39,7 +39,7 @@ class NotificationsService {
           type: input.type,
           title: input.title,
           message: input.message,
-          data: input.data || null,
+          data: (input.data as any) || null,
           status: NotificationStatus.UNREAD,
           createdAt: new Date(),
         },
@@ -257,7 +257,7 @@ class NotificationsService {
         user_id: booking.guestId,
         type: 'booking',
         title: 'Booking Confirmed! 🎉',
-        message: `Your booking for ${booking.room.title} from ${booking.checkInDate.toLocaleDateString()} to ${booking.checkOutDate.toLocaleDateString()} is confirmed.`,
+        message: `Your booking for ${booking.room.title} from ${booking.checkIn.toLocaleDateString()} to ${booking.checkOut.toLocaleDateString()} is confirmed.`,
         data: { booking_id: bookingId, room_id: booking.roomId },
       });
 
@@ -266,7 +266,7 @@ class NotificationsService {
         user_id: booking.room.hostId,
         type: 'booking',
         title: 'New Booking! 📅',
-        message: `You have a new booking for ${booking.room.title} from ${booking.checkInDate.toLocaleDateString()} to ${booking.checkOutDate.toLocaleDateString()}.`,
+        message: `You have a new booking for ${booking.room.title} from ${booking.checkIn.toLocaleDateString()} to ${booking.checkOut.toLocaleDateString()}.`,
         data: { booking_id: bookingId, room_id: booking.roomId },
       });
     } catch (error) {

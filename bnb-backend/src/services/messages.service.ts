@@ -1,4 +1,4 @@
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 interface MessageInput {
@@ -17,30 +17,27 @@ class MessagesService {
       const [p1, p2] = [userId, otherUserId].sort();
 
       // Try to find existing conversation
-      const { data: existing, error: findError } = await supabaseAdmin
-        .from('conversations')
-        .select('*')
-        .eq('participant_one_id', p1)
-        .eq('participant_two_id', p2)
-        .single();
+      const existing = await prisma.conversation.findUnique({
+        where: {
+          participantOneId_participantTwoId: {
+            participantOneId: p1,
+            participantTwoId: p2,
+          },
+        },
+      });
 
-      if (existing && !findError) return existing;
+      if (existing) return existing;
 
       // Create a new conversation
-      const insertData: any = {
-        participant_one_id: p1,
-        participant_two_id: p2,
-        last_message_at: new Date().toISOString(),
-      };
-      if (bookingId) insertData.booking_id = bookingId;
+      const created = await prisma.conversation.create({
+        data: {
+          participantOneId: p1,
+          participantTwoId: p2,
+          lastMessageAt: new Date(),
+          bookingId: bookingId || null,
+        },
+      });
 
-      const { data: created, error: createError } = await supabaseAdmin
-        .from('conversations')
-        .insert(insertData)
-        .select('*')
-        .single();
-
-      if (createError) throw createError;
       return created;
     } catch (err) {
       logger.error(`getOrCreateConversation failed: ${err}`);
@@ -66,13 +63,12 @@ class MessagesService {
       }
 
       // Verify recipient exists
-      const { data: recipient, error: recipientError } = await supabaseAdmin
-        .from('profiles')
-        .select('id')
-        .eq('id', input.recipient_id)
-        .single();
+      const recipient = await prisma.user.findUnique({
+        where: { id: input.recipient_id },
+        select: { id: true },
+      });
 
-      if (recipientError || !recipient) {
+      if (!recipient) {
         throw new Error('Recipient not found');
       }
 
@@ -80,27 +76,21 @@ class MessagesService {
       const conversation = await this.getOrCreateConversation(senderId, input.recipient_id, input.booking_id);
 
       // Insert message
-      const { data: message, error } = await supabaseAdmin
-        .from('messages')
-        .insert({
-          conversation_id: conversation.id,
-          sender_id: senderId,
+      const message = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          senderId,
+          receiverId: input.recipient_id,
           content: input.content.trim(),
-          is_read: false,
-        })
-        .select('*')
-        .single();
-
-      if (error) {
-        logger.error('Failed to send message', error);
-        throw new Error('Failed to send message');
-      }
+          isRead: false,
+        },
+      });
 
       // Update last_message_at on conversation
-      await supabaseAdmin
-        .from('conversations')
-        .update({ last_message_at: new Date().toISOString() })
-        .eq('id', conversation.id);
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { lastMessageAt: new Date() },
+      });
 
       logger.info(`Message sent from user ${senderId} to ${input.recipient_id}`);
       return message;
@@ -115,48 +105,64 @@ class MessagesService {
    */
   async getUserConversations(userId: string): Promise<any[]> {
     try {
-      const { data: conversations, error } = await supabaseAdmin
-        .from('conversations')
-        .select(`
-          id, booking_id, last_message_at, created_at,
-          participant_one:profiles!participant_one_id(id, full_name, avatar_url, role),
-          participant_two:profiles!participant_two_id(id, full_name, avatar_url, role)
-        `)
-        .or(`participant_one_id.eq.${userId},participant_two_id.eq.${userId}`)
-        .order('last_message_at', { ascending: false });
-
-      if (error) {
-        logger.error('Failed to fetch conversations', error);
-        throw new Error('Failed to fetch conversations');
-      }
+      const conversations = await prisma.conversation.findMany({
+        where: {
+          OR: [
+            { participantOneId: userId },
+            { participantTwoId: userId },
+          ],
+        },
+        include: {
+          participantOne: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+              role: true,
+            },
+          },
+          participantTwo: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+              role: true,
+            },
+          },
+        },
+        orderBy: { lastMessageAt: 'desc' },
+      });
 
       // For each conversation, get unread count and latest message
       const enriched = await Promise.all(
-        (conversations || []).map(async (conv: any) => {
+        conversations.map(async (conv) => {
           const otherUser =
-            conv.participant_one?.id === userId ? conv.participant_two : conv.participant_one;
+            conv.participantOne.id === userId ? conv.participantTwo : conv.participantOne;
 
           // Get unread count (messages sent TO this user)
-          const { count: unreadCount } = await supabaseAdmin
-            .from('messages')
-            .select('id', { count: 'exact', head: true })
-            .eq('conversation_id', conv.id)
-            .eq('is_read', false)
-            .neq('sender_id', userId);
+          const unreadCount = await prisma.message.count({
+            where: {
+              conversationId: conv.id,
+              isRead: false,
+              senderId: { not: userId },
+            },
+          });
 
           // Get last message
-          const { data: lastMsg } = await supabaseAdmin
-            .from('messages')
-            .select('content, sender_id, created_at')
-            .eq('conversation_id', conv.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .single();
+          const lastMsg = await prisma.message.findFirst({
+            where: { conversationId: conv.id },
+            select: {
+              content: true,
+              senderId: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          });
 
           return {
             id: conv.id,
-            booking_id: conv.booking_id,
-            last_message_at: conv.last_message_at,
+            booking_id: conv.bookingId,
+            last_message_at: conv.lastMessageAt,
             other_user: otherUser,
             last_message: lastMsg?.content || null,
             unread_count: unreadCount || 0,
@@ -182,50 +188,55 @@ class MessagesService {
   ): Promise<{ messages: any[]; total: number }> {
     try {
       // Verify user is a participant
-      const { data: conv, error: convError } = await supabaseAdmin
-        .from('conversations')
-        .select('id, participant_one_id, participant_two_id')
-        .eq('id', conversationId)
-        .single();
+      const conv = await prisma.conversation.findUnique({
+        where: { id: conversationId },
+        select: {
+          id: true,
+          participantOneId: true,
+          participantTwoId: true,
+        },
+      });
 
-      if (convError || !conv) throw new Error('Conversation not found');
-      if (conv.participant_one_id !== userId && conv.participant_two_id !== userId) {
+      if (!conv) throw new Error('Conversation not found');
+      if (conv.participantOneId !== userId && conv.participantTwoId !== userId) {
         throw new Error('Unauthorized to view this conversation');
       }
 
       // Get total count
-      const { count } = await supabaseAdmin
-        .from('messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('conversation_id', conversationId);
+      const total = await prisma.message.count({
+        where: { conversationId },
+      });
 
       // Get messages
-      const { data: messages, error } = await supabaseAdmin
-        .from('messages')
-        .select(`
-          id, conversation_id, sender_id, content, is_read, created_at,
-          sender:profiles!sender_id(id, full_name, avatar_url)
-        `)
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-
-      if (error) {
-        logger.error('Failed to fetch messages', error);
-        throw new Error('Failed to fetch messages');
-      }
+      const messages = await prisma.message.findMany({
+        where: { conversationId },
+        include: {
+          sender: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      });
 
       // Mark messages sent by other party as read
-      await supabaseAdmin
-        .from('messages')
-        .update({ is_read: true })
-        .eq('conversation_id', conversationId)
-        .eq('is_read', false)
-        .neq('sender_id', userId);
+      await prisma.message.updateMany({
+        where: {
+          conversationId,
+          isRead: false,
+          senderId: { not: userId },
+        },
+        data: { isRead: true },
+      });
 
       return {
-        messages: (messages || []).reverse(),
-        total: count || 0,
+        messages: messages.reverse(),
+        total: total || 0,
       };
     } catch (error) {
       logger.error('Error in getConversationMessages:', error);
@@ -238,16 +249,13 @@ class MessagesService {
    */
   async markAsRead(userId: string, conversationId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('messages')
-        .update({ is_read: true })
-        .eq('conversation_id', conversationId)
-        .neq('sender_id', userId);
-
-      if (error) {
-        logger.error('Failed to mark messages as read', error);
-        throw new Error('Failed to mark messages as read');
-      }
+      await prisma.message.updateMany({
+        where: {
+          conversationId,
+          senderId: { not: userId },
+        },
+        data: { isRead: true },
+      });
 
       logger.info(`Messages marked as read for user ${userId} in conversation ${conversationId}`);
     } catch (error) {
@@ -261,29 +269,23 @@ class MessagesService {
    */
   async deleteMessage(messageId: string, userId: string): Promise<void> {
     try {
-      const { data: message, error: fetchError } = await supabaseAdmin
-        .from('messages')
-        .select('sender_id')
-        .eq('id', messageId)
-        .single();
+      const message = await prisma.message.findUnique({
+        where: { id: messageId },
+        select: { senderId: true },
+      });
 
-      if (fetchError || !message) {
+      if (!message) {
         throw new Error('Message not found');
       }
 
-      if (message.sender_id !== userId) {
+      if (message.senderId !== userId) {
         throw new Error('You can only delete your own messages');
       }
 
-      const { error } = await supabaseAdmin
-        .from('messages')
-        .update({ content: '[deleted]' })
-        .eq('id', messageId);
-
-      if (error) {
-        logger.error('Failed to delete message', error);
-        throw new Error('Failed to delete message');
-      }
+      await prisma.message.update({
+        where: { id: messageId },
+        data: { content: '[deleted]' },
+      });
 
       logger.info(`Message ${messageId} deleted by user ${userId}`);
     } catch (error) {
@@ -298,26 +300,27 @@ class MessagesService {
   async getUnreadCount(userId: string): Promise<number> {
     try {
       // Get all conversations the user is part of
-      const { data: convs } = await supabaseAdmin
-        .from('conversations')
-        .select('id')
-        .or(`participant_one_id.eq.${userId},participant_two_id.eq.${userId}`);
+      const convs = await prisma.conversation.findMany({
+        where: {
+          OR: [
+            { participantOneId: userId },
+            { participantTwoId: userId },
+          ],
+        },
+        select: { id: true },
+      });
 
       if (!convs || convs.length === 0) return 0;
 
-      const convIds = convs.map((c: any) => c.id);
+      const convIds = convs.map((c) => c.id);
 
-      const { count, error } = await supabaseAdmin
-        .from('messages')
-        .select('id', { count: 'exact', head: true })
-        .in('conversation_id', convIds)
-        .eq('is_read', false)
-        .neq('sender_id', userId);
-
-      if (error) {
-        logger.error('Failed to fetch unread count', error);
-        return 0;
-      }
+      const count = await prisma.message.count({
+        where: {
+          conversationId: { in: convIds },
+          isRead: false,
+          senderId: { not: userId },
+        },
+      });
 
       return count || 0;
     } catch (error) {
@@ -335,17 +338,16 @@ class MessagesService {
         throw new Error('Search query cannot be empty');
       }
 
-      const { data: messages, error } = await supabaseAdmin
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', conversationId)
-        .ilike('content', `%${query}%`)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        logger.error('Failed to search messages', error);
-        throw new Error('Failed to search messages');
-      }
+      const messages = await prisma.message.findMany({
+        where: {
+          conversationId,
+          content: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
       return messages || [];
     } catch (error) {
@@ -363,17 +365,19 @@ class MessagesService {
         throw new Error('Cannot block yourself');
       }
 
-      const { error } = await supabaseAdmin
-        .from('blocked_users')
-        .upsert(
-          { blocker_id: userId, blocked_id: blockedUserId },
-          { onConflict: 'blocker_id,blocked_id' }
-        );
-
-      if (error) {
-        logger.error('Failed to block user', error);
-        throw new Error('Failed to block user');
-      }
+      await prisma.blockedUser.upsert({
+        where: {
+          blockerId_blockedId: {
+            blockerId: userId,
+            blockedId: blockedUserId,
+          },
+        },
+        create: {
+          blockerId: userId,
+          blockedId: blockedUserId,
+        },
+        update: {},
+      });
 
       logger.info(`User ${userId} blocked user ${blockedUserId}`);
     } catch (error) {
@@ -387,16 +391,14 @@ class MessagesService {
    */
   async unblockUser(userId: string, unblockedUserId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('blocked_users')
-        .delete()
-        .eq('blocker_id', userId)
-        .eq('blocked_id', unblockedUserId);
-
-      if (error) {
-        logger.error('Failed to unblock user', error);
-        throw new Error('Failed to unblock user');
-      }
+      await prisma.blockedUser.delete({
+        where: {
+          blockerId_blockedId: {
+            blockerId: userId,
+            blockedId: unblockedUserId,
+          },
+        },
+      });
 
       logger.info(`User ${userId} unblocked user ${unblockedUserId}`);
     } catch (error) {
@@ -410,15 +412,18 @@ class MessagesService {
    */
   async getBlockedUsers(userId: string): Promise<any[]> {
     try {
-      const { data: blockedUsers, error } = await supabaseAdmin
-        .from('blocked_users')
-        .select('blocked_id, blocked:profiles!blocked_id(id, full_name, avatar_url)')
-        .eq('blocker_id', userId);
-
-      if (error) {
-        logger.error('Failed to fetch blocked users', error);
-        throw new Error('Failed to fetch blocked users');
-      }
+      const blockedUsers = await prisma.blockedUser.findMany({
+        where: { blockerId: userId },
+        include: {
+          blocked: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+            },
+          },
+        },
+      });
 
       return blockedUsers || [];
     } catch (error) {

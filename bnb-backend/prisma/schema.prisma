@@ -113,6 +113,10 @@ model User {
   payments          Payment[]
   sentMessages      Message[] @relation("SentMessages")
   receivedMessages  Message[] @relation("ReceivedMessages")
+  conversationsAsParticipantOne Conversation[] @relation("ConversationParticipantOne")
+  conversationsAsParticipantTwo Conversation[] @relation("ConversationParticipantTwo")
+  blockerRelations  BlockedUser[] @relation("BlockerUsers")
+  blockedByRelations BlockedUser[] @relation("BlockedUsers")
   notifications     Notification[]
   savedRooms        SavedRoom[]
   coHostPermissions CoHostPermission[] @relation("CoHost")
@@ -259,6 +263,7 @@ model Message {
   updatedAt      DateTime @updatedAt @map("updated_at")
   
   // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
   receiver       User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
   
@@ -267,6 +272,39 @@ model Message {
   @@index([receiverId])
   @@index([isRead])
   @@map("messages")
+}
+
+model Conversation {
+  id                String    @id @default(uuid())
+  participantOneId  String    @map("participant_one_id")
+  participantTwoId  String    @map("participant_two_id")
+  lastMessageAt     DateTime? @map("last_message_at")
+  bookingId         String?   @map("booking_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  
+  participantOne    User      @relation("ConversationParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
+  participantTwo    User      @relation("ConversationParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
+  messages          Message[]
+  
+  @@unique([participantOneId, participantTwoId])
+  @@index([participantOneId])
+  @@index([participantTwoId])
+  @@map("conversations")
+}
+
+model BlockedUser {
+  id         String   @id @default(uuid())
+  blockerId  String   @map("blocker_id")
+  blockedId  String   @map("blocked_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  
+  blocker    User     @relation("BlockerUsers", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked    User     @relation("BlockedUsers", fields: [blockedId], references: [id], onDelete: Cascade)
+  
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId])
+  @@map("blocked_users")
 }
 
 model Notification {
