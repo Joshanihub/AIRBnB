@@ -4,7 +4,8 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from '../services/prisma.service.js';
+import { Role } from '../generated/prisma/index.js';
 import logger from '../utils/logger.js';
 
 /**
@@ -20,7 +21,7 @@ export async function requireSuperAdmin(req: Request, res: Response, next: NextF
     }
 
     // Check if user is super admin
-    if (user.role !== 'SUPER_ADMIN') {
+    if (user.role !== Role.SUPER_ADMIN) {
       logger.warn(`[SUPER_ADMIN_ACCESS] Unauthorized access attempt by ${user.id} (role: ${user.role})`);
       return res.status(403).json({
         error: 'Insufficient permissions',
@@ -43,21 +44,23 @@ export async function requireSuperAdmin(req: Request, res: Response, next: NextF
 export async function logSuperAdminAction(
   userId: string,
   action: string,
-  entity: string,
-  entityId: string | number,
+  entity?: string,
+  entityId?: string | number,
   details?: Record<string, any>
 ) {
   try {
-    await supabaseAdmin.from('audit_logs').insert({
-      user_id: userId,
-      action: `SUPER_ADMIN_${action}`,
-      entity,
-      entity_id: String(entityId),
-      details: {
-        timestamp: new Date().toISOString(),
-        ...details,
+    await prisma.auditLog.create({
+      data: {
+        userId,
+        action: `SUPER_ADMIN_${action}`,
+        details: {
+          entity,
+          entityId: entityId ? String(entityId) : undefined,
+          timestamp: new Date().toISOString(),
+          ...details,
+        },
+        createdAt: new Date(),
       },
-      created_at: new Date().toISOString(),
     });
 
     logger.info(`[AUDIT_LOG] Super admin action: ${action} on ${entity}/${entityId} by ${userId}`);
@@ -74,7 +77,7 @@ export function superAdminAuditLogger(req: Request, res: Response, next: NextFun
   const originalSend = res.send;
 
   res.send = function (data) {
-    if (req.user?.role === 'SUPER_ADMIN') {
+    if (req.user?.role === Role.SUPER_ADMIN) {
       const status = res.statusCode;
       const success = status >= 200 && status < 300;
 

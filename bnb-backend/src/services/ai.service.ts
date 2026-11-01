@@ -17,31 +17,59 @@ export class AIService {
   private openai: OpenAI | null = null;
   private provider: 'anthropic' | 'openai';
   private model: string;
+  private initialized: boolean = false;
 
   constructor() {
     this.provider = (process.env.AI_PROVIDER as 'anthropic' | 'openai') || 'openai';
-    
+    this.model = process.env.AI_MODEL || (this.provider === 'anthropic' ? 'claude-3-5-sonnet-latest' : 'gpt-4o');
+  }
+
+  /**
+   * Initialize AI clients on demand
+   */
+  private initialize() {
+    if (this.initialized) return;
+
     if (this.provider === 'anthropic') {
-      this.anthropic = new Anthropic({
-        apiKey: process.env.ANTHROPIC_API_KEY || '',
-      });
-      // Default to Claude 3.5 Sonnet latest if not specified
-      this.model = process.env.AI_MODEL || 'claude-3-5-sonnet-latest';
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        logger.warn('[AI_SERVICE] ANTHROPIC_API_KEY not set, AI features disabled');
+        return;
+      }
+      this.anthropic = new Anthropic({ apiKey });
     } else {
-      // Setup OpenAI client (also compatible with open-source/local models via OPENAI_BASE_URL)
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        logger.warn('[AI_SERVICE] OPENAI_API_KEY not set, AI features disabled');
+        return;
+      }
       this.openai = new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY || '',
-        baseURL: process.env.OPENAI_BASE_URL, // e.g., for Groq, Local Ollama, DeepSeek, etc.
+        apiKey,
+        baseURL: process.env.OPENAI_BASE_URL,
       });
-      // Default to GPT-4o if not specified
-      this.model = process.env.AI_MODEL || 'gpt-4o';
     }
+
+    this.initialized = true;
+  }
+
+  /**
+   * Check if AI service is available
+   */
+  isAvailable(): boolean {
+    this.initialize();
+    return (this.provider === 'anthropic' && this.anthropic !== null) ||
+      (this.provider === 'openai' && this.openai !== null);
   }
 
   /**
    * Parses a natural language search query using the configured AI provider into structured database filters.
    */
   async parseSearchQuery(query: string): Promise<AISearchParams> {
+    this.initialize();
+
+    if (!this.isAvailable()) {
+      throw new Error('AI service not available. Please configure OPENAI_API_KEY or ANTHROPIC_API_KEY');
+    }
     const systemPrompt = `You are an AI search assistant for Hearth Global. 
 Your job is to parse natural language search queries from users and extract structured filters.
 Respond ONLY with a raw JSON object (no markdown, no backticks, no explanations).
@@ -74,7 +102,7 @@ Translate intent to English for the filters if queried in other languages.`;
           messages: [{ role: 'user', content: query }]
         });
         responseText = (response.content[0] as any).text;
-      } 
+      }
       else if (this.provider === 'openai' && this.openai) {
         const response = await this.openai.chat.completions.create({
           model: this.model,
@@ -108,6 +136,11 @@ Translate intent to English for the filters if queried in other languages.`;
     reasoning: string;
     marketDemandLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'PEAK';
   }> {
+    this.initialize();
+
+    if (!this.isAvailable()) {
+      throw new Error('AI service not available. Please configure OPENAI_API_KEY or ANTHROPIC_API_KEY');
+    }
     const systemPrompt = `You are an expert AI Real Estate and Short-Term Rental analyst for Hearth Global.
 Your job is to analyze the provided room data and suggest an optimal price per night (in USD) to maximize occupancy and revenue.
 Respond ONLY with a raw JSON object (no markdown, no backticks, no explanations).
@@ -140,7 +173,7 @@ Category: ${roomData.category || 'Standard'}`;
           messages: [{ role: 'user', content: query }]
         });
         responseText = (response.content[0] as any).text;
-      } 
+      }
       else if (this.provider === 'openai' && this.openai) {
         const response = await this.openai.chat.completions.create({
           model: this.model,
@@ -169,6 +202,13 @@ Category: ${roomData.category || 'Standard'}`;
       return 'NEUTRAL'; // Too short to accurately analyze
     }
 
+    this.initialize();
+
+    if (!this.isAvailable()) {
+      logger.warn('[AI_SERVICE] AI not available, returning NEUTRAL sentiment');
+      return 'NEUTRAL';
+    }
+
     const systemPrompt = `You are a sentiment analysis AI for Hearth Global, a premium short-term rental platform.
 Your job is to read a guest review and classify its overall sentiment strictly as "POSITIVE", "NEUTRAL", or "NEGATIVE".
 Respond ONLY with the exact word "POSITIVE", "NEUTRAL", or "NEGATIVE". Do not include any punctuation, explanation, or quotes.`;
@@ -185,7 +225,7 @@ Respond ONLY with the exact word "POSITIVE", "NEUTRAL", or "NEGATIVE". Do not in
           messages: [{ role: 'user', content: comment }]
         });
         responseText = (response.content[0] as any).text.trim().toUpperCase();
-      } 
+      }
       else if (this.provider === 'openai' && this.openai) {
         const response = await this.openai.chat.completions.create({
           model: this.model,
@@ -228,6 +268,12 @@ Respond ONLY with the exact word "POSITIVE", "NEUTRAL", or "NEGATIVE". Do not in
     overallScore: number;
     tips: Array<{ category: string; title: string; description: string; priority: 'HIGH' | 'MEDIUM' | 'LOW' }>;
   }> {
+    this.initialize();
+
+    if (!this.isAvailable()) {
+      logger.warn('[AI_SERVICE] AI not available, returning fallback tips');
+      return this.getFallbackTips();
+    }
     const systemPrompt = `You are a short-term rental optimization expert for Hearth, Kenya's premier property rental platform.
 Analyze the provided listing data and return a JSON object with:
 1. overallScore: a score from 0-100 representing how optimized the listing is
@@ -272,17 +318,37 @@ Respond ONLY with raw valid JSON. No markdown, no backticks, no explanation.`;
       return JSON.parse(clean);
     } catch (error) {
       logger.error(`AI listing analysis failed`, { error });
-      // Graceful fallback — generic tips
-      return {
-        overallScore: 65,
-        tips: [
-          { category: 'Photos', title: 'Add more high-quality photos', description: 'Listings with 10+ professional photos get 40% more bookings. Cover all rooms, amenities, and the surrounding area.', priority: 'HIGH' },
-          { category: 'Description', title: 'Write a compelling description', description: 'Highlight what makes your property unique for Nairobi guests — proximity to CBD, safe neighborhood, or premium amenities.', priority: 'HIGH' },
-          { category: 'Pricing', title: 'Review your nightly rate', description: 'Use the Smart Pricing tool to ensure your rate is competitive with similar listings in your area.', priority: 'MEDIUM' },
-        ],
-      };
+      return this.getFallbackTips();
     }
+  }
+
+  /**
+   * Get fallback tips when AI is not available
+   */
+  private getFallbackTips() {
+    return {
+      overallScore: 65,
+      tips: [
+        { category: 'Photos', title: 'Add more high-quality photos', description: 'Listings with 10+ professional photos get 40% more bookings. Cover all rooms, amenities, and the surrounding area.', priority: 'HIGH' as const },
+        { category: 'Description', title: 'Write a compelling description', description: 'Highlight what makes your property unique for Nairobi guests — proximity to CBD, safe neighborhood, or premium amenities.', priority: 'HIGH' as const },
+        { category: 'Pricing', title: 'Review your nightly rate', description: 'Use the Smart Pricing tool to ensure your rate is competitive with similar listings in your area.', priority: 'MEDIUM' as const },
+      ],
+    };
   }
 }
 
-export const aiService = new AIService();
+let aiServiceInstance: AIService | null = null;
+
+export const aiService = {
+  get instance() {
+    if (!aiServiceInstance) {
+      aiServiceInstance = new AIService();
+    }
+    return aiServiceInstance;
+  },
+  parseSearchQuery: (query: string) => aiService.instance.parseSearchQuery(query),
+  generatePricingSuggestion: (roomData: any) => aiService.instance.generatePricingSuggestion(roomData),
+  analyzeReviewSentiment: (comment: string) => aiService.instance.analyzeReviewSentiment(comment),
+  analyzeListingForTips: (listing: any) => aiService.instance.analyzeListingForTips(listing),
+  isAvailable: () => aiService.instance.isAvailable(),
+};
