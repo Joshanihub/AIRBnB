@@ -4,6 +4,9 @@
  * Integrated with advanced Phase 2 features
  */
 
+// Initialize Sentry first, before any other imports
+import './sentry.config';
+
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, LogBox, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
