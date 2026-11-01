@@ -10,13 +10,13 @@ interface ReviewInput {
 }
 
 interface Review {
-  id: number;
+  id: string;
   bookingId: string;
   roomId: string;
-  userId: string;
+  reviewerId: string;
   rating: number;
   comment: string | null;
-  isVisible: boolean;
+  status: string;
   createdAt: Date;
   reviewerName?: string;
   reviewerPicture?: string;
@@ -44,18 +44,18 @@ class ReviewsService {
       // Check if booking exists and belongs to user
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
-        select: { id: true, userId: true, status: true, checkOut: true }
+        select: { id: true, guestId: true, status: true, checkOut: true }
       });
 
       if (!booking) {
         throw new Error('Booking not found');
       }
 
-      if (booking.userId !== userId) {
+      if (booking.guestId !== userId) {
         throw new Error('You can only review your own bookings');
       }
 
-      if (booking.status === 'cancelled') {
+      if (booking.status === 'CANCELLED') {
         throw new Error('Cannot review a cancelled booking');
       }
 
@@ -92,21 +92,19 @@ class ReviewsService {
         data: {
           bookingId,
           roomId,
-          userId,
+          reviewerId: userId,
           rating,
           comment: comment || null,
-          sentiment,
-          isVisible: true,
+          status: 'PUBLISHED',
         },
         select: {
           id: true,
           bookingId: true,
           roomId: true,
-          userId: true,
+          reviewerId: true,
           rating: true,
           comment: true,
-          sentiment: true,
-          isVisible: true,
+          status: true,
           createdAt: true
         }
       });
@@ -130,14 +128,14 @@ class ReviewsService {
       const reviews = await prisma.review.findMany({
         where: {
           roomId,
-          isVisible: true
+          status: 'PUBLISHED'
         },
         include: {
-          user: {
+          reviewer: {
             select: {
               id: true,
               name: true,
-              profilePictureUrl: true
+              avatar: true
             }
           },
           booking: {
@@ -159,8 +157,8 @@ class ReviewsService {
         rating: review.rating,
         comment: review.comment,
         createdAt: review.createdAt,
-        reviewerName: review.user?.name || 'Anonymous',
-        reviewerPicture: review.user?.profilePictureUrl || null,
+        reviewerName: review.reviewer?.name || 'Anonymous',
+        reviewerPicture: review.reviewer?.avatar || null,
         checkoutDate: review.booking?.checkOut,
       }));
 
@@ -177,10 +175,10 @@ class ReviewsService {
   async getUserReviews(userId: string, limit: number = 20, offset: number = 0): Promise<Review[]> {
     try {
       const reviews = await prisma.review.findMany({
-        where: { userId },
+        where: { reviewerId: userId },
         include: {
           room: {
-            select: { name: true }
+            select: { title: true }
           },
           booking: {
             select: { checkOut: true }
@@ -196,12 +194,12 @@ class ReviewsService {
         id: review.id,
         bookingId: review.bookingId,
         roomId: review.roomId,
-        userId: review.userId,
+        reviewerId: review.reviewerId,
         rating: review.rating,
         comment: review.comment,
-        isVisible: review.isVisible,
+        status: review.status,
         createdAt: review.createdAt,
-        roomName: review.room?.name,
+        roomName: review.room?.title,
       }));
 
       return formattedReviews as Review[];
@@ -217,12 +215,12 @@ class ReviewsService {
   async getReviewById(reviewId: string): Promise<Review | null> {
     try {
       const review = await prisma.review.findUnique({
-        where: { id: Number(reviewId) },
+        where: { id: reviewId },
         include: {
-          user: {
+          reviewer: {
             select: {
               name: true,
-              profilePictureUrl: true
+              avatar: true
             }
           }
         }
@@ -235,8 +233,8 @@ class ReviewsService {
 
       return {
         ...review,
-        reviewerName: review.user?.name,
-        reviewerPicture: review.user?.profilePictureUrl,
+        reviewerName: review.reviewer?.name,
+        reviewerPicture: review.reviewer?.avatar,
       } as Review;
     } catch (error) {
       logger.error(`Exception in getReviewById: ${error}`);
@@ -255,15 +253,15 @@ class ReviewsService {
     try {
       // Check review ownership
       const review = await prisma.review.findUnique({
-        where: { id: Number(reviewId) },
-        select: { id: true, userId: true, roomId: true }
+        where: { id: reviewId },
+        select: { id: true, reviewerId: true, roomId: true }
       });
 
       if (!review) {
         throw new Error('Review not found');
       }
 
-      if (review.userId !== userId) {
+      if (review.reviewerId !== userId) {
         throw new Error('You can only edit your own reviews');
       }
 
@@ -284,16 +282,16 @@ class ReviewsService {
       if (updates.comment !== undefined) updateData.comment = updates.comment;
 
       const updated = await prisma.review.update({
-        where: { id: Number(reviewId) },
+        where: { id: reviewId },
         data: updateData,
         select: {
           id: true,
           bookingId: true,
           roomId: true,
-          userId: true,
+          reviewerId: true,
           rating: true,
           comment: true,
-          isVisible: true,
+          status: true,
           createdAt: true
         }
       });
@@ -316,20 +314,20 @@ class ReviewsService {
     try {
       // Check review ownership
       const review = await prisma.review.findUnique({
-        where: { id: Number(reviewId) },
-        select: { id: true, userId: true, roomId: true }
+        where: { id: reviewId },
+        select: { id: true, reviewerId: true, roomId: true }
       });
 
       if (!review) {
         throw new Error('Review not found');
       }
 
-      if (review.userId !== userId) {
+      if (review.reviewerId !== userId) {
         throw new Error('You can only delete your own reviews');
       }
 
       await prisma.review.delete({
-        where: { id: Number(reviewId) }
+        where: { id: reviewId }
       });
 
       // Update room rating
@@ -352,7 +350,7 @@ class ReviewsService {
       const reviews = await prisma.review.findMany({
         where: {
           roomId,
-          isVisible: true
+          status: 'PUBLISHED'
         },
         select: { rating: true }
       });
@@ -393,7 +391,7 @@ class ReviewsService {
       const reviews = await prisma.review.findMany({
         where: {
           roomId,
-          isVisible: true
+          status: 'PUBLISHED'
         },
         select: { rating: true }
       });

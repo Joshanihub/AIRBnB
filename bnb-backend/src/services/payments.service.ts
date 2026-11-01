@@ -1,4 +1,4 @@
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 export interface InitiateMpesaPaymentInput {
@@ -20,19 +20,31 @@ class PaymentsService {
    */
   async getPayment(paymentId: string): Promise<any> {
     try {
-      const { data: payment, error } = await supabaseAdmin
-        .from('payments')
-        .select(
-          `
-          *,
-          bookings(id, user_id, room_id, check_in, check_out, total_amount),
-          users:bookings(users(id, name, email, phone))
-        `
-        )
-        .eq('id', paymentId)
-        .single();
+      const payment = await prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          booking: {
+            select: {
+              id: true,
+              guestId: true,
+              roomId: true,
+              checkIn: true,
+              checkOut: true,
+              totalPrice: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            },
+          },
+        },
+      });
 
-      if (error || !payment) {
+      if (!payment) {
         throw new Error(`Payment ${paymentId} not found`);
       }
 
@@ -48,16 +60,23 @@ class PaymentsService {
    */
   async getPaymentByCheckoutRequestId(checkoutRequestId: string): Promise<any> {
     try {
-      const { data: payment, error } = await supabaseAdmin
-        .from('payments')
-        .select(`
-          *,
-          bookings(id, user_id, room_id, check_in, check_out, total_amount)
-        `)
-        .eq('checkout_request_id', checkoutRequestId)
-        .single();
+      const payment = await prisma.payment.findFirst({
+        where: { providerRef: checkoutRequestId },
+        include: {
+          booking: {
+            select: {
+              id: true,
+              guestId: true,
+              roomId: true,
+              checkIn: true,
+              checkOut: true,
+              totalPrice: true,
+            },
+          },
+        },
+      });
 
-      if (error || !payment) {
+      if (!payment) {
         throw new Error(`Payment with checkout ID ${checkoutRequestId} not found`);
       }
 
@@ -73,18 +92,19 @@ class PaymentsService {
    */
   async getPaymentsByBooking(bookingId: string): Promise<any[]> {
     try {
-      const { data: payments, error } = await supabaseAdmin
-        .from('payments')
-        .select(`
-          *,
-          bookings(id, user_id, total_amount)
-        `)
-        .eq('booking_id', bookingId)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        throw error;
-      }
+      const payments = await prisma.payment.findMany({
+        where: { bookingId },
+        include: {
+          booking: {
+            select: {
+              id: true,
+              guestId: true,
+              totalPrice: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
       return payments || [];
     } catch (err) {
@@ -132,32 +152,39 @@ class PaymentsService {
       }
 
       // Get booking details
-      const { data: booking, error: bookingError } = await supabaseAdmin
-        .from('bookings')
-        .select('id, user_id, room_id, total_amount, status')
-        .eq('id', input.booking_id)
-        .single();
+      const booking = await prisma.booking.findUnique({
+        where: { id: input.booking_id },
+        select: {
+          id: true,
+          guestId: true,
+          roomId: true,
+          totalPrice: true,
+          status: true,
+        },
+      });
 
-      if (bookingError || !booking) {
+      if (!booking) {
         throw new Error(`Booking ${input.booking_id} not found`);
       }
 
       // Verify user owns this booking
-      if (booking.user_id !== userId) {
+      if (booking.guestId !== userId) {
         throw new Error('Unauthorized: You do not own this booking');
       }
 
       // Check if booking is still pending
-      if (booking.status !== 'pending') {
+      if (booking.status !== 'PENDING') {
         throw new Error(`Cannot pay for booking with status: ${booking.status}`);
       }
 
       // Check for existing paid payment
-      const { data: existingPayments } = await supabaseAdmin
-        .from('payments')
-        .select('id, status')
-        .eq('booking_id', input.booking_id)
-        .in('status', ['paid', 'processing']);
+      const existingPayments = await prisma.payment.findMany({
+        where: {
+          bookingId: input.booking_id,
+          status: { in: ['COMPLETED', 'SUCCESS'] },
+        },
+        select: { id: true, status: true },
+      });
 
       if (existingPayments && existingPayments.length > 0) {
         throw new Error('This booking already has a payment in progress or completed');
@@ -165,7 +192,7 @@ class PaymentsService {
 
       // Create checkout request ID
       const checkoutRequestId = this.generateCheckoutRequestId();
-      const amount = input.amount || booking.total_amount;
+      const amount = input.amount || Number(booking.totalPrice);
 
       // Validate amount
       if (amount <= 0) {
@@ -173,21 +200,17 @@ class PaymentsService {
       }
 
       // Create payment record
-      const { data: payment, error: paymentError } = await supabaseAdmin
-        .from('payments')
-        .insert({
-          booking_id: input.booking_id,
-          mpesa_transaction_id: null,
-          checkout_request_id: checkoutRequestId,
+      const payment = await prisma.payment.create({
+        data: {
+          bookingId: input.booking_id,
+          userId,
           amount,
-          status: 'pending',
-        })
-        .select('*')
-        .single();
-
-      if (paymentError) {
-        throw paymentError;
-      }
+          currency: 'KES',
+          method: 'MPESA',
+          status: 'PENDING',
+          providerRef: checkoutRequestId,
+        },
+      });
 
       logger.info(`M-Pesa payment initiated: ID=${payment.id}, Booking=${input.booking_id}, Amount=${amount}`);
 
@@ -213,48 +236,43 @@ class PaymentsService {
       const { checkout_request_id, status, mpesa_transaction_id, error_message } = callbackData;
 
       // Get the payment record
-      const { data: payment, error: getError } = await supabaseAdmin
-        .from('payments')
-        .select('*')
-        .eq('checkout_request_id', checkout_request_id)
-        .single();
+      const payment = await prisma.payment.findFirst({
+        where: { providerRef: checkout_request_id },
+      });
 
-      if (getError || !payment) {
+      if (!payment) {
         throw new Error(`Payment not found for checkout ID: ${checkout_request_id}`);
+      }
+
+      // Map status to PaymentStatus enum
+      let paymentStatus: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED' | 'SUCCESS' = 'PENDING';
+      if (status === 'paid') {
+        paymentStatus = 'COMPLETED';
+      } else if (status === 'failed' || status === 'cancelled') {
+        paymentStatus = 'FAILED';
       }
 
       // Update payment status
       const updateData: any = {
-        status,
-        mpesa_transaction_id: mpesa_transaction_id || null,
+        status: paymentStatus,
       };
 
+      if (mpesa_transaction_id) {
+        updateData.providerRef = mpesa_transaction_id;
+      }
+
+      // If paid, update booking status to confirmed
       if (status === 'paid') {
-        updateData.paid_at = new Date().toISOString();
-
-        // Update booking status to confirmed
-        const { error: bookingError } = await supabaseAdmin
-          .from('bookings')
-          .update({ status: 'confirmed' })
-          .eq('id', payment.booking_id);
-
-        if (bookingError) {
-          logger.error(`Failed to confirm booking: ${bookingError.message}`);
-        }
-      } else if (status === 'failed' || status === 'cancelled') {
-        updateData.error_message = error_message || null;
+        await prisma.booking.update({
+          where: { id: payment.bookingId },
+          data: { status: 'CONFIRMED', paymentStatus: 'COMPLETED' },
+        });
       }
 
-      const { data: updatedPayment, error: updateError } = await supabaseAdmin
-        .from('payments')
-        .update(updateData)
-        .eq('id', payment.id)
-        .select('*')
-        .single();
-
-      if (updateError) {
-        throw updateError;
-      }
+      const updatedPayment = await prisma.payment.update({
+        where: { id: payment.id },
+        data: updateData,
+      });
 
       logger.info(
         `M-Pesa callback processed: PaymentID=${payment.id}, Status=${status}, TransactionID=${mpesa_transaction_id}`
@@ -293,14 +311,15 @@ class PaymentsService {
    */
   async isBookingPaid(bookingId: string): Promise<boolean> {
     try {
-      const { data: payment, error } = await supabaseAdmin
-        .from('payments')
-        .select('id, status')
-        .eq('booking_id', bookingId)
-        .eq('status', 'paid')
-        .single();
+      const payment = await prisma.payment.findFirst({
+        where: {
+          bookingId,
+          status: { in: ['COMPLETED', 'SUCCESS'] },
+        },
+        select: { id: true, status: true },
+      });
 
-      return !error && !!payment;
+      return !!payment;
     } catch (err) {
       logger.error(`Check booking payment failed: ${err}`);
       return false;
@@ -312,19 +331,31 @@ class PaymentsService {
    */
   async generateInvoice(paymentId: string): Promise<any> {
     try {
-      const { data: payment, error: paymentError } = await supabaseAdmin
-        .from('payments')
-        .select(
-          `
-          *,
-          bookings(id, user_id, room_id, check_in, check_out, total_amount),
-          users:bookings(users(id, name, email, phone))
-        `
-        )
-        .eq('id', paymentId)
-        .single();
+      const payment = await prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          booking: {
+            select: {
+              id: true,
+              guestId: true,
+              roomId: true,
+              checkIn: true,
+              checkOut: true,
+              totalPrice: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            },
+          },
+        },
+      });
 
-      if (paymentError || !payment) {
+      if (!payment) {
         throw new Error(`Payment not found`);
       }
 
@@ -332,14 +363,15 @@ class PaymentsService {
         invoice_number: `INV-${String(paymentId).padStart(8, '0')}`,
         invoice_date: new Date().toISOString().split('T')[0],
         payment_id: payment.id,
-        booking_id: payment.booking_id,
+        booking_id: payment.bookingId,
         amount: payment.amount,
         status: payment.status,
-        payment_method: 'M-Pesa',
-        checkout_request_id: payment.checkout_request_id,
-        mpesa_transaction_id: payment.mpesa_transaction_id,
-        paid_at: payment.paid_at,
-        booking_details: payment.bookings,
+        payment_method: payment.method,
+        checkout_request_id: payment.providerRef,
+        mpesa_transaction_id: payment.providerRef,
+        paid_at: payment.updatedAt,
+        booking_details: payment.booking,
+        user_details: payment.user,
       };
     } catch (err) {
       logger.error(`Generate invoice failed: ${err}`);

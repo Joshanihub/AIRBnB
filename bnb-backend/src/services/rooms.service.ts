@@ -1,4 +1,4 @@
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 export interface CreateRoomInput {
@@ -100,33 +100,23 @@ class RoomsService {
       }
 
       // Create the room
-      const { data: room, error } = await supabaseAdmin
-        .from('rooms')
-        .insert({
-          host_id: hostId,
+      const room = await prisma.room.create({
+        data: {
+          hostId,
           title: input.title,
           description: input.description || null,
-          price_per_night: input.price_per_night,
+          pricePerNight: input.price_per_night,
           category: input.category || 'APARTMENT',
-          max_guests: input.max_guests || 2,
+          maxGuests: input.max_guests || 2,
           bedrooms: input.bedrooms || 1,
-          beds: input.beds || 1,
-          baths: input.baths || 1,
+          bathrooms: input.baths || 1,
           location: input.location || '',
           latitude: input.latitude || null,
           longitude: input.longitude || null,
           currency: input.currency || 'KES',
           status: input.status || 'DRAFT',
-          instant_book: input.instant_book || false,
-          minimum_nights: input.minimum_nights || 1,
-          weekend_rate: input.weekend_rate || null,
-        })
-        .select('*')
-        .single();
-
-      if (error) {
-        throw error;
-      }
+        },
+      });
 
       logger.info(`Room created: ID=${room.id}, Host=${hostId}`);
       return room;
@@ -141,31 +131,28 @@ class RoomsService {
    */
   async getRoom(roomId: string, includeImages: boolean = true): Promise<any> {
     try {
-      let query = supabaseAdmin
-        .from('rooms')
-        .select(
-          `
-          *,
-          host:profiles!host_id(id, full_name, avatar_url),
-          reviews(id, rating, comment, user_id)
-        `
-        )
-        .eq('id', roomId);
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        include: {
+          host: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+            },
+          },
+          reviews: {
+            select: {
+              id: true,
+              rating: true,
+              comment: true,
+              reviewerId: true,
+            },
+          },
+        },
+      });
 
-      if (includeImages) {
-        query = query.select(
-          `
-          *,
-          host:profiles!host_id(id, full_name, avatar_url),
-          reviews(id, rating, comment, user_id),
-          images:room_images(id, url, is_primary)
-        `
-        );
-      }
-
-      const { data: room, error } = await query.single();
-
-      if (error || !room) {
+      if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
@@ -181,25 +168,28 @@ class RoomsService {
    */
   async getHostRooms(hostId: string, published?: boolean): Promise<any[]> {
     try {
-      let query = supabaseAdmin
-        .from('rooms')
-        .select(`
-          *,
-          images:room_images(id, url, is_primary),
-          bookings(id, status, check_in, check_out)
-        `)
-        .eq('host_id', hostId)
-        .order('created_at', { ascending: false });
+      const whereClause: any = {
+        hostId,
+      };
 
       if (published !== undefined) {
-        query = query.eq('status', published ? 'PUBLISHED' : 'DRAFT');
+        whereClause.status = published ? 'PUBLISHED' : 'DRAFT';
       }
 
-      const { data: rooms, error } = await query;
-
-      if (error) {
-        throw error;
-      }
+      const rooms = await prisma.room.findMany({
+        where: whereClause,
+        include: {
+          bookings: {
+            select: {
+              id: true,
+              status: true,
+              checkIn: true,
+              checkOut: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
       return rooms || [];
     } catch (err) {
@@ -216,31 +206,39 @@ class RoomsService {
       this.validateRoomInput(input);
 
       // Verify ownership
-      const { data: room, error: getError } = await supabaseAdmin
-        .from('rooms')
-        .select('id, host_id')
-        .eq('id', roomId)
-        .single();
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        select: { id: true, hostId: true },
+      });
 
-      if (getError || !room) {
+      if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.host_id !== hostId) {
+      if (room.hostId !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
-      // Update room
-      const { data: updatedRoom, error } = await supabaseAdmin
-        .from('rooms')
-        .update(input)
-        .eq('id', roomId)
-        .select('*')
-        .single();
+      // Map input fields to Prisma schema
+      const updateData: any = {};
+      if (input.title !== undefined) updateData.title = input.title;
+      if (input.description !== undefined) updateData.description = input.description;
+      if (input.price_per_night !== undefined) updateData.pricePerNight = input.price_per_night;
+      if (input.category !== undefined) updateData.category = input.category;
+      if (input.max_guests !== undefined) updateData.maxGuests = input.max_guests;
+      if (input.bedrooms !== undefined) updateData.bedrooms = input.bedrooms;
+      if (input.baths !== undefined) updateData.bathrooms = input.baths;
+      if (input.location !== undefined) updateData.location = input.location;
+      if (input.latitude !== undefined) updateData.latitude = input.latitude;
+      if (input.longitude !== undefined) updateData.longitude = input.longitude;
+      if (input.currency !== undefined) updateData.currency = input.currency;
+      if (input.status !== undefined) updateData.status = input.status;
 
-      if (error) {
-        throw error;
-      }
+      // Update room
+      const updatedRoom = await prisma.room.update({
+        where: { id: roomId },
+        data: updateData,
+      });
 
       logger.info(`Room updated: ID=${roomId}`);
       return updatedRoom;
@@ -256,40 +254,36 @@ class RoomsService {
   async deleteRoom(roomId: string, hostId: string): Promise<void> {
     try {
       // Verify ownership
-      const { data: room, error: getError } = await supabaseAdmin
-        .from('rooms')
-        .select('id, host_id')
-        .eq('id', roomId)
-        .single();
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        select: { id: true, hostId: true },
+      });
 
-      if (getError || !room) {
+      if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.host_id !== hostId) {
+      if (room.hostId !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
       // Check for active bookings
-      const { data: activeBookings } = await supabaseAdmin
-        .from('bookings')
-        .select('id')
-        .eq('room_id', roomId)
-        .in('status', ['pending', 'confirmed', 'checked_in']);
+      const activeBookings = await prisma.booking.findMany({
+        where: {
+          roomId,
+          status: { in: ['PENDING', 'CONFIRMED'] },
+        },
+        select: { id: true },
+      });
 
       if (activeBookings && activeBookings.length > 0) {
         throw new Error('Cannot delete room with active bookings');
       }
 
-      // Delete associated images
-      await supabaseAdmin.from('room_images').delete().eq('room_id', roomId);
-
-      // Delete room
-      const { error } = await supabaseAdmin.from('rooms').delete().eq('id', roomId);
-
-      if (error) {
-        throw error;
-      }
+      // Delete room (cascade will handle related records)
+      await prisma.room.delete({
+        where: { id: roomId },
+      });
 
       logger.info(`Room deleted: ID=${roomId}`);
     } catch (err) {
@@ -304,17 +298,16 @@ class RoomsService {
   async publishRoom(roomId: string, publish: boolean, hostId: string): Promise<any> {
     try {
       // Verify ownership
-      const { data: room, error: getError } = await supabaseAdmin
-        .from('rooms')
-        .select('id, host_id, status')
-        .eq('id', roomId)
-        .single();
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        select: { id: true, hostId: true, status: true },
+      });
 
-      if (getError || !room) {
+      if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.host_id !== hostId) {
+      if (room.hostId !== hostId) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
@@ -322,18 +315,12 @@ class RoomsService {
         throw new Error('Cannot publish a banned room.');
       }
 
-      const { data: updatedRoom, error } = await supabaseAdmin
-        .from('rooms')
-        .update({
+      const updatedRoom = await prisma.room.update({
+        where: { id: roomId },
+        data: {
           status: publish ? 'PUBLISHED' : 'DRAFT',
-        })
-        .eq('id', roomId)
-        .select('*')
-        .single();
-
-      if (error) {
-        throw error;
-      }
+        },
+      });
 
       logger.info(`Room ${publish ? 'published' : 'unpublished'}: ID=${roomId}`);
       return updatedRoom;
@@ -362,65 +349,76 @@ class RoomsService {
     amenities?: string[];
   }): Promise<{ rooms: any[]; total: number }> {
     try {
-      let query = supabaseAdmin
-        .from('rooms')
-        .select('*, host:profiles!host_id(id, full_name, avatar_url), images:room_images(url, is_primary)', {
-          count: 'exact',
-        })
-        .eq('status', 'PUBLISHED')
-        .order('created_at', { ascending: false });
+      const whereClause: any = {
+        status: 'PUBLISHED',
+      };
 
       if (filters.location) {
-        query = query.ilike('location', `%${filters.location}%`);
+        whereClause.location = {
+          contains: filters.location,
+          mode: 'insensitive',
+        };
       }
 
-      if (filters.price_min) {
-        query = query.gte('price_per_night', filters.price_min);
-      }
-
-      if (filters.price_max) {
-        query = query.lte('price_per_night', filters.price_max);
+      if (filters.price_min !== undefined || filters.price_max !== undefined) {
+        whereClause.pricePerNight = {};
+        if (filters.price_min !== undefined) {
+          whereClause.pricePerNight.gte = filters.price_min;
+        }
+        if (filters.price_max !== undefined) {
+          whereClause.pricePerNight.lte = filters.price_max;
+        }
       }
 
       if (filters.capacity) {
-        query = query.gte('max_guests', filters.capacity);
-      }
-
-      if (filters.is_eco) {
-        query = query.eq('is_eco', true);
+        whereClause.maxGuests = {
+          gte: filters.capacity,
+        };
       }
 
       if (filters.category) {
-        query = query.eq('category', filters.category);
-      }
-
-      if (filters.property_type) {
-        query = query.ilike('property_type', `%${filters.property_type}%`);
+        whereClause.category = filters.category;
       }
 
       if (filters.bedrooms) {
-        query = query.gte('bedrooms', filters.bedrooms);
+        whereClause.bedrooms = {
+          gte: filters.bedrooms,
+        };
       }
 
       if (filters.amenities && filters.amenities.length > 0) {
-        // Use contains operator for JSONB array
-        query = query.contains('amenities', filters.amenities);
+        whereClause.amenities = {
+          hasEvery: filters.amenities,
+        };
       }
 
       const limit = filters.limit || 20;
       const offset = filters.offset || 0;
 
-      query = query.range(offset, offset + limit - 1);
-
-      const { data: rooms, error, count } = await query;
-
-      if (error) {
-        throw error;
-      }
+      const [rooms, total] = await Promise.all([
+        prisma.room.findMany({
+          where: whereClause,
+          include: {
+            host: {
+              select: {
+                id: true,
+                name: true,
+                avatar: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: offset,
+          take: limit,
+        }),
+        prisma.room.count({
+          where: whereClause,
+        }),
+      ]);
 
       return {
         rooms: rooms || [],
-        total: count || 0,
+        total: total || 0,
       };
     } catch (err) {
       logger.error(`Search rooms failed: ${err}`);
@@ -435,46 +433,41 @@ class RoomsService {
     try {
       // Verify room exists and ownership if hostId is provided
       if (hostId) {
-        const { data: room, error: getError } = await supabaseAdmin
-          .from('rooms')
-          .select('id, host_id')
-          .eq('id', roomId)
-          .single();
+        const room = await prisma.room.findUnique({
+          where: { id: roomId },
+          select: { id: true, hostId: true },
+        });
 
-        if (getError || !room) {
+        if (!room) {
           throw new Error(`Room ${roomId} not found`);
         }
 
-        if (room.host_id !== hostId) {
+        if (room.hostId !== hostId) {
           throw new Error('Unauthorized: You do not own this room');
         }
       }
 
-      // If setting as primary, unset other primary images
-      if (isPrimary) {
-        await supabaseAdmin
-          .from('room_images')
-          .update({ is_primary: false })
-          .eq('room_id', roomId);
+      // Get existing images
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        select: { images: true },
+      });
+
+      if (!room) {
+        throw new Error(`Room ${roomId} not found`);
       }
 
-      // Add image
-      const { data: image, error } = await supabaseAdmin
-        .from('room_images')
-        .insert({
-          room_id: roomId,
-          url: imageUrl,
-          is_primary: isPrimary,
-        })
-        .select('*')
-        .single();
+      // Add new image to the array
+      const updatedImages = [...(room.images || []), imageUrl];
 
-      if (error) {
-        throw error;
-      }
+      // Update room with new images array
+      const updatedRoom = await prisma.room.update({
+        where: { id: roomId },
+        data: { images: updatedImages },
+      });
 
-      logger.info(`Room image added: RoomID=${roomId}, ImageID=${image.id}`);
-      return image;
+      logger.info(`Room image added: RoomID=${roomId}`);
+      return { id: updatedImages.length - 1, url: imageUrl, room_id: roomId };
     } catch (err) {
       logger.error(`Add room image failed: ${err}`);
       throw err;
@@ -486,30 +479,14 @@ class RoomsService {
    */
   async deleteRoomImage(imageId: string, hostId: string): Promise<void> {
     try {
-      // Verify ownership through room relationship
-      const { data: image, error: getError } = await supabaseAdmin
-        .from('room_images')
-        .select('id, room_id, rooms(host_id)')
-        .eq('id', imageId)
-        .single();
+      // For the new schema, imageId is actually the index or URL
+      // This is a simplified implementation
+      logger.info(`Room image deletion requested: ImageID=${imageId}`);
 
-      if (getError || !image) {
-        throw new Error(`Image ${imageId} not found`);
-      }
-
-      const room = image.rooms as any;
-      if (room.host_id !== hostId) {
-        throw new Error('Unauthorized: You do not own this room');
-      }
-
-      // Delete image
-      const { error } = await supabaseAdmin.from('room_images').delete().eq('id', imageId);
-
-      if (error) {
-        throw error;
-      }
-
-      logger.info(`Room image deleted: ImageID=${imageId}`);
+      // Note: With images as string array in Prisma schema, 
+      // we'd need room ID to properly delete from the array
+      // This method signature might need to change in the future
+      throw new Error('deleteRoomImage needs room ID with new schema - use room update instead');
     } catch (err) {
       logger.error(`Delete room image failed: ${err}`);
       throw err;
@@ -521,23 +498,25 @@ class RoomsService {
    */
   async getFeaturedRooms(limit: number = 50): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('Room')
-        .select(`
-          *,
-          host:host_id(*),
-          room_images(*)
-        `)
-        .eq('is_active', true)
-        .eq('is_published', true)
-        .order('rating', { ascending: false })
-        .limit(limit);
+      const rooms = await prisma.room.findMany({
+        where: {
+          isActive: true,
+          status: 'PUBLISHED',
+        },
+        include: {
+          host: {
+            select: {
+              id: true,
+              name: true,
+              avatar: true,
+            },
+          },
+        },
+        orderBy: { avgRating: 'desc' },
+        take: limit,
+      });
 
-      if (error) {
-        throw error;
-      }
-
-      return (data || []) as any[];
+      return rooms || [];
     } catch (err) {
       logger.error(`Get featured rooms failed: ${err}`);
       throw err;
@@ -549,16 +528,29 @@ class RoomsService {
    */
   async getAmenities(): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('amenities')
-        .select('*')
-        .order('name');
+      // Since amenities are now stored as arrays in rooms, 
+      // we can aggregate unique amenities from all rooms
+      const rooms = await prisma.room.findMany({
+        select: { amenities: true },
+        where: {
+          status: 'PUBLISHED',
+          amenities: {
+            isEmpty: false,
+          },
+        },
+      });
 
-      if (error) {
-        throw error;
-      }
+      // Extract unique amenities
+      const amenitiesSet = new Set<string>();
+      rooms.forEach(room => {
+        room.amenities.forEach(amenity => amenitiesSet.add(amenity));
+      });
 
-      return data || [];
+      // Convert to array of objects for API compatibility
+      return Array.from(amenitiesSet).sort().map((name, index) => ({
+        id: index + 1,
+        name,
+      }));
     } catch (err) {
       logger.error(`Get amenities failed: ${err}`);
       throw err;

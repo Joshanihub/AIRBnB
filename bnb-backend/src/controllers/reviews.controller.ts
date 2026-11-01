@@ -23,8 +23,8 @@ export async function createReview(req: AuthRequest, res: Response): Promise<voi
     }
 
     const review = await reviewsService.createReview(req.user.id, {
-      booking_id,
-      room_id,
+      bookingId: booking_id,
+      roomId: room_id,
       rating,
       comment,
     });

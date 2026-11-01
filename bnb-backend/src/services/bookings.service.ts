@@ -1,4 +1,4 @@
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 import notificationsService from './notifications.service.js';
 
@@ -50,27 +50,29 @@ class BookingsService {
       }
 
       // Query for overlapping bookings
-      let query = supabaseAdmin
-        .from('bookings')
-        .select('id, check_in, check_out, status')
-        .eq('room_id', roomId)
-        .in('status', ['PENDING', 'CONFIRMED', 'CHECKED_IN']);
+      const whereClause: any = {
+        roomId,
+        status: { in: ['PENDING', 'CONFIRMED'] },
+      };
 
       if (excludeBookingId) {
-        query = query.neq('id', excludeBookingId);
+        whereClause.id = { not: excludeBookingId };
       }
 
-      const { data: conflictingBookings, error } = await query;
-
-      if (error) {
-        logger.error(`Error checking availability: ${error.message}`);
-        throw error;
-      }
+      const conflictingBookings = await prisma.booking.findMany({
+        where: whereClause,
+        select: {
+          id: true,
+          checkIn: true,
+          checkOut: true,
+          status: true,
+        },
+      });
 
       // Check for date overlaps
       for (const booking of conflictingBookings || []) {
-        const existingCheckIn = new Date(booking.check_in);
-        const existingCheckOut = new Date(booking.check_out);
+        const existingCheckIn = new Date(booking.checkIn);
+        const existingCheckOut = new Date(booking.checkOut);
 
         // If new booking overlaps with existing booking
         if (checkInDate < existingCheckOut && checkOutDate > existingCheckIn) {
@@ -91,13 +93,17 @@ class BookingsService {
   async validateBookingPrerequisites(roomId: string, userId: string): Promise<Record<string, unknown>> {
     try {
       // Check if room exists and is published
-      const { data: room, error: roomError } = await supabaseAdmin
-        .from('rooms')
-        .select('id, status, host_id, price_per_night, cleaning_fee')
-        .eq('id', roomId)
-        .single();
+      const room = await prisma.room.findUnique({
+        where: { id: roomId },
+        select: {
+          id: true,
+          status: true,
+          hostId: true,
+          pricePerNight: true,
+        },
+      });
 
-      if (roomError || !room) {
+      if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
@@ -106,22 +112,21 @@ class BookingsService {
       }
 
       // Cannot book own room
-      if (room.host_id === userId) {
+      if (room.hostId === userId) {
         throw new Error('You cannot book your own listing');
       }
 
-      // Check if user exists (profiles)
-      const { data: user, error: userError } = await supabaseAdmin
-        .from('profiles')
-        .select('id, role')
-        .eq('id', userId)
-        .single();
+      // Check if user exists
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      });
 
-      if (userError || !user) {
+      if (!user) {
         throw new Error(`User ${userId} not found`);
       }
 
-      return room;
+      return room as Record<string, unknown>;
     } catch (err) {
       logger.error(`Booking prerequisites validation failed: ${err}`);
       throw err;
@@ -184,13 +189,12 @@ class BookingsService {
 
       // Validate prerequisites
       const room = await this.validateBookingPrerequisites(input.room_id, input.user_id);
-      
+
       const checkInDate = new Date(input.check_in);
       const checkOutDate = new Date(input.check_out);
       const nights = this.calculateNights(checkInDate, checkOutDate);
-      const basePrice = (room.price_per_night as number) * nights;
-      const cleaningFee = (room.cleaning_fee as number) || 0;
-      const serverTotalPrice = basePrice + cleaningFee;
+      const basePrice = Number(room.pricePerNight) * nights;
+      const serverTotalPrice = basePrice;
 
       // Check availability
       const isAvailable = await this.checkAvailability(input.room_id, input.check_in, input.check_out);
@@ -200,29 +204,24 @@ class BookingsService {
       }
 
       // Create booking
-      const { data: booking, error } = await supabaseAdmin
-        .from('bookings')
-        .insert({
-          guest_id: input.user_id,
-          room_id: input.room_id,
-          check_in: input.check_in,
-          check_out: input.check_out,
+      const booking = await prisma.booking.create({
+        data: {
+          guestId: input.user_id,
+          roomId: input.room_id,
+          hostId: room.hostId as string,
+          checkIn: checkInDate,
+          checkOut: checkOutDate,
           status: 'PENDING',
-          total_price: serverTotalPrice,
+          totalPrice: serverTotalPrice,
           guests: input.guests_count || 1,
           currency: input.currency || 'KES',
-        })
-        .select('*')
-        .single();
-
-      if (error) {
-        throw error;
-      }
+        },
+      });
 
       logger.info(`Booking created: ID=${booking.id}, User=${input.user_id}, Room=${input.room_id}`);
 
       // Fire-and-forget: notify the host about the new booking
-      const hostId = (room as Record<string, unknown>).host_id as string;
+      const hostId = room.hostId as string;
       if (hostId) {
         notificationsService.createNotification({
           user_id: hostId,
@@ -235,7 +234,7 @@ class BookingsService {
         );
       }
 
-      return booking;
+      return booking as unknown as Record<string, unknown>;
     } catch (err) {
       logger.error(`Booking creation failed: ${err}`);
       throw err;
@@ -247,21 +246,37 @@ class BookingsService {
    */
   async getBooking(bookingId: string): Promise<Record<string, unknown>> {
     try {
-      const { data: booking, error } = await supabaseAdmin
-        .from('bookings')
-        .select(`
-          *,
-          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
-          room:rooms!room_id(id, title, description, price_per_night, max_guests, location, images:room_images(*))
-        `)
-        .eq('id', bookingId)
-        .single();
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          guest: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              avatar: true,
+            },
+          },
+          room: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              pricePerNight: true,
+              maxGuests: true,
+              location: true,
+              images: true,
+            },
+          },
+        },
+      });
 
-      if (error || !booking) {
+      if (!booking) {
         throw new Error(`Booking ${bookingId} not found`);
       }
 
-      return booking;
+      return booking as unknown as Record<string, unknown>;
     } catch (err) {
       logger.error(`Get booking failed: ${err}`);
       throw err;
@@ -273,27 +288,39 @@ class BookingsService {
    */
   async getUserBookings(userId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
-      let query = supabaseAdmin
-        .from('bookings')
-        .select(`
-          *,
-          room:rooms!room_id(id, title, price_per_night, max_guests, location, images:room_images(*)),
-          payments(id, status, created_at)
-        `)
-        .eq('guest_id', userId)
-        .order('created_at', { ascending: false });
+      const whereClause: any = {
+        guestId: userId,
+      };
 
       if (status) {
-        query = query.eq('status', status.toUpperCase());
+        whereClause.status = status.toUpperCase() as any;
       }
 
-      const { data: bookings, error } = await query;
+      const bookings = await prisma.booking.findMany({
+        where: whereClause,
+        include: {
+          room: {
+            select: {
+              id: true,
+              title: true,
+              pricePerNight: true,
+              maxGuests: true,
+              location: true,
+              images: true,
+            },
+          },
+          payments: {
+            select: {
+              id: true,
+              status: true,
+              createdAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
-      if (error) {
-        throw error;
-      }
-
-      return bookings || [];
+      return bookings as unknown as Record<string, unknown>[];
     } catch (err) {
       logger.error(`Get user bookings failed: ${err}`);
       throw err;
@@ -305,28 +332,46 @@ class BookingsService {
    */
   async getHostBookings(hostId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
-      let query = supabaseAdmin
-        .from('bookings')
-        .select(`
-          *,
-          room:rooms!inner(id, host_id),
-          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
-          payments(id, status, created_at)
-        `)
-        .eq('room.host_id', hostId)
-        .order('created_at', { ascending: false });
+      const whereClause: any = {
+        room: {
+          hostId,
+        },
+      };
 
       if (status) {
-        query = query.eq('status', status.toUpperCase());
+        whereClause.status = status.toUpperCase() as any;
       }
 
-      const { data: bookings, error } = await query;
+      const bookings = await prisma.booking.findMany({
+        where: whereClause,
+        include: {
+          room: {
+            select: {
+              id: true,
+              hostId: true,
+            },
+          },
+          guest: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              avatar: true,
+            },
+          },
+          payments: {
+            select: {
+              id: true,
+              status: true,
+              createdAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
-      if (error) {
-        throw error;
-      }
-
-      return bookings || [];
+      return bookings as unknown as Record<string, unknown>[];
     } catch (err) {
       logger.error(`Get host bookings failed: ${err}`);
       throw err;
@@ -346,26 +391,27 @@ class BookingsService {
       }
 
       // Get current booking to validate ownership if needed
-      const { data: booking, error: getError } = await supabaseAdmin
-        .from('bookings')
-        .select('id, guest_id, room_id, status')
-        .eq('id', bookingId)
-        .single();
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        select: {
+          id: true,
+          guestId: true,
+          roomId: true,
+          status: true,
+          room: {
+            select: { hostId: true },
+          },
+        },
+      });
 
-      if (getError || !booking) {
+      if (!booking) {
         throw new Error(`Booking ${bookingId} not found`);
       }
 
       // If userId provided, verify they own this booking or the room
       if (userId) {
-        const isOwner = booking.guest_id === userId;
-        const { data: room } = await supabaseAdmin
-          .from('rooms')
-          .select('host_id')
-          .eq('id', booking.room_id)
-          .single();
-
-        const isRoomOwner = room?.host_id === userId;
+        const isOwner = booking.guestId === userId;
+        const isRoomOwner = booking.room.hostId === userId;
 
         if (!isOwner && !isRoomOwner) {
           throw new Error('Unauthorized to update this booking');
@@ -373,7 +419,7 @@ class BookingsService {
       }
 
       // Cannot cancel a completed booking
-      if (booking.status === 'CHECKED_OUT' && dbStatus === 'CANCELLED') {
+      if (booking.status === 'COMPLETED' && dbStatus === 'CANCELLED') {
         throw new Error('Cannot cancel a completed booking');
       }
 
@@ -384,26 +430,18 @@ class BookingsService {
       if (currentStatus === 'PENDING') {
         if (!['CONFIRMED', 'CANCELLED'].includes(dbStatus)) throw invalidTransition();
       } else if (currentStatus === 'CONFIRMED') {
-        if (!['CHECKED_IN', 'CANCELLED'].includes(dbStatus)) throw invalidTransition();
-      } else if (currentStatus === 'CHECKED_IN') {
-        if (!['CHECKED_OUT'].includes(dbStatus)) throw invalidTransition();
-      } else if (currentStatus === 'CHECKED_OUT' || currentStatus === 'CANCELLED') {
+        if (!['CANCELLED'].includes(dbStatus)) throw invalidTransition();
+      } else if (currentStatus === 'COMPLETED' || currentStatus === 'CANCELLED') {
         throw new Error(`Booking is in terminal state: ${currentStatus}`);
       }
 
-      const { data: updatedBooking, error } = await supabaseAdmin
-        .from('bookings')
-        .update({ status: dbStatus })
-        .eq('id', bookingId)
-        .select('*')
-        .single();
-
-      if (error) {
-        throw error;
-      }
+      const updatedBooking = await prisma.booking.update({
+        where: { id: bookingId },
+        data: { status: dbStatus as any },
+      });
 
       logger.info(`Booking status updated: ID=${bookingId}, Status=${dbStatus}`);
-      return updatedBooking;
+      return updatedBooking as unknown as Record<string, unknown>;
     } catch (err) {
       logger.error(`Update booking status failed: ${err}`);
       throw err;
@@ -416,23 +454,26 @@ class BookingsService {
   async cancelBooking(bookingId: string, userId?: string): Promise<Record<string, unknown>> {
     try {
       // Get current booking
-      const { data: booking } = await supabaseAdmin
-        .from('bookings')
-        .select('id, guest_id, status')
-        .eq('id', bookingId)
-        .single();
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        select: {
+          id: true,
+          guestId: true,
+          status: true,
+        },
+      });
 
       if (!booking) {
         throw new Error(`Booking ${bookingId} not found`);
       }
 
       // Verify ownership
-      if (userId && booking.guest_id !== userId) {
+      if (userId && booking.guestId !== userId) {
         throw new Error('Unauthorized to cancel this booking');
       }
 
-      // Cannot cancel if already checked out or already cancelled
-      if (['CHECKED_OUT', 'CANCELLED'].includes(booking.status)) {
+      // Cannot cancel if already completed or already cancelled
+      if (['COMPLETED', 'CANCELLED'].includes(booking.status)) {
         throw new Error(`Cannot cancel booking with status: ${booking.status}`);
       }
 
@@ -448,24 +489,23 @@ class BookingsService {
    */
   async getBookingsByDateRange(startDate: string, endDate: string, roomId?: string): Promise<Record<string, unknown>[]> {
     try {
-      let query = supabaseAdmin
-        .from('bookings')
-        .select('*')
-        .gte('created_at', startDate)
-        .lte('created_at', endDate)
-        .order('created_at', { ascending: false });
+      const whereClause: any = {
+        createdAt: {
+          gte: new Date(startDate),
+          lte: new Date(endDate),
+        },
+      };
 
       if (roomId) {
-        query = query.eq('room_id', roomId);
+        whereClause.roomId = roomId;
       }
 
-      const { data: bookings, error } = await query;
+      const bookings = await prisma.booking.findMany({
+        where: whereClause,
+        orderBy: { createdAt: 'desc' },
+      });
 
-      if (error) {
-        throw error;
-      }
-
-      return bookings || [];
+      return bookings as unknown as Record<string, unknown>[];
     } catch (err) {
       logger.error(`Get bookings by date range failed: ${err}`);
       throw err;
