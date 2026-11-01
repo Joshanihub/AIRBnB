@@ -1,5 +1,8 @@
 import logger from '../utils/logger.js';
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
+import { Role } from '../generated/prisma/index.js';
+import authService from './auth.service.js';
+import { adminResetUserPassword } from './auth-password.service.js';
 
 interface UserProfile {
   id: string;
@@ -7,7 +10,7 @@ interface UserProfile {
   email: string;
   phone: string;
   profile_picture_url: string;
-  role: 'CLIENT' | 'HOST' | 'ADMIN' | 'SUPER_ADMIN' | 'GATEKEEPER';
+  role: 'CLIENT' | 'HOST' | 'ADMIN' | 'SUPER_ADMIN' | 'GATEKEEPER' | 'STAFF';
   is_active: boolean;
   two_factor_enabled?: boolean;
   created_at: string;
@@ -28,31 +31,39 @@ class UsersService {
   private formatProfile(data: any): UserProfile {
     return {
       id: data.id,
-      name: data.full_name || '',
+      name: data.name || '',
       email: data.email || '',
-      phone: data.phone_number || '',
-      profile_picture_url: data.avatar_url || '',
+      phone: data.phone || '',
+      profile_picture_url: data.avatar || '',
       role: data.role,
-      is_active: true,
-      two_factor_enabled: data.two_factor_enabled || false,
-      created_at: data.created_at,
+      is_active: data.isActive ?? true,
+      two_factor_enabled: false, // Can be added to schema later
+      created_at: data.createdAt?.toISOString() || new Date().toISOString(),
     };
   }
 
   async getUserProfile(userId: string): Promise<UserProfile | null> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .eq('id', userId)
-        .single();
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
 
-      if (error) {
-        logger.error(`Error fetching user profile: ${error.message}`);
+      if (!user) {
+        logger.warn(`User not found: ${userId}`);
         return null;
       }
 
-      return this.formatProfile(data);
+      return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in getUserProfile: ${error}`);
       return null;
@@ -61,18 +72,26 @@ class UsersService {
 
   async getUserByEmail(email: string): Promise<UserProfile | null> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .eq('email', email)
-        .single();
+      const user = await prisma.user.findUnique({
+        where: { email },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
 
-      if (error) {
-        logger.error(`Error fetching user by email: ${error.message}`);
+      if (!user) {
+        logger.warn(`User not found by email: ${email}`);
         return null;
       }
 
-      return this.formatProfile(data);
+      return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in getUserByEmail: ${error}`);
       return null;
@@ -85,26 +104,29 @@ class UsersService {
         throw new Error('Name must be at least 2 characters');
       }
 
-      const updateData: Record<string, any> = { updated_at: new Date().toISOString() };
+      const updateData: any = { updatedAt: new Date() };
 
-      if (updates.name !== undefined) updateData.full_name = updates.name;
-      if (updates.phone !== undefined) updateData.phone_number = updates.phone;
-      if (updates.profile_picture_url !== undefined) updateData.avatar_url = updates.profile_picture_url;
+      if (updates.name !== undefined) updateData.name = updates.name;
+      if (updates.phone !== undefined) updateData.phone = updates.phone;
+      if (updates.profile_picture_url !== undefined) updateData.avatar = updates.profile_picture_url;
 
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .update(updateData)
-        .eq('id', userId)
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .single();
-
-      if (error) {
-        logger.error(`Error updating user profile: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const user = await prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
 
       logger.info(`User profile updated: user_id=${userId}`);
-      return this.formatProfile(data);
+      return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in updateUserProfile: ${error}`);
       throw error;
@@ -113,17 +135,8 @@ class UsersService {
 
   async updateTwoFactor(userId: string, enabled: boolean): Promise<boolean> {
     try {
-      const { error } = await supabaseAdmin
-        .from('profiles')
-        .update({ two_factor_enabled: enabled })
-        .eq('id', userId);
-
-      if (error) {
-        logger.error(`Error updating 2FA: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      logger.info(`2FA updated for user: user_id=${userId}, enabled=${enabled}`);
+      // For now, just log. Can add field to schema later
+      logger.info(`2FA update requested for user: user_id=${userId}, enabled=${enabled}`);
       return true;
     } catch (error) {
       logger.error(`Exception in updateTwoFactor: ${error}`);
@@ -132,36 +145,53 @@ class UsersService {
   }
 
   async updateLastLogin(userId: string): Promise<void> {
-    // Not in profiles schema, no-op
-    logger.info(`updateLastLogin called for user: ${userId}`);
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { lastLoginAt: new Date() },
+      });
+      logger.debug(`Last login updated for user: ${userId}`);
+    } catch (error) {
+      logger.error(`Exception in updateLastLogin: ${error}`);
+    }
   }
 
   async deactivateAccount(userId: string): Promise<boolean> {
-    logger.info(`Account deactivation requested: user_id=${userId}`);
-    return true;
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { isActive: false },
+      });
+      logger.info(`Account deactivated: user_id=${userId}`);
+      return true;
+    } catch (error) {
+      logger.error(`Exception in deactivateAccount: ${error}`);
+      return false;
+    }
   }
 
   async getUserStats(userId: string): Promise<any> {
     try {
-      const { data: bookings } = await supabaseAdmin
-        .from('bookings')
-        .select('id, status')
-        .eq('guest_id', userId);
+      const [bookingsAsGuest, rooms] = await Promise.all([
+        prisma.booking.findMany({
+          where: { guestId: userId },
+          select: { id: true, status: true },
+        }),
+        prisma.room.findMany({
+          where: { hostId: userId },
+          select: { id: true },
+        }),
+      ]);
 
-      const { data: rooms } = await supabaseAdmin
-        .from('rooms')
-        .select('id')
-        .eq('host_id', userId);
-
-      const totalBookings = bookings?.length || 0;
-      const confirmedBookings = bookings?.filter((b: any) => b.status === 'CONFIRMED').length || 0;
-      const totalRooms = rooms?.length || 0;
+      const totalBookings = bookingsAsGuest.length;
+      const confirmedBookings = bookingsAsGuest.filter(b => b.status === 'CONFIRMED').length;
+      const totalRooms = rooms.length;
 
       return {
         total_bookings: totalBookings,
         confirmed_bookings: confirmedBookings,
         total_rooms: totalRooms,
-        avg_rating: 0,
+        avg_rating: 0, // Can calculate from reviews later
       };
     } catch (error) {
       logger.error(`Exception in getUserStats: ${error}`);
@@ -171,20 +201,23 @@ class UsersService {
 
   async upgradeToHost(userId: string, businessName: string, businessPhone: string): Promise<UserProfile | null> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .update({ role: 'HOST' })
-        .eq('id', userId)
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .single();
-
-      if (error) {
-        logger.error(`Error upgrading to HOST: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const user = await prisma.user.update({
+        where: { id: userId },
+        data: { role: Role.HOST },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
 
       logger.info(`User upgraded to HOST: user_id=${userId}`);
-      return this.formatProfile(data);
+      return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in upgradeToHost: ${error}`);
       throw error;
@@ -193,23 +226,29 @@ class UsersService {
 
   async searchUsers(query: string, limit: number = 20, offset: number = 0): Promise<UserProfile[]> {
     try {
-      let baseQuery = supabaseAdmin
-        .from('profiles')
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .range(offset, offset + limit - 1);
+      const users = await prisma.user.findMany({
+        where: query ? {
+          OR: [
+            { name: { contains: query, mode: 'insensitive' } },
+            { email: { contains: query, mode: 'insensitive' } },
+            { phone: { contains: query, mode: 'insensitive' } },
+          ],
+        } : undefined,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+        take: limit,
+        skip: offset,
+      });
 
-      if (query) {
-        baseQuery = baseQuery.or(`full_name.ilike.%${query}%,email.ilike.%${query}%,phone_number.ilike.%${query}%`);
-      }
-
-      const { data, error } = await baseQuery;
-
-      if (error) {
-        logger.error(`Error searching users: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return (data as any[]).map(d => this.formatProfile(d));
+      return users.map(u => this.formatProfile(u));
     } catch (error) {
       logger.error(`Exception in searchUsers: ${error}`);
       throw error;
@@ -222,42 +261,48 @@ class UsersService {
     offset: number = 0,
   ): Promise<{ users: UserProfile[]; total: number }> {
     try {
-      let countQuery = supabaseAdmin
-        .from('profiles')
-        .select('id', { count: 'exact', head: true });
+      const where: any = {};
 
-      if (filters?.role) countQuery = countQuery.eq('role', filters.role);
+      if (filters?.role) {
+        where.role = filters.role as Role;
+      }
+
+      if (filters?.status === 'active') {
+        where.isActive = true;
+      } else if (filters?.status === 'inactive') {
+        where.isActive = false;
+      }
+
       if (filters?.search) {
-        countQuery = countQuery.or(
-          `full_name.ilike.%${filters.search}%,email.ilike.%${filters.search}%`,
-        );
+        where.OR = [
+          { name: { contains: filters.search, mode: 'insensitive' } },
+          { email: { contains: filters.search, mode: 'insensitive' } },
+        ];
       }
 
-      const { count } = await countQuery;
-
-      let dataQuery = supabaseAdmin
-        .from('profiles')
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-
-      if (filters?.role) dataQuery = dataQuery.eq('role', filters.role);
-      if (filters?.search) {
-        dataQuery = dataQuery.or(
-          `full_name.ilike.%${filters.search}%,email.ilike.%${filters.search}%`,
-        );
-      }
-
-      const { data, error } = await dataQuery;
-
-      if (error) {
-        logger.error(`Error listing users: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const [total, users] = await Promise.all([
+        prisma.user.count({ where }),
+        prisma.user.findMany({
+          where,
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            avatar: true,
+            role: true,
+            isActive: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+      ]);
 
       return {
-        users: (data as any[]).map(d => this.formatProfile(d)),
-        total: count || 0,
+        users: users.map(u => this.formatProfile(u)),
+        total,
       };
     } catch (error) {
       logger.error(`Exception in adminListUsers: ${error}`);
@@ -276,25 +321,30 @@ class UsersService {
     },
   ): Promise<UserProfile | null> {
     try {
-      const updateData: Record<string, any> = { updated_at: new Date().toISOString() };
-      if (updates.role) updateData.role = updates.role;
-      if (updates.name) updateData.full_name = updates.name;
-      if (updates.phone) updateData.phone_number = updates.phone;
+      const updateData: any = { updatedAt: new Date() };
 
-      const { data, error } = await supabaseAdmin
-        .from('profiles')
-        .update(updateData)
-        .eq('id', userId)
-        .select('id, full_name, email, phone_number, avatar_url, role, two_factor_enabled, created_at')
-        .single();
+      if (updates.role) updateData.role = updates.role as Role;
+      if (updates.is_active !== undefined) updateData.isActive = updates.is_active;
+      if (updates.name) updateData.name = updates.name;
+      if (updates.phone) updateData.phone = updates.phone;
 
-      if (error) {
-        logger.error(`Error updating user: ${error.message}`);
-        throw new Error(error.message);
-      }
+      const user = await prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
 
       logger.info(`User updated: user_id=${userId}`);
-      return this.formatProfile(data);
+      return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in adminUpdateUser: ${error}`);
       throw error;
@@ -303,38 +353,21 @@ class UsersService {
 
   async adminResetUserPassword(userId: string, userEmail: string): Promise<{ success: boolean; message: string }> {
     try {
-      const { error } = await (supabaseAdmin.auth.admin as any).generateLink({
-        type: 'recovery',
-        email: userEmail,
-      });
-
-      if (error) {
-        logger.error(`Error resetting password: ${error.message}`);
-        throw new Error(error.message);
-      }
-
-      return {
-        success: true,
-        message: `Password reset email sent to ${userEmail}.`,
-      };
+      const result = await adminResetUserPassword(userId, userEmail, 'system-admin');
+      return result;
     } catch (error) {
       logger.error(`Exception in adminResetUserPassword: ${error}`);
       throw error;
     }
   }
 
-  async adminSetTemporaryPassword(userId: string, userAuthId: string): Promise<{ temporary_password: string }> {
+  async adminSetTemporaryPassword(userId: string): Promise<{ temporary_password: string }> {
     try {
       const tempPassword = Math.random().toString(36).slice(-12).toUpperCase() + '123!';
-      const { error } = await supabaseAdmin.auth.admin.updateUserById(userAuthId, {
-        password: tempPassword,
-      });
 
-      if (error) {
-        logger.error(`Error setting temporary password: ${error.message}`);
-        throw new Error(error.message);
-      }
+      await authService.resetPassword(userId, tempPassword);
 
+      logger.info(`Temporary password set for user: ${userId}`);
       return { temporary_password: tempPassword };
     } catch (error) {
       logger.error(`Exception in adminSetTemporaryPassword: ${error}`);
@@ -343,11 +376,40 @@ class UsersService {
   }
 
   async adminDeactivateUser(userId: string): Promise<{ success: boolean; message: string }> {
-    return { success: true, message: `User ${userId} has been deactivated.` };
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { isActive: false },
+      });
+      return { success: true, message: `User ${userId} has been deactivated.` };
+    } catch (error) {
+      logger.error(`Exception in adminDeactivateUser: ${error}`);
+      throw error;
+    }
   }
 
   async adminReactivateUser(userId: string): Promise<UserProfile | null> {
-    return this.getUserProfile(userId);
+    try {
+      const user = await prisma.user.update({
+        where: { id: userId },
+        data: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
+      logger.info(`User reactivated: ${userId}`);
+      return this.formatProfile(user);
+    } catch (error) {
+      logger.error(`Exception in adminReactivateUser: ${error}`);
+      return null;
+    }
   }
 }
 

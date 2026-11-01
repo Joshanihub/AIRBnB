@@ -1,7 +1,8 @@
-import { supabaseAdmin } from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 import { sendEmail } from './email.service.js';
 import { sendSms } from './sms.service.js';
+import { NotificationStatus } from '../generated/prisma/index.js';
 
 interface NotificationInput {
   user_id: string;
@@ -12,7 +13,7 @@ interface NotificationInput {
 }
 
 interface Notification {
-  id: number;
+  id: string;
   user_id: string;
   type: string;
   title: string;
@@ -32,31 +33,38 @@ class NotificationsService {
    */
   async createNotification(input: NotificationInput): Promise<Notification> {
     try {
-      const { data: notification, error } = await supabaseAdmin
-        .from('notifications')
-        .insert({
-          user_id: input.user_id,
+      const notification = await prisma.notification.create({
+        data: {
+          userId: input.user_id,
           type: input.type,
           title: input.title,
           message: input.message,
           data: input.data || null,
-          read: false,
-          created_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
+          status: NotificationStatus.UNREAD,
+          createdAt: new Date(),
+        },
+      });
 
-      if (error) {
-        logger.error('Failed to create notification', error);
-        throw new Error('Failed to create notification');
-      }
-
-      // Send email notification in background
-      this.sendEmailNotification(input);
-      this.sendSmsNotification(input);
+      // Send email and SMS notifications in background (don't await)
+      this.sendEmailNotification(input).catch(err =>
+        logger.error('Background email notification failed:', err)
+      );
+      this.sendSmsNotification(input).catch(err =>
+        logger.error('Background SMS notification failed:', err)
+      );
 
       logger.info(`Notification created for user ${input.user_id}`);
-      return notification;
+
+      return {
+        id: notification.id,
+        user_id: notification.userId,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        data: notification.data as Record<string, any> | null,
+        read: notification.status === NotificationStatus.READ,
+        created_at: notification.createdAt.toISOString(),
+      };
     } catch (error) {
       logger.error('Error in createNotification:', error);
       throw error;
@@ -72,26 +80,28 @@ class NotificationsService {
     offset: number = 0
   ): Promise<{ notifications: Notification[]; total: number }> {
     try {
-      const { count } = await supabaseAdmin
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId);
-
-      const { data: notifications, error } = await supabaseAdmin
-        .from('notifications')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-
-      if (error) {
-        logger.error('Failed to fetch notifications', error);
-        throw new Error('Failed to fetch notifications');
-      }
+      const [total, notifications] = await Promise.all([
+        prisma.notification.count({ where: { userId } }),
+        prisma.notification.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+      ]);
 
       return {
-        notifications: notifications || [],
-        total: count || 0,
+        notifications: notifications.map(n => ({
+          id: n.id,
+          user_id: n.userId,
+          type: n.type,
+          title: n.title,
+          message: n.message,
+          data: n.data as Record<string, any> | null,
+          read: n.status === NotificationStatus.READ,
+          created_at: n.createdAt.toISOString(),
+        })),
+        total,
       };
     } catch (error) {
       logger.error('Error in getUserNotifications:', error);
@@ -104,18 +114,14 @@ class NotificationsService {
    */
   async getUnreadCount(userId: string): Promise<number> {
     try {
-      const { count, error } = await supabaseAdmin
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('read', false);
+      const count = await prisma.notification.count({
+        where: {
+          userId,
+          status: NotificationStatus.UNREAD,
+        },
+      });
 
-      if (error) {
-        logger.error('Failed to fetch unread count', error);
-        throw new Error('Failed to fetch unread count');
-      }
-
-      return count || 0;
+      return count;
     } catch (error) {
       logger.error('Error in getUnreadCount:', error);
       throw error;
@@ -127,15 +133,10 @@ class NotificationsService {
    */
   async markAsRead(notificationId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('notifications')
-        .update({ read: true })
-        .eq('id', notificationId);
-
-      if (error) {
-        logger.error('Failed to mark notification as read', error);
-        throw new Error('Failed to mark notification as read');
-      }
+      await prisma.notification.update({
+        where: { id: notificationId },
+        data: { status: NotificationStatus.READ },
+      });
 
       logger.info(`Notification ${notificationId} marked as read`);
     } catch (error) {
@@ -149,16 +150,13 @@ class NotificationsService {
    */
   async markAllAsRead(userId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('notifications')
-        .update({ read: true })
-        .eq('user_id', userId)
-        .eq('read', false);
-
-      if (error) {
-        logger.error('Failed to mark all as read', error);
-        throw new Error('Failed to mark notifications as read');
-      }
+      await prisma.notification.updateMany({
+        where: {
+          userId,
+          status: NotificationStatus.UNREAD,
+        },
+        data: { status: NotificationStatus.READ },
+      });
 
       logger.info(`All notifications marked as read for user ${userId}`);
     } catch (error) {
@@ -172,15 +170,9 @@ class NotificationsService {
    */
   async deleteNotification(notificationId: string): Promise<void> {
     try {
-      const { error } = await supabaseAdmin
-        .from('notifications')
-        .delete()
-        .eq('id', notificationId);
-
-      if (error) {
-        logger.error('Failed to delete notification', error);
-        throw new Error('Failed to delete notification');
-      }
+      await prisma.notification.delete({
+        where: { id: notificationId },
+      });
 
       logger.info(`Notification ${notificationId} deleted`);
     } catch (error) {
@@ -194,24 +186,17 @@ class NotificationsService {
    */
   private async sendEmailNotification(input: NotificationInput): Promise<void> {
     try {
-      // Get user email
-      const { data: user } = await supabaseAdmin
-        .from('users')
-        .select('email, notification_preferences')
-        .eq('id', input.user_id)
-        .single();
+      const user = await prisma.user.findUnique({
+        where: { id: input.user_id },
+        select: { email: true },
+      });
 
       if (!user) {
         logger.warn(`User ${input.user_id} not found for email notification`);
         return;
       }
 
-      // Check if user wants emails for this notification type
-      const prefs = user.notification_preferences || {};
-      if (prefs[`email_${input.type}`] === false) {
-        logger.info(`User ${input.user_id} opted out of ${input.type} emails`);
-        return;
-      }
+      // TODO: Check notification preferences when added to schema
 
       await sendEmail({
         to: user.email,
@@ -230,28 +215,20 @@ class NotificationsService {
    */
   private async sendSmsNotification(input: NotificationInput): Promise<void> {
     try {
-      const { data: user } = await supabaseAdmin
-        .from('users')
-        .select('phone, phone_number, notification_preferences')
-        .eq('id', input.user_id)
-        .single();
+      const user = await prisma.user.findUnique({
+        where: { id: input.user_id },
+        select: { phone: true },
+      });
 
-      if (!user) {
-        logger.warn(`User ${input.user_id} not found for SMS notification`);
+      if (!user || !user.phone) {
+        logger.debug(`User ${input.user_id} has no phone number for SMS`);
         return;
       }
 
-      const phone = user.phone || user.phone_number;
-      if (!phone) return;
-
-      const prefs = user.notification_preferences || {};
-      if (prefs[`sms_${input.type}`] === false) {
-        logger.info(`User ${input.user_id} opted out of ${input.type} SMS`);
-        return;
-      }
+      // TODO: Check notification preferences when added to schema
 
       await sendSms({
-        to: phone,
+        to: user.phone,
         message: input.message,
       });
     } catch (error) {
@@ -264,162 +241,95 @@ class NotificationsService {
    */
   async notifyBookingConfirmed(bookingId: string): Promise<void> {
     try {
-      const { data: booking } = await supabaseAdmin
-        .from('bookings')
-        .select('user_id, room_id, check_in, check_out, total_amount')
-        .eq('id', bookingId)
-        .single();
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          room: {
+            select: { title: true, hostId: true },
+          },
+        },
+      });
 
       if (!booking) return;
 
-      const { data: room } = await supabaseAdmin
-        .from('rooms')
-        .select('name, host_id')
-        .eq('id', booking.room_id)
-        .single();
-
-      if (!room) return;
-
       // Notify guest
       await this.createNotification({
-        user_id: booking.user_id,
+        user_id: booking.guestId,
         type: 'booking',
         title: 'Booking Confirmed! 🎉',
-        message: `Your booking for ${room.name} from ${booking.check_in} to ${booking.check_out} is confirmed.`,
-        data: { booking_id: bookingId, room_id: booking.room_id },
+        message: `Your booking for ${booking.room.title} from ${booking.checkInDate.toLocaleDateString()} to ${booking.checkOutDate.toLocaleDateString()} is confirmed.`,
+        data: { booking_id: bookingId, room_id: booking.roomId },
       });
 
       // Notify host
       await this.createNotification({
-        user_id: room.host_id,
+        user_id: booking.room.hostId,
         type: 'booking',
         title: 'New Booking! 📅',
-        message: `You have a new booking for ${room.name} from ${booking.check_in} to ${booking.check_out}.`,
-        data: { booking_id: bookingId, room_id: booking.room_id },
+        message: `You have a new booking for ${booking.room.title} from ${booking.checkInDate.toLocaleDateString()} to ${booking.checkOutDate.toLocaleDateString()}.`,
+        data: { booking_id: bookingId, room_id: booking.roomId },
       });
     } catch (error) {
-      logger.error('Error in notifyBookingConfirmed:', error);
+      logger.error('Error notifying booking confirmation:', error);
     }
   }
 
   /**
-   * Send payment received notifications
+   * Send payment confirmation notification
    */
   async notifyPaymentReceived(paymentId: string): Promise<void> {
     try {
-      const { data: payment } = await supabaseAdmin
-        .from('payments')
-        .select('user_id, booking_id, amount')
-        .eq('id', paymentId)
-        .single();
+      const payment = await prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          booking: {
+            select: {
+              guestId: true,
+              room: { select: { title: true } },
+            },
+          },
+        },
+      });
 
-      if (!payment) return;
+      if (!payment || !payment.booking) return;
 
       await this.createNotification({
-        user_id: payment.user_id,
+        user_id: payment.booking.guestId,
         type: 'payment',
-        title: 'Payment Successful ✅',
-        message: `Payment of KES ${payment.amount} has been processed successfully.`,
-        data: { payment_id: paymentId, booking_id: payment.booking_id },
+        title: 'Payment Confirmed ✅',
+        message: `Your payment of ${payment.currency} ${payment.amount} for ${payment.booking.room.title} has been received.`,
+        data: { payment_id: paymentId, booking_id: payment.bookingId },
       });
     } catch (error) {
-      logger.error('Error in notifyPaymentReceived:', error);
+      logger.error('Error notifying payment received:', error);
     }
   }
 
   /**
-   * Send new message notifications
+   * Send new review notification
    */
-  async notifyNewMessage(messageId: string): Promise<void> {
+  async notifyNewReview(reviewId: string): Promise<void> {
     try {
-      const { data: message } = await supabaseAdmin
-        .from('messages')
-        .select('sender_id, recipient_id, content')
-        .eq('id', messageId)
-        .single();
-
-      if (!message) return;
-
-      const { data: sender } = await supabaseAdmin
-        .from('users')
-        .select('name')
-        .eq('id', message.sender_id)
-        .single();
-
-      if (!sender) return;
-
-      await this.createNotification({
-        user_id: message.recipient_id,
-        type: 'message',
-        title: `New message from ${sender.name}`,
-        message: message.content.substring(0, 100),
-        data: { message_id: messageId, sender_id: message.sender_id },
+      const review = await prisma.review.findUnique({
+        where: { id: reviewId },
+        include: {
+          room: {
+            select: { title: true, hostId: true },
+          },
+        },
       });
-    } catch (error) {
-      logger.error('Error in notifyNewMessage:', error);
-    }
-  }
-
-  /**
-   * Send review received notifications
-   */
-  async notifyReviewReceived(reviewId: string): Promise<void> {
-    try {
-      const { data: review } = await supabaseAdmin
-        .from('reviews')
-        .select('reviewer_id, room_id, rating, comment')
-        .eq('id', reviewId)
-        .single();
 
       if (!review) return;
 
-      const { data: room } = await supabaseAdmin
-        .from('rooms')
-        .select('host_id')
-        .eq('id', review.room_id)
-        .single();
-
-      if (!room) return;
-
-      const stars = '⭐'.repeat(review.rating);
-
       await this.createNotification({
-        user_id: room.host_id,
+        user_id: review.room.hostId,
         type: 'review',
-        title: `New Review ${stars}`,
-        message: review.comment.substring(0, 100),
-        data: { review_id: reviewId, room_id: review.room_id },
+        title: 'New Review ⭐',
+        message: `You received a ${review.rating}-star review for ${review.room.title}.`,
+        data: { review_id: reviewId, room_id: review.roomId },
       });
     } catch (error) {
-      logger.error('Error in notifyReviewReceived:', error);
-    }
-  }
-
-  /**
-   * Clear old notifications (cleanup task)
-   */
-  async clearOldNotifications(daysOld: number = 30): Promise<number> {
-    try {
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - daysOld);
-
-      const { data, error } = await supabaseAdmin
-        .from('notifications')
-        .delete()
-        .lt('created_at', cutoffDate.toISOString())
-        .select();
-
-      if (error) {
-        logger.error('Failed to clear old notifications', error);
-        throw new Error('Failed to clear old notifications');
-      }
-
-      const deleted = data?.length || 0;
-      logger.info(`Cleared ${deleted} old notifications`);
-      return deleted;
-    } catch (error) {
-      logger.error('Error in clearOldNotifications:', error);
-      throw error;
+      logger.error('Error notifying new review:', error);
     }
   }
 }

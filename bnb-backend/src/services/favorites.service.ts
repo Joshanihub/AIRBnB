@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 class FavoritesService {
@@ -7,31 +7,49 @@ class FavoritesService {
    */
   async getFavorites(userId: string): Promise<any[]> {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('SavedRoom')
-        .select(`
-          *,
-          Room:room_id(
-            id, title, description, price_per_night, currency, rating, review_count,
-            location_name, city, is_eco, room_images(url, is_primary)
-          )
-        `)
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        throw error;
-      }
+      const savedRooms = await prisma.savedRoom.findMany({
+        where: { userId },
+        include: {
+          room: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              pricePerNight: true,
+              currency: true,
+              avgRating: true,
+              reviewCount: true,
+              location: true,
+              city: true,
+              images: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
       // Format response to match frontend expectations
-      // Frontend expects each item to have { type: 'room', item_id: id, item: Room }
-      return (data || []).map((savedRoom: any) => ({
+      return savedRooms.map((savedRoom: any) => ({
         id: savedRoom.id,
-        user_id: savedRoom.user_id,
+        user_id: savedRoom.userId,
         type: 'room',
-        item_id: savedRoom.room_id,
-        item: savedRoom.Room,
-        created_at: savedRoom.created_at,
+        item_id: savedRoom.roomId,
+        item: {
+          id: savedRoom.room.id,
+          title: savedRoom.room.title,
+          description: savedRoom.room.description,
+          price_per_night: savedRoom.room.pricePerNight,
+          currency: savedRoom.room.currency,
+          rating: savedRoom.room.avgRating,
+          review_count: savedRoom.room.reviewCount,
+          location_name: savedRoom.room.location,
+          city: savedRoom.room.city,
+          room_images: savedRoom.room.images.map((url: string, idx: number) => ({
+            url,
+            is_primary: idx === 0,
+          })),
+        },
+        created_at: savedRoom.createdAt.toISOString(),
       }));
     } catch (err) {
       logger.error(`Get favorites failed: ${err}`);
@@ -48,20 +66,14 @@ class FavoritesService {
         throw new Error('Only room favorites are supported');
       }
 
-      const { data, error } = await supabaseAdmin
-        .from('SavedRoom')
-        .insert({
-          user_id: userId,
-          room_id: itemId,
-        })
-        .select('*')
-        .single();
+      const savedRoom = await prisma.savedRoom.create({
+        data: {
+          userId,
+          roomId: String(itemId),
+        },
+      });
 
-      if (error) {
-        throw error;
-      }
-
-      return data;
+      return savedRoom;
     } catch (err) {
       logger.error(`Add favorite failed: ${err}`);
       throw err;
@@ -77,14 +89,12 @@ class FavoritesService {
         throw new Error('Only room favorites are supported');
       }
 
-      const { error } = await supabaseAdmin
-        .from('SavedRoom')
-        .delete()
-        .match({ user_id: userId, room_id: itemId });
-
-      if (error) {
-        throw error;
-      }
+      await prisma.savedRoom.deleteMany({
+        where: {
+          userId,
+          roomId: String(itemId),
+        },
+      });
     } catch (err) {
       logger.error(`Remove favorite failed: ${err}`);
       throw err;
