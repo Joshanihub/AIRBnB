@@ -1,12 +1,15 @@
 /**
  * Auth Service - Password Management
  * Handles password changes, resets, and verification
+ * Migrated from Supabase to Prisma + bcrypt
  */
 
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
+import authService from './auth.service.js';
 import { validatePassword } from '../utils/password-validator.js';
 import logger from '../utils/logger.js';
 import { sendEmail } from './email.service.js';
+import crypto from 'crypto';
 
 interface ChangePasswordResult {
   success: boolean;
@@ -37,13 +40,22 @@ export async function changePassword(
       };
     }
 
-    // Verify current password by attempting to sign in
-    const { data: verifyData, error: verifyError } = await supabaseAdmin.auth.signInWithPassword({
-      email: userEmail,
-      password: currentPassword,
+    // Verify current password
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
     });
 
-    if (verifyError || !verifyData.user) {
+    if (!user || !user.passwordHash) {
+      logger.warn(`[PASSWORD_CHANGE] User ${userId} not found or has no password`);
+      return {
+        success: false,
+        message: 'Current password is incorrect',
+      };
+    }
+
+    const isValid = await authService.verifyPassword(currentPassword, user.passwordHash);
+    if (!isValid) {
       logger.warn(`[PASSWORD_CHANGE] Current password verification failed for ${userId}`);
       return {
         success: false,
@@ -51,18 +63,8 @@ export async function changePassword(
       };
     }
 
-    // Update password in Supabase Auth
-    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-      password: newPassword,
-    });
-
-    if (updateError) {
-      logger.error(`[PASSWORD_CHANGE] Failed to update password for ${userId}:`, updateError);
-      return {
-        success: false,
-        message: 'Failed to update password. Please try again.',
-      };
-    }
+    // Update password
+    await authService.updatePassword(userId, currentPassword, newPassword);
 
     // Log the password change action
     await logPasswordChange(userId, 'password_changed', userEmail);
@@ -93,18 +95,48 @@ export async function requestPasswordReset(email: string): Promise<ChangePasswor
   try {
     logger.info(`[PASSWORD_RESET_REQUEST] Initiated for email: ${email}`);
 
-    const { error } = await supabaseAdmin.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?type=recovery`,
+    // Check if user exists
+    const user = await prisma.user.findUnique({
+      where: { email },
     });
 
-    if (error) {
-      logger.warn(`[PASSWORD_RESET_REQUEST] Failed for ${email}:`, error);
-      // Don't reveal whether email exists (security best practice)
+    // Always return success message (security best practice - don't reveal if email exists)
+    if (!user) {
+      logger.info(`[PASSWORD_RESET_REQUEST] Email not found: ${email} (security: returning success)`);
       return {
         success: true,
         message: 'If an account exists with this email, you will receive a password reset link.',
       };
     }
+
+    // Generate reset token (valid for 1 hour)
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour
+
+    // Store token in database
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetToken: resetToken,
+        resetTokenExpiry: resetTokenExpiry,
+      },
+    });
+
+    // Send reset email
+    const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password?token=${resetToken}`;
+
+    await sendEmail({
+      to: email,
+      subject: 'Reset your Hearth password',
+      text: `Click this link to reset your password: ${resetUrl}\n\nThis link expires in 1 hour.\n\nIf you did not request this, please ignore this email.`,
+      html: `
+        <h2>Reset Your Password</h2>
+        <p>Click the link below to reset your Hearth account password:</p>
+        <p><a href="${resetUrl}">Reset Password</a></p>
+        <p>This link expires in 1 hour.</p>
+        <p>If you did not request this, please ignore this email.</p>
+      `,
+    });
 
     logger.info(`[PASSWORD_RESET_REQUEST] ✓ Email sent to ${email}`);
 
@@ -141,36 +173,39 @@ export async function resetPasswordWithToken(
       };
     }
 
-    // Verify the recovery token and update password
-    const { data, error } = await supabaseAdmin.auth.verifyOtp({
-      email: '',
-      token: token,
-      type: 'recovery',
+    // Find user with this token
+    const user = await prisma.user.findFirst({
+      where: {
+        resetToken: token,
+        resetTokenExpiry: {
+          gt: new Date(), // Token must not be expired
+        },
+      },
     });
 
-    if (error) {
-      logger.warn('[PASSWORD_RESET_TOKEN] Token verification failed:', error);
+    if (!user) {
+      logger.warn('[PASSWORD_RESET_TOKEN] Token invalid or expired');
       return {
         success: false,
         message: 'Reset link is invalid or expired. Please request a new one.',
       };
     }
 
-    // Update password — use updateUserById with the resolved userId
-    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-      data.user?.id || '',
-      { password: newPassword }
-    );
+    // Reset password and clear token
+    await authService.resetPassword(user.id, newPassword);
 
-    if (updateError) {
-      logger.error('[PASSWORD_RESET_TOKEN] Password update failed:', updateError);
-      return {
-        success: false,
-        message: 'Failed to reset password. Please try again.',
-      };
-    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetToken: null,
+        resetTokenExpiry: null,
+      },
+    });
 
-    logger.info(`[PASSWORD_RESET_TOKEN] ✓ Password reset successful`);
+    // Log the action
+    await logPasswordChange(user.id, 'password_reset_completed', user.email);
+
+    logger.info(`[PASSWORD_RESET_TOKEN] ✓ Password reset successful for user ${user.id}`);
 
     return {
       success: true,
@@ -197,27 +232,18 @@ export async function adminResetUserPassword(
   try {
     logger.info(`[ADMIN_PASSWORD_RESET] Initiated by admin ${adminId} for user ${userId}`);
 
-    // Send password reset email
-    const { error } = await supabaseAdmin.auth.resetPasswordForEmail(userEmail, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?type=recovery`,
-    });
+    // Trigger the normal password reset flow
+    const result = await requestPasswordReset(userEmail);
 
-    if (error) {
-      logger.error(`[ADMIN_PASSWORD_RESET] Failed for ${userId}:`, error);
-      return {
-        success: false,
-        message: 'Failed to send password reset email',
-      };
+    if (result.success) {
+      // Log the admin action
+      await logPasswordChange(userId, 'admin_reset_requested', userEmail, adminId);
+      logger.info(`[ADMIN_PASSWORD_RESET] ✓ Reset email sent to ${userEmail}`);
     }
 
-    // Log the admin action
-    await logPasswordChange(userId, 'admin_reset_requested', userEmail, adminId);
-
-    logger.info(`[ADMIN_PASSWORD_RESET] ✓ Reset email sent to ${userEmail}`);
-
     return {
-      success: true,
-      message: 'Password reset email sent to user',
+      success: result.success,
+      message: result.success ? 'Password reset email sent to user' : 'Failed to send password reset email',
     };
   } catch (error) {
     logger.error(`[ADMIN_PASSWORD_RESET] Error for ${userId}:`, error);
@@ -238,15 +264,17 @@ async function logPasswordChange(
   performedBy?: string
 ) {
   try {
-    await supabaseAdmin.from('audit_logs').insert({
-      user_id: userId,
-      action,
-      performed_by: performedBy || userId,
-      details: {
-        email: userEmail,
-        timestamp: new Date().toISOString(),
+    await prisma.auditLog.create({
+      data: {
+        userId: userId,
+        action,
+        details: {
+          email: userEmail,
+          timestamp: new Date().toISOString(),
+          performedBy: performedBy || userId,
+        },
+        createdAt: new Date(),
       },
-      created_at: new Date().toISOString(),
     });
   } catch (error) {
     logger.error(`[AUDIT_LOG] Failed to log password change:`, error);

@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
+    "ignoreDeprecations": "5.0",
     "target": "ES2022",
     "module": "ES2022",
     "lib": [
@@ -69,6 +69,7 @@
     "node_modules",
     "**/*.spec.ts",
     "dist/**/*",
-    "src/**/*.js"
+    "src/**/*.js",
+    "instrument.js"
   ]
 }

@@ -1,15 +1,17 @@
-import supabaseAdmin from '../config/supabase.js';
+import PrismaService from '../services/prisma.service.js';
 import logger from './logger.js';
 
 export const checkDatabaseConnection = async () => {
   try {
-    const { error } = await supabaseAdmin.from('users').select('id', { count: 'exact', head: true });
-    if (error) throw error;
-    logger.info('Supabase connection successful');
-    return true;
+    const isConnected = await PrismaService.checkConnection();
+    if (isConnected) {
+      logger.info('Neon PostgreSQL connection successful');
+      return true;
+    } else {
+      throw new Error('Database connection check failed');
+    }
   } catch (error) {
-    logger.error('Supabase connection failed:', error);
+    logger.error('Neon PostgreSQL connection failed:', error);
     return false;
   }
 };
-

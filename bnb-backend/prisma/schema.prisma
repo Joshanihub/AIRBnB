@@ -1,13 +1,444 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Hearth Database Schema - Neon PostgreSQL
+// Complete migration from Supabase to Neon using Prisma
 
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// Enums
+enum Role {
+  CLIENT
+  HOST
+  ADMIN
+  SUPER_ADMIN
+  GATEKEEPER
+  STAFF
+}
+
+enum RoomStatus {
+  DRAFT
+  PUBLISHED
+  BANNED
+  INACTIVE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  SUCCESS
+}
+
+enum PaymentMethod {
+  MPESA
+  CARD
+  BANK_TRANSFER
+  CASH
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+}
+
+enum CoHostInvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  TRIALING
+}
+
+enum SubscriptionPlan {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+// Core Models
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  name              String?
+  phone             String?
+  avatar            String?
+  role              Role      @default(CLIENT)
+  isActive          Boolean   @default(true) @map("is_active")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  phoneVerified     Boolean   @default(false) @map("phone_verified")
+  verificationData  Json?     @map("verification_data")
+  
+  // Password (hashed)
+  passwordHash      String?   @map("password_hash")
+  
+  // Password Reset
+  resetToken        String?   @unique @map("reset_token")
+  resetTokenExpiry  DateTime? @map("reset_token_expiry")
+  
+  // Timestamps
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  lastLoginAt       DateTime? @map("last_login_at")
+  
+  // Relations
+  hostedRooms       Room[]    @relation("HostedRooms")
+  bookingsAsGuest   Booking[] @relation("GuestBookings")
+  bookingsAsHost    Booking[] @relation("HostBookings")
+  reviews           Review[]  @relation("UserReviews")
+  payments          Payment[]
+  sentMessages      Message[] @relation("SentMessages")
+  receivedMessages  Message[] @relation("ReceivedMessages")
+  notifications     Notification[]
+  savedRooms        SavedRoom[]
+  coHostPermissions CoHostPermission[] @relation("CoHost")
+  hostPermissions   CoHostPermission[] @relation("PropertyHost")
+  sentInvitations   CoHostInvitation[] @relation("InvitationSender")
+  receivedInvitations CoHostInvitation[] @relation("InvitationReceiver")
+  subscription      Subscription?
+  auditLogs         AuditLog[]
+  
+  @@map("users")
+}
+
+model Room {
+  id              String      @id @default(uuid())
+  hostId          String      @map("host_id")
+  title           String
+  description     String?
+  pricePerNight   Decimal     @map("price_per_night") @db.Decimal(10, 2)
+  currency        String      @default("KES")
+  location        String?
+  city            String?
+  country         String      @default("Kenya")
+  latitude        Decimal?    @db.Decimal(10, 8)
+  longitude       Decimal?    @db.Decimal(11, 8)
+  maxGuests       Int         @default(1) @map("max_guests")
+  bedrooms        Int         @default(1)
+  bathrooms       Int         @default(1)
+  amenities       String[]    @default([])
+  images          String[]    @default([])
+  status          RoomStatus  @default(DRAFT)
+  isActive        Boolean     @default(true) @map("is_active")
+  avgRating       Decimal?    @map("avg_rating") @db.Decimal(3, 2)
+  reviewCount     Int         @default(0) @map("review_count")
+  category        String?
+  basePrice       Decimal?    @map("base_price") @db.Decimal(10, 2)
+  minPrice        Decimal?    @map("min_price") @db.Decimal(10, 2)
+  maxPrice        Decimal?    @map("max_price") @db.Decimal(10, 2)
+  smartPricingEnabled Boolean @default(false) @map("smart_pricing_enabled")
+  
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  
+  // Relations
+  host            User        @relation("HostedRooms", fields: [hostId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+  reviews         Review[]
+  savedBy         SavedRoom[]
+  
+  @@index([hostId])
+  @@index([status])
+  @@index([city])
+  @@index([country])
+  @@map("rooms")
+}
+
+model Booking {
+  id             String         @id @default(uuid())
+  roomId         String         @map("room_id")
+  guestId        String         @map("guest_id")
+  hostId         String         @map("host_id")
+  checkIn        DateTime       @map("check_in")
+  checkOut       DateTime       @map("check_out")
+  guests         Int            @default(1)
+  totalPrice     Decimal        @map("total_price") @db.Decimal(10, 2)
+  currency       String         @default("KES")
+  status         BookingStatus  @default(PENDING)
+  paymentStatus  PaymentStatus  @default(PENDING) @map("payment_status")
+  notes          String?
+  
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  
+  // Relations
+  room           Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  guest          User           @relation("GuestBookings", fields: [guestId], references: [id], onDelete: Cascade)
+  host           User           @relation("HostBookings", fields: [hostId], references: [id])
+  reviews        Review[]
+  payments       Payment[]
+  
+  @@index([roomId])
+  @@index([guestId])
+  @@index([hostId])
+  @@index([status])
+  @@index([checkIn])
+  @@index([checkOut])
+  @@map("bookings")
+}
+
+model Review {
+  id          String       @id @default(uuid())
+  bookingId   String       @map("booking_id")
+  roomId      String       @map("room_id")
+  reviewerId  String       @map("reviewer_id")
+  rating      Int
+  comment     String?
+  status      ReviewStatus @default(PUBLISHED)
+  
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  
+  // Relations
+  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reviewer    User         @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: Cascade)
+  
+  @@unique([bookingId, reviewerId])
+  @@index([roomId])
+  @@index([reviewerId])
+  @@map("reviews")
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  bookingId    String        @map("booking_id")
+  userId       String        @map("user_id")
+  amount       Decimal       @db.Decimal(10, 2)
+  currency     String        @default("KES")
+  method       PaymentMethod
+  status       PaymentStatus @default(PENDING)
+  providerRef  String?       @map("provider_ref")
+  
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  
+  // Relations
+  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([bookingId])
+  @@index([userId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String   @map("conversation_id")
+  senderId       String   @map("sender_id")
+  receiverId     String   @map("receiver_id")
+  content        String
+  isRead         Boolean  @default(false) @map("is_read")
+  
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  sender         User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver       User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([isRead])
+  @@map("messages")
+}
+
+model Notification {
+  id        String             @id @default(uuid())
+  userId    String             @map("user_id")
+  type      String
+  title     String
+  message   String
+  status    NotificationStatus @default(UNREAD)
+  data      Json?
+  
+  createdAt DateTime           @default(now()) @map("created_at")
+  readAt    DateTime?          @map("read_at")
+  
+  // Relations
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([status])
+  @@map("notifications")
+}
+
+model SavedRoom {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  roomId    String   @map("room_id")
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, roomId])
+  @@index([userId])
+  @@index([roomId])
+  @@map("saved_rooms")
+}
+
+model CoHostPermission {
+  id                String   @id @default(uuid())
+  hostId            String   @map("host_id")
+  coHostId          String   @map("co_host_id")
+  canManageBookings Boolean  @default(false) @map("can_manage_bookings")
+  canManagePricing  Boolean  @default(false) @map("can_manage_pricing")
+  canManageCalendar Boolean  @default(false) @map("can_manage_calendar")
+  canViewEarnings   Boolean  @default(false) @map("can_view_earnings")
+  
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  host              User     @relation("PropertyHost", fields: [hostId], references: [id], onDelete: Cascade)
+  coHost            User     @relation("CoHost", fields: [coHostId], references: [id], onDelete: Cascade)
+  
+  @@unique([hostId, coHostId])
+  @@index([hostId])
+  @@index([coHostId])
+  @@map("co_host_permissions")
+}
+
+model CoHostInvitation {
+  id                 String                  @id @default(uuid())
+  hostId             String                  @map("host_id")
+  inviteeEmail       String                  @map("invitee_email")
+  inviteeId          String?                 @map("invitee_id")
+  initialPermissions Json                    @map("initial_permissions")
+  status             CoHostInvitationStatus  @default(PENDING)
+  acceptedAt         DateTime?               @map("accepted_at")
+  
+  createdAt          DateTime                @default(now()) @map("created_at")
+  expiresAt          DateTime                @map("expires_at")
+  
+  // Relations
+  host               User                    @relation("InvitationSender", fields: [hostId], references: [id], onDelete: Cascade)
+  invitee            User?                   @relation("InvitationReceiver", fields: [inviteeId], references: [id], onDelete: SetNull)
+  
+  @@index([hostId])
+  @@index([inviteeEmail])
+  @@index([inviteeId])
+  @@index([status])
+  @@map("co_host_invitations")
+}
+
+model Payout {
+  id        String   @id @default(uuid())
+  hostId    String   @map("host_id")
+  amount    Decimal  @db.Decimal(10, 2)
+  currency  String   @default("KES")
+  status    String
+  reference String?
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  paidAt    DateTime? @map("paid_at")
+  
+  @@index([hostId])
+  @@index([status])
+  @@map("payouts")
+}
+
+model Subscription {
+  id          String             @id @default(uuid())
+  userId      String             @unique @map("user_id")
+  plan        SubscriptionPlan   @default(FREE)
+  status      SubscriptionStatus @default(ACTIVE)
+  startDate   DateTime           @map("start_date")
+  endDate     DateTime?          @map("end_date")
+  
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  
+  // Relations
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([status])
+  @@map("subscriptions")
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  categoryId  String?  @map("category_id")
+  amount      Decimal  @db.Decimal(10, 2)
+  description String
+  date        DateTime
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  @@index([categoryId])
+  @@index([date])
+  @@map("expenses")
+}
+
+model ExpenseCategory {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  @@map("expense_categories")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  action    String
+  details   Json?
+  ipAddress String?  @map("ip_address")
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// Additional profile table for backwards compatibility (can be merged later)
+model Profile {
+  id          String   @id @default(uuid())
+  userId      String?  @unique @map("user_id")
+  email       String   @unique
+  fullName    String?  @map("full_name")
+  phoneNumber String?  @map("phone_number")
+  role        Role     @default(CLIENT)
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  @@map("profiles")
 }
