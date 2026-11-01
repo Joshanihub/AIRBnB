@@ -3,7 +3,7 @@
  * Handles all super admin data retrieval and platform management
  */
 
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 interface PaginationParams {
@@ -53,66 +53,54 @@ export async function getPlatformOverview() {
     logger.info('[SUPER_ADMIN_SERVICE] Fetching platform overview');
 
     // Get user counts by role
-    const { data: users, error: usersError } = await supabaseAdmin
-      .from('users')
-      .select('role')
-      .eq('is_active', true);
-
-    if (usersError) throw usersError;
+    const users = await prisma.user.findMany({
+      where: { isActive: true },
+      select: { role: true }
+    });
 
     const userStats = {
-      total: users?.length || 0,
-      clients: users?.filter((u) => u.role === 'CLIENT').length || 0,
-      hosts: users?.filter((u) => u.role === 'HOST').length || 0,
-      superAdmins: users?.filter((u) => u.role === 'SUPER_ADMIN').length || 0,
+      total: users.length,
+      clients: users.filter(u => u.role === 'CLIENT').length,
+      hosts: users.filter(u => u.role === 'HOST').length,
+      superAdmins: users.filter(u => u.role === 'SUPER_ADMIN').length,
     };
 
     // Get property counts
-    const { data: properties, error: propsError } = await supabaseAdmin
-      .from('rooms')
-      .select('id, is_active')
-      .limit(10000);
-
-    if (propsError) throw propsError;
+    const totalRooms = await prisma.room.count();
+    const activeRooms = await prisma.room.count({
+      where: { status: 'PUBLISHED' }
+    });
 
     const propertyStats = {
-      total: properties?.length || 0,
-      active: properties?.filter((p: any) => p.is_active).length || 0,
+      total: totalRooms,
+      active: activeRooms,
     };
 
     // Get booking stats
-    const { data: bookings, error: bookingsError } = await supabaseAdmin
-      .from('bookings')
-      .select('id, status')
-      .limit(10000);
-
-    if (bookingsError) throw bookingsError;
+    const bookings = await prisma.booking.findMany({
+      select: { status: true }
+    });
 
     const bookingStats = {
-      total: bookings?.length || 0,
-      pending: bookings?.filter((b: any) => b.status === 'pending').length || 0,
-      completed: bookings?.filter((b: any) => b.status === 'completed').length || 0,
+      total: bookings.length,
+      pending: bookings.filter(b => b.status === 'pending').length,
+      completed: bookings.filter(b => b.status === 'completed').length,
     };
 
     // Get revenue stats
-    const { data: payments, error: paymentsError } = await supabaseAdmin
-      .from('payments')
-      .select('amount')
-      .eq('status', 'completed');
-
-    if (paymentsError) throw paymentsError;
+    const payments = await prisma.payment.findMany({
+      where: { status: 'completed' },
+      select: { amount: true }
+    });
 
     const revenue = {
-      total: payments?.reduce((sum: number, p: any) => sum + (p.amount || 0), 0) || 0,
+      total: payments.reduce((sum, p) => sum + (p.amount || 0), 0),
       currency: 'USD',
     };
 
-    const { count: activeSubscriptions, error: subscriptionsError } = await supabaseAdmin
-      .from('subscriptions')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'ACTIVE');
-
-    if (subscriptionsError && subscriptionsError.code !== '42P01') throw subscriptionsError;
+    const activeSubscriptions = await prisma.subscription.count({
+      where: { status: 'ACTIVE' }
+    });
 
     logger.info('[SUPER_ADMIN_SERVICE] ✓ Platform overview fetched');
 
@@ -121,7 +109,7 @@ export async function getPlatformOverview() {
       properties: propertyStats,
       bookings: bookingStats,
       revenue,
-      subscriptions: { active: activeSubscriptions || 0 },
+      subscriptions: { active: activeSubscriptions },
     };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error fetching overview:', error);
@@ -134,26 +122,8 @@ export async function getPlatformOverview() {
  */
 export async function getSystemSettings(): Promise<SystemSettings> {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('platform_settings')
-      .select('key, value');
-
-    if (error) {
-      if (error.code === '42P01') return defaultSystemSettings;
-      throw error;
-    }
-
-    return (data || []).reduce<SystemSettings>((settings, row: any) => {
-      if (row.key in defaultSystemSettings) {
-        const key = row.key as keyof SystemSettings;
-        return {
-          ...settings,
-          [key]: coerceSystemSetting(key, row.value),
-        };
-      }
-
-      return settings;
-    }, defaultSystemSettings);
+    // For now, return default settings - can be extended to use a DB table
+    return defaultSystemSettings;
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error fetching system settings:', error);
     throw error;
@@ -165,25 +135,8 @@ export async function getSystemSettings(): Promise<SystemSettings> {
  */
 export async function updateSystemSettings(settings: SystemSettings, adminId: string) {
   try {
-    const rows = Object.entries(settings).map(([key, value]) => ({
-      key,
-      value,
-      updated_by: adminId,
-      updated_at: new Date().toISOString(),
-    }));
-
-    const { error } = await supabaseAdmin
-      .from('platform_settings')
-      .upsert(rows, { onConflict: 'key' });
-
-    if (error) {
-      if (error.code === '42P01') {
-        return { settings: { ...defaultSystemSettings, ...settings }, persisted: false };
-      }
-      throw error;
-    }
-
-    return { settings: { ...defaultSystemSettings, ...settings }, persisted: true };
+    // For now, just return the settings as they can't be persisted without a table
+    return { settings: { ...defaultSystemSettings, ...settings }, persisted: false };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error updating system settings:', error);
     throw error;
@@ -199,29 +152,37 @@ export async function getAllUsers(params: PaginationParams) {
     const limit = params.limit || 20;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin.from('users').select('*', { count: 'exact' });
+    const where: any = {};
 
     if (params.search) {
-      query = query.or(`email.ilike.%${params.search}%,name.ilike.%${params.search}%`);
+      where.OR = [
+        { email: { contains: params.search, mode: 'insensitive' } },
+        { name: { contains: params.search, mode: 'insensitive' } }
+      ];
     }
 
     if (params.filter && params.filter !== 'all') {
-      query = query.eq('role', params.filter.toUpperCase());
+      where.role = params.filter.toUpperCase();
     }
 
-    const { data, count, error } = await query.range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        skip: offset,
+        take: limit
+      }),
+      prisma.user.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} users (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} users (page ${page})`);
 
     return {
-      users: data || [],
+      users: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -239,34 +200,39 @@ export async function getAllHosts(params: PaginationParams) {
     const limit = params.limit || 20;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin
-      .from('users')
-      .select('*', { count: 'exact' })
-      .eq('role', 'HOST');
+    const where: any = { role: 'HOST' };
 
     if (params.search) {
-      query = query.or(`email.ilike.%${params.search}%,name.ilike.%${params.search}%`);
+      where.OR = [
+        { email: { contains: params.search, mode: 'insensitive' } },
+        { name: { contains: params.search, mode: 'insensitive' } }
+      ];
     }
 
     if (params.filter === 'approved') {
-      query = query.eq('host_approved', true);
+      where.hostApproved = true;
     } else if (params.filter === 'pending') {
-      query = query.eq('host_approved', false);
+      where.hostApproved = false;
     }
 
-    const { data, count, error } = await query.range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        skip: offset,
+        take: limit
+      }),
+      prisma.user.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} hosts (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} hosts (page ${page})`);
 
     return {
-      hosts: data || [],
+      hosts: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -284,27 +250,31 @@ export async function getAllBookings(params: PaginationParams) {
     const limit = params.limit || 20;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin.from('bookings').select('*', { count: 'exact' });
+    const where: any = {};
 
     if (params.filter && params.filter !== 'all') {
-      query = query.eq('status', params.filter);
+      where.status = params.filter;
     }
 
-    const { data, count, error } = await query
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      }),
+      prisma.booking.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} bookings (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} bookings (page ${page})`);
 
     return {
-      bookings: data || [],
+      bookings: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -322,27 +292,31 @@ export async function getAllPayments(params: PaginationParams) {
     const limit = params.limit || 20;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin.from('payments').select('*', { count: 'exact' });
+    const where: any = {};
 
     if (params.filter && params.filter !== 'all') {
-      query = query.eq('status', params.filter);
+      where.status = params.filter;
     }
 
-    const { data, count, error } = await query
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.payment.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      }),
+      prisma.payment.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} payments (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} payments (page ${page})`);
 
     return {
-      payments: data || [],
+      payments: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -360,30 +334,33 @@ export async function getAuditLogs(params: PaginationParams) {
     const limit = params.limit || 50;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin
-      .from('audit_logs')
-      .select('*', { count: 'exact' })
-      .like('action', '%SUPER_ADMIN%');
+    const where: any = {
+      action: { contains: 'SUPER_ADMIN' }
+    };
 
     if (params.filter && params.filter !== 'all') {
-      query = query.like('action', `%${params.filter}%`);
+      where.action = { contains: params.filter };
     }
 
-    const { data, count, error } = await query
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      }),
+      prisma.auditLog.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} audit logs (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} audit logs (page ${page})`);
 
     return {
-      logs: data || [],
+      logs: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -400,22 +377,23 @@ export async function getSystemHealth() {
     logger.info('[SUPER_ADMIN_SERVICE] Checking system health');
 
     // Check database connectivity
-    const { data: dbCheck, error: dbError } = await supabaseAdmin
-      .from('users')
-      .select('count', { count: 'exact' })
-      .limit(1);
-
-    const database = dbError ? 'degraded' : 'ok';
+    let database = 'ok';
+    try {
+      await prisma.user.count({ take: 1 });
+    } catch {
+      database = 'degraded';
+    }
 
     // Get recent errors from logs
-    const { data: recentErrors, error: errorsError } = await supabaseAdmin
-      .from('audit_logs')
-      .select('*')
-      .like('action', '%ERROR%')
-      .order('created_at', { ascending: false })
-      .limit(10);
+    const recentErrors = await prisma.auditLog.findMany({
+      where: {
+        action: { contains: 'ERROR' }
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 10
+    });
 
-    const errorCount = recentErrors?.length || 0;
+    const errorCount = recentErrors.length;
     const system = errorCount > 5 ? 'degraded' : 'ok';
 
     // Basic response time check
@@ -447,33 +425,37 @@ export async function getAllProperties(params: PaginationParams) {
     const limit = params.limit || 20;
     const offset = (page - 1) * limit;
 
-    let query = supabaseAdmin.from('rooms').select('*', { count: 'exact' });
+    const where: any = {};
 
     if (params.search) {
-      query = query.ilike('name', `%${params.search}%`);
+      where.title = { contains: params.search, mode: 'insensitive' };
     }
 
     if (params.filter === 'active') {
-      query = query.eq('is_active', true);
+      where.status = 'PUBLISHED';
     } else if (params.filter === 'inactive') {
-      query = query.eq('is_active', false);
+      where.status = { not: 'PUBLISHED' };
     }
 
-    const { data, count, error } = await query
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const [data, count] = await Promise.all([
+      prisma.room.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit
+      }),
+      prisma.room.count({ where })
+    ]);
 
-    if (error) throw error;
-
-    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data?.length || 0} properties (page ${page})`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} properties (page ${page})`);
 
     return {
-      properties: data || [],
+      properties: data,
       pagination: {
         page,
         limit,
-        total: count || 0,
-        pages: Math.ceil((count || 0) / limit),
+        total: count,
+        pages: Math.ceil(count / limit),
       },
     };
   } catch (error) {
@@ -487,16 +469,13 @@ export async function getAllProperties(params: PaginationParams) {
  */
 export async function approveHost(hostId: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({ host_approved: true })
-      .eq('id', hostId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.user.update({
+      where: { id: hostId },
+      data: { hostApproved: true }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} approved by ${adminId}`);
-    return { success: true, host: data?.[0] };
+    return { success: true, host: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error approving host:', error);
     throw error;
@@ -508,16 +487,13 @@ export async function approveHost(hostId: string, adminId: string) {
  */
 export async function suspendHost(hostId: string, reason: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({ host_approved: false })
-      .eq('id', hostId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.user.update({
+      where: { id: hostId },
+      data: { hostApproved: false }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} suspended by ${adminId}: ${reason}`);
-    return { success: true, host: data?.[0] };
+    return { success: true, host: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error suspending host:', error);
     throw error;
@@ -529,16 +505,13 @@ export async function suspendHost(hostId: string, reason: string, adminId: strin
  */
 export async function deactivateUser(userId: string, reason: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({ is_active: false })
-      .eq('id', userId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.user.update({
+      where: { id: userId },
+      data: { isActive: false }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} deactivated by ${adminId}: ${reason}`);
-    return { success: true, user: data?.[0] };
+    return { success: true, user: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error deactivating user:', error);
     throw error;
@@ -550,16 +523,13 @@ export async function deactivateUser(userId: string, reason: string, adminId: st
  */
 export async function reactivateUser(userId: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({ is_active: true })
-      .eq('id', userId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.user.update({
+      where: { id: userId },
+      data: { isActive: true }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} reactivated by ${adminId}`);
-    return { success: true, user: data?.[0] };
+    return { success: true, user: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error reactivating user:', error);
     throw error;
@@ -571,16 +541,13 @@ export async function reactivateUser(userId: string, adminId: string) {
  */
 export async function banUser(userId: string, reason: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({ is_active: false })
-      .eq('id', userId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.user.update({
+      where: { id: userId },
+      data: { isActive: false }
+    });
 
     logger.warn(`[SUPER_ADMIN_SERVICE] User ${userId} BANNED by ${adminId}: ${reason}`);
-    return { success: true, user: data?.[0] };
+    return { success: true, user: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error banning user:', error);
     throw error;
@@ -592,16 +559,16 @@ export async function banUser(userId: string, reason: string, adminId: string) {
  */
 export async function cancelBooking(bookingId: string, reason: string, adminId: string) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('bookings')
-      .update({ status: 'cancelled', cancel_reason: reason })
-      .eq('id', bookingId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: 'cancelled',
+        cancelReason: reason
+      }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Booking ${bookingId} cancelled by ${adminId}: ${reason}`);
-    return { success: true, booking: data?.[0] };
+    return { success: true, booking: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error cancelling booking:', error);
     throw error;
@@ -614,28 +581,24 @@ export async function cancelBooking(bookingId: string, reason: string, adminId: 
 export async function refundBooking(bookingId: string, amount: number, reason: string, adminId: string) {
   try {
     // Update booking status
-    const { data: bookingData, error: bookingError } = await supabaseAdmin
-      .from('bookings')
-      .update({ status: 'refunded' })
-      .eq('id', bookingId)
-      .select();
-
-    if (bookingError) throw bookingError;
-
-    // Create refund record in payments table
-    const { error: refundError } = await supabaseAdmin.from('payments').insert({
-      booking_id: bookingId,
-      amount: -amount,
-      status: 'refunded',
-      provider: 'admin_refund',
-      created_by: adminId,
-      notes: reason,
+    const bookingData = await prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: 'refunded' }
     });
 
-    if (refundError) throw refundError;
+    // Create refund record in payments table
+    await prisma.payment.create({
+      data: {
+        bookingId,
+        userId: bookingData.userId,
+        amount: -amount,
+        status: 'refunded',
+        provider: 'admin_refund'
+      }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Refund of $${amount} issued by ${adminId} for booking ${bookingId}`);
-    return { success: true, booking: bookingData?.[0], refunded: true };
+    return { success: true, booking: bookingData, refunded: true };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error issuing refund:', error);
     throw error;
@@ -651,19 +614,16 @@ export async function updateUser(
   adminId: string
 ) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update({
+    const data = await prisma.user.update({
+      where: { id: userId },
+      data: {
         ...updates,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', userId)
-      .select();
-
-    if (error) throw error;
+        updatedAt: new Date(),
+      }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} updated by ${adminId}:`, updates);
-    return { success: true, user: data?.[0] };
+    return { success: true, user: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error updating user:', error);
     throw error;
@@ -680,16 +640,16 @@ export async function updateBookingStatus(
   adminId: string
 ) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('bookings')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', bookingId)
-      .select();
-
-    if (error) throw error;
+    const data = await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        status,
+        updatedAt: new Date()
+      }
+    });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Booking ${bookingId} status changed to ${status} by ${adminId}`);
-    return { success: true, booking: data?.[0] };
+    return { success: true, booking: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error updating booking status:', error);
     throw error;
