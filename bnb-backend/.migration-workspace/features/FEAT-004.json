@@ -1,0 +1,42 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Migrate scheduled jobs service and remove Supabase infrastructure. Final cleanup phase: migrate the last service that orchestrates background tasks, remove all Supabase dependencies, update config files, and verify complete removal of Supabase from the codebase.",
+  "status": "pending",
+  "steps": [
+    "1. Migrate scheduled-jobs.service.ts (9979 bytes, ~280 lines): Replace all 12+ Supabase queries. Key methods: runAllJobs (orchestrator), checkAndCancelExpiredBookings (updates expired pending bookings to cancelled, creates notifications), sendBookingReminders (24h before check-in), checkoutReminders (on checkout day), cleanupOldData (deletes old notifications, calls notificationsService.clearOldNotifications), updateAvailabilityCache (placeholder), retryFailedPayments (reopens failed payments for retry), sendWeeklyDigests (aggregates user activity), resetDailyLimits (placeholder). Field mappings: user_id→userId, booking_id→bookingId, check_in→checkIn, check_out→checkOut, retry_count→(may need to add to Payment model), is_active→isActive, last_login_at→lastLoginAt. Date filtering uses .eq('check_in', tomorrowDate) for exact date match - Prisma equivalent uses gte/lt for date ranges.",
+    "2. Add missing methods to notifications.service.ts: clearOldNotifications(days: number) method referenced by scheduled-jobs but not present. Implement: delete notifications older than N days using prisma.notification.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - days*24*60*60*1000) } } }).",
+    "3. Remove Supabase dependencies from package.json: Remove @supabase/supabase-js from dependencies. Remove any supabase-related scripts.",
+    "4. Remove or update Supabase config: Delete or comment out src/config/supabase.js (or .ts). Update any remaining imports to fail fast if accidentally used.",
+    "5. Search entire codebase for Supabase references: Run grep -r 'supabase' src/ --exclude-dir=node_modules to find any remaining references. Remove or replace all found instances.",
+    "6. Search for snake_case field references that should be camelCase: Run grep -rE '\\.(guest_id|host_id|room_id|user_id|check_in|check_out|price_per_night|total_price|is_active|created_at|updated_at)' src/services/ to find any direct field references that weren't migrated. These should use Prisma's camelCase field names.",
+    "7. Update environment variables: Remove SUPABASE_URL, SUPABASE_KEY, SUPABASE_SERVICE_ROLE_KEY from .env.example if present. Ensure DATABASE_URL for Neon is documented.",
+    "8. Run npm run build to verify no compilation errors",
+    "9. Run npm run test:integration to verify all endpoints still work",
+    "10. Test scheduled job execution: node -e \"require('./dist/services/scheduled-jobs.service.js').default.runAllJobs().then(() => process.exit(0))\" (or similar invocation)"
+  ],
+  "acceptance_criteria": [
+    "All Supabase imports removed from scheduled-jobs.service.ts",
+    "@supabase/supabase-js removed from package.json dependencies",
+    "src/config/supabase.js deleted or disabled",
+    "grep -r 'supabase' src/ returns no matches (excluding comments)",
+    "grep -r 'from.*supabase' src/ returns no matches",
+    "All scheduled jobs execute without errors",
+    "Booking expiration job cancels unpaid bookings after 24h",
+    "Reminder jobs send notifications at correct times",
+    "Failed payment retry job updates payment status",
+    "npm run build completes without errors",
+    "npm run test:integration passes all tests",
+    "Manual smoke test of core user flows completes successfully"
+  ],
+  "verification": [
+    "npm run build",
+    "npm run test:integration",
+    "grep -r 'supabase' src/ --exclude-dir=node_modules (should return no matches or only comments)",
+    "grep -r 'from.*supabase' src/ (should return no matches)",
+    "node -e \"require('./dist/services/scheduled-jobs.service.js').default.checkAndCancelExpiredBookings().then(() => console.log('Job completed'))\"",
+    "Manual test: Complete booking flow from search to payment to review"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

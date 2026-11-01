@@ -1,0 +1,35 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Migrate admin and host management services: admin, super-admin, HostService, subscriptions, recommendations. These services handle administrative operations, analytics, host-specific features, and AI-powered recommendations. They can be grouped as they share similar complexity levels and are used by specific user roles.",
+  "status": "pending",
+  "steps": [
+    "1. Migrate admin.service.ts (14618 bytes, ~410 lines): Replace all 15+ Supabase queries. Key methods: getPlatformStatsFixed (counts users/rooms/bookings, sums revenue), getAllUsers, getAllBookings, getAllPayments, getAllRooms, getPaymentAnalytics, getBookingAnalytics, getExpenses, createExpense, deleteExpense, getExpenseCategories (with fallback data), banRoom, unbanRoom, hideReview, unhideReview. Field mappings: full_name→name, phone_number→phone, guest_id→guestId, host_id→hostId. Use Prisma count() for aggregates and aggregate() for sums. The getCount helper method pattern should be converted to inline prisma.model.count().",
+    "2. Migrate super-admin.service.ts (19427 bytes, ~530 lines): Largest service file. Replace 20+ Supabase queries. Key methods: getPlatformOverview (multiple aggregates), getSystemSettings (fallback to defaultSystemSettings if table missing), updateSystemSettings, getAllUsers, getAllHosts, getAllBookings, getAllPayments, getAuditLogs, getSystemHealth, getAllProperties, approveHost, suspendHost, deactivateUser, reactivateUser, banUser, cancelBooking, refundBooking, updateUser, updateBookingStatus. Field mappings: is_active→isActive, host_approved→(not in schema, may need to add or use different field). Many methods use pagination with range(offset, offset+limit-1) which maps to Prisma take/skip.",
+    "3. Migrate HostService.ts (13000 bytes, ~360 lines): Static class (not singleton). Replace all 15 Supabase queries. Key methods: getEarningsSummary (complex aggregate of bookings with date filtering and revenue calculations), getPayouts, getCoHosts (joins co_host_permissions with users), getCoHostInvitations, inviteCoHost, acceptCoHostInvitation, updateCoHostPermissions, removeCoHost, getHostResources (static data), getHostProperties, getSmartPricingSuggestion (calls aiService), getOptimizationTips (calls aiService). Field mappings: can_manage_bookings→canManageBookings, can_view_analytics→canViewAnalytics. Schema has CoHostPermission and CoHostInvitation models but field names may differ (check co_host_id→coHostId mapping). Payout model exists in schema.",
+    "4. Migrate recommendations.service.ts (5931 bytes, ~170 lines): Replace 4 Supabase queries. Single method: getRecommendedRooms (complex logic: fetches user booking history, derives preferences from categories/locations/price, queries rooms matching preferences, falls back to top-rated). Field mappings: room_id→roomId, user_id→userId, price_per_night→pricePerNight, avg_rating→avgRating, room_images→images array. Uses aiService for analysis. The query filters by bookings.rooms.category via nested relation.",
+    "5. Migrate subscriptions.service.ts (5017 bytes, ~140 lines): Replace 6 Supabase queries with graceful error handling. Key methods: getPlans (returns hardcoded fallback if table missing), getCurrentSubscription, getUsage (counts rooms for host), upgrade, downgrade, cancel, resume. Field mappings: user_id→userId, plan_id→plan (enum in schema), max_rooms→not in SubscriptionPlan enum (may need separate SubscriptionPlanDetails table or extend schema). Schema has Subscription model with SubscriptionPlan and SubscriptionStatus enums.",
+    "6. Run npm run build",
+    "7. Test admin endpoints: GET /api/admin/stats, GET /api/admin/users, GET /api/admin/bookings",
+    "8. Test super admin endpoints: GET /api/super-admin/overview, POST /api/super-admin/hosts/:id/approve",
+    "9. Test host endpoints: GET /api/host/earnings, GET /api/host/co-hosts, GET /api/host/properties/:id/pricing-suggestion"
+  ],
+  "acceptance_criteria": [
+    "All Supabase imports removed from admin.service.ts, super-admin.service.ts, HostService.ts, recommendations.service.ts, subscriptions.service.ts",
+    "Admin statistics endpoints return correct aggregated data",
+    "Super admin operations (approve host, ban user, refund booking) work correctly",
+    "Host earnings summary calculates revenue correctly",
+    "Co-host invitation and permission management work",
+    "AI-powered recommendations return personalized room suggestions",
+    "Subscription management handles plan upgrades/downgrades",
+    "npm run build completes without errors",
+    "npm run test:integration passes"
+  ],
+  "verification": [
+    "npm run build",
+    "npm run test:integration",
+    "grep -r 'from.*supabase' src/services/admin.service.ts src/services/super-admin.service.ts src/services/HostService.ts src/services/recommendations.service.ts src/services/subscriptions.service.ts (should return no matches)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

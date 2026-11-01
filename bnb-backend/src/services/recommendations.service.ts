@@ -1,4 +1,4 @@
-import supabaseAdmin from '../config/supabase.js';
+import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 
 export interface RecommendedRoom {
@@ -23,21 +23,23 @@ class RecommendationsService {
   async getRecommendedRooms(userId: string, limit: number = 6): Promise<RecommendedRoom[]> {
     try {
       // --- 1. Fetch user booking history ---
-      const { data: bookings, error: bookingsError } = await supabaseAdmin
-        .from('bookings')
-        .select(`
-          room_id,
-          total_price,
-          rooms:room_id(category, location, price_per_night)
-        `)
-        .eq('user_id', userId)
-        .not('status', 'eq', 'cancelled')
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (bookingsError) {
-        logger.warn(`Could not fetch bookings for recommendations: ${bookingsError.message}`);
-      }
+      const bookings = await prisma.booking.findMany({
+        where: {
+          guestId: userId,
+          status: { not: 'CANCELLED' },
+        },
+        include: {
+          room: {
+            select: {
+              category: true,
+              location: true,
+              pricePerNight: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      });
 
       const pastRoomIds: Set<string> = new Set();
       const categoryCount: Record<string, number> = {};
@@ -45,22 +47,20 @@ class RecommendationsService {
       let spendCount = 0;
       const locationSet: Set<string> = new Set();
 
-      for (const booking of bookings ?? []) {
-        pastRoomIds.add(booking.room_id);
-        const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
-        if (room) {
-          if (room.category) {
-            categoryCount[room.category] = (categoryCount[room.category] || 0) + 1;
-          }
-          if (room.price_per_night) {
-            totalSpend += room.price_per_night;
-            spendCount++;
-          }
-          if (room.location) {
-            // Extract first part of location (e.g., "Nairobi, Kenya" → "Nairobi")
-            const city = room.location.split(',')[0].trim();
-            locationSet.add(city);
-          }
+      for (const booking of bookings) {
+        pastRoomIds.add(booking.roomId);
+        const room = booking.room;
+
+        if (room.category) {
+          categoryCount[room.category] = (categoryCount[room.category] || 0) + 1;
+        }
+        if (room.pricePerNight) {
+          totalSpend += Number(room.pricePerNight);
+          spendCount++;
+        }
+        if (room.location) {
+          const city = room.location.split(',')[0].trim();
+          locationSet.add(city);
         }
       }
 
@@ -73,73 +73,81 @@ class RecommendationsService {
       const hasHistory = pastRoomIds.size > 0;
 
       // --- 2. Query recommended rooms ---
-      let query = supabaseAdmin
-        .from('rooms')
-        .select(`
-          id, title, location, price_per_night, avg_rating, category,
-          room_images(url, is_primary)
-        `)
-        .eq('is_published', true)
-        .eq('is_active', true)
-        .order('avg_rating', { ascending: false })
-        .limit(limit * 2); // Fetch extra to filter already-booked ones
+      const where: any = {
+        status: 'PUBLISHED',
+        isActive: true,
+      };
 
       if (topCategories.length > 0) {
-        query = query.in('category', topCategories);
+        where.category = { in: topCategories };
       }
 
       if (avgSpend) {
-        // Show rooms within 40% of the user's average spend
-        query = query
-          .gte('price_per_night', Math.round(avgSpend * 0.6))
-          .lte('price_per_night', Math.round(avgSpend * 1.4));
+        where.pricePerNight = {
+          gte: Math.round(avgSpend * 0.6),
+          lte: Math.round(avgSpend * 1.4),
+        };
       }
 
-      const { data: candidateRooms, error: roomsError } = await query;
+      const candidateRooms = await prisma.room.findMany({
+        where,
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          pricePerNight: true,
+          avgRating: true,
+          category: true,
+          images: true,
+        },
+        orderBy: { avgRating: 'desc' },
+        take: limit * 2,
+      });
 
-      if (roomsError) {
-        logger.error(`Error fetching candidate rooms: ${roomsError.message}`);
-        throw new Error(roomsError.message);
-      }
-
-      // --- 3. Filter out already-booked rooms and format ---
-      const filtered = (candidateRooms ?? [])
-        .filter((room: any) => !pastRoomIds.has(room.id))
+      // --- 3. Filter out already-booked rooms ---
+      let filtered = candidateRooms
+        .filter(room => !pastRoomIds.has(room.id))
         .slice(0, limit);
 
       // If we got fewer results than needed, supplement with top-rated rooms
       if (filtered.length < limit) {
-        const { data: topRated } = await supabaseAdmin
-          .from('rooms')
-          .select(`
-            id, title, location, price_per_night, avg_rating, category,
-            room_images(url, is_primary)
-          `)
-          .eq('is_published', true)
-          .eq('is_active', true)
-          .order('avg_rating', { ascending: false })
-          .limit(limit * 2);
+        const topRated = await prisma.room.findMany({
+          where: {
+            status: 'PUBLISHED',
+            isActive: true,
+            id: { notIn: Array.from(pastRoomIds) },
+          },
+          select: {
+            id: true,
+            title: true,
+            location: true,
+            pricePerNight: true,
+            avgRating: true,
+            category: true,
+            images: true,
+          },
+          orderBy: { avgRating: 'desc' },
+          take: limit * 2,
+        });
 
-        const supplementIds = new Set(filtered.map((r: any) => r.id));
-        const supplement = (topRated ?? [])
-          .filter((r: any) => !pastRoomIds.has(r.id) && !supplementIds.has(r.id))
+        const supplementIds = new Set(filtered.map(r => r.id));
+        const supplement = topRated
+          .filter(r => !supplementIds.has(r.id))
           .slice(0, limit - filtered.length);
 
-        filtered.push(...supplement);
+        filtered = [...filtered, ...supplement];
       }
 
       // --- 4. Shape results ---
-      return filtered.map((room: any) => {
-        const images = Array.isArray(room.room_images) ? room.room_images : [];
-        const primaryImage = images.find((img: any) => img.is_primary)?.url
-          || images[0]?.url
-          || null;
+      return filtered.map(room => {
+        const images = room.images || [];
+        const primaryImage = images[0] || null;
 
         let reason = 'Highly rated by guests';
         if (hasHistory) {
-          if (topCategories.includes(room.category)) {
+          if (topCategories.includes(room.category || '')) {
             reason = `Matches your love of ${room.category} stays`;
-          } else if (avgSpend && Math.abs(room.price_per_night - avgSpend) < avgSpend * 0.2) {
+          } else if (avgSpend && Math.abs(Number(room.pricePerNight) - avgSpend) < avgSpend * 0.2) {
             reason = 'Fits your typical budget';
           } else {
             reason = 'Popular with guests like you';
@@ -148,11 +156,11 @@ class RecommendationsService {
 
         return {
           id: room.id,
-          title: room.title,
-          location: room.location,
-          price_per_night: room.price_per_night,
-          avg_rating: room.avg_rating ?? null,
-          category: room.category ?? null,
+          title: room.title || '',
+          location: room.location || '',
+          price_per_night: Number(room.pricePerNight),
+          avg_rating: room.avgRating ? Number(room.avgRating) : null,
+          category: room.category,
           primary_image_url: primaryImage,
           reason,
         };
