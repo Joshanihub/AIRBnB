@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "ignoreDeprecations": "5.0",
+    "ignoreDeprecations": "6.0",
     "target": "ES2022",
     "module": "ES2022",
     "lib": [
@@ -33,7 +33,6 @@
     "src/app.ts",
     "src/server.ts",
     "src/config/env.ts",
-    "src/config/supabase.ts",
     "src/controllers/admin.controller.ts",
     "src/controllers/auth.controller.ts",
     "src/controllers/auth-email-otp.controller.ts",
@@ -55,7 +54,6 @@
     "src/services/bookings.service.ts",
     "src/services/cloudinary.service.ts",
     "src/services/HostService.ts",
-    "src/services/supabase-auth.service.ts",
     "src/services/super-admin.service.ts",
     "src/services/users.service.ts",
     "src/types/database.ts",
