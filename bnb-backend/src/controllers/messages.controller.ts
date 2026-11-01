@@ -283,14 +283,10 @@ export async function getMessageById(
       return;
     }
 
-    // Fetch message directly via supabase
-    const { data: message, error } = await (await import('../config/supabase.js')).default
-      .from('messages')
-      .select('id, conversation_id, sender_id, content, is_read, created_at')
-      .eq('id', messageId)
-      .single();
+    // Fetch message via prisma service
+    const message = await messagesService.getMessage(messageId, userId);
 
-    if (error || !message) {
+    if (!message) {
       res.status(404).json({ error: 'Message not found' });
       return;
     }

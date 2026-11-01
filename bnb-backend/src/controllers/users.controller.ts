@@ -397,31 +397,11 @@ export async function adminSetTemporaryPassword(req: AuthRequest, res: Response)
       return;
     }
 
-    // Get user to find Supabase auth ID
-    const { data: user, error: getError } = await (await import('../config/supabase.js')).default.auth.admin.listUsers();
-
-    if (getError) {
-      throw new Error(getError.message);
-    }
-
-    // This is a simplified approach - in production, you'd link users.id with auth user IDs
-    // For now, we'll use the pattern from the seed script
-    const profile = await usersService.getUserProfile(userId);
-
-    if (!profile) {
-      res.status(404).json({ error: 'User not found' });
-      return;
-    }
-
-    // Find matching auth user by email
-    const authUser = user?.users.find((u) => u.email === profile.email);
-
-    if (!authUser) {
-      res.status(404).json({ error: 'Auth user not found' });
-      return;
-    }
-
-    const result = await usersService.adminSetTemporaryPassword(userId, authUser.id);
+    // This function is deprecated with JWT auth - passwords should be reset through auth flow
+    res.status(501).json({
+      error: 'This endpoint is not available with JWT auth. Use password reset flow instead.'
+    });
+    return;
 
     logger.info(`[ADMIN] Temporary password set for user: ${userId}`);
     res.status(200).json({
