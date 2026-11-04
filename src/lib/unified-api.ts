@@ -4,7 +4,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { queryClient } from './query-client';
 import { getEnvironmentConfig, logger } from './environment';
 import { ApiResponse, ApiError } from '@/types/shared-types';
-import { clearLegacyAuthStorage, getSupabaseAccessToken } from './supabase-session';
+import { clearLegacyAuthStorage, getSupabaseAccessToken } from './auth-storage';
 
 // Enhanced error class for better error handling
 export class APIError extends Error {
@@ -37,7 +37,7 @@ class UnifiedAPIClient {
   constructor() {
     const envConfig = getEnvironmentConfig();
     this.baseURL = envConfig.apiUrl;
-    
+
     this.client = axios.create({
       baseURL: this.baseURL,
       timeout: 15000, // Increased timeout for better reliability
@@ -64,7 +64,7 @@ class UnifiedAPIClient {
 
         // Add request ID for tracking
         config.headers['X-Request-ID'] = this.generateRequestId();
-        
+
         // Log request in development
         logger.debug('API Request', {
           method: config.method?.toUpperCase(),
@@ -190,10 +190,10 @@ class UnifiedAPIClient {
 
   private clearAuth(): void {
     if (typeof window === 'undefined') return;
-    
+
     clearLegacyAuthStorage();
     localStorage.removeItem('bnb_user');
-    
+
     // Clear related query cache
     queryClient.invalidateQueries({ queryKey: ['auth'] });
   }

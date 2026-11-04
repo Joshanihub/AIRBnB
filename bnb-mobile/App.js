@@ -170,7 +170,6 @@ import AdminAssetsScreen from './src/screens/AdminAssetsScreen';
 // IMPORT PROVIDERS
 // =============================================================================
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from './src/lib/supabase';
 
 let AuthProvider = null;
 let useAuth = null;
@@ -408,14 +407,14 @@ function RootNavigator() {
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
 
   React.useEffect(() => {
-    // Simulate initial load / check for stored auth
+    // Restore auth from AsyncStorage
     const bootstrapAsync = async () => {
       try {
-        const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+        const token = await AsyncStorage.getItem('bnb_token');
         const userData = await AsyncStorage.getItem('user');
         const onboardingSeen = await AsyncStorage.getItem('hasSeenOnboarding');
 
-        if (data.session?.access_token && userData) {
+        if (token && userData) {
           setUser(JSON.parse(userData));
         }
         if (onboardingSeen === 'true') {

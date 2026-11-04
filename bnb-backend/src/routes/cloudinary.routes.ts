@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { cloudinaryService } from '../services/cloudinary.service.js';
 import { authenticate as auth, requireRole } from '../middleware/auth.middleware.js';
 import logger from '../utils/logger.js';
-import { Role } from '../types/supabase.js';
+import { Role } from '../types/roles.js';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
 import type { UploadApiResponse } from 'cloudinary';
@@ -33,7 +33,7 @@ router.get('/test', (req, res) => {
       apiKey: process.env.CLOUDINARY_API_KEY ? 'configured' : 'missing',
       apiSecret: process.env.CLOUDINARY_API_SECRET ? 'configured' : 'missing'
     };
-    
+
     res.json({
       status: 'Cloudinary configuration check',
       config,
@@ -53,7 +53,7 @@ router.post('/signature', auth, async (req, res) => {
       folder: folder || 'bnb-uploads',
       tags: tags || []
     });
-    
+
     res.json(signature);
   } catch (error: any) {
     logger.error('Failed to generate signature:', error);

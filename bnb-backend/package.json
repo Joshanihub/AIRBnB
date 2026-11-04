@@ -4,17 +4,6 @@
   "type": "module",
   "main": "dist/server.js",
   "scripts": {
-    "seed:dev": "node scripts/seed-supabase-test-users.mjs",
-    "seed:dev-users": "node scripts/seed-supabase-test-users.mjs",
-    "seed:roles": "node scripts/seed-supabase-test-users.mjs",
-    "seed:dev-custom": "cross-env SUPABASE_TEST_USER_PASSWORD=${npm_config_password:-TestPassword123!} node scripts/seed-supabase-test-users.mjs",
-    "seed:test-users": "ts-node scripts/seed-test-users.ts",
-    "test:verify": "ts-node scripts/verify-credentials.ts",
-    "test:cleanup": "ts-node scripts/cleanup-test-users.ts",
-    "seed:verify": "node scripts/seed-supabase-test-users.mjs verify",
-    "seed:delete": "node scripts/seed-supabase-test-users.mjs delete",
-    "test:api": "tsx tests/integration.test.ts",
-    "migrate:auth": "npm run supabase:db:push",
     "build": "tsc",
     "type-check": "tsc --noEmit",
     "start": "node dist/server.js",
@@ -22,10 +11,8 @@
     "test": "tsx tests/integration.test.ts",
     "test:integration": "tsx tests/integration.test.ts",
     "test:e2e": "tsx tests/integration.test.ts",
-    "postinstall": "npx prisma generate",
-    "supabase:link": "npx supabase link --project-ref tdinzhvuanppoitiweqt",
-    "supabase:db:push": "npx supabase db push",
-    "seed:production": "node -e \"throw new Error('Create production users through Supabase Auth admin workflows, not dev seeds.')\""
+    "test:api": "tsx tests/integration.test.ts",
+    "postinstall": "npx prisma generate && echo 'Backend using Neon PostgreSQL + Prisma'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",

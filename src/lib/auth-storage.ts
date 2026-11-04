@@ -1,11 +1,17 @@
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
-
+/**
+ * Get JWT access token from localStorage or admin_token
+ * Used by unified-api.ts for Authorization header
+ */
 export const getSupabaseAccessToken = async (): Promise<string | null> => {
-  if (typeof window === 'undefined' || !isSupabaseConfigured()) return null;
+  if (typeof window === 'undefined') return null;
 
-  const supabase = createSupabaseBrowserClient();
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+  // Check for admin token first (admin routes)
+  const adminToken = localStorage.getItem('admin_token');
+  if (adminToken) return adminToken;
+
+  // Check for regular JWT token
+  const token = localStorage.getItem('bnb_token');
+  return token;
 };
 
 export const clearLegacyAuthStorage = () => {

@@ -2,8 +2,8 @@ import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'r
 import { Link, router } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../src/api/client';
-import { supabase } from '../../src/api/supabase';
 import { ProfileSkeleton } from '../../src/components/ui/Skeleton';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface UserProfile {
   id: string;
@@ -27,7 +27,10 @@ export default function ProfileScreen() {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: async () => { if (supabase) await supabase.auth.signOut(); },
+    mutationFn: async () => {
+      await apiClient.post('/auth/logout');
+      await AsyncStorage.multiRemove(['bnb_token', 'user', 'bnb_refresh_token']);
+    },
     onSuccess: () => {
       queryClient.clear();
       router.replace('/auth');

@@ -22,7 +22,6 @@ import {
 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
-import { supabase } from '../lib/supabase';
 import { Colors } from '../constants/colors';
 
 

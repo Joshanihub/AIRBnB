@@ -28,7 +28,6 @@
     "@react-navigation/native-stack": "^7.17.6",
     "@react-navigation/stack": "^6.3.20",
     "@sentry/react-native": "^6.4.1",
-    "@supabase/supabase-js": "^2.37.0",
     "axios": "^1.6.2",
     "date-fns": "^4.1.0",
     "expo": "~54.0.35",
