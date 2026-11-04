@@ -401,13 +401,6 @@ export async function adminSetTemporaryPassword(req: AuthRequest, res: Response)
     res.status(501).json({
       error: 'This endpoint is not available with JWT auth. Use password reset flow instead.'
     });
-    return;
-
-    logger.info(`[ADMIN] Temporary password set for user: ${userId}`);
-    res.status(200).json({
-      message: 'Temporary password generated. Share this securely with the user.',
-      ...result,
-    });
   } catch (error) {
     logger.error(`Error in adminSetTemporaryPassword: ${error}`);
     res.status(500).json({ error: 'Failed to set temporary password' });

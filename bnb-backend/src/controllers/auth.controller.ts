@@ -105,7 +105,6 @@ export const submitIdentityVerification = async (req: Request, res: Response) =>
       where: { id: userId },
       data: {
         verificationData: verificationData as any,
-        identityDocType: id_type,
         updatedAt: new Date()
       }
     });
@@ -114,11 +113,8 @@ export const submitIdentityVerification = async (req: Request, res: Response) =>
       data: {
         userId,
         action: 'IDENTITY_VERIFICATION_SUBMITTED',
-        entity: 'USER',
-        entityId: userId,
-        newValues: { id_type, status: 'pending_review' } as any,
-        ipAddress: req.ip || 'unknown',
-        userAgent: req.get('User-Agent')
+        details: { id_type, status: 'pending_review' } as any,
+        ipAddress: req.ip || 'unknown'
       }
     });
 

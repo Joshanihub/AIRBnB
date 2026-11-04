@@ -17,7 +17,7 @@ class AdminService {
       const payments = await prisma.payment.findMany({
         where: {
           status: {
-            in: ['COMPLETED', 'SUCCESS', 'paid']
+            in: ['COMPLETED', 'SUCCESS']
           }
         },
         select: { amount: true }
@@ -91,14 +91,14 @@ class AdminService {
         where,
         select: {
           id: true,
-          userId: true,
+          guestId: true,
           roomId: true,
           checkIn: true,
           checkOut: true,
           status: true,
-          totalAmount: true,
+          totalPrice: true,
           createdAt: true,
-          user: {
+          guest: {
             select: {
               name: true,
               email: true
@@ -117,14 +117,14 @@ class AdminService {
 
       return data.map(b => ({
         id: b.id,
-        user_id: b.userId,
+        user_id: b.guestId,
         room_id: b.roomId,
         check_in: b.checkIn,
         check_out: b.checkOut,
         status: b.status,
-        total_amount: b.totalAmount,
+        total_amount: b.totalPrice,
         created_at: b.createdAt,
-        users: b.user,
+        users: b.guest,
         rooms: { name: b.room?.title }
       }));
     } catch (error) {
@@ -154,7 +154,7 @@ class AdminService {
           booking: {
             select: {
               id: true,
-              userId: true
+              guestId: true
             }
           }
         },
@@ -171,7 +171,7 @@ class AdminService {
         created_at: p.createdAt,
         bookings: {
           id: p.booking?.id,
-          user_id: p.booking?.userId
+          user_id: p.booking?.guestId
         }
       }));
     } catch (error) {
@@ -197,7 +197,7 @@ class AdminService {
           title: true,
           hostId: true,
           pricePerNight: true,
-          capacity: true,
+          maxGuests: true,
           status: true,
           createdAt: true,
           avgRating: true,
@@ -219,7 +219,7 @@ class AdminService {
         name: r.title,
         owner_id: r.hostId,
         price_per_night: r.pricePerNight,
-        capacity: r.capacity,
+        capacity: r.maxGuests,
         status: r.status,
         created_at: r.createdAt,
         is_published: r.status === 'PUBLISHED',
@@ -303,8 +303,8 @@ class AdminService {
   async hideReview(reviewId: string, reason: string): Promise<boolean> {
     try {
       await prisma.review.update({
-        where: { id: Number(reviewId) },
-        data: { isVisible: false }
+        where: { id: reviewId },
+        data: { status: 'HIDDEN' }
       });
       return true;
     } catch (error) {
@@ -319,8 +319,8 @@ class AdminService {
   async unhideReview(reviewId: string): Promise<boolean> {
     try {
       await prisma.review.update({
-        where: { id: Number(reviewId) },
-        data: { isVisible: true }
+        where: { id: reviewId },
+        data: { status: 'PUBLISHED' }
       });
       return true;
     } catch (error) {
@@ -337,7 +337,7 @@ class AdminService {
       const payments = await prisma.payment.findMany({
         where: {
           status: {
-            in: ['COMPLETED', 'SUCCESS', 'paid']
+            in: ['COMPLETED', 'SUCCESS']
           }
         },
         select: {
@@ -377,7 +377,7 @@ class AdminService {
       const bookings = await prisma.booking.findMany({
         select: {
           status: true,
-          totalAmount: true,
+          totalPrice: true,
           createdAt: true
         }
       });
@@ -391,11 +391,11 @@ class AdminService {
         };
       }
 
-      const confirmed = bookings.filter(b => ['CONFIRMED', 'CHECKED_IN'].includes(b.status)).length;
+      const confirmed = bookings.filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status)).length;
       const cancelled = bookings.filter(b => b.status === 'CANCELLED').length;
       const totalRevenue = bookings
-        .filter(b => ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'COMPLETED'].includes(b.status))
-        .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+        .filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status))
+        .reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
 
       return {
         total_bookings: bookings.length,

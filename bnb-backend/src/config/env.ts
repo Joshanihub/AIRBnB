@@ -14,6 +14,7 @@ const envSchema = z.object({
   PORT: z.string().regex(/^\d+$/),
   DATABASE_URL: z.string().min(1),
   DIRECT_URL: z.string().min(1),
+  // Legacy Supabase fields - optional for backward compatibility
   SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
@@ -48,24 +49,6 @@ if (!env.success) {
 if (env.data.DISABLE_REDIS === 'false' && !env.data.REDIS_URL) {
   throw new Error('Environment validation failed: REDIS_URL is required when DISABLE_REDIS=false');
 }
-
-const supabaseUrl = firstDefined(env.data.SUPABASE_URL, env.data.NEXT_PUBLIC_SUPABASE_URL);
-const supabaseServiceRoleKey = firstDefined(env.data.SUPABASE_SERVICE_ROLE_KEY);
-
-if (!supabaseUrl) {
-  throw new Error(
-    'Environment validation failed: SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL is required',
-  );
-}
-
-if (!supabaseServiceRoleKey) {
-  throw new Error(
-    'Environment validation failed: SUPABASE_SERVICE_ROLE_KEY is required',
-  );
-}
-
-env.data.SUPABASE_URL = supabaseUrl;
-env.data.SUPABASE_SERVICE_ROLE_KEY = supabaseServiceRoleKey;
 
 if (env.data.EXTERNAL_PROVIDER_MODE !== 'mock') {
   const missing = [

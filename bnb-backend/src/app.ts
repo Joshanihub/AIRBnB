@@ -77,14 +77,14 @@ app.get('/health', (_req: Request, res: Response) => {
   res.json({
     status: 'UP',
     mode: process.env.NODE_ENV,
-    auth: 'supabase',
-    database: 'supabase',
+    auth: 'prisma-jwt',
+    database: 'neon-postgresql',
     legacyBackendRoutes: 'disabled',
   });
 });
 
 app.use('/api/*', (req: Request, res: Response) => {
-  res.status(404).json({ 
+  res.status(404).json({
     success: false,
     error: `Route ${req.method} ${req.path} not found`,
     code: 'NOT_FOUND'

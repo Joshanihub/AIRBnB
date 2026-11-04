@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import messagesService from '../services/messages.service.js';
+import { prisma } from '../services/prisma.service.js';
 import logger from '../utils/logger.js';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 
@@ -283,8 +284,24 @@ export async function getMessageById(
       return;
     }
 
-    // Fetch message via prisma service
-    const message = await messagesService.getMessage(messageId, userId);
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    // Fetch message via prisma directly
+    const message = await prisma.message.findUnique({
+      where: { id: messageId },
+      select: {
+        id: true,
+        conversationId: true,
+        senderId: true,
+        content: true,
+        isRead: true,
+        createdAt: true
+      }
+    });
 
     if (!message) {
       res.status(404).json({ error: 'Message not found' });

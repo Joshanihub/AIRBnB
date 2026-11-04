@@ -83,18 +83,18 @@ export async function getPlatformOverview() {
 
     const bookingStats = {
       total: bookings.length,
-      pending: bookings.filter(b => b.status === 'pending').length,
-      completed: bookings.filter(b => b.status === 'completed').length,
+      pending: bookings.filter(b => b.status === 'PENDING').length,
+      completed: bookings.filter(b => b.status === 'COMPLETED').length,
     };
 
     // Get revenue stats
     const payments = await prisma.payment.findMany({
-      where: { status: 'completed' },
+      where: { status: 'COMPLETED' },
       select: { amount: true }
     });
 
     const revenue = {
-      total: payments.reduce((sum, p) => sum + (p.amount || 0), 0),
+      total: payments.reduce((sum, p) => sum + Number(p.amount || 0), 0),
       currency: 'USD',
     };
 
@@ -210,9 +210,9 @@ export async function getAllHosts(params: PaginationParams) {
     }
 
     if (params.filter === 'approved') {
-      where.hostApproved = true;
+      where.isActive = true;
     } else if (params.filter === 'pending') {
-      where.hostApproved = false;
+      where.isActive = false;
     }
 
     const [data, count] = await Promise.all([
@@ -471,7 +471,7 @@ export async function approveHost(hostId: string, adminId: string) {
   try {
     const data = await prisma.user.update({
       where: { id: hostId },
-      data: { hostApproved: true }
+      data: { isActive: true }
     });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} approved by ${adminId}`);
@@ -489,7 +489,7 @@ export async function suspendHost(hostId: string, reason: string, adminId: strin
   try {
     const data = await prisma.user.update({
       where: { id: hostId },
-      data: { hostApproved: false }
+      data: { isActive: false }
     });
 
     logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} suspended by ${adminId}: ${reason}`);
@@ -562,8 +562,7 @@ export async function cancelBooking(bookingId: string, reason: string, adminId: 
     const data = await prisma.booking.update({
       where: { id: bookingId },
       data: {
-        status: 'cancelled',
-        cancelReason: reason
+        status: 'CANCELLED'
       }
     });
 
@@ -583,17 +582,18 @@ export async function refundBooking(bookingId: string, amount: number, reason: s
     // Update booking status
     const bookingData = await prisma.booking.update({
       where: { id: bookingId },
-      data: { status: 'refunded' }
+      data: { status: 'CANCELLED' }
     });
 
     // Create refund record in payments table
     await prisma.payment.create({
       data: {
         bookingId,
-        userId: bookingData.userId,
+        userId: bookingData.guestId,
         amount: -amount,
-        status: 'refunded',
-        provider: 'admin_refund'
+        currency: 'KES',
+        method: 'MPESA',
+        status: 'REFUNDED'
       }
     });
 
@@ -617,7 +617,10 @@ export async function updateUser(
     const data = await prisma.user.update({
       where: { id: userId },
       data: {
-        ...updates,
+        name: updates.name,
+        email: updates.email,
+        phone: updates.phone,
+        role: updates.role as any,
         updatedAt: new Date(),
       }
     });
@@ -643,7 +646,7 @@ export async function updateBookingStatus(
     const data = await prisma.booking.update({
       where: { id: bookingId },
       data: {
-        status,
+        status: status as any,
         updatedAt: new Date()
       }
     });

@@ -134,7 +134,7 @@ export async function getUserPermissionInfo(userId: string) {
     };
   }
 
-  const hasAdminAccess = [Role.ADMIN, Role.SUPER_ADMIN].includes(user.role);
+  const hasAdminAccess = (['ADMIN', 'SUPER_ADMIN'] as const).includes(user.role as any);
 
   return {
     roles: [{ name: user.role }],

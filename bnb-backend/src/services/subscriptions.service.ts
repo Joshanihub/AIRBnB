@@ -79,14 +79,15 @@ class SubscriptionsService {
       const data = await prisma.subscription.upsert({
         where: { userId },
         update: {
-          planId,
+          plan: planId as any,
           status: 'ACTIVE',
           updatedAt: new Date()
         },
         create: {
           userId,
-          planId,
-          status: 'ACTIVE'
+          plan: planId as any,
+          status: 'ACTIVE',
+          startDate: new Date()
         }
       });
 
@@ -105,14 +106,15 @@ class SubscriptionsService {
       const data = await prisma.subscription.upsert({
         where: { userId },
         update: {
-          planId,
+          plan: planId as any,
           status: 'ACTIVE', // Or pending next billing cycle
           updatedAt: new Date()
         },
         create: {
           userId,
-          planId,
-          status: 'ACTIVE'
+          plan: planId as any,
+          status: 'ACTIVE',
+          startDate: new Date()
         }
       });
 
