@@ -18,7 +18,8 @@ import {
   Image,
 } from 'react-native';
 import { Mail, Lock, User, Phone, ChevronRight, ArrowLeft } from 'lucide-react-native';
-import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+import { authService } from '../lib/auth';
+import { Colors } from '../constants/colors';
 
 
 // =============================================================================
@@ -180,14 +181,11 @@ export default function RegisterScreen({ navigation }) {
       const result = await request.promptAsync(discovery);
       
       if (result.type === 'success' && result.params.code) {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            queryParams: { access_type: 'offline', prompt: 'consent' },
-          },
-        });
-        if (error) throw error;
-        if (data?.url) await WebBrowser.openAuthSessionAsync(data.url);
+        // Use Google OAuth with backend API
+        const response = await authService.googleAuth({ idToken: result.params.code });
+        if (!response.success) {
+          throw new Error(response.error || 'Google authentication failed');
+        }
       } else if (result.type === 'cancel') {
         Alert.alert(t('auth.sign_in_cancelled'), t('auth.you_cancelled'));
       }

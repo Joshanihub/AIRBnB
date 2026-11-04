@@ -17,7 +17,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { ArrowLeft, Mail, CheckCircle, Key } from 'lucide-react-native';
-import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+import { authService } from '../lib/auth';
+import { Colors } from '../constants/colors';
 
 
 // =============================================================================
@@ -64,11 +65,10 @@ export default function ForgotPasswordScreen({ navigation }) {
     setError(null);
 
     try {
-      if (!supabase) {
-        throw new Error('Supabase Auth is not configured for this build.');
+      const response = await authService.forgotPassword(email.toLowerCase());
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to send reset email');
       }
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.toLowerCase());
-      if (resetError) throw resetError;
       setEmailSent(true);
     } catch (err) {
       const errorMessage = err?.message || 'Failed to send reset email. Please try again.';
@@ -81,11 +81,10 @@ export default function ForgotPasswordScreen({ navigation }) {
   const handleResendEmail = async () => {
     setLoading(true);
     try {
-      if (!supabase) {
-        throw new Error('Supabase Auth is not configured for this build.');
+      const response = await authService.forgotPassword(email.toLowerCase());
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to send reset email');
       }
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.toLowerCase());
-      if (resetError) throw resetError;
       Alert.alert('Email Sent', 'A new reset link has been sent to your email.');
     } catch (err) {
       Alert.alert('Error', err?.message || 'Failed to resend email. Please try again.');

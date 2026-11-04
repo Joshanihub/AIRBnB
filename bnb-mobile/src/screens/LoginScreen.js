@@ -31,7 +31,8 @@ import {
   CheckCircle,
 } from 'lucide-react-native';
 import { handleAuthSuccess } from '../utils/authRedirect';
-import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+import { authService } from '../lib/auth';
+import { Colors } from '../constants/colors';
 
 
 const { width, height } = Dimensions.get('window');
@@ -264,10 +265,10 @@ export default function LoginScreen() {
   }, [login]);
 
   const handleGoogleLogin = async () => {
-    if (!GoogleSignin || !supabase) {
+    if (!GoogleSignin) {
       Alert.alert(
         'Google Sign-In Not Available', 
-        'Google Sign-In requires Supabase mobile auth and a development build. Please use email sign-in for testing.',
+        'Google Sign-In requires a development build. Please use email sign-in for testing.',
         [{ text: 'OK', style: 'default' }]
       );
       return;
@@ -285,11 +286,11 @@ export default function LoginScreen() {
         throw new Error('Failed to get user info from Google Sign-In');
       }
 
-      const { error } = await supabase.auth.signInWithIdToken({
-        provider: 'google',
-        token: userInfo.idToken,
-      });
-      if (error) throw error;
+      // Authenticate with backend using Google ID token
+      const response = await authService.googleAuth({ idToken: userInfo.idToken });
+      if (!response.success) {
+        throw new Error(response.error || 'Google authentication failed');
+      }
     } catch (error) {
       console.error('Google Sign-In Error:', error);
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
@@ -323,7 +324,7 @@ export default function LoginScreen() {
           return;
         }
       } else {
-        Alert.alert(t('auth.login_failed'), 'Supabase mobile auth is not configured.');
+        Alert.alert(t('auth.login_failed'), 'Mobile authentication is not configured.');
       }
     } catch (err) {
       const errorMessage = err.response?.data?.message || t('auth.invalid_credentials');
@@ -345,7 +346,7 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      if (!requestPhoneOtp) throw new Error('Supabase phone OTP is not configured in this build.');
+      if (!requestPhoneOtp) throw new Error('Phone OTP is not configured in this build.');
       await requestPhoneOtp(`+${fullPhone}`);
       setStep(2);
       Alert.alert(t('auth.code_sent'), t('auth.check_phone'));
@@ -370,7 +371,7 @@ export default function LoginScreen() {
     const otpCode = otp.join('');
     setLoading(true);
     try {
-      if (!verifyPhoneOtp) throw new Error('Supabase phone OTP is not configured in this build.');
+      if (!verifyPhoneOtp) throw new Error('Phone OTP is not configured in this build.');
       await verifyPhoneOtp(`+${fullPhone}`, otpCode);
     } catch (err) {
       const errorMessage = err.response?.data?.message || t('auth.invalid_code');

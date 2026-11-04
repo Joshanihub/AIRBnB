@@ -22,7 +22,8 @@ import {
 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
-import { supabase } from '../lib/supabase';import { Colors } from '../constants/colors';
+import { supabase } from '../lib/supabase';
+import { Colors } from '../constants/colors';
 
 
 const COLORS = {
@@ -74,8 +75,7 @@ export default function SecurityCenterScreen({ navigation }) {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
+      const token = await tokenStorage.getToken();
       
       if (!token) {
         setLoading(false);
@@ -160,7 +160,7 @@ export default function SecurityCenterScreen({ navigation }) {
             try {
               if (!supabase) return;
 
-              const { data } = await supabase.auth.getSession();
+              const token = await tokenStorage.getToken();
               const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
                 method: 'DELETE',
@@ -189,7 +189,7 @@ export default function SecurityCenterScreen({ navigation }) {
             try {
               if (!supabase) return;
 
-              const { data } = await supabase.auth.getSession();
+              const token = await tokenStorage.getToken();
               const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/revoke-all`, {
                 method: 'POST',

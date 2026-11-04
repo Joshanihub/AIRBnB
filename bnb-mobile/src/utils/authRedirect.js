@@ -4,7 +4,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../lib/supabase';
+import { tokenStorage } from '../lib/auth';
 
 /**
  * Storage keys for auth redirect
@@ -66,11 +66,9 @@ export const clearAuthRedirect = async () => {
  */
 export const isUserAuthenticated = async () => {
   try {
-    if (!supabase) return false;
-
-    const { data } = await supabase.auth.getSession();
+    const token = await tokenStorage.getToken();
     const user = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
-    return !!(data.session?.access_token && user);
+    return !!(token && user);
   } catch (error) {
     console.error('Error checking authentication:', error);
     return false;

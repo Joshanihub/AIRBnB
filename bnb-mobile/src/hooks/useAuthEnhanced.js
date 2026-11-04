@@ -1,13 +1,13 @@
 /**
  * Enhanced Authentication Hook with Full Feature Parity
+ * Migrated to backend API with JWT tokens stored in SecureStore
  * Includes 2FA, OAuth, phone verification, biometric auth
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
-import supabase, { isSupabaseConfigured } from '../lib/supabase';
+import { authService, tokenStorage } from '../lib/auth';
 
 const AuthContext = createContext({});
 
@@ -28,39 +28,6 @@ const normalizeUser = (raw) => ({
   ...raw,
   role: normalizeRole(raw?.role),
 });
-
-const loadProfile = async (authUser) => {
-  if (!supabase || !authUser) return null;
-
-  const { data: profile, error } = await supabase
-    .from('users')
-    .select('*')
-    .eq('supabase_auth_id', authUser.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (profile) return normalizeUser(profile);
-
-  const metadata = authUser.user_metadata || {};
-  const requestedRole = String(metadata.requested_role || 'CLIENT').toUpperCase();
-  const { data: created, error: createError } = await supabase
-    .from('users')
-    .insert({
-      supabase_auth_id: authUser.id,
-      email: authUser.email || null,
-      phone: authUser.phone || metadata.phone || null,
-      name: metadata.name || metadata.full_name || authUser.email || authUser.phone || 'Guest',
-      role: ['CLIENT', 'HOST'].includes(requestedRole) ? requestedRole : 'CLIENT',
-      auth_provider: authUser.phone && !authUser.email ? 'PHONE' : 'EMAIL',
-      is_verified: Boolean(authUser.email_confirmed_at || authUser.phone_confirmed_at),
-      updated_at: new Date().toISOString(),
-    })
-    .select('*')
-    .single();
-
-  if (createError) throw createError;
-  return normalizeUser(created);
-};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -97,33 +64,37 @@ export const AuthProvider = ({ children }) => {
 
   // Enhanced logout with cleanup
   const performLogout = useCallback(async () => {
-    if (supabase) await supabase.auth.signOut().catch(() => {});
-
+    await authService.logout();
     setToken(null);
     setUser(null);
     setRequiresTwoFactor(false);
     setPendingAuth(null);
     if (refreshTimer.current) clearInterval(refreshTimer.current);
-
-    try {
-      await SecureStore.deleteItemAsync('supabase.auth.token');
-    } catch (e) {
-      console.warn('SecureStore deletion failed:', e);
-    }
     await AsyncStorage.removeItem(USER_KEY);
   }, []);
 
-  const hydrateSupabaseSession = useCallback(async () => {
-    if (!supabase || !isSupabaseConfigured()) return null;
+  const hydrateSession = useCallback(async () => {
+    try {
+      const storedToken = await tokenStorage.getToken();
+      if (!storedToken) return null;
 
-    const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session) return null;
-
-    const profile = await loadProfile(data.session.user);
-    setToken(data.session.access_token);
-    setUser(profile);
-    if (profile) await AsyncStorage.setItem(USER_KEY, JSON.stringify(profile));
-    return data.session.access_token;
+      const response = await authService.getProfile();
+      if (response.success && response.data) {
+        const profile = normalizeUser(response.data);
+        setToken(storedToken);
+        setUser(profile);
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(profile));
+        return storedToken;
+      }
+      
+      // Token invalid, clear it
+      await tokenStorage.clearTokens();
+      return null;
+    } catch (error) {
+      console.error('Session hydration failed:', error);
+      await tokenStorage.clearTokens();
+      return null;
+    }
   }, []);
 
   // Initialize auth state
@@ -137,9 +108,9 @@ export const AuthProvider = ({ children }) => {
         }
 
         const twoFactorSetting = await AsyncStorage.getItem(TWO_FACTOR_KEY);
-
         setTwoFactorEnabled(twoFactorSetting === 'true');
-        await hydrateSupabaseSession();
+        
+        await hydrateSession();
       } catch (e) {
         console.error('Auth Init Error', e);
       } finally {
@@ -147,24 +118,24 @@ export const AuthProvider = ({ children }) => {
       }
     };
     initAuth();
-  }, [hydrateSupabaseSession]);
+  }, [hydrateSession]);
 
-  // Auto refresh timer
+  // Auto refresh timer - refresh profile periodically
   useEffect(() => {
     if (token) {
       if (refreshTimer.current) clearInterval(refreshTimer.current);
-      refreshTimer.current = setInterval(() => hydrateSupabaseSession(), 14 * 60 * 1000);
+      refreshTimer.current = setInterval(() => hydrateSession(), 14 * 60 * 1000);
     }
     return () => {
       if (refreshTimer.current) clearInterval(refreshTimer.current);
     };
-  }, [token, hydrateSupabaseSession]);
+  }, [token, hydrateSession]);
 
   // Biometric authentication
   const authenticateWithBiometric = useCallback(async () => {
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Authenticate to access BNB',
+        promptMessage: 'Authenticate to access Hearth',
         fallbackLabel: 'Use password',
         cancelLabel: 'Cancel',
       });
@@ -195,12 +166,7 @@ export const AuthProvider = ({ children }) => {
     setRequiresTwoFactor(false);
     setPendingAuth(null);
 
-    try {
-      await SecureStore.setItemAsync('supabase.compat.access_token', accessToken);
-    } catch (e) {
-      console.warn('SecureStore storage failed:', e);
-    }
-    
+    await tokenStorage.setToken(accessToken);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
     await AsyncStorage.setItem(HAS_LAUNCHED_KEY, 'true');
     
@@ -208,17 +174,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const signInWithEmail = useCallback(async (email, password) => {
-    if (!supabase) throw new Error('Supabase Auth is not configured for mobile.');
+    const response = await authService.login({ email, password });
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    });
+    if (!response.success) {
+      throw new Error(response.error || 'Login failed');
+    }
 
-    if (error || !data.session) throw new Error(error?.message || 'Login failed');
-
-    const profile = await loadProfile(data.user);
-    setToken(data.session.access_token);
+    const profile = normalizeUser(response.data.user);
+    setToken(response.data.accessToken);
     setUser(profile);
     setIsFirstTime(false);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(profile));
@@ -227,23 +190,15 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const signUpWithEmail = useCallback(async ({ email, password, name, role = 'CLIENT' }) => {
-    if (!supabase) throw new Error('Supabase Auth is not configured for mobile.');
+    const response = await authService.signup({ email, password, name, role });
 
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim().toLowerCase(),
-      password,
-      options: {
-        data: {
-          name,
-          requested_role: role,
-        },
-      },
-    });
+    if (!response.success) {
+      throw new Error(response.error || 'Signup failed');
+    }
 
-    if (error) throw new Error(error.message);
-    if (data.session) {
-      const profile = await loadProfile(data.user);
-      setToken(data.session.access_token);
+    if (response.data) {
+      const profile = normalizeUser(response.data.user);
+      setToken(response.data.accessToken);
       setUser(profile);
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(profile));
     }
@@ -251,26 +206,22 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const requestPhoneOtp = useCallback(async (phone) => {
-    if (!supabase) throw new Error('Supabase Auth is not configured for mobile.');
-
-    const { error } = await supabase.auth.signInWithOtp({ phone });
-    if (error) throw new Error(error.message);
+    const response = await authService.requestPhoneOtp(phone);
+    if (!response.success) {
+      throw new Error(response.error || 'Failed to send OTP');
+    }
     return { success: true };
   }, []);
 
   const verifyPhoneOtp = useCallback(async (phone, tokenValue) => {
-    if (!supabase) throw new Error('Supabase Auth is not configured for mobile.');
+    const response = await authService.verifyPhoneOtp(phone, tokenValue);
 
-    const { data, error } = await supabase.auth.verifyOtp({
-      phone,
-      token: tokenValue,
-      type: 'sms',
-    });
+    if (!response.success) {
+      throw new Error(response.error || 'Invalid verification code');
+    }
 
-    if (error || !data.session) throw new Error(error?.message || 'Invalid verification code');
-
-    const profile = await loadProfile(data.user);
-    setToken(data.session.access_token);
+    const profile = normalizeUser(response.data.user);
+    setToken(response.data.accessToken);
     setUser(profile);
     setIsFirstTime(false);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(profile));
@@ -281,8 +232,8 @@ export const AuthProvider = ({ children }) => {
   // Complete 2FA authentication
   const completeTwoFactorAuth = useCallback(async (code) => {
     if (!pendingAuth) throw new Error('No pending authentication');
-
     if (!code) throw new Error('Verification code is required');
+    
     await login(pendingAuth.accessToken, '', pendingAuth.user);
     return { success: true };
   }, [pendingAuth, login]);
@@ -313,7 +264,7 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem(TWO_FACTOR_KEY, enable ? 'true' : 'false');
     return {
       enabled: Boolean(enable),
-      message: 'Supabase MFA setup should be completed through Supabase Auth factors before enabling this flag.',
+      message: '2FA setup should be completed through your account settings.',
     };
   }, [token]);
 
@@ -329,14 +280,14 @@ export const AuthProvider = ({ children }) => {
     }
     
     // Restore session from secure storage
-      try {
-        await hydrateSupabaseSession();
-        if (token || user) return { success: true };
-      } catch (error) {
-        console.error('Quick login failed:', error);
-        throw new Error('No saved session found');
-      }
-  }, [biometricEnabled, authenticateWithBiometric, hydrateSupabaseSession, token, user]);
+    try {
+      await hydrateSession();
+      if (token || user) return { success: true };
+    } catch (error) {
+      console.error('Quick login failed:', error);
+      throw new Error('No saved session found');
+    }
+  }, [biometricEnabled, authenticateWithBiometric, hydrateSession, token, user]);
 
   // Cancel pending 2FA
   const cancelTwoFactor = useCallback(() => {

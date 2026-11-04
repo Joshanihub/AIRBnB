@@ -17,7 +17,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { ArrowLeft, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react-native';
-import supabase from '../lib/supabase';import { Colors } from '../constants/colors';
+import { authService } from '../lib/auth';
+import { Colors } from '../constants/colors';
 
 
 // =============================================================================
@@ -83,11 +84,10 @@ export default function ResetPasswordScreen({ navigation, route }) {
     setError(null);
 
     try {
-      if (!supabase) {
-        throw new Error('Supabase Auth is not configured for this build.');
+      const response = await authService.changePassword('', password);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to reset password');
       }
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw updateError;
       setPasswordReset(true);
     } catch (err) {
       const errorMessage = err?.message || 'Failed to reset password. Please try again.';
