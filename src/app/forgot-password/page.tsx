@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Mail, ChevronLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { createSupabaseBrowserClient } from '@/utils/supabase/client';
+import apiClient from '@/lib/api-client';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -19,15 +19,10 @@ export default function ForgotPasswordPage() {
     setError('');
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) throw error;
+      await apiClient.forgotPassword(email);
       setSuccess(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send reset email');
+    } catch (err: any) {
+      setError(err.response?.data?.message || err.message || 'Unable to send reset email');
     } finally {
       setLoading(false);
     }
@@ -46,7 +41,7 @@ export default function ForgotPasswordPage() {
           <div className="mb-10 text-center">
             <h1 className="text-4xl font-bold text-bnb-cream tracking-tighter mb-3">Password Recovery</h1>
             <p className="text-bnb-silver/60 font-medium text-sm leading-relaxed">
-              Enter your email and Supabase will send a secure reset link.
+              Enter your email and we'll send a secure reset link.
             </p>
           </div>
 
@@ -77,7 +72,7 @@ export default function ForgotPasswordPage() {
               </div>
               <h2 className="text-3xl font-bold text-bnb-cream tracking-tight mb-4">Check Your Inbox</h2>
               <p className="text-bnb-silver/60 leading-relaxed mb-8">
-                Supabase sent the password reset link to {email}.
+                We sent the password reset link to {email}.
               </p>
             </div>
           )}

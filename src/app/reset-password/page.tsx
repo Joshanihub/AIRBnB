@@ -6,12 +6,12 @@ import { Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
-import { createSupabaseBrowserClient } from '@/utils/supabase/client';
+import apiClient from '@/lib/api-client';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const code = searchParams?.get('code');
+  const token = searchParams?.get('token');
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -19,7 +19,7 @@ function ResetPasswordForm() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
-  if (!code) {
+  if (!token) {
     return (
       <div className="text-center">
         <AlertCircle className="w-16 h-16 text-error mx-auto mb-6" />
@@ -43,17 +43,11 @@ function ResetPasswordForm() {
     setError('');
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-      if (exchangeError) throw exchangeError;
-
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw updateError;
-
+      await apiClient.resetPassword(token, password);
       setSuccess(true);
       setTimeout(() => router.push('/login'), 3000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reset password');
+    } catch (err: any) {
+      setError(err.response?.data?.message || err.message || 'Failed to reset password');
     } finally {
       setLoading(false);
     }

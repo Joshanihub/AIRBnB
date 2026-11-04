@@ -3,36 +3,20 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User as UserIcon, Mail, Phone, Lock, ChevronRight, Building2, ShieldCheck } from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Lock, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui';
 import { Card } from '@/components/ui';
-import { Badge } from '@/components/ui';
-import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+import apiClient from '@/lib/api-client';
 
 declare global {
   interface Window {
     google: any;
   }
 }
-
-const formatGoogleAuthError = (error: unknown) => {
-  const message = error instanceof Error ? error.message : '';
-
-  if (
-    message.includes('accounts.google.com') ||
-    message.toLowerCase().includes('provider') ||
-    message.toLowerCase().includes('issuer')
-  ) {
-    return 'Google sign-in is not enabled in Supabase Auth. Enable Authentication > Providers > Google in Supabase and add the Google OAuth Client ID and Client Secret.';
-  }
-
-  return message || 'Google authentication failed.';
-};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -51,10 +35,10 @@ export default function RegisterPage() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  const completeSupabaseRegistration = useCallback(async () => {
+  const completeBackendRegistration = useCallback(async () => {
     const user = await refreshUser();
     if (!user) {
-      router.push('/login?registered=check-email');
+      router.push('/login?registered=success');
       return;
     }
 
@@ -75,20 +59,11 @@ export default function RegisterPage() {
         callback: async (response: any) => {
           setLoading(true);
           try {
-            if (!isSupabaseConfigured()) {
-              throw new Error('Supabase Auth is not configured.');
-            }
-
-            const supabase = createSupabaseBrowserClient();
-            const { error } = await supabase.auth.signInWithIdToken({
-              provider: 'google',
-              token: response.credential,
-            });
-
-            if (error) throw error;
-            await completeSupabaseRegistration();
+            // TODO: Implement Google OAuth with backend API
+            // This requires backend OAuth endpoint implementation
+            alert('Google Sign-In will be available soon. Please use email registration for now.');
           } catch (error) {
-            alert(formatGoogleAuthError(error));
+            alert(error instanceof Error ? error.message : 'Google authentication failed.');
           } finally {
             setLoading(false);
           }
@@ -108,7 +83,7 @@ export default function RegisterPage() {
         });
       }
     }
-  }, [googleClientId, completeSupabaseRegistration]);
+  }, [googleClientId, completeBackendRegistration]);
 
   const handleRegister = async () => {
     if (!formData.email || !formData.phone || !formData.password) {
@@ -122,33 +97,12 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      if (!isSupabaseConfigured()) {
-        throw new Error('Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY.');
-      }
-
       const phone = formData.phone.startsWith('254') ? formData.phone : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`;
       const name = `${formData.firstName} ${formData.lastName}`.trim();
-      const supabase = createSupabaseBrowserClient();
-      const { data, error } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            name,
-            phone,
-            requested_role: 'CLIENT',
-          },
-        },
-      });
 
-      if (error) throw error;
+      await apiClient.signup(formData.email, formData.password, name, 'CLIENT');
 
-      if (data.session) {
-        await completeSupabaseRegistration();
-      } else {
-        alert('Account created. Check your email to confirm your account, then sign in.');
-        router.push('/login?registered=check-email');
-      }
+      await completeBackendRegistration();
     } catch (err: any) {
       alert(err.message || "Registration failed.");
     } finally {

@@ -9,8 +9,7 @@ import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
-import { clearLegacyAuthStorage } from '@/lib/supabase-session';
+
 
 function LoginPageContent() {
   const router = useRouter();
@@ -45,11 +44,7 @@ function LoginPageContent() {
 
     const managementRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
     if (managementRoles.includes(user.role)) {
-      // Sign out of Supabase immediately — do not leave a ghost session
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      clearLegacyAuthStorage();
-      localStorage.removeItem('bnb_user');
+      // Management roles should use dedicated portals
       throw new Error(
         'This account has management access. Please sign in at /admin/login instead.',
       );

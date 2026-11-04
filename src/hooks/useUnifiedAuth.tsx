@@ -2,12 +2,7 @@
 
 import { useState, useEffect, useContext, createContext, ReactNode, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
-import {
-  clearLegacyAuthStorage,
-  clearAllAuthStorage,
-  persistUserCompatibilityState,
-} from '@/lib/supabase-session';
+import apiClient, { User as ApiUser } from '@/lib/api-client';
 
 export type UnifiedUser = {
   id: number;
@@ -41,7 +36,7 @@ interface AuthContextType {
   user: UnifiedUser | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string, compatibilityUser?: UnifiedUser) => Promise<void> | void;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<UnifiedUser | null>;
   hasPermission: (permission: Permission) => boolean;
@@ -55,10 +50,10 @@ const defaultAuthContext: AuthContextType = {
   login: async () => {
     throw new Error('AuthProvider is not mounted');
   },
-  logout: async () => {},
+  logout: async () => { },
   refreshUser: async () => null,
   hasPermission: () => false,
-  switchToRole: () => {},
+  switchToRole: () => { },
 };
 
 const AuthContext = createContext<AuthContextType>(defaultAuthContext);
@@ -73,12 +68,12 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   support: ['view_analytics', 'manage_users'],
 };
 
-const normalizeUser = (raw: any): UnifiedUser => ({
+const normalizeUser = (raw: ApiUser | any): UnifiedUser => ({
   id: Number(raw.id),
   name: raw.name || raw.email || 'Guest',
   email: raw.email || '',
   phone: raw.phone || undefined,
-  role: String(raw.role || 'client').toLowerCase() as UnifiedUser['role'],
+  role: String(raw.role || 'CLIENT').toLowerCase() as UnifiedUser['role'],
   avatar: raw.profile_picture_url || raw.avatar,
   profile_picture_url: raw.profile_picture_url,
   is_verified: raw.is_verified,
@@ -104,116 +99,36 @@ export function useUnifiedAuth() {
   const router = useRouter();
 
   // ---------------------------------------------------------------------------
-  // syncSupabaseProfile
-  // Fetches the matching row from public.users using supabase_auth_id,
-  // normalizes it and stores it in React state + localStorage.
-  // ---------------------------------------------------------------------------
-  const syncSupabaseProfile = useCallback(
-    async (accessToken: string): Promise<UnifiedUser | null> => {
-      const supabase = createSupabaseBrowserClient();
-      const {
-        data: { user: authUser },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !authUser) {
-        throw new Error(authError?.message || 'Supabase session is not available');
-      }
-
-      const { data: existingProfile, error: profileError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('supabase_auth_id', authUser.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-
-      let profile = existingProfile;
-
-      // Auto-create profile row for brand-new sign-ups (CLIENT / HOST only).
-      // Admin/privileged roles are always seeded via back-office scripts.
-      if (!profile) {
-        const metadata = authUser.user_metadata || {};
-        const requestedRole = String(metadata.requested_role || 'CLIENT').toUpperCase();
-        const safeRole = ['CLIENT', 'HOST'].includes(requestedRole) ? requestedRole : 'CLIENT';
-
-        const { data: createdProfile, error: createError } = await supabase
-          .from('users')
-          .insert({
-            supabase_auth_id: authUser.id,
-            email: authUser.email || null,
-            phone: authUser.phone || metadata.phone || null,
-            name: metadata.name || metadata.full_name || authUser.email || authUser.phone || 'Guest',
-            role: safeRole,
-            auth_provider:
-              metadata.provider === 'google'
-                ? 'GOOGLE'
-                : authUser.phone && !authUser.email
-                ? 'PHONE'
-                : 'EMAIL',
-            profile_picture_url: metadata.avatar_url || metadata.picture || null,
-            is_verified: Boolean(authUser.email_confirmed_at || authUser.phone_confirmed_at),
-            updated_at: new Date().toISOString(),
-          })
-          .select('*')
-          .single();
-
-        if (createError) throw createError;
-        profile = createdProfile;
-      }
-
-      const user = normalizeUser(profile);
-      persistUserCompatibilityState(accessToken, user);
-      setState({ user, token: accessToken, isLoading: false });
-      return user;
-    },
-    [],
-  );
-
-  // ---------------------------------------------------------------------------
   // refreshUser
-  // Re-reads the Supabase session and re-syncs the profile.
+  // Fetches the current user from the backend API and updates local state.
   // ---------------------------------------------------------------------------
   const refreshUser = useCallback(async (): Promise<UnifiedUser | null> => {
-    if (!isSupabaseConfigured()) {
-      clearLegacyAuthStorage();
-      localStorage.removeItem('bnb_user');
-      setState({ user: null, token: null, isLoading: false });
-      return null;
-    }
-
-    const supabase = createSupabaseBrowserClient();
-    const { data, error } = await supabase.auth.getSession();
-
-    if (error || !data.session?.access_token) {
-      clearLegacyAuthStorage();
-      localStorage.removeItem('bnb_user');
-      setState({ user: null, token: null, isLoading: false });
-      return null;
-    }
-
     try {
-      return await syncSupabaseProfile(data.session.access_token);
+      const userData = await apiClient.getCurrentUser();
+      const user = normalizeUser(userData);
+      setState({ user, token: 'backend-jwt', isLoading: false });
+      return user;
     } catch (err) {
-      console.error('Supabase profile sync failed:', err);
-      clearLegacyAuthStorage();
-      localStorage.removeItem('bnb_user');
+      console.error('Failed to fetch user profile:', err);
+      apiClient.clearAllAuthStorage();
       setState({ user: null, token: null, isLoading: false });
       return null;
     }
-  }, [syncSupabaseProfile]);
+  }, []);
 
   // ---------------------------------------------------------------------------
-  // Bootstrap: run refreshUser on mount and subscribe to auth state changes.
+  // Bootstrap: run refreshUser on mount to check if user is already logged in.
   // ---------------------------------------------------------------------------
   useEffect(() => {
-    if (!isSupabaseConfigured()) {
+    let mounted = true;
+
+    // Check if token exists in localStorage
+    const token = typeof window !== 'undefined' ? localStorage.getItem('bnb_token') : null;
+
+    if (!token) {
       setState({ user: null, token: null, isLoading: false });
       return;
     }
-
-    const supabase = createSupabaseBrowserClient();
-    let mounted = true;
 
     refreshUser().finally(() => {
       if (mounted) {
@@ -221,75 +136,40 @@ export function useUnifiedAuth() {
       }
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      if (session?.access_token) {
-        syncSupabaseProfile(session.access_token).catch((err) => {
-          console.error('Auth state sync failed:', err);
-          clearLegacyAuthStorage();
-          localStorage.removeItem('bnb_user');
-          setState({ user: null, token: null, isLoading: false });
-        });
-      } else {
-        clearLegacyAuthStorage();
-        localStorage.removeItem('bnb_user');
-        setState({ user: null, token: null, isLoading: false });
-      }
-    });
-
     return () => {
       mounted = false;
-      subscription.unsubscribe();
     };
-  }, [refreshUser, syncSupabaseProfile]);
+  }, [refreshUser]);
 
   // ---------------------------------------------------------------------------
   // login
-  // Signs in via Supabase. Throws on failure so the caller can show the error.
+  // Signs in via backend API. Throws on failure so the caller can show the error.
   // ---------------------------------------------------------------------------
-  const login = async (
-    email: string,
-    password: string,
-    compatibilityUser?: UnifiedUser,
-  ): Promise<void> => {
-    if (compatibilityUser) {
-      const user = normalizeUser(compatibilityUser);
-      persistUserCompatibilityState(email, user);
-      setState({ user, token: email, isLoading: false });
-      return;
-    }
-
-    if (!isSupabaseConfigured()) {
-      throw new Error(
-        'Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.',
-      );
-    }
-
+  const login = async (email: string, password: string): Promise<void> => {
     setState((prev) => ({ ...prev, isLoading: true }));
-    const supabase = createSupabaseBrowserClient();
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error || !data.session?.access_token) {
+    try {
+      const response = await apiClient.login(email, password);
+      const user = normalizeUser(response.user);
+      setState({ user, token: response.accessToken || response.token, isLoading: false });
+    } catch (error: any) {
       setState((prev) => ({ ...prev, isLoading: false }));
-      throw new Error(error?.message || 'Login failed');
+      throw new Error(error.response?.data?.message || error.message || 'Login failed');
     }
-
-    await syncSupabaseProfile(data.session.access_token);
   };
 
   // ---------------------------------------------------------------------------
   // logout
-  // Signs out of Supabase and clears ALL local state including admin_token.
+  // Signs out and clears ALL local state including admin_token.
   // ---------------------------------------------------------------------------
   const logout = async (): Promise<void> => {
-    if (isSupabaseConfigured()) {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
+    try {
+      await apiClient.logout();
+    } catch (error) {
+      console.error('Logout error:', error);
     }
 
-    clearAllAuthStorage(); // removes admin_token, admin_user, bnb_token, bnb_user, etc.
+    apiClient.clearAllAuthStorage();
     setState({ user: null, token: null, isLoading: false });
     router.push('/login');
   };
