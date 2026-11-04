@@ -22,7 +22,7 @@
     "test": "tsx tests/integration.test.ts",
     "test:integration": "tsx tests/integration.test.ts",
     "test:e2e": "tsx tests/integration.test.ts",
-    "postinstall": "node -e \"console.log('Supabase-only backend: no Prisma generate step')\"",
+    "postinstall": "npx prisma generate",
     "supabase:link": "npx supabase link --project-ref tdinzhvuanppoitiweqt",
     "supabase:db:push": "npx supabase db push",
     "seed:production": "node -e \"throw new Error('Create production users through Supabase Auth admin workflows, not dev seeds.')\""

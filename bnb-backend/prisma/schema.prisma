@@ -466,6 +466,31 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model Experience {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  location    String?
+  city        String?
+  country     String   @default("Kenya")
+  price       Decimal  @db.Decimal(10, 2)
+  currency    String   @default("KES")
+  duration    Int?     // Duration in minutes
+  category    String?
+  images      String[] @default([])
+  isActive    Boolean  @default(true) @map("is_active")
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  maxGuests   Int      @default(1) @map("max_guests")
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  @@index([isActive])
+  @@index([isFeatured])
+  @@index([city])
+  @@map("experiences")
+}
+
 // Additional profile table for backwards compatibility (can be merged later)
 model Profile {
   id          String   @id @default(uuid())
