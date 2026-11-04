@@ -28,7 +28,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/services/api';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { createClient } from '@/lib/supabase/client';
+
 import { useTranslation } from '@/hooks/useTranslation';
 import { LanguageCode, CurrencyCode } from '@/utils/localeDetection';
 
@@ -38,10 +38,9 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const supabase = createClient();
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -53,9 +52,8 @@ export default function ProfilePage() {
   const { data: fullUser, refetch: refetchUser } = useQuery({
     queryKey: ['profile', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('users').select('*').eq('id', user?.id).single();
-      if (error) throw error;
-      return data;
+      const res = await api.get('/users/profile');
+      return res.data;
     },
     enabled: !!user?.id
   });
@@ -120,7 +118,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen pt-40 pb-20 px-6 sm:px-10 lg:px-16 bg-bnb-dark relative">
       <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-10">
-        
+
         {/* Left Column: Trust & Identity */}
         <div className="lg:col-span-1 space-y-6">
           <div className="glass-panel p-8 rounded-[40px] border-white/5 text-center relative overflow-hidden">
@@ -136,46 +134,46 @@ export default function ProfilePage() {
               </div>
               <div className="mt-6">
                 <div className="flex items-center justify-center gap-2">
-                    <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{fullUser?.full_name || 'Explorer'}</h2>
-                    {fullUser?.is_verified && <Verified className="text-bnb-accent" size={20} />}
+                  <h2 className="text-2xl font-bold text-bnb-cream tracking-tight">{fullUser?.full_name || 'Explorer'}</h2>
+                  {fullUser?.is_verified && <Verified className="text-bnb-accent" size={20} />}
                 </div>
                 <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] mt-1">Trust Score: {fullUser?.trust_score || 0}%</p>
               </div>
 
               {/* 1️⃣ TRUST AS A PRODUCT: Trust Meter */}
               <div className="mt-8 pt-8 border-t border-white/5 space-y-6 text-left">
-                  <div className="space-y-2">
-                      <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
-                          <span className="text-bnb-silver/40">Identity Strength</span>
-                          <span className="text-bnb-accent">{fullUser?.is_verified ? '100%' : '20%'}</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                          <div className="h-full bg-bnb-accent transition-all duration-1000" style={{ width: fullUser?.is_verified ? '100%' : '20%' }} />
-                      </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                    <span className="text-bnb-silver/40">Identity Strength</span>
+                    <span className="text-bnb-accent">{fullUser?.is_verified ? '100%' : '20%'}</span>
                   </div>
+                  <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-bnb-accent transition-all duration-1000" style={{ width: fullUser?.is_verified ? '100%' : '20%' }} />
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                          <Award className="w-4 h-4 text-bnb-accent mb-2" />
-                          <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Loyalty</p>
-                          <p className="text-lg font-black text-bnb-cream">{fullUser?.loyalty_points || 0}</p>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                          <Globe className="w-4 h-4 text-bnb-accent mb-2" />
-                          <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Stays</p>
-                          <p className="text-lg font-black text-bnb-cream">{tripStats.completed}</p>
-                      </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                    <Award className="w-4 h-4 text-bnb-accent mb-2" />
+                    <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Loyalty</p>
+                    <p className="text-lg font-black text-bnb-cream">{fullUser?.loyalty_points || 0}</p>
                   </div>
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                    <Globe className="w-4 h-4 text-bnb-accent mb-2" />
+                    <p className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest">Stays</p>
+                    <p className="text-lg font-black text-bnb-cream">{tripStats.completed}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           <div className="glass-panel p-6 rounded-3xl border-white/5 space-y-4">
-              <h3 className="text-xs font-bold text-bnb-cream uppercase tracking-widest">Trust Badges</h3>
-              <div className="flex flex-wrap gap-2">
-                  {fullUser?.is_verified && <span className="px-3 py-1 bg-bnb-accent/10 border border-bnb-accent/20 rounded-full text-[9px] font-bold text-bnb-accent uppercase">Verified Identity</span>}
-                  <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-bold text-bnb-silver/40 uppercase">New Traveler</span>
-              </div>
+            <h3 className="text-xs font-bold text-bnb-cream uppercase tracking-widest">Trust Badges</h3>
+            <div className="flex flex-wrap gap-2">
+              {fullUser?.is_verified && <span className="px-3 py-1 bg-bnb-accent/10 border border-bnb-accent/20 rounded-full text-[9px] font-bold text-bnb-accent uppercase">Verified Identity</span>}
+              <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-bold text-bnb-silver/40 uppercase">New Traveler</span>
+            </div>
           </div>
         </div>
 
@@ -194,41 +192,41 @@ export default function ProfilePage() {
 
             <form onSubmit={handleUpdate} className="space-y-8">
               <div className="grid md:grid-cols-2 gap-8">
-                <Input label="Full Name" value={formData.name} disabled={!isEditing} onChange={e => setFormData({...formData, name: e.target.value})} />
-                <Input label="Email" value={formData.email} disabled={!isEditing} onChange={e => setFormData({...formData, email: e.target.value})} />
+                <Input label="Full Name" value={formData.name} disabled={!isEditing} onChange={e => setFormData({ ...formData, name: e.target.value })} />
+                <Input label="Email" value={formData.email} disabled={!isEditing} onChange={e => setFormData({ ...formData, email: e.target.value })} />
 
                 {/* 4️⃣ GLOBAL-READY: Local Settings */}
                 <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest ml-1">Preferred Language</label>
-                    <select
-                        disabled={!isEditing}
-                        value={formData.preferred_language}
-                        onChange={e => setFormData({...formData, preferred_language: e.target.value as LanguageCode})}
-                        className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
-                    >
-                        <option value="en">English (US)</option>
-                        <option value="es">Español</option>
-                        <option value="fr">Français</option>
-                        <option value="zh">Mandarin</option>
-                        <option value="de">Deutsch</option>
-                        <option value="ja">日本語</option>
-                    </select>
+                  <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest ml-1">Preferred Language</label>
+                  <select
+                    disabled={!isEditing}
+                    value={formData.preferred_language}
+                    onChange={e => setFormData({ ...formData, preferred_language: e.target.value as LanguageCode })}
+                    className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
+                  >
+                    <option value="en">English (US)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="zh">Mandarin</option>
+                    <option value="de">Deutsch</option>
+                    <option value="ja">日本語</option>
+                  </select>
                 </div>
                 <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest ml-1">Native Currency</label>
-                    <select
-                        disabled={!isEditing}
-                        value={formData.preferred_currency}
-                        onChange={e => setFormData({...formData, preferred_currency: e.target.value as CurrencyCode})}
-                        className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
-                    >
-                        <option value="USD">USD - US Dollar</option>
-                        <option value="EUR">EUR - Euro</option>
-                        <option value="KES">KES - Kenya Shilling</option>
-                        <option value="JPY">JPY - Japanese Yen</option>
-                        <option value="GBP">GBP - British Pound</option>
-                        <option value="CNY">CNY - Chinese Yuan</option>
-                    </select>
+                  <label className="text-[10px] font-bold text-bnb-silver/40 uppercase tracking-widest ml-1">Native Currency</label>
+                  <select
+                    disabled={!isEditing}
+                    value={formData.preferred_currency}
+                    onChange={e => setFormData({ ...formData, preferred_currency: e.target.value as CurrencyCode })}
+                    className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 h-14 text-sm text-bnb-cream outline-none focus:ring-1 focus:ring-bnb-accent/50"
+                  >
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="KES">KES - Kenya Shilling</option>
+                    <option value="JPY">JPY - Japanese Yen</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="CNY">CNY - Chinese Yuan</option>
+                  </select>
                 </div>
               </div>
 
@@ -350,7 +348,7 @@ export default function ProfilePage() {
                     <div key={review.id} className="p-4 bg-white/5 rounded-2xl space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1">
-                          {[1,2,3,4,5].map(s => (
+                          {[1, 2, 3, 4, 5].map(s => (
                             <span key={s} className={`text-xs ${s <= review.rating ? 'text-bnb-accent' : 'text-white/10'}`}>★</span>
                           ))}
                         </div>
@@ -366,16 +364,16 @@ export default function ProfilePage() {
 
           {/* GDPR / Legal */}
           <div className="glass-panel p-8 rounded-[32px] border-white/5 flex items-center justify-between">
-              <div className="flex items-center gap-6">
-                  <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
-                      <ShieldCheck size={24} />
-                  </div>
-                  <div>
-                      <p className="font-bold text-bnb-cream">Data & Privacy Control</p>
-                      <p className="text-xs text-bnb-silver/40">Export your data or request account deletion per GDPR/CCPA.</p>
-                  </div>
+            <div className="flex items-center gap-6">
+              <div className="w-12 h-12 rounded-2xl bg-bnb-accent/10 flex items-center justify-center text-bnb-accent">
+                <ShieldCheck size={24} />
               </div>
-              <Button variant="ghost" className="text-bnb-silver/40 hover:text-error">Manage Data</Button>
+              <div>
+                <p className="font-bold text-bnb-cream">Data & Privacy Control</p>
+                <p className="text-xs text-bnb-silver/40">Export your data or request account deletion per GDPR/CCPA.</p>
+              </div>
+            </div>
+            <Button variant="ghost" className="text-bnb-silver/40 hover:text-error">Manage Data</Button>
           </div>
         </div>
       </div>

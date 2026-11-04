@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { motion } from 'framer-motion';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+import apiClient from '@/lib/api-client';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -20,21 +20,20 @@ export default function AdminLoginPage() {
   // If admin is already signed in, skip the form
   useEffect(() => {
     const check = async () => {
-      if (!isSupabaseConfigured()) return;
-      const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) return;
+      const token = localStorage.getItem('admin_token');
+      if (!token) return;
 
-      const { data: profile } = await supabase
-        .from('users')
-        .select('role')
-        .eq('supabase_auth_id', data.session.user.id)
-        .single();
-
-      const role = String(profile?.role || '').toLowerCase();
-      const adminRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
-      if (adminRoles.includes(role)) {
-        router.replace('/admin');
+      try {
+        const user = await apiClient.getCurrentUser();
+        const role = String(user.role || '').toLowerCase();
+        const adminRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
+        if (adminRoles.includes(role)) {
+          router.replace('/admin');
+        }
+      } catch (err) {
+        // Token is invalid, clear it
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_user');
       }
     };
     check();
@@ -46,53 +45,31 @@ export default function AdminLoginPage() {
     setError('');
 
     try {
-      if (!isSupabaseConfigured()) {
-        throw new Error('Supabase Auth is not configured.');
-      }
+      // Step 1: Sign in with backend API
+      const response = await apiClient.login(email, password);
 
-      const supabase = createSupabaseBrowserClient();
-
-      // Step 1: Sign in with Supabase
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError || !data.session) {
-        throw signInError || new Error('Admin sign-in failed');
-      }
-
-      // Step 2: Fetch user profile from database
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('supabase_auth_id', data.user.id)
-        .single();
-
-      if (profileError) throw profileError;
-
-      // Step 3: Verify user has admin-level role
-      const userRole = String(profile?.role || '').toLowerCase();
+      // Step 2: Verify user has admin-level role
+      const userRole = String(response.user.role || '').toLowerCase();
       const validAdminRoles = ['admin', 'host', 'staff', 'gatekeeper', 'super_admin'];
 
       if (!validAdminRoles.includes(userRole)) {
         throw new Error(`Access denied. This login is for admins only. Your role: ${userRole || 'unknown'}`);
       }
 
-      // Step 4: Normalize user object
+      // Step 3: Normalize user object
       const normalizedUser = {
-        ...profile,
+        ...response.user,
         role: userRole,
       };
 
-      // Step 5: Store to localStorage
-      localStorage.setItem('admin_token', data.session.access_token);
+      // Step 4: Store to localStorage
+      localStorage.setItem('admin_token', response.accessToken || response.token);
       localStorage.setItem('admin_user', JSON.stringify(normalizedUser));
 
-      // Step 6: Hard redirect to admin dashboard
+      // Step 5: Hard redirect to admin dashboard
       window.location.href = '/admin';
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Login failed';
+    } catch (err: any) {
+      const message = err.response?.data?.message || err.message || 'Login failed';
       setError(message);
     } finally {
       setLoading(false);
