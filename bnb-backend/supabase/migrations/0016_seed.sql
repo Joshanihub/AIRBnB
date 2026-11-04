@@ -1,2 +1,0 @@
--- Seed file removed to prevent auth.users schema permission denied error on remote Supabase.
--- Please use the application UI or Supabase Dashboard to seed data manually.
