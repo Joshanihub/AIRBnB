@@ -105,17 +105,19 @@ export const updateBookingStatusSchema = z.object({
 // ─── Room Schemas ─────────────────────────────────────────────────────────────
 
 export const createRoomSchema = z.object({
-  name: z.string().min(3).max(150),
+  title: z.string().min(3).max(150),
   description: z.string().min(20).max(2000).optional(),
   price_per_night: z.coerce.number().positive(),
-  capacity: z.coerce.number().int().min(1).max(30).optional(),
+  max_guests: z.coerce.number().int().min(1).max(30).optional(),
   bedrooms: z.coerce.number().int().min(0).max(20).optional(),
   beds: z.coerce.number().int().min(1).max(50).optional(),
   baths: z.coerce.number().min(0).max(20).optional(),
-  address: z.string().max(500).optional(),
+  location: z.string().max(500).optional(),
   latitude: z.coerce.number().min(-90).max(90).optional(),
   longitude: z.coerce.number().min(-180).max(180).optional(),
-  cancellation_policy: z.enum(['flexible', 'moderate', 'strict']).optional(),
+  category: z.string().max(100).optional(),
+  currency: z.string().max(3).optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
 });
 
 export const updateRoomSchema = createRoomSchema.partial();
