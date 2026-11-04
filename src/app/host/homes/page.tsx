@@ -4,7 +4,7 @@ import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { createClient } from '@/lib/supabase/client';
+import { getMyRooms, publishRoom, unpublishRoom, type Room, type RoomStatus } from '@/lib/api/rooms';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import {
   Home, Plus, ExternalLink, Edit3, Trash2, Eye, EyeOff,
@@ -12,20 +12,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { HostOptimizationTips } from '@/components/host/HostOptimizationTips';
-
-type RoomStatus = 'DRAFT' | 'PUBLISHED' | 'BANNED';
-
-interface Property {
-  id: string;
-  title: string;
-  location?: string;
-  price_per_night: number;
-  currency?: string;
-  status: RoomStatus;
-  images?: { url: string; is_primary: boolean }[];
-  avg_rating?: number;
-  created_at?: string;
-}
 
 function ConfirmModal({
   open, title, message, onConfirm, onCancel, danger
@@ -51,9 +37,8 @@ function ConfirmModal({
           </button>
           <button
             onClick={onConfirm}
-            className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-              danger ? 'bg-error hover:bg-red-600 text-white' : 'bg-brand hover:bg-brand-dark text-white'
-            }`}
+            className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors ${danger ? 'bg-error hover:bg-red-600 text-white' : 'bg-brand hover:bg-brand-dark text-white'
+              }`}
           >
             {danger ? 'Yes, remove' : 'Confirm'}
           </button>
@@ -65,7 +50,6 @@ function ConfirmModal({
 
 export default function HostHomesPage() {
   const { user } = useAuth();
-  const supabase = createClient();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'all' | 'PUBLISHED' | 'DRAFT'>('all');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -79,29 +63,15 @@ export default function HostHomesPage() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  const { data: properties = [], isLoading, error } = useQuery<Property[]>({
+  const { data: properties = [], isLoading, error } = useQuery<Room[]>({
     queryKey: ['host-homes', user?.id],
     enabled: !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('rooms')
-        .select('id, title, location, price_per_night, currency, status, avg_rating, created_at, images:room_images(url, is_primary)')
-        .eq('host_id', user!.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return (data ?? []) as Property[];
-    },
+    queryFn: getMyRooms,
   });
 
   const publishMutation = useMutation({
     mutationFn: async ({ id, publish }: { id: string; publish: boolean }) => {
-      const { error } = await supabase
-        .from('rooms')
-        .update({ status: publish ? 'PUBLISHED' : 'DRAFT' })
-        .eq('id', id)
-        .eq('host_id', user!.id);
-      if (error) throw error;
+      return publish ? await publishRoom(id) : await unpublishRoom(id);
     },
     onSuccess: (_, { publish }) => {
       queryClient.invalidateQueries({ queryKey: ['host-homes', user?.id] });
@@ -114,7 +84,7 @@ export default function HostHomesPage() {
     ? properties
     : properties.filter(p => p.status === activeTab);
 
-  const primaryImage = (p: Property) =>
+  const primaryImage = (p: Room) =>
     p.images?.find(i => i.is_primary)?.url || p.images?.[0]?.url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=300&fit=crop';
 
   const statusBadge = (status: RoomStatus) => {
@@ -180,11 +150,10 @@ export default function HostHomesPage() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-5 py-2.5 text-sm font-semibold capitalize border-b-2 -mb-[2px] transition-all ${
-              activeTab === tab
-                ? 'text-brand border-brand'
-                : 'text-bnb-silver/50 border-transparent hover:text-bnb-silver'
-            }`}
+            className={`px-5 py-2.5 text-sm font-semibold capitalize border-b-2 -mb-[2px] transition-all ${activeTab === tab
+              ? 'text-brand border-brand'
+              : 'text-bnb-silver/50 border-transparent hover:text-bnb-silver'
+              }`}
           >
             {tab === 'all' ? 'All' : tab.charAt(0) + tab.slice(1).toLowerCase()}
             <span className="ml-1.5 text-xs opacity-60">
@@ -301,8 +270,8 @@ export default function HostHomesPage() {
           confirmModal.type === 'remove'
             ? 'This will permanently remove the property and all its bookings. This cannot be undone.'
             : confirmModal.type === 'publish'
-            ? 'Your property will be visible to guests and open for bookings.'
-            : 'Your property will be hidden from search results and guests cannot book it.'
+              ? 'Your property will be visible to guests and open for bookings.'
+              : 'Your property will be hidden from search results and guests cannot book it.'
         }
         danger={confirmModal.type === 'remove'}
         onCancel={() => setConfirmModal(prev => ({ ...prev, open: false }))}

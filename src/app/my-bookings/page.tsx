@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useFavorites } from '@/hooks/useFavorites';
-import { createClient } from '@/lib/supabase/client';
+import { getMyBookings, type Booking } from '@/lib/api/bookings';
 import { Calendar, MapPin, Star, Clock, ChevronRight, Award, ShieldCheck, Zap, Heart, MessageSquare, Flag } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
@@ -13,40 +13,13 @@ import { clsx } from 'clsx';
 import { useState } from 'react';
 import { RecommendedForYou } from '@/components/intelligence/RecommendedForYou';
 
-type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED' | 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
+type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED';
 
 interface BookingRoom {
   id: string;
   title: string;
-  location: string;
-  images: { url: string; is_primary: boolean }[];
-}
-
-interface Booking {
-  id: string;
-  room_id: string;
-  guest_id: string;
-  check_in: string;
-  check_out: string;
-  status: BookingStatus;
-  total_price: number;
-  guests: number;
-  created_at: string;
-  room: BookingRoom;
-}
-
-// Supabase returns join relations as arrays — normalize on receipt
-interface RawBookingRow {
-  id: string;
-  room_id: string;
-  guest_id: string;
-  check_in: string;
-  check_out: string;
-  status: string;
-  total_price: number;
-  guests: number;
-  created_at: string;
-  room: BookingRoom | BookingRoom[] | null;
+  location?: string;
+  images?: { url: string; is_primary: boolean }[];
 }
 
 export default function MyBookingsPage() {
@@ -54,33 +27,10 @@ export default function MyBookingsPage() {
   const { favorites, loading: favoritesLoading } = useFavorites();
   const [activeTab, setActiveTab] = useState<'bookings' | 'favorites'>('bookings');
 
-  const supabase = createClient();
-
   const { data: bookings = [], isLoading, error, refetch } = useQuery<Booking[]>({
     queryKey: ['my-bookings', user?.id],
     enabled: !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('bookings')
-        .select(`
-          id, room_id, guest_id, check_in, check_out, status, total_price, guests, created_at,
-          room:rooms!room_id(
-            id, title, location,
-            images:room_images(url, is_primary)
-          )
-        `)
-        .eq('guest_id', user!.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      // Supabase may return join relations as arrays — flatten to single object
-      return ((data ?? []) as unknown as RawBookingRow[]).map(row => ({
-        ...row,
-        status: row.status as BookingStatus,
-        room: Array.isArray(row.room) ? row.room[0] : row.room,
-      })) as Booking[];
-    },
+    queryFn: getMyBookings,
   });
 
   if (!user) {
@@ -127,7 +77,7 @@ export default function MyBookingsPage() {
     );
   }
 
-  const primaryImage = (room: BookingRoom) => room?.images?.find(i => i.is_primary)?.url || room?.images?.[0]?.url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&h=600&fit=crop';
+  const primaryImage = (room?: BookingRoom) => room?.images?.find(i => i.is_primary)?.url || room?.images?.[0]?.url || 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&h=600&fit=crop';
 
   return (
     <div className="min-h-screen bg-bnb-dark pt-36 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1400px] mx-auto">

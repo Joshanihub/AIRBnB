@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { createClient } from '@/lib/supabase/client';
+import { getHostBookings, updateBookingStatus, type Booking as HostBooking } from '@/lib/api/bookings';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -11,25 +11,6 @@ import {
   ChevronRight, MapPin, Star, Eye
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
-
-interface HostBooking {
-  id: string;
-  guest_id: string;
-  room_id: string;
-  check_in: string;
-  check_out: string;
-  status: string;
-  total_price: number;
-  guests: number;
-  created_at: string;
-  guest: { id: string; full_name: string; email: string; phone_number?: string; avatar_url?: string };
-  room: {
-    id: string;
-    title: string;
-    location?: string;
-    images: { url: string; is_primary: boolean }[];
-  } | null;
-}
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   PENDING: { label: 'Pending', color: 'text-brand-accent bg-warning/10 border-warning/20', icon: Clock },
@@ -43,7 +24,6 @@ const PAGE_LIMIT = 15;
 
 export default function HostBookingsPage() {
   const { user } = useAuth();
-  const supabase = createClient();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,45 +32,12 @@ export default function HostBookingsPage() {
   const { data: bookings = [], isLoading, error, refetch } = useQuery<HostBooking[]>({
     queryKey: ['host-bookings', user?.id],
     enabled: !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('bookings')
-        .select(`
-          id, guest_id, room_id, check_in, check_out, status, total_price, guests, created_at,
-          guest:profiles!guest_id(id, full_name, email, phone_number, avatar_url),
-          room:rooms!room_id(
-            id, title, location,
-            images:room_images(url, is_primary)
-          )
-        `)
-        .in('room_id',
-          // subquery: get all room IDs owned by this host
-          await supabase
-            .from('rooms')
-            .select('id')
-            .eq('host_id', user!.id)
-            .then(r => (r.data ?? []).map((x: { id: string }) => x.id))
-        )
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      
-      // Normalize array joins
-      return ((data ?? []) as any[]).map(row => ({
-        ...row,
-        guest: Array.isArray(row.guest) ? row.guest[0] : row.guest,
-        room: Array.isArray(row.room) ? row.room[0] : row.room
-      })) as HostBooking[];
-    },
+    queryFn: getHostBookings,
   });
 
   const updateStatus = useMutation({
-    mutationFn: async ({ bookingId, status }: { bookingId: string; status: string }) => {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status })
-        .eq('id', bookingId);
-      if (error) throw error;
+    mutationFn: async ({ bookingId, status }: { bookingId: string; status: 'CONFIRMED' | 'CANCELLED' | 'CHECKED_IN' | 'CHECKED_OUT' }) => {
+      return await updateBookingStatus(bookingId, status);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['host-bookings', user?.id] });
