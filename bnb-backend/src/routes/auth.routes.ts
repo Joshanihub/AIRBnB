@@ -17,13 +17,10 @@ import {
 
 const router = Router();
 
-// Supabase Auth is now the primary session provider. These legacy JWT endpoints
-// remain as explicit tombstones so old clients fail loudly instead of creating
-// parallel sessions.
-router.post('/login', authController.deprecatedJwtAuth);
-router.post('/signup', authController.deprecatedJwtAuth);
-router.post('/google/login', authController.deprecatedJwtAuth);
-router.post('/refresh-token', authController.deprecatedJwtAuth);
+// JWT Auth endpoints (Prisma + Neon)
+router.post('/login', authController.login);
+router.post('/signup', authController.signup);
+router.post('/refresh-token', authController.refreshSession);
 router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getMe);
 router.patch('/profile', authenticate, validateRequest({ body: updateProfileSchema }), authController.updateProfile);

@@ -1,7 +1,96 @@
 import { Request, Response } from 'express';
 import logger from '../utils/logger.js';
 import { prisma } from '../services/prisma.service.js';
+import authService from '../services/auth.service.js';
 
+/**
+ * Register a new user
+ */
+export const signup = async (req: Request, res: Response) => {
+  try {
+    const { email, password, name } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    const result = await authService.register(email, password, name);
+
+    res.status(201).json({
+      message: 'User registered successfully',
+      user: result.user,
+      token: result.accessToken,
+      refreshToken: result.refreshToken,
+      accessToken: result.accessToken
+    });
+  } catch (error: any) {
+    logger.error('Signup error:', error);
+
+    if (error.message === 'User already exists') {
+      return res.status(409).json({ message: error.message });
+    }
+
+    res.status(500).json({ message: error.message || 'Registration failed' });
+  }
+};
+
+/**
+ * Login a user
+ */
+export const login = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    const result = await authService.signIn(email, password);
+
+    res.json({
+      message: 'Login successful',
+      user: result.user,
+      token: result.accessToken,
+      refreshToken: result.refreshToken,
+      accessToken: result.accessToken
+    });
+  } catch (error: any) {
+    logger.error('Login error:', error);
+
+    if (error.message === 'Invalid email or password') {
+      return res.status(401).json({ message: error.message });
+    }
+
+    res.status(500).json({ message: error.message || 'Login failed' });
+  }
+};
+
+/**
+ * Refresh access token
+ */
+export const refreshSession = async (req: Request, res: Response) => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(400).json({ message: 'Refresh token is required' });
+    }
+
+    const tokens = await authService.refreshAccessToken(refreshToken);
+
+    res.json({
+      message: 'Token refreshed successfully',
+      token: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      accessToken: tokens.accessToken
+    });
+  } catch (error: any) {
+    logger.error('Token refresh error:', error);
+    res.status(401).json({ message: error.message || 'Invalid refresh token' });
+  }
+};
+
+// Deprecated endpoints placeholders
 export const deprecatedJwtAuth = async (_req: Request, res: Response) => {
   res.status(410).json({
     message:
@@ -9,10 +98,7 @@ export const deprecatedJwtAuth = async (_req: Request, res: Response) => {
   });
 };
 
-export const signup = deprecatedJwtAuth;
-export const login = deprecatedJwtAuth;
 export const googleLogin = deprecatedJwtAuth;
-export const refreshSession = deprecatedJwtAuth;
 export const requestOtp = deprecatedJwtAuth;
 export const verifyOtp = deprecatedJwtAuth;
 export const forgotPassword = deprecatedJwtAuth;
