@@ -24,6 +24,9 @@ COPY . .
 # Build TypeScript
 RUN npm run build
 
+# Copy generated Prisma client to dist (TypeScript compiled code expects it there)
+RUN mkdir -p dist/generated && cp -r src/generated/prisma dist/generated/
+
 # Remove dev dependencies after build
 RUN npm prune --production
 
