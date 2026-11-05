@@ -2,7 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
   "framework": "nextjs",
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "functions": {
     "src/app/api/**/*.ts": {
       "maxDuration": 30
@@ -31,7 +33,7 @@
       ]
     },
     {
-      "source": "/(.*\\.(js|css|png|jpg|jpeg|gif|ico|svg|webp|avif))",
+      "source": "/:path*\\.(js|css|png|jpg|jpeg|gif|ico|svg|webp|avif)",
       "headers": [
         {
           "key": "Cache-Control",
