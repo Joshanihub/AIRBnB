@@ -17,7 +17,7 @@ export default function RootError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-dark to-[#0F0F1A] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-bnb-dark to-bnb-pitch flex items-center justify-center p-6">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}

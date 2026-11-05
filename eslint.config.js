@@ -21,5 +21,19 @@ module.exports = [
         }
       ]
     }
+  },
+  // Exceptions for token definition files and tests
+  {
+    files: [
+      '**/tokens/design-tokens.ts',
+      '**/__tests__/**',
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/*.spec.ts',
+      '**/*.spec.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': 'off', // Allow hex colors in token definitions and tests
+    }
   }
 ];

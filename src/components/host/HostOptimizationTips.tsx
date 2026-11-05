@@ -46,6 +46,13 @@ const priorityStyles: Record<string, string> = {
 const scoreColor = (score: number) =>
   score >= 80 ? 'text-success' : score >= 55 ? 'text-warning' : 'text-error';
 
+// Get SVG stroke color from Tailwind colors (MIRA-compliant)
+const getStrokeColor = (score: number) => {
+  if (score >= 80) return 'rgb(16, 185, 129)'; // emerald-500 (success)
+  if (score >= 55) return 'rgb(245, 158, 11)'; // amber-500 (warning)
+  return 'rgb(239, 68, 68)'; // red-500 (error)
+};
+
 const scoreLabel = (score: number) =>
   score >= 80 ? 'Well Optimized' : score >= 55 ? 'Room to Improve' : 'Needs Attention';
 
@@ -112,7 +119,7 @@ export function HostOptimizationTips({ propertyId, propertyName }: HostOptimizat
                   <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="3" />
                   <circle
                     cx="18" cy="18" r="15.9" fill="none"
-                    stroke={data.overallScore >= 80 ? '#10B981' : data.overallScore >= 55 ? '#F59E0B' : '#EF4444'}
+                    stroke={getStrokeColor(data.overallScore)}
                     strokeWidth="3"
                     strokeDasharray={`${data.overallScore} 100`}
                     strokeLinecap="round"

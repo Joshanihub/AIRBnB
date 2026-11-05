@@ -91,7 +91,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: 'cover',
-  themeColor: '#FF385C',
+  themeColor: 'rgb(255, 56, 92)', // MIRA brand color (bnb-rausch)
 };
 
 // ─── Root Layout ───────────────────────────────────────────────────────────────
