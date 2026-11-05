@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createSupabaseServerClient } from '@/utils/supabase/server';
 import { getAiProviderConfig, setAiProviderConfig, AIProviderName } from '@/lib/ai/providerConfig';
+
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
 
 export async function GET() {
   try {
@@ -23,25 +24,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid provider selection' }, { status: 400 });
     }
 
+    // Get JWT token from cookies or Authorization header
     const cookieStore = await cookies();
-    const supabase = createSupabaseServerClient(cookieStore);
-    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+    const token = cookieStore.get('bnb_token')?.value ||
+      request.headers.get('Authorization')?.replace('Bearer ', '');
 
-    if (authError || !authUser?.id) {
+    if (!token) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { data: profile, error: profileError } = await supabase
-      .from('users')
-      .select('role')
-      .eq('supabase_auth_id', authUser.id)
-      .maybeSingle();
+    // Verify user via backend API
+    const userResponse = await fetch(`${BACKEND_API_URL}/api/v1/auth/me`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
 
-    if (profileError || !profile) {
-      return NextResponse.json({ error: 'Unable to verify Super Admin status' }, { status: 403 });
+    if (!userResponse.ok) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    if (String(profile.role).toUpperCase() !== 'SUPER_ADMIN') {
+    const userData = await userResponse.json();
+    const userRole = userData?.data?.user?.role;
+
+    if (String(userRole).toUpperCase() !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
     }
 

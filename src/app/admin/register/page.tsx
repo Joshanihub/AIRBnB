@@ -8,7 +8,8 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui';
 import { Card } from '@/components/ui';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
 
 export default function AdminRegisterPage() {
   const router = useRouter();
@@ -57,33 +58,32 @@ export default function AdminRegisterPage() {
     setLoading(true);
 
     try {
-      if (!isSupabaseConfigured()) {
-        throw new Error('Supabase Auth is not configured.');
-      }
-
       const phone = formData.phone.startsWith('254')
         ? formData.phone
         : `254${formData.phone.startsWith('0') ? formData.phone.substring(1) : formData.phone}`;
       const name = `${formData.firstName} ${formData.lastName}`.trim();
 
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: signupError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            name,
-            phone,
-            requested_role: 'HOST',
-            business_name: formData.business_name,
-          },
-        },
+      // Register via backend API
+      const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email: formData.email,
+          password: formData.password,
+          phone,
+          role: 'HOST', // Property managers are HOSTs
+          business_name: formData.business_name,
+        }),
       });
 
-      if (signupError) throw signupError;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Registration failed');
+      }
 
-      // Redirect to admin login with message
-      router.push('/admin/login?registered=check-email');
+      // Redirect to admin login with success message
+      router.push('/admin/login?registered=success');
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {

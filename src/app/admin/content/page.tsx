@@ -93,11 +93,10 @@ export default function ContentManagementPage() {
         rating: parseFloat(formData.rating)
       });
 
-      if (response.status === 201) {
-        setExperiences(prev => [response.data, ...prev]);
-        setIsAddModalOpen(false);
-        resetForm();
-      }
+      // Response is { data: experience }, not { status, data }
+      setExperiences(prev => [response.data, ...prev]);
+      setIsAddModalOpen(false);
+      resetForm();
     } catch (error: any) {
       alert(error.response?.data?.message || "Failed to create experience");
     } finally {
@@ -108,7 +107,7 @@ export default function ContentManagementPage() {
   const handleUpdateExperience = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedExperience) return;
-    
+
     setIsSaving(true);
     try {
       const response = await api.put(`/admin/experiences/${selectedExperience.id}`, {
@@ -117,13 +116,12 @@ export default function ContentManagementPage() {
         rating: parseFloat(formData.rating)
       });
 
-      if (response.status === 200) {
-        setExperiences(prev => prev.map(exp => 
-          exp.id === selectedExperience.id ? response.data : exp
-        ));
-        setIsEditModalOpen(false);
-        resetForm();
-      }
+      // Response is { data: experience }, not { status, data }
+      setExperiences(prev => prev.map(exp =>
+        exp.id === selectedExperience.id ? response.data : exp
+      ));
+      setIsEditModalOpen(false);
+      resetForm();
     } catch (error: any) {
       alert(error.response?.data?.message || "Failed to update experience");
     } finally {
@@ -133,7 +131,7 @@ export default function ContentManagementPage() {
 
   const handleDeleteExperience = async () => {
     if (!selectedExperience) return;
-    
+
     try {
       await api.delete(`/admin/experiences/${selectedExperience.id}`);
       setExperiences(prev => prev.filter(exp => exp.id !== selectedExperience.id));
@@ -147,7 +145,7 @@ export default function ContentManagementPage() {
   const toggleFeatured = async (experience: Experience) => {
     try {
       const response = await api.patch(`/admin/experiences/${experience.id}/toggle-featured`);
-      setExperiences(prev => prev.map(exp => 
+      setExperiences(prev => prev.map(exp =>
         exp.id === experience.id ? { ...exp, is_featured: !exp.is_featured } : exp
       ));
     } catch (error) {
@@ -158,7 +156,7 @@ export default function ContentManagementPage() {
   const toggleActive = async (experience: Experience) => {
     try {
       const response = await api.patch(`/admin/experiences/${experience.id}/toggle-active`);
-      setExperiences(prev => prev.map(exp => 
+      setExperiences(prev => prev.map(exp =>
         exp.id === experience.id ? { ...exp, is_active: !exp.is_active } : exp
       ));
     } catch (error) {
@@ -220,8 +218,8 @@ export default function ContentManagementPage() {
         <div className="flex flex-wrap gap-3">
           <div className="relative group">
             <input
-              type="text" 
-              placeholder="Search experiences..." 
+              type="text"
+              placeholder="Search experiences..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 h-12 w-64 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none transition-all placeholder:text-white/45"
@@ -255,8 +253,8 @@ export default function ContentManagementPage() {
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-12 rounded-xl overflow-hidden glass-panel border-white/10 shrink-0">
                         {experience.image_url ? (
-                          <Image 
-                            src={experience.image_url} 
+                          <Image
+                            src={experience.image_url}
                             alt={experience.title}
                             width={64}
                             height={48}
@@ -294,8 +292,8 @@ export default function ContentManagementPage() {
                         onClick={() => toggleFeatured(experience)}
                         className={clsx(
                           "px-2 py-1 rounded-lg text-xs font-bold transition-all",
-                          experience.is_featured 
-                            ? "bg-warning/10 text-brand-accent border border-warning/20" 
+                          experience.is_featured
+                            ? "bg-warning/10 text-brand-accent border border-warning/20"
                             : "bg-white/5 text-bnb-silver/40 border border-white/10"
                         )}
                       >
@@ -305,8 +303,8 @@ export default function ContentManagementPage() {
                         onClick={() => toggleActive(experience)}
                         className={clsx(
                           "p-1.5 rounded-lg transition-all",
-                          experience.is_active 
-                            ? "text-success hover:bg-success/10" 
+                          experience.is_active
+                            ? "text-success hover:bg-success/10"
                             : "text-error hover:bg-error/10"
                         )}
                       >
@@ -316,13 +314,13 @@ export default function ContentManagementPage() {
                   </td>
                   <td className="p-6">
                     <div className="flex gap-2">
-                      <button 
+                      <button
                         onClick={() => openEditModal(experience)}
                         className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-bnb-accent/30 text-bnb-silver hover:text-bnb-accent transition-all"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button 
+                      <button
                         onClick={() => { setSelectedExperience(experience); setIsDeleteModalOpen(true); }}
                         className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 hover:border-red-500/30 text-bnb-silver hover:text-error transition-all"
                       >
@@ -335,7 +333,7 @@ export default function ContentManagementPage() {
             </tbody>
           </table>
         </div>
-        
+
         {filteredExperiences.length === 0 && (
           <div className="text-center py-20">
             <p className="text-bnb-silver/40">No experiences found</p>
@@ -359,12 +357,12 @@ export default function ContentManagementPage() {
 
             <form onSubmit={handleAddExperience} className="flex-1 overflow-y-auto p-10 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Input label="Experience Title" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                <Input label="Experience Title" required value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
                 <Input label="Category" required>
-                  <select 
+                  <select
                     className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-3 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50 appearance-none"
                     value={formData.category}
-                    onChange={(e) => setFormData({...formData, category: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     required
                   >
                     <option value="">Select category</option>
@@ -373,18 +371,18 @@ export default function ContentManagementPage() {
                     ))}
                   </select>
                 </Input>
-                <Input label="Price ($)" type="number" required value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} />
-                <Input label="Duration" required value={formData.duration} onChange={e => setFormData({...formData, duration: e.target.value})} />
-                <Input label="Rating (0-5)" type="number" step="0.1" min="0" max="5" required value={formData.rating} onChange={e => setFormData({...formData, rating: e.target.value})} />
-                <Input label="Image URL" value={formData.image_url} onChange={e => setFormData({...formData, image_url: e.target.value})} />
+                <Input label="Price ($)" type="number" required value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} />
+                <Input label="Duration" required value={formData.duration} onChange={e => setFormData({ ...formData, duration: e.target.value })} />
+                <Input label="Rating (0-5)" type="number" step="0.1" min="0" max="5" required value={formData.rating} onChange={e => setFormData({ ...formData, rating: e.target.value })} />
+                <Input label="Image URL" value={formData.image_url} onChange={e => setFormData({ ...formData, image_url: e.target.value })} />
               </div>
-              
+
               <div>
                 <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] mb-3">Description</label>
                 <textarea
                   className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-3 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50 min-h-[120px] resize-none"
                   value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   required
                 />
               </div>
@@ -394,12 +392,12 @@ export default function ContentManagementPage() {
                   <input
                     type="checkbox"
                     checked={formData.is_featured}
-                    onChange={(e) => setFormData({...formData, is_featured: e.target.checked})}
+                    onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
                     className="w-5 h-5 rounded border-white/10 bg-white/5 text-bnb-accent focus:ring-bnb-accent/50"
                   />
                   <span className="text-sm font-bold text-bnb-cream">Featured Experience</span>
                 </label>
-                
+
                 <button type="button" onClick={handleImageUpload} className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/5 rounded-xl text-sm text-bnb-silver hover:text-bnb-cream hover:border-white/10 transition-all">
                   <Upload className="w-4 h-4" />
                   Upload Image
@@ -431,12 +429,12 @@ export default function ContentManagementPage() {
 
             <form onSubmit={handleUpdateExperience} className="flex-1 overflow-y-auto p-10 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Input label="Experience Title" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                <Input label="Experience Title" required value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
                 <Input label="Category" required>
-                  <select 
+                  <select
                     className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-3 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50 appearance-none"
                     value={formData.category}
-                    onChange={(e) => setFormData({...formData, category: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     required
                   >
                     <option value="">Select category</option>
@@ -445,18 +443,18 @@ export default function ContentManagementPage() {
                     ))}
                   </select>
                 </Input>
-                <Input label="Price ($)" type="number" required value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} />
-                <Input label="Duration" required value={formData.duration} onChange={e => setFormData({...formData, duration: e.target.value})} />
-                <Input label="Rating (0-5)" type="number" step="0.1" min="0" max="5" required value={formData.rating} onChange={e => setFormData({...formData, rating: e.target.value})} />
-                <Input label="Image URL" value={formData.image_url} onChange={e => setFormData({...formData, image_url: e.target.value})} />
+                <Input label="Price ($)" type="number" required value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} />
+                <Input label="Duration" required value={formData.duration} onChange={e => setFormData({ ...formData, duration: e.target.value })} />
+                <Input label="Rating (0-5)" type="number" step="0.1" min="0" max="5" required value={formData.rating} onChange={e => setFormData({ ...formData, rating: e.target.value })} />
+                <Input label="Image URL" value={formData.image_url} onChange={e => setFormData({ ...formData, image_url: e.target.value })} />
               </div>
-              
+
               <div>
                 <label className="block text-[10px] font-bold text-bnb-silver/40 uppercase tracking-[0.2em] mb-3">Description</label>
                 <textarea
                   className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-3 text-sm text-bnb-cream outline-none focus:border-bnb-accent/50 min-h-[120px] resize-none"
                   value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   required
                 />
               </div>
@@ -466,12 +464,12 @@ export default function ContentManagementPage() {
                   <input
                     type="checkbox"
                     checked={formData.is_featured}
-                    onChange={(e) => setFormData({...formData, is_featured: e.target.checked})}
+                    onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
                     className="w-5 h-5 rounded border-white/10 bg-white/5 text-bnb-accent focus:ring-bnb-accent/50"
                   />
                   <span className="text-sm font-bold text-bnb-cream">Featured Experience</span>
                 </label>
-                
+
                 <button type="button" onClick={handleImageUpload} className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/5 rounded-xl text-sm text-bnb-silver hover:text-bnb-cream hover:border-white/10 transition-all">
                   <Upload className="w-4 h-4" />
                   Upload Image
@@ -488,7 +486,7 @@ export default function ContentManagementPage() {
       )}
 
       {/* Delete Confirmation Modal */}
-      <ConfirmModal 
+      <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={handleDeleteExperience}

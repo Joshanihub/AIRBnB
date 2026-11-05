@@ -26,6 +26,7 @@ export interface ExtendedEnvironmentConfig extends EnvironmentConfig {
   googleMapsApiKey?: string;
   cloudinaryCloudName?: string;
   googleClientId?: string;
+  enableSuperAdmin?: boolean;
 }
 
 // Get environment from variables or detection

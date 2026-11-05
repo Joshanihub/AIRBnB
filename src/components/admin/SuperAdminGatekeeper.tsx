@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Shield, Lock, Mail, Key, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
 
 export function SuperAdminGatekeeper() {
   const router = useRouter();
@@ -20,24 +21,35 @@ export function SuperAdminGatekeeper() {
     setError('');
 
     try {
-      if (!isSupabaseConfigured()) throw new Error('Supabase Auth is not configured.');
+      // Authenticate with backend
+      const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError || !data.session) throw signInError || new Error('Gatekeeper sign-in failed');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Gatekeeper authentication failed');
+      }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select('role')
-        .eq('supabase_auth_id', data.user.id)
-        .single();
+      const data = await response.json();
+      const user = data.data?.user;
+      const token = data.data?.token;
 
-      if (profileError) throw profileError;
-      if (String(profile?.role || '').toUpperCase() !== 'GATEKEEPER') {
+      if (!user || !token) {
+        throw new Error('Invalid response from authentication server');
+      }
+
+      // Verify GATEKEEPER role
+      const userRole = String(user.role || '').toUpperCase();
+      if (userRole !== 'GATEKEEPER') {
         throw new Error('This account is not authorized for gatekeeper access.');
       }
 
-      document.cookie = `super_admin_gatekeeper=${data.session.access_token}; path=/; max-age=${60 * 60}; SameSite=lax; secure`;
+      // Set gatekeeper session cookie (1 hour expiry)
+      document.cookie = `super_admin_gatekeeper=${token}; path=/; max-age=${60 * 60}; SameSite=lax; secure`;
+
       router.push('/super-admin-login');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid gatekeeper credentials');
@@ -78,7 +90,7 @@ export function SuperAdminGatekeeper() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="gatekeeper.test@bnb.app"
+                  placeholder="gatekeeper@example.com"
                   className="pl-11 bg-white/10 border-white/20 text-white placeholder-red-300"
                   required
                 />
@@ -133,4 +145,3 @@ export function SuperAdminGatekeeper() {
     </div>
   );
 }
-

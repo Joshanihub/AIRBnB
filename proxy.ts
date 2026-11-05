@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createSupabaseServerClientForMiddleware } from '@/utils/supabase/middleware';
 
 const PUBLIC_ROUTES = [
   '/',
@@ -41,27 +40,24 @@ const isProtectedRoute = (pathname: string) =>
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const supabaseResult = createSupabaseServerClientForMiddleware(request);
-  const response = supabaseResult?.response ?? NextResponse.next();
+  const response = NextResponse.next();
 
+  // Allow public routes
   if (!isProtectedRoute(pathname) || isPublicRoute(pathname)) {
     return response;
   }
 
-  if (!supabaseResult) {
-    const redirectUrl = `/login?redirect=${encodeURIComponent(pathname)}&error=supabase_not_configured`;
-    return NextResponse.redirect(new URL(redirectUrl, request.url));
-  }
+  // Check for JWT token in cookies or Authorization header
+  const token = request.cookies.get('bnb_token')?.value ||
+    request.headers.get('Authorization')?.replace('Bearer ', '');
 
-  const {
-    data: { user },
-  } = await supabaseResult.supabase.auth.getUser();
-
-  if (!user) {
+  if (!token) {
     const redirectUrl = `/login?redirect=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(new URL(redirectUrl, request.url));
   }
 
+  // Token validation happens at the backend API level
+  // Middleware only checks for token presence
   return response;
 }
 

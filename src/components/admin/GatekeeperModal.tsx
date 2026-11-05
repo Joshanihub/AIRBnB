@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Lock, Mail, AlertCircle } from 'lucide-react';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
 
 interface GatekeeperModalProps {
   isOpen: boolean;
@@ -23,24 +24,35 @@ export default function GatekeeperModal({ isOpen, onClose }: GatekeeperModalProp
     setError('');
 
     try {
-      if (!isSupabaseConfigured()) throw new Error('Supabase Auth is not configured.');
+      // Authenticate with backend
+      const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError || !data.session) throw signInError || new Error('Gatekeeper sign-in failed');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Gatekeeper authentication failed');
+      }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select('role')
-        .eq('supabase_auth_id', data.user.id)
-        .single();
+      const data = await response.json();
+      const user = data.data?.user;
+      const token = data.data?.token;
 
-      if (profileError) throw profileError;
-      if (String(profile?.role || '').toUpperCase() !== 'GATEKEEPER') {
+      if (!user || !token) {
+        throw new Error('Invalid response from authentication server');
+      }
+
+      // Verify GATEKEEPER role
+      const userRole = String(user.role || '').toUpperCase();
+      if (userRole !== 'GATEKEEPER') {
         throw new Error('This account is not authorized for gatekeeper access.');
       }
 
-      document.cookie = `super_admin_gatekeeper=${data.session.access_token}; path=/; max-age=${60 * 60}; SameSite=lax; secure`;
+      // Set gatekeeper session cookie (1 hour expiry)
+      document.cookie = `super_admin_gatekeeper=${token}; path=/; max-age=${60 * 60}; SameSite=lax; secure`;
+
       router.push('/super-admin-login');
       onClose();
     } catch (err) {
@@ -65,7 +77,7 @@ export default function GatekeeperModal({ isOpen, onClose }: GatekeeperModalProp
         <div className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700 rounded-lg">
           <div className="flex items-center gap-2 text-brand-accent">
             <AlertCircle className="w-4 h-4" />
-            <span className="text-sm">First layer of security. Sign in with a gatekeeper Supabase account.</span>
+            <span className="text-sm">First layer of security. Sign in with a gatekeeper account.</span>
           </div>
         </div>
 
@@ -78,7 +90,7 @@ export default function GatekeeperModal({ isOpen, onClose }: GatekeeperModalProp
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="gatekeeper.test@bnb.app"
+                placeholder="gatekeeper@example.com"
                 className="w-full pl-11 pr-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-red-500"
                 required
               />

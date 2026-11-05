@@ -11,7 +11,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 export default function BecomeOwnerPage() {
   const router = useRouter();
   const { t } = useTranslation();
-  const { user, token, login } = useAuth();
+  const { user, token, refreshUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [businessName, setBusinessName] = useState('');
 
@@ -36,7 +36,8 @@ export default function BecomeOwnerPage() {
 
       if (res.ok) {
         const data = await res.json();
-        login(token, token, data.user);
+        // Refresh user data from backend
+        await refreshUser();
         router.push('/admin');
       }
     } catch (err) {
@@ -62,7 +63,7 @@ export default function BecomeOwnerPage() {
             <p className="text-bnb-silver/60 text-xl font-medium leading-relaxed">
               Hearth Global OS isn&apos;t just a platform; it&apos;s your business partner. Automate payouts, optimize rates with market insights, and reach high-trust travelers.
             </p>
-            
+
             <div className="grid sm:grid-cols-2 gap-6">
               <Benefit icon={<DollarSign />} title="Smart Payouts" desc="Global currency support and automated reconciliation." />
               <Benefit icon={<TrendingUp />} title="Yield tools" desc="Pricing insights to maximize your property ROI." />
@@ -78,7 +79,7 @@ export default function BecomeOwnerPage() {
             </div>
 
             <form onSubmit={handleUpgrade} className="space-y-8">
-              <Input 
+              <Input
                 label="Property Brand / Company Name"
                 placeholder="e.g. Royal Coast Residences"
                 leftIcon={Building2}
@@ -86,7 +87,7 @@ export default function BecomeOwnerPage() {
                 value={businessName}
                 onChange={e => setBusinessName(e.target.value)}
               />
-              
+
               <div className="p-6 rounded-3xl bg-bnb-accent/5 border border-bnb-accent/10 flex items-start gap-4">
                 <ShieldCheck className="w-6 h-6 text-bnb-accent shrink-0" />
                 <p className="text-[11px] text-bnb-silver/60 leading-relaxed">
@@ -103,33 +104,33 @@ export default function BecomeOwnerPage() {
 
         {/* Comparison Section */}
         <section className="space-y-16">
-            <div className="text-center space-y-4">
-                <h2 className="text-4xl font-black text-bnb-cream tracking-tight">Standard Platforms vs. <span className="text-bnb-accent text-glow">Global OS</span></h2>
-                <p className="text-bnb-silver/40 uppercase tracking-widest text-xs font-bold">Why serious hosts choose Hearth</p>
-            </div>
+          <div className="text-center space-y-4">
+            <h2 className="text-4xl font-black text-bnb-cream tracking-tight">Standard Platforms vs. <span className="text-bnb-accent text-glow">Global OS</span></h2>
+            <p className="text-bnb-silver/40 uppercase tracking-widest text-xs font-bold">Why serious hosts choose Hearth</p>
+          </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
-                <div className="p-10 rounded-[48px] bg-white/[0.02] border border-white/5 space-y-8 opacity-50">
-                    <h3 className="text-xl font-bold text-bnb-silver">Other Booking Sites</h3>
-                    <ul className="space-y-4">
-                        <ComparisonItem label="Basic manual pricing" isNegative />
-                        <ComparisonItem label="Passive guest verification" isNegative />
-                        <ComparisonItem label="Fragmented messaging" isNegative />
-                        <ComparisonItem label="Slow regional payouts" isNegative />
-                    </ul>
-                </div>
-                <div className="p-10 rounded-[48px] glass-panel border-bnb-accent/30 bg-bnb-accent/[0.02] space-y-8">
-                    <h3 className="text-xl font-bold text-bnb-cream flex items-center gap-3">
-                        <Zap className="text-bnb-accent fill-bnb-accent" /> Global OS Hosting
-                    </h3>
-                    <ul className="space-y-4">
-                        <ComparisonItem label="Demand-aware smart pricing" />
-                        <ComparisonItem label="Biometric & Behavioral Trust Scores" />
-                        <ComparisonItem label="Unified Multi-Channel Communications" />
-                        <ComparisonItem label="Instant Global Payout Infrastructure" />
-                    </ul>
-                </div>
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="p-10 rounded-[48px] bg-white/[0.02] border border-white/5 space-y-8 opacity-50">
+              <h3 className="text-xl font-bold text-bnb-silver">Other Booking Sites</h3>
+              <ul className="space-y-4">
+                <ComparisonItem label="Basic manual pricing" isNegative />
+                <ComparisonItem label="Passive guest verification" isNegative />
+                <ComparisonItem label="Fragmented messaging" isNegative />
+                <ComparisonItem label="Slow regional payouts" isNegative />
+              </ul>
             </div>
+            <div className="p-10 rounded-[48px] glass-panel border-bnb-accent/30 bg-bnb-accent/[0.02] space-y-8">
+              <h3 className="text-xl font-bold text-bnb-cream flex items-center gap-3">
+                <Zap className="text-bnb-accent fill-bnb-accent" /> Global OS Hosting
+              </h3>
+              <ul className="space-y-4">
+                <ComparisonItem label="Demand-aware smart pricing" />
+                <ComparisonItem label="Biometric & Behavioral Trust Scores" />
+                <ComparisonItem label="Unified Multi-Channel Communications" />
+                <ComparisonItem label="Instant Global Payout Infrastructure" />
+              </ul>
+            </div>
+          </div>
         </section>
       </div>
     </div>
@@ -149,12 +150,12 @@ function Benefit({ icon, title, desc }: { icon: any, title: string, desc: string
 }
 
 function ComparisonItem({ label, isNegative = false }: { label: string, isNegative?: boolean }) {
-    return (
-        <li className="flex items-center gap-3">
-            <div className={`w-5 h-5 rounded-full flex items-center justify-center ${isNegative ? 'bg-white/10 text-bnb-silver/40' : 'bg-bnb-accent/20 text-bnb-accent'}`}>
-                {isNegative ? <ArrowRight size={12} className="rotate-45" /> : <ShieldCheck size={12} />}
-            </div>
-            <span className={`text-sm font-bold ${isNegative ? 'text-bnb-silver/40' : 'text-bnb-cream'}`}>{label}</span>
-        </li>
-    );
+  return (
+    <li className="flex items-center gap-3">
+      <div className={`w-5 h-5 rounded-full flex items-center justify-center ${isNegative ? 'bg-white/10 text-bnb-silver/40' : 'bg-bnb-accent/20 text-bnb-accent'}`}>
+        {isNegative ? <ArrowRight size={12} className="rotate-45" /> : <ShieldCheck size={12} />}
+      </div>
+      <span className={`text-sm font-bold ${isNegative ? 'text-bnb-silver/40' : 'text-bnb-cream'}`}>{label}</span>
+    </li>
+  );
 }

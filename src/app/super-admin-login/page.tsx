@@ -6,7 +6,8 @@ import { Shield, Lock, Mail, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import GatekeeperModal from '@/components/admin/GatekeeperModal';
-import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/utils/supabase/client';
+
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
 
 export default function SuperAdminLoginPage() {
   const router = useRouter();
@@ -31,34 +32,42 @@ export default function SuperAdminLoginPage() {
     setError('');
 
     try {
-      if (!isSupabaseConfigured()) throw new Error('Supabase Auth is not configured.');
+      // Authenticate with backend
+      const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError || !data.session) throw signInError || new Error('Super admin sign-in failed');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Super admin authentication failed');
+      }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('supabase_auth_id', data.user.id)
-        .single();
+      const data = await response.json();
+      const user = data.data?.user;
+      const token = data.data?.token;
 
-      if (profileError) throw profileError;
+      if (!user || !token) {
+        throw new Error('Invalid response from authentication server');
+      }
 
-      const userRole = String(profile?.role || '').toLowerCase();
-      if (userRole !== 'super_admin') {
+      // Verify SUPER_ADMIN role
+      const userRole = String(user.role || '').toUpperCase();
+      if (userRole !== 'SUPER_ADMIN') {
         throw new Error(`Access denied. This login is for Super Admins only. Your role: ${userRole || 'unknown'}`);
       }
 
-      const normalizedUser = { ...profile, role: userRole };
-      localStorage.setItem('admin_token', data.session.access_token);
+      // Store auth data (30 days expiry)
+      const normalizedUser = { ...user, role: userRole };
+      localStorage.setItem('admin_token', token);
       localStorage.setItem('admin_user', JSON.stringify(normalizedUser));
-      localStorage.setItem('bnb_token', data.session.access_token);
+      localStorage.setItem('bnb_token', token);
       localStorage.setItem('bnb_user', JSON.stringify(normalizedUser));
 
-      document.cookie = `admin_token=${data.session.access_token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      document.cookie = `admin_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
       document.cookie = `admin_user=${JSON.stringify(normalizedUser)}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
-      document.cookie = `bnb_token=${data.session.access_token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
+      document.cookie = `bnb_token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
       document.cookie = `bnb_user=${JSON.stringify(normalizedUser)}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=lax`;
 
       window.location.href = '/super-admin';
@@ -106,7 +115,7 @@ export default function SuperAdminLoginPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="superadmin.test@bnb.app"
+                    placeholder="superadmin@example.com"
                     className="pl-12 bg-bnb-glass/20 border-bnb-silver/20 text-bnb-cream placeholder:text-bnb-silver/40"
                     required
                   />
