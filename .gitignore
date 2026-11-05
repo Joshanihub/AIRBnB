@@ -341,6 +341,18 @@ pnpm-lock.yaml
 # Ignore workflow files that may contain temporary keys
 .agents/workflows/*.md
 .agents/rules/*.md
+.agents/reports/
+.agents/scripts/
+.agents/tasks/
+
+# Prevent committing redundant documentation and test artifacts
+MANUAL_E2E_TEST.md
+MIGRATION_VERIFICATION.md
+auth-test-report-*.txt
+final-verification.ps1
+generate-repo-audit.ps1
+test-auth-flow.ps1
+
 # Prevent committing of common secret file types
 *.secret
 *.pwd
