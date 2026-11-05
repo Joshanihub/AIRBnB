@@ -16,7 +16,6 @@ const nextConfig = {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: supabasePublicKey,
   },
   allowedDevOrigins: ["127.0.0.1"],
-  distDir: process.env.NEXT_DIST_DIR || ".next-final",
   compress: true,
   poweredByHeader: false,
   images: {
