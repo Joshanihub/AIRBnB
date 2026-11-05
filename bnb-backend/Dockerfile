@@ -1,5 +1,5 @@
-# Use Node.js 18 Alpine as base image
-FROM node:18-alpine
+# Use Node.js 22 Alpine as base image (required for Prisma 7.10.1)
+FROM node:22-alpine
 
 # Set working directory
 WORKDIR /app
@@ -30,12 +30,12 @@ RUN adduser -S nextjs -u 1001
 RUN chown -R nextjs:nodejs /app
 USER nextjs
 
-# Expose port
-EXPOSE 5000
+# Expose port (Render provides PORT env var, typically 10000)
+EXPOSE ${PORT:-5000}
 
-# Health check
+# Health check - use environment PORT if available
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:5000/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:${PORT:-5000}/health || exit 1
 
 # Start the application
 CMD ["npm", "start"]

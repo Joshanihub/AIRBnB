@@ -1,0 +1,178 @@
+# Render Configuration for Hearth Backend
+# Documentation: https://render.com/docs/yaml-spec
+
+services:
+  # Hearth Backend API
+  - type: web
+    name: hearth-backend
+    env: node
+    region: oregon
+    plan: starter
+    rootDir: bnb-backend
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    
+    envVars:
+      # === RUNTIME CONFIGURATION ===
+      - key: NODE_ENV
+        value: production
+      
+      # Port (auto-provided by Render)
+      - key: PORT
+        generateValue: true
+      
+      # === DATABASE (Neon PostgreSQL) ===
+      # ADD VIA RENDER DASHBOARD - DO NOT COMMIT REAL VALUES
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      
+      # === APPLICATION URLS ===
+      # Update FRONTEND_URL and CORS_ORIGIN after deploying Vercel
+      # Update BACKEND_URL after getting Render service URL
+      - key: FRONTEND_URL
+        value: https://your-vercel-app.vercel.app
+      - key: BACKEND_URL
+        value: https://hearth-backend.onrender.com
+      - key: APP_URL
+        value: https://your-vercel-app.vercel.app
+      
+      # === AUTHENTICATION SECRETS ===
+      # ADD VIA RENDER DASHBOARD - USE NEWLY GENERATED SECRETS
+      - key: JWT_SECRET
+        sync: false
+      - key: REFRESH_SECRET
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        sync: false
+      - key: BETTER_AUTH_URL
+        value: https://hearth-backend.onrender.com
+      
+      # === GOOGLE OAUTH ===
+      # ADD VIA RENDER DASHBOARD - USE ROTATED CREDENTIALS
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      
+      # === SYSTEM EMAIL ===
+      - key: SYSTEM_EMAIL
+        value: airbnbglob@gmail.com
+      
+      # === EMAIL SERVICE (SendGrid/Brevo) ===
+      # ADD VIA RENDER DASHBOARD - USE ROTATED KEY
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: SENDGRID_FROM_EMAIL
+        value: airbnbglob@gmail.com
+      
+      # === SMS SERVICE (Africa's Talking) ===
+      # ADD VIA RENDER DASHBOARD - USE ROTATED KEY
+      - key: AT_API_KEY
+        sync: false
+      - key: AT_USERNAME
+        value: sandbox
+      
+      # === CLOUDINARY IMAGE STORAGE ===
+      # ADD API_SECRET VIA RENDER DASHBOARD - USE ROTATED SECRET
+      - key: CLOUDINARY_CLOUD_NAME
+        value: djkuhwwzf
+      - key: CLOUDINARY_API_KEY
+        value: "945233537236482"
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      
+      # === RUNTIME MODES ===
+      - key: EXTERNAL_PROVIDER_MODE
+        value: mock
+      - key: STORAGE_MODE
+        value: local
+      - key: DISABLE_REDIS
+        value: "true"
+      - key: DEBUG_LOGGING
+        value: "false"
+      
+      # === SECURITY ===
+      - key: CORS_ORIGIN
+        value: https://your-vercel-app.vercel.app
+      - key: TRUSTED_PROXY_IPS
+        value: ""
+      
+      # === RATE LIMITING ===
+      - key: RATE_LIMIT_REQUESTS
+        value: "100"
+      - key: PAYMENT_RATE_LIMIT
+        value: "10"
+      - key: AUTH_RATE_LIMIT
+        value: "5"
+      
+      # === FEATURE FLAGS ===
+      - key: MAINTENANCE_MODE
+        value: "false"
+      - key: ALLOW_REGISTRATIONS
+        value: "true"
+      - key: PAYMENTS_ENABLED
+        value: "true"
+      - key: ADMIN_SETUP_ENABLED
+        value: "true"
+      - key: NEXT_PUBLIC_SUPER_ADMIN_ENABLED
+        value: "false"
+      
+      # === M-PESA PAYMENT INTEGRATION (Optional) ===
+      # ADD REAL CREDENTIALS VIA RENDER DASHBOARD WHEN READY
+      - key: MPESA_CONSUMER_KEY
+        value: placeholder
+      - key: MPESA_CONSUMER_SECRET
+        value: placeholder
+      - key: MPESA_PASSKEY
+        value: placeholder
+      - key: MPESA_SHORTCODE
+        value: placeholder
+      - key: MPESA_CALLBACK_URL
+        value: ""
+      - key: MPESA_ENVIRONMENT
+        value: sandbox
+      
+      # === MONITORING (Optional) ===
+      # ADD VIA RENDER DASHBOARD IF USING SENTRY
+      - key: SENTRY_DSN
+        sync: false
+      
+      # === AI SERVICES (Optional) ===
+      # ADD REAL KEYS VIA RENDER DASHBOARD WHEN READY
+      - key: AI_PROVIDER
+        value: openai
+      - key: AI_MODEL
+        value: gpt-4o
+      - key: OPENAI_API_KEY
+        value: placeholder
+      - key: ANTHROPIC_API_KEY
+        value: ""
+      - key: OPENAI_BASE_URL
+        value: ""
+      
+      # === SMTP (Alternative Email - Optional) ===
+      - key: SMTP_HOST
+        value: ""
+      - key: SMTP_PORT
+        value: ""
+      - key: SMTP_USER
+        value: ""
+      - key: SMTP_PASS
+        value: ""
+      - key: SMTP_FROM
+        value: ""
+      
+      # === TWILIO SMS (Alternative - Optional) ===
+      - key: TWILIO_ACCOUNT_SID
+        value: ""
+      - key: TWILIO_AUTH_TOKEN
+        value: ""
+      - key: TWILIO_PHONE
+        value: ""
+      
+      # === REDIS (Currently Disabled) ===
+      - key: REDIS_URL
+        value: placeholder
