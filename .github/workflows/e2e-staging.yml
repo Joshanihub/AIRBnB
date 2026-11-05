@@ -19,7 +19,7 @@ on:
         - 'bnb-backend/src/**'
 
 env:
-  NODE_VERSION: '18'
+  NODE_VERSION: '22'
   PLAYWRIGHT_VERSION: '1.40.0'
 
 jobs:
