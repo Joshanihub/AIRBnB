@@ -10,17 +10,22 @@ RUN apk add --no-cache libc6-compat openssl
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production && npm cache clean --force
+# Copy Prisma schema and config (needed for postinstall)
+COPY prisma ./prisma/
+COPY prisma.config.ts ./
 
-# Copy source code
+# Install dependencies (postinstall will run prisma generate)
+# Use npm ci without --only=production to include prisma CLI needed for generation
+RUN npm ci && npm cache clean --force
+
+# Copy remaining source code
 COPY . .
-
-# Generate Prisma client
-RUN npx prisma generate
 
 # Build TypeScript
 RUN npm run build
+
+# Remove dev dependencies after build
+RUN npm prune --production
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs
