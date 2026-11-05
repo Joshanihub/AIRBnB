@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
-import logger from '../utils/logger';
+import logger from '../utils/logger.js';
 
 export interface AISearchParams {
   location?: string;
