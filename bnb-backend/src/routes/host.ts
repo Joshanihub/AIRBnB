@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { Router, Request, Response } from 'express';
-import { HostService } from '../services/HostService';
-import { authenticate, requireRole } from '../middleware/auth.middleware';
-import { Role } from '../types/roles';
+import { HostService } from '../services/HostService.js';
+import { authenticate, requireRole } from '../middleware/auth.middleware.js';
+import { Role } from '../types/roles.js';
 import { validateRequest, anyUuidParams, updateCoHostPermissionsSchema } from '../middleware/validate.js';
 
 const coHostInviteSchema = z.object({
