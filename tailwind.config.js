@@ -9,7 +9,7 @@ module.exports = {
     extend: {
       colors: {
         // ============================================
-        // MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
+        // HEARTH DESIGN TOKENS — THE ONLY COLOR SOURCE
         // ============================================
         
         transparent: 'transparent',
@@ -67,7 +67,7 @@ module.exports = {
         superhost: '#FF5A1F',
         eco:      '#166534',
         
-        // LEGACY BNB TOKENS (Mapped to MIRA for backward compatibility)
+        // LEGACY BNB TOKENS (Mapped to Hearth for backward compatibility)
         bnb: {
           cream: '#FFFFFF',
           silver: '#9B9B9B',

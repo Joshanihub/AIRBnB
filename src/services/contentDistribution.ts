@@ -1,6 +1,6 @@
 /**
- * Real-world content distribution algorithms for BNB platform
- * Implements fair distribution algorithms similar to Hearth/Uber
+ * Real-world content distribution algorithms for Hearth platform
+ * Implements fair distribution algorithms similar to Airbnb/Uber
  */
 
 interface ContentItem {
@@ -41,7 +41,7 @@ interface DistributionConfig {
 
 class ContentDistributionService {
   private static instance: ContentDistributionService;
-  
+
   static getInstance(): ContentDistributionService {
     if (!ContentDistributionService.instance) {
       ContentDistributionService.instance = new ContentDistributionService();
@@ -54,7 +54,7 @@ class ContentDistributionService {
    * Similar to how Hearth ranks search results
    */
   async distributeContent(
-    items: ContentItem[], 
+    items: ContentItem[],
     limit: number = 10,
     config: DistributionConfig = { algorithm: 'weighted' }
   ): Promise<ContentItem[]> {
@@ -99,7 +99,7 @@ class ContentDistributionService {
 
     // Group items by performance tiers
     const tiers = this.groupByPerformanceTiers(items);
-    
+
     // Select items from each tier to ensure fair representation
     const selectedItems: ContentItem[] = [];
     const itemsPerTier = Math.ceil(limit / Object.keys(tiers).length);
@@ -179,7 +179,7 @@ class ContentDistributionService {
       if (Object.keys(factorBuckets).length === 0) return;
 
       const itemsFromFactor = this.selectFromDiverseBuckets(
-        factorBuckets, 
+        factorBuckets,
         selectionPerBucket,
         diverseSelection
       );
@@ -347,7 +347,7 @@ class ContentDistributionService {
 
   private groupByLocation(items: ContentItem[]): Record<string, ContentItem[]> {
     const groups: Record<string, ContentItem[]> = {};
-    
+
     items.forEach(item => {
       const location = item.location?.city || 'unknown';
       if (!groups[location]) {
@@ -369,7 +369,7 @@ class ContentDistributionService {
 
     items.forEach(item => {
       if (!item.price) return;
-      
+
       if (item.price < 50) groups.budget.push(item);
       else if (item.price < 150) groups.mid.push(item);
       else if (item.price < 300) groups.premium.push(item);
@@ -381,7 +381,7 @@ class ContentDistributionService {
 
   private groupByCategory(items: ContentItem[]): Record<string, ContentItem[]> {
     const groups: Record<string, ContentItem[]> = {};
-    
+
     items.forEach(item => {
       // This would depend on your category structure
       const category = 'general'; // Placeholder
@@ -410,7 +410,7 @@ class ContentDistributionService {
 
       const bucket = buckets[bucketKey];
       const availableItems = bucket.filter(item => !excludeItems.includes(item));
-      
+
       if (availableItems.length > 0) {
         // Select top item from this bucket
         selected.push(availableItems[0]);

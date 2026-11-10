@@ -1,22 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-interface AvailabilityRequest {
-  roomId: string;
-  title: string;
-  location: string;
-  pricePerNight: number;
-  category?: string;
-  bookedDates: string[]; // ISO date strings that are already blocked
-}
+import { aiRateLimiter, extractUserIdFromAuth } from '@/lib/ai/rate-limiter';
+import { aiAvailabilityRequestSchema, validateRequest } from '@/lib/ai/validation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body: AvailabilityRequest = await req.json();
-    const { title, location, pricePerNight, category, bookedDates } = body;
+    // Rate limiting check
+    const authHeader = req.headers.get('authorization');
+    const userId = extractUserIdFromAuth(authHeader);
 
-    if (!bookedDates || pricePerNight == null) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    if (!userId) {
+      return NextResponse.json({ error: 'Authentication required for AI features' }, { status: 401 });
     }
+
+    const rateLimit = aiRateLimiter.check(userId);
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': rateLimit.retryAfter!.toString(),
+            'X-RateLimit-Limit': '20',
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': new Date(rateLimit.resetAt).toISOString(),
+          },
+        }
+      );
+    }
+
+    // Input validation
+    const body = await req.json();
+    const validation = validateRequest(aiAvailabilityRequestSchema, body);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: validation.error, issues: validation.issues },
+        { status: 400 }
+      );
+    }
+
+    const { title, location, pricePerNight, category, bookedDates } = validation.data;
 
     // Compute occupancy analytics from the booked dates array
     const today = new Date();
@@ -140,7 +164,13 @@ Be specific and data-driven. Respond ONLY with raw valid JSON.`;
 
     const clean = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
     const parsed = JSON.parse(clean);
-    return NextResponse.json(parsed);
+    return NextResponse.json(parsed, {
+      headers: {
+        'X-RateLimit-Limit': '20',
+        'X-RateLimit-Remaining': rateLimit.remaining.toString(),
+        'X-RateLimit-Reset': new Date(rateLimit.resetAt).toISOString(),
+      },
+    });
   } catch (error) {
     console.error('AI Availability error:', error);
     return NextResponse.json({ error: 'Failed to generate availability insights' }, { status: 500 });

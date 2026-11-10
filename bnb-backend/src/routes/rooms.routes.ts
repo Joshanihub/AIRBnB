@@ -16,6 +16,8 @@ import {
 } from '../controllers/rooms.controller.js';
 import { authenticate, optionalAuth, requireRole } from '../middleware/auth.middleware.js';
 import { validateRequest, createRoomSchema, updateRoomSchema } from '../middleware/validate.js';
+import { aiRateLimitMiddleware } from '../middleware/aiRateLimiter.js';
+import { validateAISearchQuery } from '../middleware/aiValidation.js';
 
 const router: Router = express.Router();
 
@@ -32,8 +34,9 @@ router.get('/search', optionalAuth, searchRooms);
 /**
  * POST /api/v1/rooms/ai-search
  * Search all published rooms using AI
+ * Rate-limited and input-validated
  */
-router.post('/ai-search', optionalAuth, aiSearchRooms);
+router.post('/ai-search', authenticate, aiRateLimitMiddleware, validateAISearchQuery, aiSearchRooms);
 
 /**
  * GET /api/v1/rooms/featured

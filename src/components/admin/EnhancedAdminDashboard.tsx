@@ -2,13 +2,13 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  BarChart3, 
-  Users, 
-  Home, 
-  DollarSign, 
-  TrendingUp, 
-  Settings, 
+import {
+  BarChart3,
+  Users,
+  Home,
+  DollarSign,
+  TrendingUp,
+  Settings,
   ChevronDown,
   Menu,
   X,
@@ -56,7 +56,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
 }) => {
   const [activeSection, setActiveSection] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-      const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState(3);
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
@@ -128,7 +128,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
               {sidebarOpen && (
                 <div>
                   <h1 className="text-lg font-bold text-gray-900">Admin Panel</h1>
-                  <p className="text-xs text-gray-500">BNB Platform</p>
+                  <p className="text-xs text-gray-500">Hearth Platform</p>
                 </div>
               )}
             </div>
@@ -147,11 +147,10 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
             <button
               key={section.id}
               onClick={() => setActiveSection(section.id)}
-              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${
-                activeSection === section.id
+              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${activeSection === section.id
                   ? 'bg-info-surface text-info-dark border-l-4 border-info-dark'
                   : 'text-gray-700 hover:bg-gray-50'
-              }`}
+                }`}
             >
               {section.icon}
               {sidebarOpen && (
@@ -202,7 +201,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
               <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                 <Filter className="w-5 h-5" />
               </button>
-              <button 
+              <button
                 onClick={() => refetch()}
                 className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 disabled={isLoading}
@@ -363,11 +362,10 @@ const UsersSection: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
                   </span>
                 </td>
                 <td className="py-3 px-4">
-                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                    user.status === 'Active' 
-                      ? 'bg-green-100 text-green-800' 
+                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.status === 'Active'
+                      ? 'bg-green-100 text-green-800'
                       : 'bg-gray-100 text-gray-800'
-                  }`}>
+                    }`}>
                     {user.status}
                   </span>
                 </td>

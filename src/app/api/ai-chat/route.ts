@@ -1,30 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-interface ChatRequest {
-  messages: ChatMessage[];
-  roomContext?: {
-    title?: string;
-    location?: string;
-    price_per_night?: number;
-    category?: string;
-    amenities?: string[];
-    capacity?: number;
-  };
-}
+import { aiRateLimiter, extractUserIdFromAuth } from '@/lib/ai/rate-limiter';
+import { aiChatRequestSchema, validateRequest } from '@/lib/ai/validation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body: ChatRequest = await req.json();
-    const { messages, roomContext } = body;
+    // Rate limiting check
+    const authHeader = req.headers.get('authorization');
+    const userId = extractUserIdFromAuth(authHeader);
 
-    if (!messages || messages.length === 0) {
-      return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
+    if (!userId) {
+      return NextResponse.json({ error: 'Authentication required for AI features' }, { status: 401 });
     }
+
+    const rateLimit = aiRateLimiter.check(userId);
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': rateLimit.retryAfter!.toString(),
+            'X-RateLimit-Limit': '20',
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': new Date(rateLimit.resetAt).toISOString(),
+          },
+        }
+      );
+    }
+
+    // Input validation
+    const body = await req.json();
+    const validation = validateRequest(aiChatRequestSchema, body);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: validation.error, issues: validation.issues },
+        { status: 400 }
+      );
+    }
+
+    const { messages, roomContext } = validation.data;
 
     // Build context string for the AI
     let contextStr = '';
@@ -101,7 +117,16 @@ ${contextStr}`;
       return NextResponse.json({ error: 'No response from AI' }, { status: 500 });
     }
 
-    return NextResponse.json({ message: responseText });
+    return NextResponse.json(
+      { message: responseText },
+      {
+        headers: {
+          'X-RateLimit-Limit': '20',
+          'X-RateLimit-Remaining': rateLimit.remaining.toString(),
+          'X-RateLimit-Reset': new Date(rateLimit.resetAt).toISOString(),
+        },
+      }
+    );
   } catch (error) {
     console.error('AI Chat error:', error);
     return NextResponse.json({ error: 'Failed to get AI response' }, { status: 500 });
