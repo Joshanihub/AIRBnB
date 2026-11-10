@@ -130,12 +130,12 @@ module.exports = {
         mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'monospace'],
       },
       ringColor: {
-        DEFAULT: '#FF385C',
-        brand: '#FF385C',
+        DEFAULT: '#FF5A1F',
+        brand: '#FF5A1F',
       },
       borderColor: {
         DEFAULT: '#DEE2E6',
-        brand: '#FF385C',
+        brand: '#FF5A1F',
         surface: '#DEE2E6',
         dark: '#1A1A2E',
       },

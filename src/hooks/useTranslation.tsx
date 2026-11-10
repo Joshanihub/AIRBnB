@@ -181,7 +181,7 @@ const en = {
     select_currency: "Select Currency",
     per_night: "per night",
     language_selector: "Change language"
-  ,
+    ,
     entire_place: "Entire place",
     guests: "guests"
   },
@@ -247,7 +247,7 @@ const en = {
     emergency_stays: "Emergency stays",
     // Bottom bar
     your_privacy_choices: "Your Privacy Choices"
-  ,
+    ,
     about_us: "About Us",
     how_it_works: "How It Works",
     getting_started: "Getting Started",
@@ -323,7 +323,7 @@ const en = {
     resend_code: "Resend code",
     code_sent: "Verification code sent",
     invalid_code: "Invalid verification code"
-  ,
+    ,
     admin_portal: "Admin Portal",
     property_management_dashboard: "Property Management Dashboard",
     sign_in_admin: "Sign In to Admin Portal",
@@ -349,7 +349,7 @@ const en = {
     create_account: "Create Account",
     already_member: "Already a member?",
     sign_in: "Sign in"
-  ,
+    ,
     continue_with_google: "Continue with Google",
     or_register_with_email: "or register with email",
     phone_number: "Phone number",
@@ -397,7 +397,7 @@ const en = {
     pricing: "Pricing",
     global_os: "Global OS",
     back_to_top: "Back to top",
-    copyright: "© {year} BNB Global SaaS Platform.",
+    copyright: "© {year} Hearth, Inc.",
     tagline_footer: "Designed for scale. Engineered for trust.",
     pci_compliant: "PCI-DSS Compliant",
     encrypted: "Encrypted End-to-End",
@@ -646,7 +646,7 @@ const en = {
     custom_range: "Custom Range",
     apply_filters: "Apply Filters",
     clear_filters: "Clear Filters"
-  ,
+    ,
     performance: "Performance"
   },
   host: {
@@ -717,7 +717,7 @@ const en = {
     average_rating: "Average Rating",
     response_rate: "Response Rate",
     acceptance_rate: "Acceptance Rate"
-  ,
+    ,
     ai_behavior: "AI Behavior",
     ai_guest_concierge: "AI Guest Concierge",
     auto_resolved: "Auto-resolved",
@@ -986,7 +986,7 @@ const en = {
     ticket_submitted: "Support ticket submitted",
     well_get_back: "We'll get back to you within 24 hours"
   }
-,
+  ,
   nav: {
     stays: "Stays",
     search_stays: "Search stays",
@@ -1039,7 +1039,7 @@ const es = {
     back: "Volver",
     upgrade: "Mejorar",
     close: "Cerrar"
-  ,
+    ,
     entire_place: "Lugar entero",
     guests: "huéspedes"
   },
@@ -1076,7 +1076,7 @@ const es = {
     privacy: "Control de Privacidad",
     accessibility: "Accesibilidad",
     status: "Estado del Sistema"
-  ,
+    ,
     about_us: "Sobre Nosotros",
     how_it_works: "Cómo Funciona",
     getting_started: "Cómo Empezar",
@@ -1147,7 +1147,7 @@ const es = {
     pricing: "Precios",
     global_os: "SO Global",
     back_to_top: "Volver arriba",
-    copyright: "© {year} BNB Plataforma Global SaaS.",
+    copyright: "© {year} Hearth, Inc.",
     tagline_footer: "Diseñado para escalar. Construido para la confianza.",
     pci_compliant: "Compatible con PCI-DSS",
     encrypted: "Cifrado de Extremo a Extremo",
@@ -1250,7 +1250,7 @@ const es = {
     trust_pricing_desc_stays: "Precios transparentes sin tarifas ocultas. Mejor precio garantizado",
     trust_pricing_desc_services: "Tarifas competitivas de proveedores de calidad"
   }
-,
+  ,
   nav: {
     stays: "Estancias",
     search_stays: "Buscar estancias",
@@ -1268,11 +1268,11 @@ const es = {
     guest_account: "Cuenta de Huésped",
     sign_out: "Cerrar Sesión"
   }
-,
+  ,
   admin: {
     performance: "Rendimiento"
   }
-,
+  ,
   host: {
     ai_behavior: "Comportamiento de IA",
     ai_guest_concierge: "Conserje de IA para Huéspedes",
@@ -1296,7 +1296,7 @@ const es = {
     update_knowledge_base: "Actualizar Base de Conocimiento",
     view_history: "Ver Historial"
   }
-,
+  ,
   login: {
     are_you_property_manager: "¿Eres administrador de propiedades?",
     access_admin_portal: "Ir al Portal de Administración",
@@ -1313,7 +1313,7 @@ const es = {
     already_have_account: "¿Ya tienes una cuenta?",
     register_as_guest: "Registrarse como huésped"
   }
-,
+  ,
   register: {
     join_hearth: "Únete a Hearth",
     start_journey: "Comienza tu viaje hacia el confort premium.",
@@ -1362,7 +1362,7 @@ const fr = {
     back: "Retour",
     upgrade: "Mettre à niveau",
     close: "Fermer"
-  ,
+    ,
     entire_place: "Logement entier",
     guests: "voyageurs"
   },
@@ -1399,7 +1399,7 @@ const fr = {
     privacy: "Confidentialité",
     accessibility: "Accessibilité",
     status: "État du Système"
-  ,
+    ,
     about_us: "À Propos",
     how_it_works: "Comment Ça Marche",
     getting_started: "Commencer",
@@ -1470,7 +1470,7 @@ const fr = {
     pricing: "Tarifs",
     global_os: "OS Global",
     back_to_top: "Retour en haut",
-    copyright: "© {year} Plateforme SaaS Globale BNB.",
+    copyright: "© {year} Hearth, Inc.",
     tagline_footer: "Conçu pour l'échelle. Conçu pour la confiance.",
     pci_compliant: "Conforme PCI-DSS",
     encrypted: "Chiffré de Bout en Bout",
@@ -1616,7 +1616,7 @@ const fr = {
     mpesa_payment: "Payer avec M-Pesa",
     agree_terms: "J'accepte les Termes et Politique d'Annulation"
   }
-,
+  ,
   nav: {
     stays: "Séjours",
     search_stays: "Rechercher des séjours",
@@ -1634,11 +1634,11 @@ const fr = {
     guest_account: "Compte Voyageur",
     sign_out: "Se Déconnecter"
   }
-,
+  ,
   admin: {
     performance: "Performance"
   }
-,
+  ,
   host: {
     ai_behavior: "Comportement de l'IA",
     ai_guest_concierge: "Concierge IA pour Voyageurs",
@@ -1662,7 +1662,7 @@ const fr = {
     update_knowledge_base: "Mettre à Jour la Base de Connaissances",
     view_history: "Voir l'Historique"
   }
-,
+  ,
   login: {
     are_you_property_manager: "Êtes-vous un gestionnaire immobilier ?",
     access_admin_portal: "Aller au Portail d'Administration",
@@ -1679,7 +1679,7 @@ const fr = {
     already_have_account: "Vous avez déjà un compte ?",
     register_as_guest: "S'inscrire comme voyageur"
   }
-,
+  ,
   register: {
     join_hearth: "Rejoindre Hearth",
     start_journey: "Commencez votre voyage vers le confort premium.",
@@ -1728,7 +1728,7 @@ const zh = {
     back: "返回",
     upgrade: "升级",
     close: "关闭"
-  ,
+    ,
     entire_place: "整个房源",
     guests: "位房客"
   },
@@ -1765,7 +1765,7 @@ const zh = {
     privacy: "隐私控制",
     accessibility: "无障碍",
     status: "系统状态"
-  ,
+    ,
     about_us: "关于我们",
     how_it_works: "如何使用",
     getting_started: "快速入门",
@@ -1982,7 +1982,7 @@ const zh = {
     mpesa_payment: "使用M-Pesa支付",
     agree_terms: "我同意条款和取消政策"
   }
-,
+  ,
   nav: {
     stays: "住宿",
     search_stays: "搜索住宿",
@@ -2000,11 +2000,11 @@ const zh = {
     guest_account: "住客账户",
     sign_out: "退出登录"
   }
-,
+  ,
   admin: {
     performance: "性能"
   }
-,
+  ,
   host: {
     ai_behavior: "AI行为",
     ai_guest_concierge: "AI礼宾服务",
@@ -2028,7 +2028,7 @@ const zh = {
     update_knowledge_base: "更新知识库",
     view_history: "查看历史"
   }
-,
+  ,
   login: {
     are_you_property_manager: "您是物业经理吗？",
     access_admin_portal: "前往管理门户",
@@ -2045,7 +2045,7 @@ const zh = {
     already_have_account: "已经有账户？",
     register_as_guest: "注册为房客"
   }
-,
+  ,
   register: {
     join_hearth: "加入 Hearth",
     start_journey: "开启您的尊贵舒适之旅。",
@@ -2094,7 +2094,7 @@ const de = {
     back: "Zurück",
     upgrade: "Upgrade",
     close: "Schließen"
-  ,
+    ,
     entire_place: "Ganze Unterkunft",
     guests: "Gäste"
   },
@@ -2131,7 +2131,7 @@ const de = {
     privacy: "Datenschutzkontrolle",
     accessibility: "Barrierefreiheit",
     status: "Systemstatus"
-  ,
+    ,
     about_us: "Über Uns",
     how_it_works: "So Funktioniert Es",
     getting_started: "Erste Schritte",
@@ -2202,7 +2202,7 @@ const de = {
     pricing: "Preise",
     global_os: "Globales OS",
     back_to_top: "Zurück nach oben",
-    copyright: "© {year} BNB Globale SaaS-Plattform.",
+    copyright: "© {year} Hearth, Inc.",
     tagline_footer: "Für Skalierung entwickelt. Für Vertrauen gebaut.",
     pci_compliant: "PCI-DSS-konform",
     encrypted: "Ende-zu-Ende-Verschlüsselt",
@@ -2348,7 +2348,7 @@ const de = {
     mpesa_payment: "Mit M-Pesa bezahlen",
     agree_terms: "Ich stimme den Bedingungen und Stornierungsrichtlinien zu"
   }
-,
+  ,
   nav: {
     stays: "Unterkünfte",
     search_stays: "Unterkünfte suchen",
@@ -2366,11 +2366,11 @@ const de = {
     guest_account: "Gastkonto",
     sign_out: "Abmelden"
   }
-,
+  ,
   admin: {
     performance: "Leistung"
   }
-,
+  ,
   host: {
     ai_behavior: "KI-Verhalten",
     ai_guest_concierge: "KI-Gäste-Concierge",
@@ -2394,7 +2394,7 @@ const de = {
     update_knowledge_base: "Wissensdatenbank aktualisieren",
     view_history: "Verlauf anzeigen"
   }
-,
+  ,
   login: {
     are_you_property_manager: "Sind Sie ein Immobilienverwalter?",
     access_admin_portal: "Zum Admin-Portal",
@@ -2411,7 +2411,7 @@ const de = {
     already_have_account: "Haben Sie bereits ein Konto?",
     register_as_guest: "Als Gast registrieren"
   }
-,
+  ,
   register: {
     join_hearth: "Hearth beitreten",
     start_journey: "Beginnen Sie Ihre Reise zu Premium-Komfort.",
@@ -2460,7 +2460,7 @@ const ja = {
     back: "戻る",
     upgrade: "アップグレード",
     close: "閉じる"
-  ,
+    ,
     entire_place: "まるまる貸切",
     guests: "人のゲスト"
   },
@@ -2497,7 +2497,7 @@ const ja = {
     privacy: "プライバシーコントロール",
     accessibility: "アクセシビリティ",
     status: "ステータスページ"
-  ,
+    ,
     about_us: "会社概要",
     how_it_works: "仕組み",
     getting_started: "はじめに",
@@ -2714,7 +2714,7 @@ const ja = {
     mpesa_payment: "M-Pesaで支払う",
     agree_terms: "利用規約とキャンセルポリシーに同意する"
   }
-,
+  ,
   nav: {
     stays: "宿泊先",
     search_stays: "宿泊先を検索",
@@ -2732,11 +2732,11 @@ const ja = {
     guest_account: "ゲストアカウント",
     sign_out: "ログアウト"
   }
-,
+  ,
   admin: {
     performance: "パフォーマンス"
   }
-,
+  ,
   host: {
     ai_behavior: "AIの動作",
     ai_guest_concierge: "AIゲストコンシェルジュ",
@@ -2760,7 +2760,7 @@ const ja = {
     update_knowledge_base: "ナレッジベースを更新",
     view_history: "履歴を表示"
   }
-,
+  ,
   login: {
     are_you_property_manager: "物件管理者ですか？",
     access_admin_portal: "管理ポータルへ",
@@ -2777,7 +2777,7 @@ const ja = {
     already_have_account: "すでにアカウントをお持ちですか？",
     register_as_guest: "ゲストとして登録"
   }
-,
+  ,
   register: {
     join_hearth: "Hearthに参加",
     start_journey: "プレミアムな快適さへの旅を始めましょう。",
@@ -2899,7 +2899,7 @@ const sw = {
     select_currency: "Chagua Sarafu",
     per_night: "kwa usiku",
     language_selector: "Badilisha lugha"
-  ,
+    ,
     entire_place: "Sehemu nzima",
     guests: "wageni"
   },
@@ -2961,7 +2961,7 @@ const sw = {
     gift_cards: "Kadi za Zawadi",
     emergency_stays: "Makazi ya Dharura",
     your_privacy_choices: "Maamuzi Yako ya Faragha"
-  ,
+    ,
     about_us: "Kuhusu Sisi",
     how_it_works: "Jinsi Inavyofanya Kazi",
     getting_started: "Kuanza",
@@ -3037,7 +3037,7 @@ const sw = {
     resend_code: "Tuma nambari tena",
     code_sent: "Nambari ya uthibitisho imetumwa",
     invalid_code: "Nambari ya uthibitisho si sahihi"
-  ,
+    ,
     admin_portal: "Tovuti ya Usimamizi",
     property_management_dashboard: "Dashibodi ya Usimamizi wa Mali",
     sign_in_admin: "Ingia kwenye Tovuti ya Usimamizi",
@@ -3063,7 +3063,7 @@ const sw = {
     create_account: "Unda Akaunti",
     already_member: "Tayari ni mwanachama?",
     sign_in: "Ingia"
-  ,
+    ,
     continue_with_google: "Endelea na Google",
     or_register_with_email: "au jisajili kwa barua pepe",
     phone_number: "Nambari ya simu",
@@ -3111,7 +3111,7 @@ const sw = {
     pricing: "Bei",
     global_os: "Mfumo wa Kimataifa",
     back_to_top: "Rudi juu",
-    copyright: "© {year} Jukwaa la Kimataifa la BNB SaaS.",
+    copyright: "© {year} Hearth, Inc.",
     tagline_footer: "Imeundwa kwa ukubwa. Imejengwa kwa uaminifu.",
     pci_compliant: "Inafuata PCI-DSS",
     encrypted: "Imesimbwa Mwisho hadi Mwisho",
@@ -3360,7 +3360,7 @@ const sw = {
     custom_range: "Muda Maalum",
     apply_filters: "Tumia Vichujio",
     clear_filters: "Futa Vichujio"
-  ,
+    ,
     performance: "Utendaji"
   },
   host: {
@@ -3431,7 +3431,7 @@ const sw = {
     average_rating: "Alama ya Wastani",
     response_rate: "Kiwango cha Majibu",
     acceptance_rate: "Kiwango cha Kukubali"
-  ,
+    ,
     ai_behavior: "Tabia ya AI",
     ai_guest_concierge: "Msaidizi wa AI kwa Wageni",
     auto_resolved: "Ilisuluhiwa Kiotomatiki",
@@ -3700,7 +3700,7 @@ const sw = {
     ticket_submitted: "Tiketi ya msaada imewasilishwa",
     well_get_back: "Tutawasiliana nawe ndani ya masaa 24"
   }
-,
+  ,
   nav: {
     stays: "Makazi",
     search_stays: "Tafuta makazi",
@@ -3829,13 +3829,13 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
         // Use improved locale detection
         const detectedLocale = detectBrowserLocale();
         setDetectedLang(detectedLocale.language);
-        
+
         // Set language based on detection
         setTimeout(() => setLang(detectedLocale.language), 0);
-        
+
         // Set currency based on detection
         setTimeout(() => setCurrency(detectedLocale.currency), 0);
-        
+
         // Show prompt if confidence is high and language differs from default
         if (shouldShowLanguagePrompt(detectedLocale, 'en')) {
           setTimeout(() => setShowPrompt(true), 0);
@@ -3899,7 +3899,7 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
     const fromRate = rates[fromCurrency as CurrencyCode] || defaultExchangeRates[fromCurrency as CurrencyCode] || 1.0;
     const toRate = rates[currency] || defaultExchangeRates[currency] || 1.0;
     const converted = (amount / fromRate) * toRate;
-    
+
     // Use locale-specific formatting
     const localeMap: Record<LanguageCode, string> = {
       'en': 'en-US',
@@ -3910,9 +3910,9 @@ export const TranslationProvider = ({ children }: { children: ReactNode }) => {
       'ja': 'ja-JP',
       'sw': 'sw-KE'
     };
-    
+
     const locale = localeMap[lang] || 'en-US';
-    
+
     try {
       // Use Intl.NumberFormat for proper locale formatting
       return new Intl.NumberFormat(locale, {

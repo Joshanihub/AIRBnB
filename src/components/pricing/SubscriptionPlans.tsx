@@ -147,7 +147,7 @@ export default function SubscriptionPlans() {
           Choose Your Plan
         </h2>
         <p className="text-lg text-bnb-silver/80 max-w-2xl mx-auto mb-8">
-          Scale your BNB business with our flexible subscription plans. Start free and upgrade as you grow.
+          Scale your Hearth business with our flexible subscription plans. Start free and upgrade as you grow.
         </p>
 
         {/* Billing Toggle */}
@@ -160,9 +160,8 @@ export default function SubscriptionPlans() {
             className="relative w-14 h-7 bg-bnb-silver/20 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-bnb-accent"
           >
             <div
-              className={`absolute top-1 left-1 w-5 h-5 bg-bnb-accent rounded-full transition-transform ${
-                billingCycle === 'yearly' ? 'translate-x-7' : 'translate-x-0'
-              }`}
+              className={`absolute top-1 left-1 w-5 h-5 bg-bnb-accent rounded-full transition-transform ${billingCycle === 'yearly' ? 'translate-x-7' : 'translate-x-0'
+                }`}
             />
           </button>
           <span className={`text-sm font-medium ${billingCycle === 'yearly' ? 'text-bnb-cream' : 'text-bnb-silver/60'}`}>
@@ -181,11 +180,10 @@ export default function SubscriptionPlans() {
           return (
             <div
               key={plan.id}
-              className={`relative rounded-3xl p-8 border transition-all hover:scale-105 ${
-                plan.popular
+              className={`relative rounded-3xl p-8 border transition-all hover:scale-105 ${plan.popular
                   ? 'bg-bnb-accent/10 border-bnb-accent/30 shadow-2xl shadow-bnb-accent/20'
                   : 'bg-white/5 border-white/10 hover:border-white/20'
-              }`}
+                }`}
             >
               {plan.popular && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">

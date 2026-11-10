@@ -56,20 +56,20 @@ export default function SavedPage() {
 
   const filterAndSortItems = useCallback(() => {
     let filtered = [...savedItems];
-    
+
     // Filter by category
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(item => item.category === selectedCategory);
     }
-    
+
     // Filter by search
     if (searchQuery) {
-      filtered = filtered.filter(item => 
+      filtered = filtered.filter(item =>
         item.room.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.room.description?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    
+
     // Sort
     switch (sortBy) {
       case 'recent':
@@ -82,7 +82,7 @@ export default function SavedPage() {
         filtered.sort((a, b) => (b.room.avgRating || 0) - (a.room.avgRating || 0));
         break;
     }
-    
+
     setFilteredItems(filtered);
   }, [savedItems, searchQuery, selectedCategory, sortBy]);
 
@@ -98,8 +98,8 @@ export default function SavedPage() {
   ];
 
   const toggleItemSelection = (itemId: number) => {
-    setSelectedItems(prev => 
-      prev.includes(itemId) 
+    setSelectedItems(prev =>
+      prev.includes(itemId)
         ? prev.filter(id => id !== itemId)
         : [...prev, itemId]
     );
@@ -108,7 +108,7 @@ export default function SavedPage() {
   const removeSelectedItems = async () => {
     try {
       await Promise.all(
-        selectedItems.map(itemId => 
+        selectedItems.map(itemId =>
           api.delete(`/rooms/${itemId}/save`)
         )
       );
@@ -122,10 +122,10 @@ export default function SavedPage() {
   const shareSelectedItems = () => {
     const shareData = {
       title: 'My Saved Stays',
-      text: `Check out ${selectedItems.length} amazing places I found on BNB`,
+      text: `Check out ${selectedItems.length} amazing places I found on Hearth`,
       url: `${window.location.origin}/saved?items=${selectedItems.join(',')}`
     };
-    
+
     if (navigator.share) {
       navigator.share(shareData);
     } else {
@@ -167,17 +167,15 @@ export default function SavedPage() {
             <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'grid' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/40'
-                }`}
+                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/40'
+                  }`}
               >
                 <Grid className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setViewMode('list')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'list' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/40'
-                }`}
+                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-bnb-accent text-white' : 'text-bnb-silver/40'
+                  }`}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -207,11 +205,10 @@ export default function SavedPage() {
                   <button
                     key={category.id}
                     onClick={() => setSelectedCategory(category.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                      selectedCategory === category.id
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${selectedCategory === category.id
                         ? 'bg-bnb-accent text-white'
                         : 'bg-white/5 text-bnb-silver/60 hover:bg-white/10'
-                    }`}
+                      }`}
                   >
                     {category.name} ({category.count})
                   </button>
@@ -275,7 +272,7 @@ export default function SavedPage() {
               {savedItems.length === 0 ? 'No saved stays yet' : 'No items match your filters'}
             </h2>
             <p className="text-bnb-silver/60 mb-8 max-w-sm">
-              {savedItems.length === 0 
+              {savedItems.length === 0
                 ? 'Tap the heart icon on any property to save it here for later.'
                 : 'Try adjusting your filters or search query.'
               }
@@ -287,11 +284,10 @@ export default function SavedPage() {
             )}
           </div>
         ) : (
-          <div className={`grid gap-8 ${
-            viewMode === 'grid' 
-              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' 
+          <div className={`grid gap-8 ${viewMode === 'grid'
+              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
               : 'grid-cols-1'
-          }`}>
+            }`}>
             {filteredItems.map((item) => (
               <div key={item.id} className="relative group">
                 <div className="absolute top-3 left-3 z-10">
