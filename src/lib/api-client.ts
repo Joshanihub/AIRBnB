@@ -38,12 +38,13 @@ export interface AuthResponse {
 class ApiClient {
   private client: AxiosInstance;
   private refreshToken: string | null = null;
+  private csrfToken: string | null = null;
   private isRefreshing: boolean = false;
   private refreshSubscribers: Array<(token: string) => void> = [];
 
   constructor() {
     const apiUrl = getEnvironmentConfig().apiUrl;
-    
+
     this.client = axios.create({
       baseURL: apiUrl,
       withCredentials: true,
@@ -65,17 +66,34 @@ class ApiClient {
         }
       }, 2000);
 
-      // Load refresh token from localStorage on initialization
-      this.refreshToken = localStorage.getItem('bnb_refresh_token');
+      // Web clients receive refresh tokens via HttpOnly cookies ONLY
+      // DO NOT load from localStorage - this is a security risk
+
+      // Fetch CSRF token for web requests
+      this.initializeCsrfToken();
     }
 
-    // Request interceptor - inject JWT token
+    // Request interceptor - inject JWT token and CSRF token
     this.client.interceptors.request.use(
       (config) => {
         const token = this.getAccessToken();
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+
+        // Add CSRF token for state-changing requests
+        if (this.csrfToken && config.headers) {
+          const method = config.method?.toUpperCase();
+          if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
+            config.headers['X-CSRF-Token'] = this.csrfToken;
+          }
+        }
+
+        // Mark as web client explicitly
+        if (config.headers) {
+          config.headers['X-Client-Type'] = 'web';
+        }
+
         return config;
       },
       (error) => Promise.reject(error)
@@ -150,7 +168,7 @@ class ApiClient {
 
             const newAccessToken = data.accessToken || data.token;
             this.setAccessToken(newAccessToken);
-            
+
             if (data.refreshToken) {
               this.setRefreshToken(data.refreshToken);
             }
@@ -199,20 +217,24 @@ class ApiClient {
   }
 
   private setRefreshToken(token: string): void {
+    // WEB CLIENTS: Refresh tokens are stored in HttpOnly cookies by the backend
+    // This method is kept for API compatibility but does NOT persist to localStorage
+    // Mobile clients should use their own secure storage mechanism
     if (typeof window === 'undefined') return;
-    this.refreshToken = token;
-    localStorage.setItem('bnb_refresh_token', token);
+    this.refreshToken = token; // Keep in memory only for reference
+    // DO NOT store in localStorage - security risk!
   }
 
   private clearAuth(): void {
     if (typeof window === 'undefined') return;
-    
+
     this.refreshToken = null;
     localStorage.removeItem('bnb_token');
-    localStorage.removeItem('bnb_refresh_token');
+    // DO NOT remove bnb_refresh_token from localStorage - web clients never store it there
     localStorage.removeItem('bnb_user');
     localStorage.removeItem('bnb_recognized_user');
     document.cookie = 'bnb_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    // Backend HttpOnly cookie will be cleared by logout endpoint
   }
 
   // Public auth methods
@@ -222,14 +244,27 @@ class ApiClient {
       password,
     });
 
-    this.setAccessToken(data.accessToken || data.token);
-    this.setRefreshToken(data.refreshToken);
-    
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bnb_user', JSON.stringify(data.user));
+    // Backend returns flat object, not wrapped
+    const response = data as any;
+    const accessToken = response.accessToken || response.token;
+    const refreshToken = response.refreshToken;
+
+    this.setAccessToken(accessToken);
+    if (refreshToken) {
+      this.setRefreshToken(refreshToken);
     }
 
-    return data;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_user', JSON.stringify(response.user));
+    }
+
+    return {
+      message: response.message || 'Login successful',
+      user: response.user,
+      token: accessToken,
+      refreshToken: refreshToken || '',
+      accessToken: accessToken,
+    };
   }
 
   public async signup(email: string, password: string, name?: string, role?: 'CLIENT' | 'HOST'): Promise<AuthResponse> {
@@ -240,14 +275,27 @@ class ApiClient {
       role: role || 'CLIENT',
     });
 
-    this.setAccessToken(data.accessToken || data.token);
-    this.setRefreshToken(data.refreshToken);
-    
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bnb_user', JSON.stringify(data.user));
+    // Backend returns flat object, not wrapped
+    const response = data as any;
+    const accessToken = response.accessToken || response.token;
+    const refreshToken = response.refreshToken;
+
+    this.setAccessToken(accessToken);
+    if (refreshToken) {
+      this.setRefreshToken(refreshToken);
     }
 
-    return data;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_user', JSON.stringify(response.user));
+    }
+
+    return {
+      message: response.message || 'Signup successful',
+      user: response.user,
+      token: accessToken,
+      refreshToken: refreshToken || '',
+      accessToken: accessToken,
+    };
   }
 
   public async logout(): Promise<void> {
@@ -262,11 +310,11 @@ class ApiClient {
 
   public async getCurrentUser(): Promise<User> {
     const { data } = await this.client.get<User>('/api/v1/auth/me');
-    
+
     if (typeof window !== 'undefined') {
       localStorage.setItem('bnb_user', JSON.stringify(data));
     }
-    
+
     return data;
   }
 
@@ -293,9 +341,38 @@ class ApiClient {
     return data;
   }
 
+  public async googleLogin(idToken: string, accessToken?: string): Promise<AuthResponse> {
+    const { data } = await this.client.post<AuthResponse>('/api/v1/oauth/google', {
+      idToken,
+      accessToken,
+    });
+
+    // Backend returns flat object with success flag
+    const response = data as any;
+    const token = response.accessToken || response.token;
+    const refreshToken = response.refreshToken;
+
+    this.setAccessToken(token);
+    if (refreshToken) {
+      this.setRefreshToken(refreshToken);
+    }
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bnb_user', JSON.stringify(response.user));
+    }
+
+    return {
+      message: response.message || 'Google authentication successful',
+      user: response.user,
+      token: token,
+      refreshToken: refreshToken || '',
+      accessToken: token,
+    };
+  }
+
   public clearAllAuthStorage(): void {
     if (typeof window === 'undefined') return;
-    
+
     this.clearAuth();
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_user');
@@ -334,3 +411,24 @@ class ApiClient {
 // Export singleton instance
 const apiClient = new ApiClient();
 export default apiClient;
+
+  /**
+   * Initialize CSRF token for web client
+   */
+  private async initializeCsrfToken(): Promise < void> {
+  try {
+    const response = await this.client.get('/api/v1/csrf-token');
+    if(response.data.csrfToken) {
+  this.csrfToken = response.data.csrfToken;
+}
+    } catch (error) {
+  console.warn('Failed to fetch CSRF token:', error);
+}
+  }
+
+  /**
+   * Get current CSRF token
+   */
+  public getCsrfToken(): string | null {
+  return this.csrfToken;
+}

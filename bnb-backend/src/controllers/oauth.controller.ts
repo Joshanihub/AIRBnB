@@ -20,7 +20,7 @@ export const googleAuth = async (req: Request, res: Response) => {
     const { idToken, accessToken } = req.body;
 
     if (!idToken) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
         message: 'Google ID token is required',
         code: 'MISSING_TOKEN'
@@ -110,21 +110,53 @@ export const googleAuth = async (req: Request, res: Response) => {
       });
     }
 
-    // Generate JWT tokens
-    const tokens = authService.generateTokens({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
+    // Generate JWT tokens with session
+    const userAgent = req.get('user-agent') || 'unknown';
+    const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
+
+    const tokens = await authService.generateTokensWithSession(
+      { userId: user.id, email: user.email, role: user.role },
+      userAgent,
+      ipAddress
+    );
+
+    // Determine client type
+    const explicitClientType = req.body.client_type || req.query.client_type;
+    const platform = req.get('x-platform');
+
+    const isMobileClient =
+      explicitClientType === 'mobile' ||
+      platform === 'mobile' ||
+      platform === 'ios' ||
+      platform === 'android' ||
+      userAgent.toLowerCase().includes('react-native');
+
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    // Always set HttpOnly cookie for ALL clients
+    res.cookie('refreshToken', tokens.refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax', // Required for OAuth redirect flows
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      path: '/'
     });
 
-    res.json({
+    // Build response - web clients NEVER receive refreshToken in JSON
+    const response: any = {
       success: true,
       message: 'Google authentication successful',
       user,
-      token: tokens.accessToken,
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-    });
+      token: tokens.accessToken, // Legacy compatibility
+    };
+
+    // ONLY native mobile clients receive refreshToken in response body
+    if (isMobileClient) {
+      response.refreshToken = tokens.refreshToken;
+    }
+
+    res.json(response);
   } catch (error: any) {
     logger.error('Google OAuth error:', error);
     res.status(500).json({

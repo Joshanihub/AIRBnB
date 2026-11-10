@@ -51,24 +51,45 @@ export const authService = {
    */
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthSession>> {
     try {
-      const response = await apiClient.post<ApiResponse<AuthSession>>(
+      const response = await apiClient.post<any>(
         '/auth/login',
-        credentials
+        {
+          ...credentials,
+          mobile_client: true // Explicitly request refresh tokens in JSON response
+        }
       );
 
-      if (response.data.success && response.data.data) {
-        const { accessToken, refreshToken, user } = response.data.data;
+      // Backend returns flat object, not wrapped in {success, data}
+      const result = response.data;
+
+      if (result && result.user) {
+        const accessToken = result.accessToken || result.token;
+        const refreshToken = result.refreshToken;
+
         await tokenStorage.setToken(accessToken);
         if (refreshToken) {
           await tokenStorage.setRefreshToken(refreshToken);
         }
+
+        return {
+          success: true,
+          data: {
+            user: result.user,
+            accessToken,
+            refreshToken,
+          },
+        };
       }
 
-      return response.data;
+      return {
+        success: false,
+        error: result.message || 'Login failed',
+        code: 'LOGIN_ERROR',
+      };
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Login failed',
+        error: error.response?.data?.message || error.message || 'Login failed',
         code: error.response?.data?.code || 'LOGIN_ERROR',
       };
     }
@@ -79,24 +100,45 @@ export const authService = {
    */
   async signup(data: SignupData): Promise<ApiResponse<AuthSession>> {
     try {
-      const response = await apiClient.post<ApiResponse<AuthSession>>(
+      const response = await apiClient.post<any>(
         '/auth/signup',
-        data
+        {
+          ...data,
+          mobile_client: true // Explicitly request refresh tokens in JSON response
+        }
       );
 
-      if (response.data.success && response.data.data) {
-        const { accessToken, refreshToken, user } = response.data.data;
+      // Backend returns flat object, not wrapped in {success, data}
+      const result = response.data;
+
+      if (result && result.user) {
+        const accessToken = result.accessToken || result.token;
+        const refreshToken = result.refreshToken;
+
         await tokenStorage.setToken(accessToken);
         if (refreshToken) {
           await tokenStorage.setRefreshToken(refreshToken);
         }
+
+        return {
+          success: true,
+          data: {
+            user: result.user,
+            accessToken,
+            refreshToken,
+          },
+        };
       }
 
-      return response.data;
+      return {
+        success: false,
+        error: result.message || 'Signup failed',
+        code: 'SIGNUP_ERROR',
+      };
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Signup failed',
+        error: error.response?.data?.message || error.message || 'Signup failed',
         code: error.response?.data?.code || 'SIGNUP_ERROR',
       };
     }
@@ -107,24 +149,42 @@ export const authService = {
    */
   async googleAuth(data: GoogleAuthData): Promise<ApiResponse<AuthSession>> {
     try {
-      const response = await apiClient.post<ApiResponse<AuthSession>>(
-        '/auth/oauth/google',
+      const response = await apiClient.post<any>(
+        '/oauth/google',
         data
       );
 
-      if (response.data.success && response.data.data) {
-        const { accessToken, refreshToken, user } = response.data.data;
+      // Backend returns flat object with success flag
+      const result = response.data;
+
+      if (result && result.user) {
+        const accessToken = result.accessToken || result.token;
+        const refreshToken = result.refreshToken;
+
         await tokenStorage.setToken(accessToken);
         if (refreshToken) {
           await tokenStorage.setRefreshToken(refreshToken);
         }
+
+        return {
+          success: true,
+          data: {
+            user: result.user,
+            accessToken,
+            refreshToken,
+          },
+        };
       }
 
-      return response.data;
+      return {
+        success: false,
+        error: result.message || 'Google sign-in failed',
+        code: 'OAUTH_ERROR',
+      };
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Google sign-in failed',
+        error: error.response?.data?.message || error.message || 'Google sign-in failed',
         code: error.response?.data?.code || 'OAUTH_ERROR',
       };
     }

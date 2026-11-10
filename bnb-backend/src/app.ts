@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import * as Sentry from '@sentry/node';
 import logger from './utils/logger.js';
 import { generalLimiter, strictLimiter, contentSecurityPolicy } from './middleware/security.middleware.js';
+import { setCsrfToken, validateCsrfToken, getCsrfToken } from './middleware/csrf.middleware.js';
 import authRoutes from './routes/auth.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
 import cloudinaryRoutes from './routes/cloudinary.routes.js';
@@ -58,24 +59,32 @@ app.use(
 app.use('/api/', generalLimiter);
 app.use('/api/v1/auth', strictLimiter);
 
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/oauth', oauthRoutes);
-app.use('/api/v1/cloudinary', cloudinaryRoutes);
-app.use('/api/v1/payments', paymentRoutes);
-app.use('/api/v1/bookings', bookingsRoutes);
-app.use('/api/v1/rooms', roomsRoutes);
-app.use('/api/v1/users', usersRoutes);
-app.use('/api/v1/reviews', reviewsRoutes);
-app.use('/api/v1/search', searchRoutes);
-app.use('/api/v1/favorites', favoritesRoutes);
-app.use('/api/v1/experiences', experiencesRoutes);
-app.use('/api/v1/subscriptions', subscriptionsRoutes);
-app.use('/api/v1/messages', messagesRoutes);
-app.use('/api/v1/notifications', notificationsRoutes);
-app.use('/api/v1/admin', strictLimiter, adminRoutes);
-app.use('/api/v1/super-admin', strictLimiter, superAdminRoutes);
-app.use('/api/v1/host', hostRoutes);
-app.use('/api/v1/recommendations', recommendationsRoutes);
+// Set CSRF token for all requests (early in middleware chain)
+app.use(setCsrfToken);
+
+// CSRF token endpoint for SPAs
+app.get('/api/v1/csrf-token', getCsrfToken);
+
+// Apply CSRF validation to protected routes
+// Auth routes need CSRF for state-changing operations (POST, PUT, DELETE)
+app.use('/api/v1/auth', validateCsrfToken, authRoutes);
+app.use('/api/v1/oauth', oauthRoutes); // OAuth callback is GET, no CSRF needed
+app.use('/api/v1/cloudinary', validateCsrfToken, cloudinaryRoutes);
+app.use('/api/v1/payments', validateCsrfToken, paymentRoutes);
+app.use('/api/v1/bookings', validateCsrfToken, bookingsRoutes);
+app.use('/api/v1/rooms', validateCsrfToken, roomsRoutes);
+app.use('/api/v1/users', validateCsrfToken, usersRoutes);
+app.use('/api/v1/reviews', validateCsrfToken, reviewsRoutes);
+app.use('/api/v1/search', searchRoutes); // Read-only, no CSRF
+app.use('/api/v1/favorites', validateCsrfToken, favoritesRoutes);
+app.use('/api/v1/experiences', validateCsrfToken, experiencesRoutes);
+app.use('/api/v1/subscriptions', validateCsrfToken, subscriptionsRoutes);
+app.use('/api/v1/messages', validateCsrfToken, messagesRoutes);
+app.use('/api/v1/notifications', validateCsrfToken, notificationsRoutes);
+app.use('/api/v1/admin', strictLimiter, validateCsrfToken, adminRoutes);
+app.use('/api/v1/super-admin', strictLimiter, validateCsrfToken, superAdminRoutes);
+app.use('/api/v1/host', validateCsrfToken, hostRoutes);
+app.use('/api/v1/recommendations', recommendationsRoutes); // Read-only, no CSRF
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({

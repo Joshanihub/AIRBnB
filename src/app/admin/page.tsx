@@ -1,25 +1,25 @@
 'use client';
 
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  Users, 
-  DollarSign, 
+import {
+  TrendingUp,
+  TrendingDown,
+  Users,
+  DollarSign,
   CalendarCheck,
   Zap,
   Award
 } from 'lucide-react';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer, 
-  LineChart, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
   Line,
-  Legend 
+  Legend
 } from 'recharts';
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
@@ -28,6 +28,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
+import { colors } from '@/styles/tokens';
 
 const StatCard = ({ title, value, icon: Icon, trend, trendType }: any) => (
   <div className="glass-panel p-6 border border-bnb-silver/10 hover:border-bnb-accent/20 transition-all duration-300 hover:shadow-lg hover:shadow-bnb-accent/10">
@@ -56,7 +57,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!hasAccess) return; // Don't fetch data if user doesn't have access
-    
+
     const fetchStats = async () => {
       try {
         const response = await api.get('/admin/stats');
@@ -92,18 +93,18 @@ export default function AdminDashboard() {
 
         {/* SaaS Upsell Card */}
         {subscription?.Plan?.name === 'Starter' && (
-            <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4 hover:border-bnb-accent/30 transition-all">
-                <div className="flex items-center gap-3">
-                    <Award className="text-bnb-accent" size={20} />
-                    <div>
-                        <p className="text-xs font-bold text-bnb-cream">Unlock AI Forecasting</p>
-                        <p className="text-[10px] text-bnb-silver/40 uppercase">Pro Plan Required</p>
-                    </div>
-                </div>
-                <Link href="/pricing">
-                    <Button variant="primary" size="sm" className="h-10 px-6">Upgrade</Button>
-                </Link>
+          <div className="glass-panel px-6 py-4 rounded-2xl border-bnb-accent/20 bg-bnb-accent/[0.02] flex items-center gap-6 animate-in slide-in-from-right-4 hover:border-bnb-accent/30 transition-all">
+            <div className="flex items-center gap-3">
+              <Award className="text-bnb-accent" size={20} />
+              <div>
+                <p className="text-xs font-bold text-bnb-cream">Unlock AI Forecasting</p>
+                <p className="text-[10px] text-bnb-silver/40 uppercase">Pro Plan Required</p>
+              </div>
             </div>
+            <Link href="/pricing">
+              <Button variant="primary" size="sm" className="h-10 px-6">Upgrade</Button>
+            </Link>
+          </div>
         )}
       </div>
 
@@ -145,35 +146,35 @@ export default function AdminDashboard() {
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.revenueExpensesData || []}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(204, 197, 185, 0.05)" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={`${colors.neutral.gray300}0D`} />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: colors.neutral.gray300, fontWeight: 500 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: colors.neutral.gray300, fontWeight: 500 }}
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(255, 252, 242, 0.03)' }}
+                  cursor={{ fill: `${colors.neutral.white}08` }}
                   contentStyle={{
-                    backgroundColor: '#403D39',
+                    backgroundColor: colors.neutral.gray700,
                     borderRadius: '16px',
-                    border: '1px solid rgba(204, 197, 185, 0.1)',
+                    border: `1px solid ${colors.neutral.gray300}1A`,
                     boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                    color: '#FFFCF2'
+                    color: colors.neutral.white
                   }}
-                  itemStyle={{ color: '#FFFCF2' }}
+                  itemStyle={{ color: colors.neutral.white }}
                 />
                 <Legend
                   iconType="circle"
-                  wrapperStyle={{ paddingTop: '20px', fontSize: '12px', color: '#CCC5B9' }}
+                  wrapperStyle={{ paddingTop: '20px', fontSize: '12px', color: colors.neutral.gray300 }}
                 />
-                <Bar dataKey="revenue" name="Revenue" fill="#FF385C" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="expenses" name="Expenses" fill="#CCC5B9" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="revenue" name="Revenue" fill={colors.brand.primary} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="expenses" name="Expenses" fill={colors.neutral.gray300} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -184,35 +185,35 @@ export default function AdminDashboard() {
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={stats.bookingsTrendData || []}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(204, 197, 185, 0.05)" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={`${colors.neutral.gray300}0D`} />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: colors.neutral.gray300, fontWeight: 500 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: '#CCC5B9', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: colors.neutral.gray300, fontWeight: 500 }}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#403D39',
+                    backgroundColor: colors.neutral.gray700,
                     borderRadius: '16px',
-                    border: '1px solid rgba(204, 197, 185, 0.1)',
+                    border: `1px solid ${colors.neutral.gray300}1A`,
                     boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                    color: '#FFFCF2'
+                    color: colors.neutral.white
                   }}
                 />
                 <Line
                   type="monotone"
                   dataKey="bookings"
                   name="Bookings"
-                  stroke="#FF385C"
+                  stroke={colors.brand.primary}
                   strokeWidth={4}
-                  dot={{ r: 6, fill: '#FF385C', strokeWidth: 0 }}
-                  activeDot={{ r: 8, stroke: '#FFFCF2', strokeWidth: 2 }}
+                  dot={{ r: 6, fill: colors.brand.primary, strokeWidth: 0 }}
+                  activeDot={{ r: 8, stroke: colors.neutral.white, strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>

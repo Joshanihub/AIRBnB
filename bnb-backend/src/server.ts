@@ -7,6 +7,7 @@ import app from './app.js';
 import logger from './utils/logger.js';
 import { checkDatabaseConnection } from './utils/healthCheck.js';
 import PrismaService from './services/prisma.service.js';
+import { initializeScheduler } from './utils/scheduler.js';
 
 const PORT = Number(env.PORT);
 const server = http.createServer(app);
@@ -25,6 +26,14 @@ const startServer = async () => {
     logger.info('Neon PostgreSQL + Prisma backend active');
     if (!dbConnected) {
       logger.warn('Server running with database connectivity issues in development mode');
+    }
+
+    // Initialize scheduled jobs after server starts
+    try {
+      initializeScheduler();
+    } catch (error) {
+      logger.error('Failed to initialize scheduler:', error);
+      // Continue even if scheduler fails - don't crash the server
     }
   });
 };

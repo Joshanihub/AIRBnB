@@ -1,50 +1,90 @@
 /**
  * Scheduler - Runs scheduled background jobs
- * Uses node-cron or similar for recurring tasks
+ * Uses node-cron for recurring tasks
  */
 
+import cron from 'node-cron';
 import logger from '../utils/logger.js';
 import scheduledJobsService from '../services/scheduled-jobs.service.js';
 
-// Note: In production, use node-cron or node-schedule
-// For now, we'll provide the integration structure
+let schedulerInitialized = false;
 
 export function initializeScheduler(): void {
-  logger.info('Scheduler initialized');
+  if (schedulerInitialized) {
+    logger.warn('Scheduler already initialized, skipping');
+    return;
+  }
 
-  // Example cron jobs (requires npm install node-cron)
-  // import cron from 'node-cron';
+  logger.info('Initializing scheduler...');
 
-  // Run every hour
-  // cron.schedule('0 * * * *', () => {
-  //   scheduledJobsService.checkAndCancelExpiredBookings();
-  // });
+  // Run session cleanup every 2 hours
+  cron.schedule('0 */2 * * *', async () => {
+    try {
+      logger.info('Running scheduled session cleanup...');
+      await scheduledJobsService.cleanupExpiredSessions();
+    } catch (error) {
+      logger.error('Scheduled session cleanup failed:', error);
+    }
+  });
 
-  // Run every day at 8 AM
-  // cron.schedule('0 8 * * *', () => {
-  //   scheduledJobsService.sendBookingReminders();
-  //   scheduledJobsService.checkoutReminders();
-  // });
+  // Run booking expiration check every hour
+  cron.schedule('0 * * * *', async () => {
+    try {
+      logger.info('Running scheduled booking expiration check...');
+      await scheduledJobsService.checkAndCancelExpiredBookings();
+    } catch (error) {
+      logger.error('Scheduled booking expiration check failed:', error);
+    }
+  });
 
-  // Run every day at 2 AM for cleanup
-  // cron.schedule('0 2 * * *', () => {
-  //   scheduledJobsService.cleanupOldData();
-  // });
+  // Run cleanup of old data every day at 2 AM
+  cron.schedule('0 2 * * *', async () => {
+    try {
+      logger.info('Running scheduled old data cleanup...');
+      await scheduledJobsService.cleanupOldData();
+    } catch (error) {
+      logger.error('Scheduled old data cleanup failed:', error);
+    }
+  });
 
-  // Run weekly on Mondays at 9 AM
-  // cron.schedule('0 9 * * 1', () => {
-  //   scheduledJobsService.sendWeeklyDigests();
-  // });
+  // Run booking reminders every day at 8 AM
+  cron.schedule('0 8 * * *', async () => {
+    try {
+      logger.info('Running scheduled booking reminders...');
+      await scheduledJobsService.sendBookingReminders();
+    } catch (error) {
+      logger.error('Scheduled booking reminders failed:', error);
+    }
+  });
 
-  // For now, log that manual execution is available
-  logger.info('Scheduled jobs available:');
-  logger.info('  - Check and cancel expired bookings');
-  logger.info('  - Send booking reminders');
-  logger.info('  - Send checkout reminders');
-  logger.info('  - Clean up old data');
-  logger.info('  - Update availability cache');
-  logger.info('  - Retry failed payments');
-  logger.info('  - Send weekly digests');
+  // Run checkout reminders every day at 9 AM
+  cron.schedule('0 9 * * *', async () => {
+    try {
+      logger.info('Running scheduled checkout reminders...');
+      await scheduledJobsService.checkoutReminders();
+    } catch (error) {
+      logger.error('Scheduled checkout reminders failed:', error);
+    }
+  });
+
+  // Run weekly digest on Mondays at 9 AM
+  cron.schedule('0 9 * * 1', async () => {
+    try {
+      logger.info('Running scheduled weekly digests...');
+      await scheduledJobsService.sendWeeklyDigests();
+    } catch (error) {
+      logger.error('Scheduled weekly digests failed:', error);
+    }
+  });
+
+  schedulerInitialized = true;
+  logger.info('Scheduler initialized successfully with 6 cron jobs');
+  logger.info('  - Session cleanup: every 2 hours');
+  logger.info('  - Booking expiration: every hour');
+  logger.info('  - Data cleanup: daily at 2 AM');
+  logger.info('  - Booking reminders: daily at 8 AM');
+  logger.info('  - Checkout reminders: daily at 9 AM');
+  logger.info('  - Weekly digests: Mondays at 9 AM');
 }
 
 /**
