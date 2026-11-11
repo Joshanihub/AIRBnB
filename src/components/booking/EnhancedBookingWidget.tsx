@@ -40,28 +40,6 @@ export const EnhancedBookingWidget: React.FC<BookingWidgetProps> = ({
 
   const SERVICE_FEE_PERCENT = 0.12;
 
-  useEffect(() => {
-    loadCurrencies();
-    fetchBookedDates();
-    const userCurrency = currencyService.getUserPreferredCurrency();
-    if (userCurrency !== currency) setSelectedCurrency(userCurrency);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, currency]);
-
-  useEffect(() => {
-    if (dates.checkIn && dates.checkOut) calculateTotal();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dates, pricePerNight, cleaningFee, selectedCurrency]);
-
-  useEffect(() => {
-    if (total > 0 && selectedCurrency !== currency) {
-      convertPrices();
-    } else {
-      setConvertedPrices({ pricePerNight, cleaningFee, total });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [total, selectedCurrency, pricePerNight, cleaningFee, currency]);
-
   const loadCurrencies = async () => {
     try {
       const list = await currencyService.getSupportedCurrencies();
@@ -109,6 +87,28 @@ export const EnhancedBookingWidget: React.FC<BookingWidgetProps> = ({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadCurrencies();
+    fetchBookedDates();
+    const userCurrency = currencyService.getUserPreferredCurrency();
+    if (userCurrency !== currency) setSelectedCurrency(userCurrency);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, currency]);
+
+  useEffect(() => {
+    if (dates.checkIn && dates.checkOut) calculateTotal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dates, pricePerNight, cleaningFee, selectedCurrency]);
+
+  useEffect(() => {
+    if (total > 0 && selectedCurrency !== currency) {
+      convertPrices();
+    } else {
+      setConvertedPrices({ pricePerNight, cleaningFee, total });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total, selectedCurrency, pricePerNight, cleaningFee, currency]);
 
   const handleCurrencyChange = (code: string) => {
     setSelectedCurrency(code);
@@ -161,11 +161,10 @@ export const EnhancedBookingWidget: React.FC<BookingWidgetProps> = ({
                         key={curr.code}
                         type="button"
                         onClick={() => handleCurrencyChange(curr.code)}
-                        className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                          selectedCurrency === curr.code
-                            ? 'bg-bnb-accent/10 text-bnb-accent font-bold'
-                            : 'text-bnb-silver/70 hover:bg-bnb-silver/5 hover:text-bnb-cream'
-                        }`}
+                        className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${selectedCurrency === curr.code
+                          ? 'bg-bnb-accent/10 text-bnb-accent font-bold'
+                          : 'text-bnb-silver/70 hover:bg-bnb-silver/5 hover:text-bnb-cream'
+                          }`}
                       >
                         {curr.code} — {curr.name}
                       </button>

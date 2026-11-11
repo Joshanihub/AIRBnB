@@ -25,10 +25,6 @@ export const TranslationComponent: React.FC<TranslationComponentProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadSupportedLanguages();
-  }, []);
-
   const loadSupportedLanguages = async () => {
     try {
       const langs = await translationService.getSupportedLanguages();
@@ -37,6 +33,10 @@ export const TranslationComponent: React.FC<TranslationComponentProps> = ({
       console.error('Failed to load languages:', err);
     }
   };
+
+  useEffect(() => {
+    loadSupportedLanguages();
+  }, []);
 
   const handleTranslate = async () => {
     if (!text.trim()) {
@@ -57,7 +57,7 @@ export const TranslationComponent: React.FC<TranslationComponentProps> = ({
       const result = await translationService.translate(request);
       setTranslatedText(result.translatedText);
       setDetectedLanguage(result.sourceLanguage);
-      
+
       if (onTranslation) {
         onTranslation(result);
       }
@@ -175,7 +175,7 @@ export const TranslationComponent: React.FC<TranslationComponentProps> = ({
           >
             {isLoading ? 'Translating...' : 'Translate'}
           </button>
-          
+
           <button
             onClick={handleDetectLanguage}
             disabled={isLoading || !text.trim()}

@@ -15,12 +15,6 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
   const [isLoading, setIsLoading] = useState(false);
   const [userLocation, setUserLocation] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      detectUserLocation();
-    }
-  }, [isOpen]);
-
   const detectUserLocation = async () => {
     setIsLoading(true);
     try {
@@ -138,6 +132,12 @@ export default function LocationSearchModal({ isOpen, onClose, onLocationSet }: 
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      detectUserLocation();
+    }
+  }, [isOpen]);
 
   const handleContinueWithoutLocation = () => {
     onLocationSet('');

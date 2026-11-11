@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { achievementsAPI } from '@/services/platform-api';
 import {
-  Award, ArrowLeft, Star, Trophy, Medal, Crown, 
+  Award, ArrowLeft, Star, Trophy, Medal, Crown,
   CheckCircle, Lock, Loader2, Target
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -40,14 +40,6 @@ export default function AchievementsPage() {
     message: '', type: 'info', visible: false
   });
 
-  useEffect(() => {
-    if (!user) {
-      router.push('/login?redirect=/profile/achievements');
-      return;
-    }
-    loadData();
-  }, [user, router]);
-
   const loadData = async () => {
     try {
       setLoading(true);
@@ -63,6 +55,14 @@ export default function AchievementsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!user) {
+      router.push('/login?redirect=/profile/achievements');
+      return;
+    }
+    loadData();
+  }, [user, router]);
 
   const handleCheckAchievements = async () => {
     try {
@@ -165,11 +165,10 @@ export default function AchievementsPage() {
         <div className="flex flex-wrap justify-center gap-2 mb-8">
           <button
             onClick={() => setActiveCategory(null)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-              activeCategory === null
-                ? 'bg-bnb-accent text-white'
-                : 'glass-panel text-bnb-silver hover:text-bnb-cream'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${activeCategory === null
+              ? 'bg-bnb-accent text-white'
+              : 'glass-panel text-bnb-silver hover:text-bnb-cream'
+              }`}
           >
             All
           </button>
@@ -179,11 +178,10 @@ export default function AchievementsPage() {
               <button
                 key={category}
                 onClick={() => setActiveCategory(category)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-                  activeCategory === category
-                    ? 'bg-bnb-accent text-white'
-                    : 'glass-panel text-bnb-silver hover:text-bnb-cream'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${activeCategory === category
+                  ? 'bg-bnb-accent text-white'
+                  : 'glass-panel text-bnb-silver hover:text-bnb-cream'
+                  }`}
               >
                 <Icon className="w-4 h-4" />
                 {category}
@@ -212,11 +210,10 @@ export default function AchievementsPage() {
               return (
                 <div
                   key={achievement.code}
-                  className={`glass-panel rounded-2xl p-6 transition-all ${
-                    achievement.earned
-                      ? 'border border-yellow-500/30 bg-warning/5'
-                      : 'border border-white/5 opacity-70'
-                  }`}
+                  className={`glass-panel rounded-2xl p-6 transition-all ${achievement.earned
+                    ? 'border border-yellow-500/30 bg-warning/5'
+                    : 'border border-white/5 opacity-70'
+                    }`}
                 >
                   <div className="flex items-start gap-4">
                     <div className={`text-4xl ${achievement.earned ? '' : 'grayscale opacity-50'}`}>
@@ -229,7 +226,7 @@ export default function AchievementsPage() {
                     <div className="flex-1">
                       <h3 className="font-bold text-bnb-cream">{achievement.name}</h3>
                       <p className="text-xs text-bnb-silver/60 mt-1">{achievement.description}</p>
-                      
+
                       {/* Progress Bar */}
                       {!achievement.earned && (
                         <div className="mt-3">
@@ -238,7 +235,7 @@ export default function AchievementsPage() {
                             <span>{progressValue}/{threshold}</span>
                           </div>
                           <div className="w-full bg-white/5 rounded-full h-2">
-                            <div 
+                            <div
                               className="bg-bnb-accent h-2 rounded-full transition-all"
                               style={{ width: `${progressPercent}%` }}
                             />

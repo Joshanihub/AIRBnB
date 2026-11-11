@@ -53,12 +53,6 @@ export default function SecurityMonitoring() {
   const [selectedCamera, setSelectedCamera] = useState<string | null>(null);
   const [isMonitoring, setIsMonitoring] = useState(true);
 
-  useEffect(() => {
-    fetchSecurityData();
-    const interval = setInterval(fetchSecurityData, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
-
   const fetchSecurityData = async () => {
     try {
       setLoading(true);
@@ -66,7 +60,7 @@ export default function SecurityMonitoring() {
         api.get('/security/events'),
         api.get('/security/cameras')
       ]);
-      
+
       setEvents(eventsRes.data);
       setCameras(camerasRes.data);
     } catch (error) {
@@ -109,7 +103,7 @@ export default function SecurityMonitoring() {
           actions_taken: ['maintenance_alert_sent']
         }
       ]);
-      
+
       setCameras([
         {
           id: 'cam_001',
@@ -148,6 +142,12 @@ export default function SecurityMonitoring() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSecurityData();
+    const interval = setInterval(fetchSecurityData, 30000); // Refresh every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const resolveEvent = async (eventId: string) => {
     try {
@@ -208,7 +208,7 @@ export default function SecurityMonitoring() {
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tighter">Security Monitoring</h1>
           <p className="text-bnb-silver/60 mt-2">External-only security monitoring with privacy protection</p>
         </div>
-        
+
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-sm">
             <div className={clsx('w-2 h-2 rounded-full', isMonitoring ? 'bg-success' : 'bg-error')} />
@@ -291,7 +291,7 @@ export default function SecurityMonitoring() {
               <RotateCcw className="w-4 h-4" />
             </Button>
           </div>
-          
+
           <div className="space-y-4">
             {events.length === 0 ? (
               <div className="text-center py-8">
@@ -364,7 +364,7 @@ export default function SecurityMonitoring() {
               <Settings className="w-4 h-4" />
             </Button>
           </div>
-          
+
           <div className="space-y-4">
             {cameras.map((camera) => (
               <div
@@ -411,7 +411,7 @@ export default function SecurityMonitoring() {
                     </Button>
                   </div>
                 </div>
-                
+
                 {selectedCamera === camera.id && (
                   <div className="mt-4 pt-4 border-t border-white/10">
                     <div className="aspect-video bg-black/50 rounded-lg flex items-center justify-center mb-3">
@@ -450,8 +450,8 @@ export default function SecurityMonitoring() {
           <div>
             <h4 className="font-semibold text-bnb-cream mb-2">Privacy-First Security</h4>
             <p className="text-sm text-bnb-silver/60 leading-relaxed">
-              Our security system uses external-only cameras to protect your property while respecting guest privacy. 
-              No cameras are installed inside rental units. All monitoring is clearly disclosed to guests, 
+              Our security system uses external-only cameras to protect your property while respecting guest privacy.
+              No cameras are installed inside rental units. All monitoring is clearly disclosed to guests,
               and privacy mode can be enabled at any time.
             </p>
           </div>

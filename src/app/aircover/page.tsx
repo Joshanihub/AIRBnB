@@ -52,12 +52,6 @@ export default function AirCoverPage() {
     setToast({ message, type, visible: true });
   };
 
-  useEffect(() => {
-    if (user && token) {
-      loadUserClaims();
-    }
-  }, [user, token]);
-
   const loadUserClaims = async () => {
     try {
       const claims = await protectionAPI.getClaims();
@@ -66,6 +60,12 @@ export default function AirCoverPage() {
       console.error('Failed to load claims:', error);
     }
   };
+
+  useEffect(() => {
+    if (user && token) {
+      loadUserClaims();
+    }
+  }, [user, token]);
 
   const handleSubmitClaim = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,11 +155,10 @@ export default function AirCoverPage() {
                 setActiveTab(tab.id as any);
                 if (tab.id === 'claim') setShowClaimForm(true);
               }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm uppercase tracking-wider transition-all ${
-                activeTab === tab.id
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm uppercase tracking-wider transition-all ${activeTab === tab.id
                   ? 'bg-bnb-accent text-white'
                   : 'glass-panel border-white/5 text-bnb-silver hover:text-bnb-cream'
-              }`}
+                }`}
             >
               <tab.icon className="w-4 h-4" />
               {tab.label}

@@ -65,12 +65,6 @@ export default function CheckInMonitorPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<CheckInEvent | null>(null);
 
-  useEffect(() => {
-    fetchCheckInEvents();
-    const interval = setInterval(fetchCheckInEvents, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
-
   const fetchCheckInEvents = async () => {
     try {
       const response = await api.get('/admin/checkin-events');
@@ -135,6 +129,12 @@ export default function CheckInMonitorPage() {
     }
   };
 
+  useEffect(() => {
+    fetchCheckInEvents();
+    const interval = setInterval(fetchCheckInEvents, 30000); // Refresh every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
   const handleTriggerCheckIn = async (eventId: number, method: string) => {
     try {
       await api.post(`/admin/checkin-events/${eventId}/trigger`, { method });
@@ -155,7 +155,7 @@ export default function CheckInMonitorPage() {
 
   const filteredEvents = events.filter(event => {
     const matchesFilter = filter === 'all' || event.status === filter;
-    const matchesSearch = searchQuery === '' || 
+    const matchesSearch = searchQuery === '' ||
       event.guest_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       event.room_name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesFilter && matchesSearch;
@@ -198,7 +198,7 @@ export default function CheckInMonitorPage() {
           <h1 className="text-3xl font-bold text-bnb-cream tracking-tighter">Check-in/Check-out Monitor</h1>
           <p className="text-bnb-silver/60 mt-2">Real-time monitoring of guest arrivals and departures</p>
         </div>
-        
+
         <div className="flex gap-4">
           <Button variant="ghost" size="sm" className="flex items-center gap-2">
             <Bell className="w-4 h-4" />
@@ -280,7 +280,7 @@ export default function CheckInMonitorPage() {
             leftIcon={Search}
           />
         </div>
-        
+
         <div className="flex gap-2">
           {(['all', 'pending', 'completed', 'failed'] as const).map((status) => (
             <button
@@ -317,7 +317,7 @@ export default function CheckInMonitorPage() {
                     </div>
                   )}
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                   <div className="flex items-center gap-2 text-bnb-silver/60">
                     <Home className="w-4 h-4" />
@@ -345,14 +345,14 @@ export default function CheckInMonitorPage() {
                       <div key={alert.id} className={clsx(
                         "p-3 rounded-lg border flex items-center gap-3",
                         alert.severity === 'high' ? 'bg-error/10 border-error/20' :
-                        alert.severity === 'medium' ? 'bg-bnb-accent/10 border-bnb-accent/20' :
-                        'bg-warning/10 border-warning/20'
+                          alert.severity === 'medium' ? 'bg-bnb-accent/10 border-bnb-accent/20' :
+                            'bg-warning/10 border-warning/20'
                       )}>
                         <AlertCircle className={clsx(
                           "w-4 h-4",
                           alert.severity === 'high' ? 'text-error' :
-                          alert.severity === 'medium' ? 'text-orange-400' :
-                          'text-brand-accent'
+                            alert.severity === 'medium' ? 'text-orange-400' :
+                              'text-brand-accent'
                         )} />
                         <div className="flex-1">
                           <p className="text-sm font-medium text-bnb-cream">{alert.message}</p>
@@ -375,8 +375,8 @@ export default function CheckInMonitorPage() {
                   <span className={clsx(
                     "inline-flex items-center gap-1 text-xs font-bold",
                     event.payment_status === 'paid' ? 'text-success' :
-                    event.payment_status === 'failed' ? 'text-error' :
-                    'text-brand-accent'
+                      event.payment_status === 'failed' ? 'text-error' :
+                        'text-brand-accent'
                   )}>
                     {event.payment_status === 'paid' && <CreditCard className="w-3 h-3" />}
                     {event.payment_status === 'failed' && <XCircle className="w-3 h-3" />}

@@ -29,14 +29,6 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [formattedAmount, setFormattedAmount] = useState<string>('');
 
-  useEffect(() => {
-    loadSupportedCurrencies();
-    if (initialAmount > 0) {
-      handleConvert();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const loadSupportedCurrencies = async () => {
     try {
       const currencyList = await currencyService.getSupportedCurrencies();
@@ -64,14 +56,14 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
 
       const result = await currencyService.convertCurrency(request);
       setConversion(result);
-      
+
       // Format the converted amount
       const formatted = await currencyService.formatCurrency(
         result.convertedAmount,
         result.toCurrency
       );
       setFormattedAmount(formatted);
-      
+
       if (onConversion) {
         onConversion(result);
       }
@@ -81,6 +73,14 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadSupportedCurrencies();
+    if (initialAmount > 0) {
+      handleConvert();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSwapCurrencies = () => {
     setFromCurrency(toCurrency);
@@ -213,21 +213,21 @@ export const CurrencyConverter: React.FC<CurrencyConverterProps> = ({
                   1 {fromCurrency} = {conversion.rate.toFixed(6)} {toCurrency}
                 </span>
               </div>
-              
+
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-600">Original Amount:</span>
                 <span className="font-medium">
                   {getCurrencySymbol(fromCurrency)} {amount.toFixed(2)}
                 </span>
               </div>
-              
+
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-600">Converted Amount:</span>
                 <span className="font-medium text-lg text-info-dark">
                   {formattedAmount || `${getCurrencySymbol(toCurrency)} ${conversion.convertedAmount.toFixed(2)}`}
                 </span>
               </div>
-              
+
               <div className="text-xs text-gray-500 mt-2">
                 Last updated: {new Date(conversion.timestamp).toLocaleString()}
               </div>

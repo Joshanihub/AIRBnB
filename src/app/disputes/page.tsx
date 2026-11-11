@@ -61,14 +61,6 @@ export default function DisputesPage() {
     evidence_url: '',
   });
 
-  useEffect(() => {
-    if (!token) {
-      router.push('/login?redirect=/disputes');
-      return;
-    }
-    loadData();
-  }, [token, router]);
-
   const loadData = async () => {
     setLoading(true);
     try {
@@ -88,6 +80,14 @@ export default function DisputesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!token) {
+      router.push('/login?redirect=/disputes');
+      return;
+    }
+    loadData();
+  }, [token, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

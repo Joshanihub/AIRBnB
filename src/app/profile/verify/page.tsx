@@ -46,11 +46,6 @@ export default function VerifyProfilePage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploadTarget, setUploadTarget] = useState<'front' | 'back' | 'selfie'>('front');
 
-  useEffect(() => {
-    if (!token) { router.push('/login?redirect=/profile/verify'); return; }
-    loadStatus();
-  }, [token]);
-
   const loadStatus = async () => {
     setLoading(true);
     try {
@@ -71,6 +66,11 @@ export default function VerifyProfilePage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!token) { router.push('/login?redirect=/profile/verify'); return; }
+    loadStatus();
+  }, [token, router]);
 
   const handleSendEmailOtp = async () => {
     setSubmitting(true);

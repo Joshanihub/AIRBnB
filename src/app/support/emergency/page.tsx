@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { emergencyAPI } from '@/services/platform-api';
 import {
-  AlertTriangle, ArrowLeft, Phone, MapPin, Clock, Plus, Trash2, 
+  AlertTriangle, ArrowLeft, Phone, MapPin, Clock, Plus, Trash2,
   Shield, AlertCircle, CheckCircle, Loader2, Share2, Contact
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -43,13 +43,6 @@ export default function EmergencySupportPage() {
     setToast({ message, type, visible: true });
   };
 
-  useEffect(() => {
-    loadHelpline();
-    if (user) {
-      loadContacts();
-    }
-  }, [user]);
-
   const loadHelpline = async () => {
     try {
       const data = await emergencyAPI.getHelpline();
@@ -67,6 +60,13 @@ export default function EmergencySupportPage() {
       console.error('Failed to load contacts:', error);
     }
   };
+
+  useEffect(() => {
+    loadHelpline();
+    if (user) {
+      loadContacts();
+    }
+  }, [user]);
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,7 +114,7 @@ export default function EmergencySupportPage() {
         location: reportForm.location,
         description: reportForm.description,
       });
-      
+
       showToast(result.message || 'Emergency reported. Help is on the way.', 'success');
       setShowReportForm(false);
       setReportForm({ type: 'safety', urgency: 'medium', location: '', description: '' });
@@ -396,11 +396,10 @@ export default function EmergencySupportPage() {
                         key={level}
                         type="button"
                         onClick={() => setReportForm({ ...reportForm, urgency: level })}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${
-                          reportForm.urgency === level
+                        className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${reportForm.urgency === level
                             ? getUrgencyColor(level)
                             : 'bg-white/5 text-bnb-silver hover:bg-white/10'
-                        }`}
+                          }`}
                       >
                         {level}
                       </button>

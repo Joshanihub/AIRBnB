@@ -58,6 +58,18 @@ export default function ContentManagementPage() {
     'Food & Drink'
   ];
 
+  const fetchExperiences = async () => {
+    try {
+      const response = await api.get('/admin/experiences');
+      setExperiences(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch experiences:', error);
+      setExperiences([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchExperiences();
   }, []);
@@ -70,18 +82,6 @@ export default function ContentManagementPage() {
     );
     setFilteredExperiences(filtered);
   }, [experiences, searchQuery]);
-
-  const fetchExperiences = async () => {
-    try {
-      const response = await api.get('/admin/experiences');
-      setExperiences(response.data || []);
-    } catch (error) {
-      console.error('Failed to fetch experiences:', error);
-      setExperiences([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleAddExperience = async (e: React.FormEvent) => {
     e.preventDefault();

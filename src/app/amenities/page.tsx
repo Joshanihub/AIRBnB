@@ -63,10 +63,6 @@ export default function AmenitiesPage() {
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchAmenities();
-  }, []);
-
   const fetchAmenities = async () => {
     try {
       const response = await api.get('/rooms/amenities');
@@ -77,6 +73,10 @@ export default function AmenitiesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchAmenities();
+  }, []);
 
   const toggleAmenity = (amenityName: string) => {
     setSelectedAmenities(prev =>
@@ -215,7 +215,7 @@ export default function AmenitiesPage() {
             {allAmenities.map((amenity) => {
               const Icon = amenityIcons[amenity.icon] || Star;
               const isSelected = selectedAmenities.includes(amenity.name);
-              
+
               return (
                 <button
                   key={amenity.id}

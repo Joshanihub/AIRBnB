@@ -63,12 +63,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread' | 'booking' | 'payment' | 'security'>('all');
 
-  useEffect(() => {
-    if (isOpen && user) {
-      fetchNotifications();
-    }
-  }, [isOpen, user]);
-
   const fetchNotifications = async () => {
     try {
       setLoading(true);
@@ -124,6 +118,12 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
     }
   };
 
+  useEffect(() => {
+    if (isOpen && user) {
+      fetchNotifications();
+    }
+  }, [isOpen, user]);
+
   const markAsRead = async (notificationId: string) => {
     try {
       await api.patch(`/notifications/${notificationId}/read`);
@@ -166,11 +166,11 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-end pt-16 px-4">
       {/* Backdrop */}
-      <div 
+      <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
-      
+
       {/* Notification Panel */}
       <div className="relative w-full max-w-md bg-bnb-dark border border-white/10 rounded-2xl shadow-2xl max-h-[80vh] flex flex-col">
         {/* Header */}
@@ -248,7 +248,7 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
               {filteredNotifications.map((notification) => {
                 const Icon = notificationIcons[notification.type];
                 const colorClass = notificationColors[notification.type];
-                
+
                 return (
                   <div
                     key={notification.id}
