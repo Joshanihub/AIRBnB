@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import axios from 'axios';
 import Image from 'next/image';
@@ -47,6 +48,7 @@ interface ReviewStats {
 }
 
 function ReviewsPageContent() {
+  const router = useRouter();
   const { token } = useAuth();
   const searchParams = useSearchParams();
   const roomId = searchParams?.get('roomId') || '13'; // Default to room 13 if no ID provided
@@ -99,7 +101,7 @@ function ReviewsPageContent() {
 
   const handleHelpfulVote = async (reviewId: number) => {
     if (!token) {
-      window.location.href = `/login?redirect=/reviews?roomId=${roomId}`;
+      router.push(`/login?redirect=/reviews?roomId=${roomId}`);
       return;
     }
 
@@ -140,7 +142,7 @@ function ReviewsPageContent() {
             <p className="text-6xl font-black text-bnb-cream mb-4">{stats?.avgRating.toFixed(1) || '0.0'}</p>
             {renderStars(Math.round(stats?.avgRating || 0), 'w-5 h-5')}
           </div>
-          
+
           <div className="p-8 rounded-[32px] glass-panel border-white/10 flex flex-col items-center text-center">
             <p className="text-sm font-bold text-bnb-silver/40 uppercase tracking-widest mb-2">Total Feedback</p>
             <p className="text-6xl font-black text-bnb-cream mb-4">{stats?.totalReviews || 0}</p>
@@ -183,7 +185,7 @@ function ReviewsPageContent() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          
+
           <div className="flex gap-4">
             <select
               className="bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm text-bnb-cream focus:ring-1 focus:ring-bnb-accent/50 outline-none"
@@ -223,8 +225,8 @@ function ReviewsPageContent() {
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full border-2 border-bnb-accent/20 overflow-hidden">
-                      <Image 
-                        src={review.user.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user.name}`} 
+                      <Image
+                        src={review.user.profile_picture_url || `https://ui-avatars.com/api/?name=${review.user.name}`}
                         alt={review.user.name}
                         width={56}
                         height={56}
@@ -252,8 +254,8 @@ function ReviewsPageContent() {
                   <div key={reply.id} className="ml-8 p-6 bg-white/5 rounded-[32px] border-l-4 border-bnb-accent space-y-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full overflow-hidden">
-                        <Image 
-                          src={reply.host.profile_picture_url || `https://ui-avatars.com/api/?name=Host`} 
+                        <Image
+                          src={reply.host.profile_picture_url || `https://ui-avatars.com/api/?name=Host`}
                           alt="Host"
                           width={32}
                           height={32}

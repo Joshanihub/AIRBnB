@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useUnifiedAuth';
 import { useSubscription, Plan } from '@/hooks/useSubscription';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -12,13 +13,14 @@ import { clsx } from 'clsx';
 import { Toast, ToastType } from '@/components/ui/Toast';
 
 export default function PricingPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const { t, formatPrice } = useTranslation();
   const { subscription, refreshSubscription } = useSubscription();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubscribing, setIsSubscribing] = useState<number | null>(null);
-  const [toast, setToast] = useState<{message: string, type: ToastType, visible: boolean, id?: string}>({
+  const [toast, setToast] = useState<{ message: string, type: ToastType, visible: boolean, id?: string }>({
     message: '', type: 'info', visible: false, id: 'pricing-toast'
   });
 
@@ -43,8 +45,8 @@ export default function PricingPage() {
 
   const handleAction = async (plan: Plan) => {
     if (!user) {
-        window.location.href = `/login?redirect=/pricing`;
-        return;
+      router.push(`/login?redirect=/pricing`);
+      return;
     }
 
     const currentPlanId = subscription?.Plan?.id;
@@ -100,13 +102,13 @@ export default function PricingPage() {
 
       <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bnb-accent/10 border border-bnb-accent/20 text-bnb-accent text-xs font-bold uppercase tracking-widest">
-            <Zap size={14} className="fill-bnb-accent" /> Host Plans
+          <Zap size={14} className="fill-bnb-accent" /> Host Plans
         </div>
         <h1 className="text-5xl md:text-7xl font-black text-bnb-cream tracking-tighter leading-[0.9]">
-            Scale your hosting business
+          Scale your hosting business
         </h1>
         <p className="text-bnb-silver/40 text-lg font-medium">
-            Choose the right plan to manage your properties, maximize revenue, and automate your operations.
+          Choose the right plan to manage your properties, maximize revenue, and automate your operations.
         </p>
       </div>
 
@@ -124,28 +126,28 @@ export default function PricingPage() {
 
           return (
             <div
-                key={plan.id}
-                className={clsx(
-                    "relative flex flex-col p-8 rounded-[40px] border transition-all duration-500",
-                    isCurrent ? "bg-bnb-accent/[0.03] border-bnb-accent/30 shadow-[0_0_40px_rgba(235,94,40,0.1)]" : "glass-panel border-white/5 hover:border-white/10"
-                )}
+              key={plan.id}
+              className={clsx(
+                "relative flex flex-col p-8 rounded-[40px] border transition-all duration-500",
+                isCurrent ? "bg-bnb-accent/[0.03] border-bnb-accent/30 shadow-[0_0_40px_rgba(235,94,40,0.1)]" : "glass-panel border-white/5 hover:border-white/10"
+              )}
             >
               {plan.name === 'Professional' && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-6 py-2 bg-bnb-accent rounded-full text-[10px] font-black text-bnb-cream uppercase tracking-[0.2em] shadow-2xl">
-                    Popular choice
+                  Popular choice
                 </div>
               )}
 
               <div className="mb-8">
                 <h3 className="text-xl font-bold text-bnb-cream mb-2">{plan.name}</h3>
                 <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-bnb-cream tracking-tighter">{formatPrice(plan.price)}</span>
-                    <span className="text-bnb-silver/40 font-bold uppercase tracking-widest text-[10px]">/ {plan.interval}</span>
+                  <span className="text-4xl font-black text-bnb-cream tracking-tighter">{formatPrice(plan.price)}</span>
+                  <span className="text-bnb-silver/40 font-bold uppercase tracking-widest text-[10px]">/ {plan.interval}</span>
                 </div>
                 {plan.trial_days > 0 && !subscription && (
-                    <p className="mt-2 text-bnb-accent text-[10px] font-bold uppercase tracking-widest">
-                        {plan.trial_days} day free trial
-                    </p>
+                  <p className="mt-2 text-bnb-accent text-[10px] font-bold uppercase tracking-widest">
+                    {plan.trial_days} day free trial
+                  </p>
                 )}
               </div>
 
@@ -153,12 +155,12 @@ export default function PricingPage() {
                 {plan.PlanFeature?.map(({ Feature, limit }) => (
                   <div key={Feature.id} className="flex items-start gap-3">
                     <div className="w-5 h-5 rounded-lg bg-bnb-accent/10 flex items-center justify-center text-bnb-accent shrink-0 mt-0.5">
-                        <Check size={12} />
+                      <Check size={12} />
                     </div>
                     <div>
-                        <p className="text-sm font-bold text-bnb-cream">
-                            {limit ? `${limit} ` : ''}{Feature.name}
-                        </p>
+                      <p className="text-sm font-bold text-bnb-cream">
+                        {limit ? `${limit} ` : ''}{Feature.name}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -169,8 +171,8 @@ export default function PricingPage() {
                 isLoading={isSubscribing === plan.id}
                 disabled={isCurrent || (isDowngrade && !!subscription?.pending_plan_id)}
                 className={clsx(
-                    "w-full h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
-                    isCurrent ? "bg-white/5 text-bnb-silver/40 cursor-default" :
+                  "w-full h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
+                  isCurrent ? "bg-white/5 text-bnb-silver/40 cursor-default" :
                     plan.name === 'Professional' ? "btn-primary" : "btn-glass"
                 )}
               >
@@ -182,18 +184,18 @@ export default function PricingPage() {
       </div>
 
       <div className="mt-32 p-12 rounded-[56px] glass-panel border-white/5 space-y-10 bg-white/[0.01]">
-         <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-            <div className="space-y-4">
-                <p className="text-bnb-silver/40 font-bold uppercase tracking-widest text-[10px]">Your Support</p>
-                <h2 className="text-3xl font-bold text-bnb-cream tracking-tight">Need a custom solution?</h2>
-                <p className="text-bnb-silver/60 max-w-xl">
-                    For multi-national operations or specific regulatory requirements, contact our enterprise team for a tailored hosting framework.
-                </p>
-            </div>
-            <Button variant="glass" className="h-16 px-10 rounded-2xl text-xs uppercase font-black tracking-widest">
-                Contact Enterprise
-            </Button>
-         </div>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="space-y-4">
+            <p className="text-bnb-silver/40 font-bold uppercase tracking-widest text-[10px]">Your Support</p>
+            <h2 className="text-3xl font-bold text-bnb-cream tracking-tight">Need a custom solution?</h2>
+            <p className="text-bnb-silver/60 max-w-xl">
+              For multi-national operations or specific regulatory requirements, contact our enterprise team for a tailored hosting framework.
+            </p>
+          </div>
+          <Button variant="glass" className="h-16 px-10 rounded-2xl text-xs uppercase font-black tracking-widest">
+            Contact Enterprise
+          </Button>
+        </div>
       </div>
     </div>
   );

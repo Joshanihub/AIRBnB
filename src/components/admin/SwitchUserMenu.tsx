@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useUnifiedAuth } from '@/hooks/useUnifiedAuth';
 import { LogOut, ChevronDown, Loader2 } from 'lucide-react';
 
@@ -20,6 +21,7 @@ const TEST_USERS: TestUser[] = [
 ];
 
 export default function SwitchUserMenu() {
+  const router = useRouter();
   const { logout } = useUnifiedAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -32,7 +34,7 @@ export default function SwitchUserMenu() {
 
       // Redirect to login with pre-filled email
       // In a real implementation, you might use a session storage or query param
-      window.location.href = `/login?email=${encodeURIComponent(testUser.email)}&role=${testUser.role.toLowerCase()}`;
+      router.push(`/login?email=${encodeURIComponent(testUser.email)}&role=${testUser.role.toLowerCase()}`);
     } catch (error) {
       console.error('Failed to switch user:', error);
       setSwitching(false);
