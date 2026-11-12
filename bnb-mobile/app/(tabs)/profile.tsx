@@ -63,7 +63,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={styles.container}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#FF5A1F" />}
+      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor="#FF5A1F" />}
     >
       {/* Avatar */}
       <View style={styles.avatarContainer}>

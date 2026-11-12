@@ -5,17 +5,28 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
 import { Platform, Alert, Linking } from 'react-native';
-import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
 
-// Configure notifications
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// Safely import expo-notifications with fallback
+let Notifications = null;
+let Constants = null;
+
+try {
+  Notifications = require('expo-notifications');
+  Constants = require('expo-constants');
+  
+  // Configure notifications if available
+  if (Notifications?.setNotificationHandler) {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  }
+} catch (error) {
+  console.warn('Expo Notifications not available in this environment:', error.message);
+}
 
 // Initial state
 const initialState = {
@@ -96,6 +107,15 @@ export const NotificationProvider = ({ children }) => {
       try {
         dispatch({ type: 'SET_LOADING', payload: true });
 
+        // Check if Notifications is available
+        if (!Notifications) {
+          console.log('Notifications not available in this environment');
+          dispatch({ type: 'SET_ERROR', payload: 'Notifications not available' });
+          dispatch({ type: 'SET_INITIALIZED', payload: true });
+          dispatch({ type: 'SET_LOADING', payload: false });
+          return;
+        }
+
         // Request permissions
         const { status } = await Notifications.requestPermissionsAsync();
         dispatch({ type: 'SET_PERMISSION_GRANTED', payload: status === 'granted' });
@@ -105,8 +125,8 @@ export const NotificationProvider = ({ children }) => {
           try {
             const projectId =
               process.env.EXPO_PUBLIC_EAS_PROJECT_ID ||
-              Constants.expoConfig?.extra?.eas?.projectId ||
-              Constants.easConfig?.projectId;
+              Constants?.expoConfig?.extra?.eas?.projectId ||
+              Constants?.easConfig?.projectId;
 
             if (projectId) {
               const token = await Notifications.getExpoPushTokenAsync({ projectId });
@@ -154,6 +174,10 @@ export const NotificationProvider = ({ children }) => {
 
   // Send local notification
   const sendLocalNotification = useCallback(async (title, body, data = {}) => {
+    if (!Notifications) {
+      console.warn('Notifications not available');
+      return;
+    }
     try {
       await Notifications.scheduleNotificationAsync({
         content: {
@@ -171,6 +195,10 @@ export const NotificationProvider = ({ children }) => {
 
   // Schedule notification
   const scheduleNotification = useCallback(async (title, body, trigger, data = {}) => {
+    if (!Notifications) {
+      console.warn('Notifications not available');
+      return null;
+    }
     try {
       const notificationId = await Notifications.scheduleNotificationAsync({
         content: {
@@ -190,6 +218,7 @@ export const NotificationProvider = ({ children }) => {
 
   // Cancel notification
   const cancelNotification = useCallback(async (notificationId) => {
+    if (!Notifications) return;
     try {
       await Notifications.cancelScheduledNotificationAsync(notificationId);
     } catch (error) {
@@ -199,6 +228,10 @@ export const NotificationProvider = ({ children }) => {
 
   // Clear all notifications
   const clearAllNotifications = useCallback(async () => {
+    if (!Notifications) {
+      dispatch({ type: 'CLEAR_NOTIFICATIONS' });
+      return;
+    }
     try {
       await Notifications.dismissAllNotificationsAsync();
       dispatch({ type: 'CLEAR_NOTIFICATIONS' });

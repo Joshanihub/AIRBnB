@@ -79,7 +79,7 @@ export default function ExploreScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#FF5A1F" />
+            <RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor="#FF5A1F" />
           }
         >
           {rooms.map((room) => (

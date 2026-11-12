@@ -3,7 +3,8 @@
  * Fixed for dark theme compatibility
  */
 
-import React from 'react';import { Colors } from '../../constants/colors';
+import React from 'react';
+import { Colors } from '../../constants/colors';
 
 import {
   TouchableOpacity,
@@ -219,7 +220,6 @@ const Button = ({
   const animatedStyle = animated ? {
     transform: [{ scale: animatedValue }],
   } : {};
-
   // Render content
   const renderContent = () => {
     if (loading) {
@@ -233,6 +233,10 @@ const Button = ({
     }
 
     if (children) {
+      // Wrap text/number children in <Text> component
+      if (typeof children === 'string' || typeof children === 'number') {
+        return <Text style={[textStyles, textStyle]}>{children}</Text>;
+      }
       return children;
     }
 

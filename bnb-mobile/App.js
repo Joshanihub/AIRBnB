@@ -14,7 +14,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, LogBox, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -58,7 +58,7 @@ const COLORS = {
 };
 
 const Tab = createBottomTabNavigator();
-const Stack = createStackNavigator();
+const Stack = createNativeStackNavigator();
 
 // =============================================================================
 // ERROR BOUNDARY
@@ -648,12 +648,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(204, 197, 185, 0.1)',
     paddingTop: 8,
-    height: 65,
-    paddingBottom: 8,
+    height: 75,
+    paddingBottom: 12,
   },
   tabBarLabel: {
     fontSize: 11,
     fontWeight: '600',
     marginTop: 4,
+    marginBottom: 2,
   },
 });

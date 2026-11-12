@@ -7,11 +7,29 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
-// API Configuration
-const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:4000' 
-  : process.env.EXPO_PUBLIC_API_URL || 'https://api.yourdomain.com';
+// API Configuration - Platform-aware URLs
+const getApiBaseUrl = () => {
+  if (__DEV__) {
+    // Development mode
+    if (Platform.OS === 'android') {
+      // Android emulator needs special host
+      return 'http://10.0.2.2:5000/api/v1';
+    } else if (Platform.OS === 'ios') {
+      // iOS simulator can use localhost
+      return 'http://localhost:5000/api/v1';
+    } else {
+      // Web
+      return 'http://localhost:5000/api/v1';
+    }
+  }
+  
+  // Production - use environment variable or default
+  return process.env.EXPO_PUBLIC_API_URL || process.env.EXPO_PUBLIC_API_BASE_URL || 'https://hearth-api.onrender.com/api/v1';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // Storage keys
 const TOKEN_KEY = 'hearth_access_token';
@@ -126,15 +144,21 @@ class BackendAPIClient {
           throw new Error('No refresh token');
         }
 
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+        const response = await axios.post(`${API_BASE_URL}/auth/mobile/refresh-token`, {
           refreshToken,
+          mobile_client: true,
         });
 
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
-        await TokenStorage.setAccessToken(accessToken);
-        await TokenStorage.setRefreshToken(newRefreshToken);
+        const { accessToken, token, refreshToken: newRefreshToken } = response.data;
+        // Backend may return accessToken or token field
+        const actualAccessToken = accessToken || token;
         
-        return accessToken;
+        await TokenStorage.setAccessToken(actualAccessToken);
+        if (newRefreshToken) {
+          await TokenStorage.setRefreshToken(newRefreshToken);
+        }
+        
+        return actualAccessToken;
       } catch (error) {
         await this.clearAuth();
         throw error;
@@ -182,13 +206,17 @@ class BackendAPIClient {
    * Authentication Methods
    */
   async login(email, password) {
-    const response = await this.client.post('/auth/login', {
+    const response = await this.client.post('/auth/mobile/login', {
       email,
       password,
+      mobile_client: true, // Flag to receive refresh token in JSON response
     });
 
-    const { accessToken, refreshToken, user } = response.data;
-    await TokenStorage.setAccessToken(accessToken);
+    const { accessToken, refreshToken, token, user } = response.data;
+    // Backend may return accessToken or token field
+    const actualAccessToken = accessToken || token;
+    
+    await TokenStorage.setAccessToken(actualAccessToken);
     await TokenStorage.setRefreshToken(refreshToken);
     await TokenStorage.setUser(user);
 
@@ -196,14 +224,18 @@ class BackendAPIClient {
   }
 
   async signup(email, password, username) {
-    const response = await this.client.post('/auth/signup', {
+    const response = await this.client.post('/auth/mobile/signup', {
       email,
       password,
-      username,
+      name: username, // Backend expects 'name', not 'username'
+      mobile_client: true, // Flag to receive refresh token in JSON response
     });
 
-    const { accessToken, refreshToken, user } = response.data;
-    await TokenStorage.setAccessToken(accessToken);
+    const { accessToken, refreshToken, token, user } = response.data;
+    // Backend may return accessToken or token field
+    const actualAccessToken = accessToken || token;
+    
+    await TokenStorage.setAccessToken(actualAccessToken);
     await TokenStorage.setRefreshToken(refreshToken);
     await TokenStorage.setUser(user);
 
@@ -212,7 +244,7 @@ class BackendAPIClient {
 
   async logout() {
     try {
-      await this.client.post('/auth/logout');
+      await this.client.post('/auth/mobile/logout');
     } finally {
       await this.clearAuth();
     }

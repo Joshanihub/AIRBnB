@@ -137,7 +137,10 @@ export default function RegisterScreen({ navigation }) {
       await login(data.accessToken || data.token, '', data.user);
     }
     if (navigation) {
-      navigation.replace('MainApp');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainApp' }],
+      });
     }
   };
 

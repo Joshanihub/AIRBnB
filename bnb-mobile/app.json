@@ -3,7 +3,6 @@
     "name": "Hearth",
     "slug": "hearth",
     "version": "1.0.0",
-    "sdkVersion": "58.0.0",
     "scheme": "bnb-mobile",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

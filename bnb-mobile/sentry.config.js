@@ -6,18 +6,33 @@ const integrations = [];
 // Only add ReactNativeTracing for native platforms (iOS/Android)
 if (Platform.OS !== 'web') {
   try {
-    integrations.push(
-      new Sentry.ReactNativeTracing({
-        // Track fetch/XHR requests
-        traceFetch: true,
-        traceXHR: true,
-        
-        // Track user interactions
-        enableUserInteractionTracing: true,
-      })
-    );
+    // Check if ReactNativeTracing is available and valid
+    if (Sentry.reactNativeTracingIntegration) {
+      // For @sentry/react-native v5+
+      integrations.push(
+        Sentry.reactNativeTracingIntegration({
+          // Track fetch/XHR requests
+          traceFetch: true,
+          traceXHR: true,
+          
+          // Track user interactions
+          enableUserInteractionTracing: true,
+        })
+      );
+    } else if (Sentry.ReactNativeTracing && typeof Sentry.ReactNativeTracing === 'function') {
+      // For older versions
+      integrations.push(
+        new Sentry.ReactNativeTracing({
+          traceFetch: true,
+          traceXHR: true,
+          enableUserInteractionTracing: true,
+        })
+      );
+    } else {
+      console.log('Sentry tracing not available in this version');
+    }
   } catch (error) {
-    console.warn('Failed to initialize Sentry tracing:', error);
+    console.warn('Failed to initialize Sentry tracing:', error.message);
   }
 }
 

@@ -5,6 +5,9 @@
 
 import InteractionManager from './InteractionManager';
 
+// Type declaration for global
+declare const global: typeof globalThis;
+
 // Polyfill InteractionManager on React Native global object
 if (typeof global !== 'undefined') {
   // @ts-ignore
