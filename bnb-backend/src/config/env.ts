@@ -20,10 +20,6 @@ const envSchema = z.object({
   PORT: z.string().regex(/^\d+$/),
   DATABASE_URL: z.string().min(1),
   DIRECT_URL: z.string().min(1),
-  // Legacy Supabase fields - optional for backward compatibility
-  SUPABASE_URL: z.string().url().optional(),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   FRONTEND_URL: z.string().url(),
   BACKEND_URL: z.string().url(),
   APP_URL: z.string().url(),
