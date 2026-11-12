@@ -1,0 +1,119 @@
+ M .github/workflows/ci-cd.yml
+ M .github/workflows/ci.yml
+ M .github/workflows/color-contrast-audit.yml
+ D .github/workflows/e2e-staging.yml
+ M .github/workflows/test.yml
+ M bnb-backend/.gitignore
+ M bnb-backend/package-lock.json
+ M bnb-backend/package.json
+ M bnb-backend/prisma/schema.prisma
+ M bnb-backend/src/app.ts
+ M bnb-backend/src/controllers/auth.controller.ts
+ M bnb-backend/src/middleware/aiRateLimiter.ts
+ M bnb-backend/src/middleware/csrf.middleware.ts
+ M bnb-backend/src/services/auth.service.ts
+ M bnb-backend/src/services/prisma.service.ts
+ M bnb-backend/tests/integration.test.ts
+ M bnb-backend/tsconfig.json
+ M bnb-mobile/android/app/build.gradle
+ M bnb-mobile/android/app/src/main/AndroidManifest.xml
+ D bnb-mobile/android/app/src/main/java/com/josh/airbnbbnb/MainActivity.kt
+ D bnb-mobile/android/app/src/main/java/com/josh/airbnbbnb/MainApplication.kt
+ M bnb-mobile/android/app/src/main/res/drawable-hdpi/splashscreen_logo.png
+ M bnb-mobile/android/app/src/main/res/drawable-mdpi/splashscreen_logo.png
+ M bnb-mobile/android/app/src/main/res/drawable-xhdpi/splashscreen_logo.png
+ M bnb-mobile/android/app/src/main/res/drawable-xxhdpi/splashscreen_logo.png
+ M bnb-mobile/android/app/src/main/res/drawable-xxxhdpi/splashscreen_logo.png
+ M bnb-mobile/android/app/src/main/res/drawable/ic_launcher_background.xml
+ M bnb-mobile/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+ M bnb-mobile/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+ M bnb-mobile/android/app/src/main/res/values/colors.xml
+ M bnb-mobile/android/app/src/main/res/values/strings.xml
+ M bnb-mobile/android/app/src/main/res/values/styles.xml
+ M bnb-mobile/android/gradle.properties
+ M bnb-mobile/app/(tabs)/_layout.tsx
+ M bnb-mobile/src/components/CheckoutBottomSheet.tsx
+ M bnb-mobile/src/components/arvr/ARVRFeatures.js
+ M bnb-mobile/src/components/common/CurrencySelector.js
+ M bnb-mobile/src/components/common/LanguageSelector.js
+ M bnb-mobile/src/components/notifications/NotificationSystem.js
+ M bnb-mobile/src/lib/api-client.ts
+ M bnb-mobile/src/lib/auth.ts
+ M bnb-mobile/src/screens/SecurityCenterScreen.js
+ M bnb-mobile/src/services/ai/AIEngine.js
+ M bnb-mobile/src/services/ai/AIPropertyManagement.js
+ M bnb-mobile/src/services/ai/ChatbotAI.js
+ M bnb-mobile/src/services/auth/BiometricAuth.js
+ M bnb-mobile/src/services/blockchain/BlockchainPayments.js
+ M bnb-mobile/src/services/blockchain/CryptoPayments.js
+ M bnb-mobile/src/services/blockchain/DecentralizedIdentity.js
+ M bnb-mobile/src/services/blockchain/SmartContracts.js
+ M bnb-mobile/src/services/notifications/PushNotifications.js
+ M bnb-mobile/src/services/search/AISearchEngine.js
+ M eslint.config.js
+ M package-lock.json
+ M package.json
+ M sentry.client.config.ts
+ M src/__tests__/setup.ts
+ M src/app/register/page.tsx
+ M src/components/search/DesktopSearchBar.test.tsx
+ M src/hooks/useTranslation.tsx
+ M src/lib/ai/validation.ts
+ M src/lib/api-client.ts
+ M src/lib/api/client.ts
+?? .github/workflows/e2e-staging.yml.disabled
+?? .kiro/steering/commit-hygiene-mandatory.md
+?? FINAL_DEFECT_RESOLUTION_REPORT.md
+?? FINAL_STATUS_REPORT.md
+?? HEARTH_AUTH_FIX_STATUS.md
+?? HEARTH_IMPLEMENTATION_STATUS.md
+?? HEARTH_PRODUCTION_COMPLETE.md
+?? IMPLEMENTATION_COMPLETION_STATUS.md
+?? PHASE1_COMPLETION_REPORT.md
+?? PLATFORM_STATUS.md
+?? PRODUCTION_READINESS_STATUS.md
+?? PRODUCTION_VERIFICATION_20261111.md
+?? README_SESSION_2026-11-11.md
+?? SESSION_PROGRESS_REPORT.md
+?? SESSION_SUMMARY.md
+?? START_HERE.md
+?? URGENT_CREDENTIAL_ROTATION.md
+?? VERIFICATION_COMPLETE.md
+?? WORKFLOW_AUDIT_FINDINGS.md
+?? WORKFLOW_FIX_SUMMARY.md
+?? auth-isolation-detailed.txt
+?? bnb-backend/.env.migration-test
+?? bnb-backend/.env.test.example
+?? bnb-backend/.eslintignore
+?? bnb-backend/.eslintrc.json
+?? bnb-backend/.prettierrc
+?? bnb-backend/SECURITY_FIX_AUTH_TOKENS.md
+?? bnb-backend/full-isolation-results.txt
+?? bnb-backend/full-test-output.txt
+?? bnb-backend/isolation-verbose.txt
+?? bnb-backend/jest.config.js
+?? bnb-backend/jest.setup.ts
+?? bnb-backend/prisma/migrations/20261110_complete_schema/
+?? bnb-backend/run-auth-tests.sh
+?? bnb-backend/scripts/check-db-tables.ts
+?? bnb-backend/scripts/check-migration-history.ts
+?? bnb-backend/scripts/get-full-schema.ts
+?? bnb-backend/scripts/reset-migration-20261110.ts
+?? bnb-backend/scripts/test-fresh-db-migration.sh
+?? bnb-backend/scripts/test-fresh-migration.ts
+?? bnb-backend/src/routes/auth-mobile.routes.ts
+?? bnb-backend/src/routes/auth-web.routes.ts
+?? bnb-backend/src/types/openai.d.ts
+?? bnb-backend/test-isolation-full.txt
+?? bnb-backend/test-results.txt
+?? bnb-backend/tests/auth-security.test.ts
+?? bnb-backend/tests/auth-session-test.ts
+?? bnb-backend/tests/auth-token-isolation.test.ts
+?? bnb-backend/tests/integration.script.ts
+?? bnb-mobile/android/app/src/main/java/com/josh/hearthbnb/
+?? git-status-backup.txt
+?? git-status-current.txt
+?? lint-full-output.txt
+?? mobile-errors-full.txt
+?? pending-changes-full.txt
+?? tests/e2e/oauth-integration.spec.ts

@@ -7,20 +7,21 @@ on:
     branches: [main, develop]
 
 jobs:
-  test:
+  test-frontend:
+    name: Frontend Tests
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Type check frontend
         run: npm run type-check
@@ -28,30 +29,99 @@ jobs:
       - name: Lint frontend
         run: npm run lint
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 
+  test-backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+      JWT_SECRET: test-secret-key-for-ci
+      REFRESH_SECRET: test-refresh-secret-for-ci
+      NODE_ENV: test
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: bnb-backend/package-lock.json
+
       - name: Install backend dependencies
-        run: cd bnb-backend && npm install
+        run: cd bnb-backend && npm ci
+
+      - name: Generate Prisma Client
+        run: cd bnb-backend && npx prisma generate
+
+      - name: Run Prisma migrations
+        run: cd bnb-backend && npx prisma migrate deploy
 
       - name: Type check backend
         run: cd bnb-backend && npm run build
 
       - name: Run backend tests
-        run: cd bnb-backend && npm test
-        continue-on-error: true
+        run: cd bnb-backend && npm run test:unit
+
+  test-mobile:
+    name: Mobile Type Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: bnb-mobile/package-lock.json
 
       - name: Install mobile dependencies
-        run: cd bnb-mobile && npm install
+        run: cd bnb-mobile && npm ci
 
       - name: Type check mobile
         run: cd bnb-mobile && npm run type-check
-        continue-on-error: true
 
   security-scan:
+    name: Security Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - name: Run security audit
-        run: npm audit --audit-level=moderate
-        continue-on-error: true
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high || echo "⚠️ Frontend vulnerabilities found - see report"
+
+      - name: Audit backend dependencies
+        run: cd bnb-backend && npm audit --audit-level=high || echo "⚠️ Backend vulnerabilities found - see report"
+
+      - name: Audit mobile dependencies
+        run: cd bnb-mobile && npm audit --audit-level=high || echo "⚠️ Mobile vulnerabilities found - see report"
+

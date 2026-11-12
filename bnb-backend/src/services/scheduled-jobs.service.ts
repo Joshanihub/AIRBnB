@@ -36,14 +36,14 @@ class ScheduledJobsService {
     try {
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-      const expiredBookings = await prisma.booking.findMany({
+      const expiredBookings = await prisma.bookings.findMany({
         where: {
           status: 'PENDING', // BookingStatus enum values are uppercase
-          createdAt: {
+          created_at: {
             lt: oneDayAgo
           }
         },
-        select: { id: true, guestId: true } // Booking has guestId, not userId
+        select: { id: true, guest_id: true } // Booking has guestId, not userId
       });
 
       if (!expiredBookings || expiredBookings.length === 0) {
@@ -52,18 +52,18 @@ class ScheduledJobsService {
       }
 
       for (const booking of expiredBookings) {
-        await prisma.booking.update({
+        await prisma.bookings.update({
           where: { id: booking.id },
           data: { status: 'CANCELLED' } // BookingStatus enum values are uppercase
         });
 
         // Notify guest
         await notificationsService.createNotification({
-          user_id: booking.guestId, // NotificationInput uses user_id
+          user_id: booking.guest_id, // NotificationInput uses user_id
           type: 'cancellation',
           title: 'Booking Cancelled',
           message: 'Your booking was automatically cancelled due to unpaid status.',
-          data: { bookingId: booking.id },
+          data: { booking_id: booking.id },
         });
 
         logger.info(`Cancelled expired booking ${booking.id}`);
@@ -84,19 +84,19 @@ class ScheduledJobsService {
       const tomorrowEnd = new Date(tomorrow);
       tomorrowEnd.setDate(tomorrowEnd.getDate() + 1);
 
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: {
           status: 'CONFIRMED', // BookingStatus enum values are uppercase
-          checkIn: {
+          check_in: {
             gte: tomorrow,
             lt: tomorrowEnd
           }
         },
         select: {
           id: true,
-          guestId: true, // Booking has guestId, not userId
-          roomId: true,
-          checkIn: true
+          guest_id: true, // Booking has guestId, not userId
+          room_id: true,
+          check_in: true
         }
       });
 
@@ -106,19 +106,19 @@ class ScheduledJobsService {
       }
 
       for (const booking of bookings) {
-        const room = await prisma.room.findUnique({
-          where: { id: booking.roomId },
+        const room = await prisma.rooms.findUnique({
+          where: { id: booking.room_id },
           select: { title: true, location: true, city: true } // Room has title, location, city (not name, address)
         });
 
         if (!room) continue;
 
         await notificationsService.createNotification({
-          user_id: booking.guestId, // NotificationInput uses user_id
+          user_id: booking.guest_id, // NotificationInput uses user_id
           type: 'reminder',
           title: 'Check-in Tomorrow! 🏠',
           message: `Your booking at ${room.title} starts tomorrow. Location: ${room.location || room.city}`,
-          data: { bookingId: booking.id, roomId: booking.roomId },
+          data: { booking_id: booking.id, room_id: booking.room_id },
         });
 
         logger.info(`Sent check-in reminder for booking ${booking.id}`);
@@ -138,19 +138,19 @@ class ScheduledJobsService {
       const todayEnd = new Date(today);
       todayEnd.setDate(todayEnd.getDate() + 1);
 
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: {
           status: 'CONFIRMED', // BookingStatus doesn't have CHECKED_IN, use CONFIRMED
-          checkOut: {
+          check_out: {
             gte: today,
             lt: todayEnd
           }
         },
         select: {
           id: true,
-          guestId: true, // Use guestId
-          roomId: true,
-          checkOut: true
+          guest_id: true, // Use guestId
+          room_id: true,
+          check_out: true
         }
       });
 
@@ -161,11 +161,11 @@ class ScheduledJobsService {
 
       for (const booking of bookings) {
         await notificationsService.createNotification({
-          user_id: booking.guestId, // NotificationInput uses user_id
+          user_id: booking.guest_id, // NotificationInput uses user_id
           type: 'reminder',
           title: 'Check-out Today! 🔑',
           message: 'Please check out by 11 AM. Leave a review if you enjoyed your stay!',
-          data: { bookingId: booking.id },
+          data: { booking_id: booking.id },
         });
 
         logger.info(`Sent checkout reminder for booking ${booking.id}`);
@@ -180,9 +180,9 @@ class ScheduledJobsService {
    */
   async cleanupExpiredSessions(): Promise<void> {
     try {
-      const result = await prisma.session.deleteMany({
+      const result = await prisma.sessions.deleteMany({
         where: {
-          expiresAt: {
+          expires_at: {
             lt: new Date(),
           },
         },
@@ -201,10 +201,10 @@ class ScheduledJobsService {
     try {
       // Clear read notifications older than 30 days
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-      const deletedNotifications = await prisma.notification.deleteMany({
+      const deletedNotifications = await prisma.notifications.deleteMany({
         where: {
           status: 'READ',
-          createdAt: {
+          created_at: {
             lt: thirtyDaysAgo
           }
         }
@@ -213,10 +213,10 @@ class ScheduledJobsService {
       // Delete soft-deleted user accounts (older than 60 days)
       const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
 
-      const deletedUsers = await prisma.user.deleteMany({
+      const deletedUsers = await prisma.users.deleteMany({
         where: {
-          isActive: false,
-          updatedAt: {
+          is_active: false,
+          updated_at: {
             lt: sixtyDaysAgo
           }
         }
@@ -251,17 +251,17 @@ class ScheduledJobsService {
     try {
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-      const failedPayments = await prisma.payment.findMany({
+      const failedPayments = await prisma.payments.findMany({
         where: {
           status: 'FAILED', // Use correct enum value
-          updatedAt: {
+          updated_at: {
             lt: oneHourAgo
           }
         },
         select: {
           id: true,
-          userId: true,
-          bookingId: true,
+          user_id: true,
+          booking_id: true,
           amount: true
         },
         take: 10 // Limit retries per run
@@ -274,22 +274,22 @@ class ScheduledJobsService {
 
       for (const payment of failedPayments) {
         try {
-          await prisma.payment.update({
+          await prisma.payments.update({
             where: { id: payment.id },
             data: {
               status: 'PENDING', // Use correct enum value
-              updatedAt: new Date(),
+              updated_at: new Date(),
             }
           });
 
           await notificationsService.createNotification({
-            user_id: payment.userId, // NotificationInput uses user_id
+            user_id: payment.user_id, // NotificationInput uses user_id
             type: 'payment',
             title: 'Payment retry ready',
             message: `We reopened your payment for booking. Please complete the payment to confirm your stay.`,
             data: {
               paymentId: payment.id,
-              bookingId: payment.bookingId,
+              booking_id: payment.booking_id,
             },
           });
 
@@ -312,10 +312,10 @@ class ScheduledJobsService {
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
       // Get active users
-      const users = await prisma.user.findMany({
+      const users = await prisma.users.findMany({
         where: {
-          isActive: true,
-          lastLoginAt: {
+          is_active: true,
+          last_login_at: {
             gt: sevenDaysAgo
           }
         },
@@ -333,23 +333,23 @@ class ScheduledJobsService {
 
       for (const user of users) {
         // Get their week's activity
-        const bookings = await prisma.booking.findMany({
+        const bookings = await prisma.bookings.findMany({
           where: {
-            guestId: user.id, // Use guestId instead of userId
-            createdAt: {
+            guest_id: user.id, // Use guestId instead of userId
+            created_at: {
               gt: sevenDaysAgo
             }
           },
           select: { id: true }
         });
 
-        const messages = await prisma.message.findMany({
+        const messages = await prisma.messages.findMany({
           where: {
             OR: [
-              { senderId: user.id },
-              { receiverId: user.id } // Use receiverId instead of recipientId
+              { sender_id: user.id },
+              { receiver_id: user.id } // Use receiver_id instead of recipientId
             ],
-            createdAt: {
+            created_at: {
               gt: sevenDaysAgo
             }
           },

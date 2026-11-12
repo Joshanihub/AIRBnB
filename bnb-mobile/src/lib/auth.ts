@@ -48,15 +48,13 @@ export interface GoogleAuthData {
 export const authService = {
   /**
    * Login with email and password
+   * Uses mobile-specific endpoint that returns tokens in JSON
    */
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthSession>> {
     try {
       const response = await apiClient.post<any>(
-        '/auth/login',
-        {
-          ...credentials,
-          mobile_client: true // Explicitly request refresh tokens in JSON response
-        }
+        '/auth/mobile/login',
+        credentials // No mobile_client flag needed - endpoint is explicitly mobile
       );
 
       // Backend returns flat object, not wrapped in {success, data}
@@ -97,15 +95,13 @@ export const authService = {
 
   /**
    * Sign up with email and password
+   * Uses mobile-specific endpoint that returns tokens in JSON
    */
   async signup(data: SignupData): Promise<ApiResponse<AuthSession>> {
     try {
       const response = await apiClient.post<any>(
-        '/auth/signup',
-        {
-          ...data,
-          mobile_client: true // Explicitly request refresh tokens in JSON response
-        }
+        '/auth/mobile/signup',
+        data // No mobile_client flag needed - endpoint is explicitly mobile
       );
 
       // Backend returns flat object, not wrapped in {success, data}
@@ -146,11 +142,12 @@ export const authService = {
 
   /**
    * Google OAuth sign-in
+   * Uses mobile-specific endpoint that returns tokens in JSON
    */
   async googleAuth(data: GoogleAuthData): Promise<ApiResponse<AuthSession>> {
     try {
       const response = await apiClient.post<any>(
-        '/oauth/google',
+        '/oauth/mobile/google',
         data
       );
 
@@ -375,10 +372,15 @@ export const authService = {
 
   /**
    * Logout - clear tokens
+   * Uses mobile-specific endpoint that handles token from request body
    */
   async logout(): Promise<ApiResponse<{ message: string }>> {
     try {
-      const response = await apiClient.post<ApiResponse<{ message: string }>>('/auth/logout');
+      const refreshToken = await tokenStorage.getRefreshToken();
+      const response = await apiClient.post<ApiResponse<{ message: string }>>(
+        '/auth/mobile/logout',
+        { refreshToken } // Mobile sends refresh token in body
+      );
       await tokenStorage.clearTokens();
       return response.data;
     } catch (error: any) {

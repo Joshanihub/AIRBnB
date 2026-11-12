@@ -1,8 +1,21 @@
-import { Colors } from './colors';
 // ============================================
 // MIRA DESIGN TOKENS — THE ONLY COLOR SOURCE
 // Import this everywhere in React Native — NEVER use raw hex strings
 // ============================================
+
+const BaseColors = {
+  black: '#000000',
+  gray900: '#111827',
+  gray700: '#374151',
+  gray500: '#6B7280',
+  gray400: '#9CA3AF',
+  gray300: '#D1D5DB',
+  gray200: '#E5E7EB',
+  gray100: '#F3F4F6',
+  gray50: '#F9FAFB',
+  white: '#FFFFFF',
+  rating: '#FACC15',
+};
 
 export const Colors = {
   // Brand
@@ -13,16 +26,16 @@ export const Colors = {
   brandLighter:   '#FFF7F2',
   
   // Neutrals
-  black:          Colors.black,
-  gray900:        Colors.gray900,
-  gray700:        Colors.gray700,
-  gray500:        Colors.gray500,
-  gray400:        Colors.gray400,
-  gray300:        Colors.gray300,
-  gray200:        Colors.gray200,
-  gray100:        Colors.gray100,
-  gray50:         Colors.gray50,
-  white:          Colors.white,
+  black:          BaseColors.black,
+  gray900:        BaseColors.gray900,
+  gray700:        BaseColors.gray700,
+  gray500:        BaseColors.gray500,
+  gray400:        BaseColors.gray400,
+  gray300:        BaseColors.gray300,
+  gray200:        BaseColors.gray200,
+  gray100:        BaseColors.gray100,
+  gray50:         BaseColors.gray50,
+  white:          BaseColors.white,
   
   // Semantic
   success:        '#0A7B3E',
@@ -42,7 +55,7 @@ export const Colors = {
   infoBorder:     '#BFDBFE',
   
   // Special
-  rating:         Colors.rating,
+  rating:         BaseColors.rating,
   verified:       '#0055CC',
   premium:        '#92601A',
   
@@ -53,7 +66,7 @@ export const Colors = {
   
   // Skeleton
   skeletonBase:   '#E8E8E8',
-  skeletonShine:  Colors.gray100,
+  skeletonShine:  BaseColors.gray100,
 };
 
 // ============================================

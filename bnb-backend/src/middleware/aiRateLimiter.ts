@@ -16,14 +16,30 @@ class AIRateLimiter {
   private store: Map<string, RateLimitEntry>;
   private readonly limit: number;
   private readonly windowMs: number;
+  private cleanupInterval: NodeJS.Timeout | null;
 
   constructor(limit: number = 20, windowMs: number = 60 * 60 * 1000) {
     this.store = new Map();
     this.limit = limit;
     this.windowMs = windowMs;
+    this.cleanupInterval = null;
 
     // Clean up expired entries every 5 minutes
-    setInterval(() => this.cleanup(), 5 * 60 * 1000);
+    // In test environment, use shorter interval and allow unref to not block exit
+    const interval = process.env.NODE_ENV === 'test' ? 30000 : 5 * 60 * 1000;
+    this.cleanupInterval = setInterval(() => this.cleanup(), interval);
+
+    // Allow process to exit even if interval is pending (doesn't block)
+    if (this.cleanupInterval.unref) {
+      this.cleanupInterval.unref();
+    }
+  }
+
+  shutdown(): void {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
   }
 
   check(userId: string): { allowed: boolean; remaining: number; resetAt: number; retryAfter?: number } {

@@ -118,8 +118,10 @@ apiClient.interceptors.request.use(
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      // Identify this as a mobile client for proper token delivery
       config.headers['X-Platform'] = Platform.OS;
       config.headers['X-App-Version'] = '1.0.0';
+      config.headers['User-Agent'] = `Hearth-Mobile/${Platform.OS}`;
     } catch (error) {
       console.warn('Error adding auth header:', error);
     }
@@ -151,7 +153,7 @@ apiClient.interceptors.response.use(
           if (response.data.success && response.data.data?.accessToken) {
             const newToken = response.data.data.accessToken;
             await tokenStorage.setToken(newToken);
-            
+
             if (response.data.data.refreshToken) {
               await tokenStorage.setRefreshToken(response.data.data.refreshToken);
             }

@@ -99,7 +99,20 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
   }
 
   // Validate tokens match using timing-safe comparison
-  if (!crypto.timingSafeEqual(Buffer.from(tokenFromCookie), Buffer.from(tokenFromHeader))) {
+  // Ensure buffers are the same length before comparison
+  const cookieBuffer = Buffer.from(tokenFromCookie);
+  const headerBuffer = Buffer.from(tokenFromHeader);
+
+  if (cookieBuffer.length !== headerBuffer.length) {
+    logger.warn('CSRF validation failed: token length mismatch');
+    return res.status(403).json({
+      success: false,
+      message: 'CSRF token validation failed',
+      code: 'CSRF_TOKEN_INVALID'
+    });
+  }
+
+  if (!crypto.timingSafeEqual(cookieBuffer, headerBuffer)) {
     logger.warn('CSRF validation failed: token mismatch');
     return res.status(403).json({
       success: false,

@@ -1,4 +1,4 @@
-package com.josh.airbnbbnb
+package com.josh.hearthbnb
 
 import android.os.Build
 import android.os.Bundle

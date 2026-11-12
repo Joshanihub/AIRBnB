@@ -59,9 +59,9 @@ export default function RegisterPage() {
         callback: async (response: any) => {
           setLoading(true);
           try {
-            // TODO: Implement Google OAuth with backend API
-            // This requires backend OAuth endpoint implementation
-            alert('Google Sign-In will be available soon. Please use email registration for now.');
+            // Exchange Google ID token for backend JWT token
+            await apiClient.googleLogin(response.credential);
+            await completeBackendRegistration();
           } catch (error) {
             alert(error instanceof Error ? error.message : 'Google authentication failed.');
           } finally {

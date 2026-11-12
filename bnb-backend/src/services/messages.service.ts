@@ -34,7 +34,7 @@ class MessagesService {
           participantOneId: p1,
           participantTwoId: p2,
           lastMessageAt: new Date(),
-          bookingId: bookingId || null,
+          booking_id: bookingId || null,
         },
       });
 
@@ -63,7 +63,7 @@ class MessagesService {
       }
 
       // Verify recipient exists
-      const recipient = await prisma.user.findUnique({
+      const recipient = await prisma.users.findUnique({
         where: { id: input.recipient_id },
         select: { id: true },
       });
@@ -76,9 +76,9 @@ class MessagesService {
       const conversation = await this.getOrCreateConversation(senderId, input.recipient_id, input.booking_id);
 
       // Insert message
-      const message = await prisma.message.create({
+      const message = await prisma.messages.create({
         data: {
-          conversationId: conversation.id,
+          conversation_id: conversation.id,
           senderId,
           receiverId: input.recipient_id,
           content: input.content.trim(),
@@ -140,28 +140,28 @@ class MessagesService {
             conv.participantOne.id === userId ? conv.participantTwo : conv.participantOne;
 
           // Get unread count (messages sent TO this user)
-          const unreadCount = await prisma.message.count({
+          const unreadCount = await prisma.messages.count({
             where: {
-              conversationId: conv.id,
+              conversation_id: conv.id,
               isRead: false,
               senderId: { not: userId },
             },
           });
 
           // Get last message
-          const lastMsg = await prisma.message.findFirst({
-            where: { conversationId: conv.id },
+          const lastMsg = await prisma.messages.findFirst({
+            where: { conversation_id: conv.id },
             select: {
               content: true,
               senderId: true,
-              createdAt: true,
+              created_at: true,
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { created_at: 'desc' },
           });
 
           return {
             id: conv.id,
-            booking_id: conv.bookingId,
+            booking_id: conv.booking_id,
             last_message_at: conv.lastMessageAt,
             other_user: otherUser,
             last_message: lastMsg?.content || null,
@@ -181,8 +181,8 @@ class MessagesService {
    * Get messages in a specific conversation
    */
   async getConversationMessages(
-    userId: string,
-    conversationId: string,
+    user_id: string,
+    conversation_id: string,
     limit: number = 50,
     offset: number = 0
   ): Promise<{ messages: any[]; total: number }> {
@@ -203,12 +203,12 @@ class MessagesService {
       }
 
       // Get total count
-      const total = await prisma.message.count({
+      const total = await prisma.messages.count({
         where: { conversationId },
       });
 
       // Get messages
-      const messages = await prisma.message.findMany({
+      const messages = await prisma.messages.findMany({
         where: { conversationId },
         include: {
           sender: {
@@ -219,13 +219,13 @@ class MessagesService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit,
       });
 
       // Mark messages sent by other party as read
-      await prisma.message.updateMany({
+      await prisma.messages.updateMany({
         where: {
           conversationId,
           isRead: false,
@@ -247,9 +247,9 @@ class MessagesService {
   /**
    * Mark messages in a conversation as read
    */
-  async markAsRead(userId: string, conversationId: string): Promise<void> {
+  async markAsRead(userId: string, conversation_id: string): Promise<void> {
     try {
-      await prisma.message.updateMany({
+      await prisma.messages.updateMany({
         where: {
           conversationId,
           senderId: { not: userId },
@@ -267,9 +267,9 @@ class MessagesService {
   /**
    * Delete a message (soft delete)
    */
-  async deleteMessage(messageId: string, userId: string): Promise<void> {
+  async deleteMessage(messageId: string, user_id: string): Promise<void> {
     try {
-      const message = await prisma.message.findUnique({
+      const message = await prisma.messages.findUnique({
         where: { id: messageId },
         select: { senderId: true },
       });
@@ -282,7 +282,7 @@ class MessagesService {
         throw new Error('You can only delete your own messages');
       }
 
-      await prisma.message.update({
+      await prisma.messages.update({
         where: { id: messageId },
         data: { content: '[deleted]' },
       });
@@ -314,9 +314,9 @@ class MessagesService {
 
       const convIds = convs.map((c) => c.id);
 
-      const count = await prisma.message.count({
+      const count = await prisma.messages.count({
         where: {
-          conversationId: { in: convIds },
+          conversation_id: { in: convIds },
           isRead: false,
           senderId: { not: userId },
         },
@@ -332,13 +332,13 @@ class MessagesService {
   /**
    * Search messages in a conversation
    */
-  async searchMessages(userId: string, conversationId: string, query: string): Promise<any[]> {
+  async searchMessages(userId: string, conversation_id: string, query: string): Promise<any[]> {
     try {
       if (!query || query.trim().length === 0) {
         throw new Error('Search query cannot be empty');
       }
 
-      const messages = await prisma.message.findMany({
+      const messages = await prisma.messages.findMany({
         where: {
           conversationId,
           content: {
@@ -346,7 +346,7 @@ class MessagesService {
             mode: 'insensitive',
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return messages || [];

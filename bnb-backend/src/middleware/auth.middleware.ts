@@ -67,14 +67,14 @@ export const authenticate = async (
     }
 
     // Fetch user from database to ensure they still exist and get current role
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
+    const user = await prisma.users.findUnique({
+      where: { id: payload.user_id },
       select: {
         id: true,
         email: true,
         name: true,
         role: true,
-        isActive: true,
+        is_active: true,
       },
     });
 
@@ -86,7 +86,7 @@ export const authenticate = async (
       });
     }
 
-    if (!user.isActive) {
+    if (!user.is_active) {
       return res.status(403).json({
         success: false,
         error: 'Account is inactive',
@@ -137,18 +137,18 @@ export const optionalAuth = async (
     try {
       const payload = authService.verifyAccessToken(token);
 
-      const user = await prisma.user.findUnique({
-        where: { id: payload.userId },
+      const user = await prisma.users.findUnique({
+        where: { id: payload.user_id },
         select: {
           id: true,
           email: true,
           name: true,
           role: true,
-          isActive: true,
+          is_active: true,
         },
       });
 
-      if (user && user.isActive) {
+      if (user && user.is_active) {
         (req as AuthRequest).user = {
           id: user.id,
           email: user.email,

@@ -20,17 +20,17 @@ class PaymentsService {
    */
   async getPayment(paymentId: string): Promise<any> {
     try {
-      const payment = await prisma.payment.findUnique({
+      const payment = await prisma.payments.findUnique({
         where: { id: paymentId },
         include: {
           booking: {
             select: {
               id: true,
-              guestId: true,
-              roomId: true,
-              checkIn: true,
-              checkOut: true,
-              totalPrice: true,
+              guest_id: true,
+              room_id: true,
+              check_in: true,
+              check_out: true,
+              total_price: true,
             },
           },
           user: {
@@ -60,17 +60,17 @@ class PaymentsService {
    */
   async getPaymentByCheckoutRequestId(checkoutRequestId: string): Promise<any> {
     try {
-      const payment = await prisma.payment.findFirst({
+      const payment = await prisma.payments.findFirst({
         where: { providerRef: checkoutRequestId },
         include: {
           booking: {
             select: {
               id: true,
-              guestId: true,
-              roomId: true,
-              checkIn: true,
-              checkOut: true,
-              totalPrice: true,
+              guest_id: true,
+              room_id: true,
+              check_in: true,
+              check_out: true,
+              total_price: true,
             },
           },
         },
@@ -92,18 +92,18 @@ class PaymentsService {
    */
   async getPaymentsByBooking(bookingId: string): Promise<any[]> {
     try {
-      const payments = await prisma.payment.findMany({
+      const payments = await prisma.payments.findMany({
         where: { bookingId },
         include: {
           booking: {
             select: {
               id: true,
-              guestId: true,
-              totalPrice: true,
+              guest_id: true,
+              total_price: true,
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return payments || [];
@@ -142,7 +142,7 @@ class PaymentsService {
   /**
    * Initiate M-Pesa payment
    */
-  async initiateMpesaPayment(input: InitiateMpesaPaymentInput, userId: string): Promise<any> {
+  async initiateMpesaPayment(input: InitiateMpesaPaymentInput, user_id: string): Promise<any> {
     try {
       // Validate phone number
       if (!this.validatePhoneNumber(input.phone)) {
@@ -152,13 +152,13 @@ class PaymentsService {
       }
 
       // Get booking details
-      const booking = await prisma.booking.findUnique({
+      const booking = await prisma.bookings.findUnique({
         where: { id: input.booking_id },
         select: {
           id: true,
-          guestId: true,
-          roomId: true,
-          totalPrice: true,
+          guest_id: true,
+          room_id: true,
+          total_price: true,
           status: true,
         },
       });
@@ -168,7 +168,7 @@ class PaymentsService {
       }
 
       // Verify user owns this booking
-      if (booking.guestId !== userId) {
+      if (booking.guest_id !== userId) {
         throw new Error('Unauthorized: You do not own this booking');
       }
 
@@ -178,9 +178,9 @@ class PaymentsService {
       }
 
       // Check for existing paid payment
-      const existingPayments = await prisma.payment.findMany({
+      const existingPayments = await prisma.payments.findMany({
         where: {
-          bookingId: input.booking_id,
+          booking_id: input.booking_id,
           status: { in: ['COMPLETED', 'SUCCESS'] },
         },
         select: { id: true, status: true },
@@ -192,7 +192,7 @@ class PaymentsService {
 
       // Create checkout request ID
       const checkoutRequestId = this.generateCheckoutRequestId();
-      const amount = input.amount || Number(booking.totalPrice);
+      const amount = input.amount || Number(booking.total_price);
 
       // Validate amount
       if (amount <= 0) {
@@ -200,9 +200,9 @@ class PaymentsService {
       }
 
       // Create payment record
-      const payment = await prisma.payment.create({
+      const payment = await prisma.payments.create({
         data: {
-          bookingId: input.booking_id,
+          booking_id: input.booking_id,
           userId,
           amount,
           currency: 'KES',
@@ -236,7 +236,7 @@ class PaymentsService {
       const { checkout_request_id, status, mpesa_transaction_id, error_message } = callbackData;
 
       // Get the payment record
-      const payment = await prisma.payment.findFirst({
+      const payment = await prisma.payments.findFirst({
         where: { providerRef: checkout_request_id },
       });
 
@@ -263,13 +263,13 @@ class PaymentsService {
 
       // If paid, update booking status to confirmed
       if (status === 'paid') {
-        await prisma.booking.update({
-          where: { id: payment.bookingId },
+        await prisma.bookings.update({
+          where: { id: payment.booking_id },
           data: { status: 'CONFIRMED', paymentStatus: 'COMPLETED' },
         });
       }
 
-      const updatedPayment = await prisma.payment.update({
+      const updatedPayment = await prisma.payments.update({
         where: { id: payment.id },
         data: updateData,
       });
@@ -311,7 +311,7 @@ class PaymentsService {
    */
   async isBookingPaid(bookingId: string): Promise<boolean> {
     try {
-      const payment = await prisma.payment.findFirst({
+      const payment = await prisma.payments.findFirst({
         where: {
           bookingId,
           status: { in: ['COMPLETED', 'SUCCESS'] },
@@ -331,17 +331,17 @@ class PaymentsService {
    */
   async generateInvoice(paymentId: string): Promise<any> {
     try {
-      const payment = await prisma.payment.findUnique({
+      const payment = await prisma.payments.findUnique({
         where: { id: paymentId },
         include: {
           booking: {
             select: {
               id: true,
-              guestId: true,
-              roomId: true,
-              checkIn: true,
-              checkOut: true,
-              totalPrice: true,
+              guest_id: true,
+              room_id: true,
+              check_in: true,
+              check_out: true,
+              total_price: true,
             },
           },
           user: {
@@ -363,13 +363,13 @@ class PaymentsService {
         invoice_number: `INV-${String(paymentId).padStart(8, '0')}`,
         invoice_date: new Date().toISOString().split('T')[0],
         payment_id: payment.id,
-        booking_id: payment.bookingId,
+        booking_id: payment.booking_id,
         amount: payment.amount,
         status: payment.status,
         payment_method: payment.method,
         checkout_request_id: payment.providerRef,
         mpesa_transaction_id: payment.providerRef,
-        paid_at: payment.updatedAt,
+        paid_at: payment.updated_at,
         booking_details: payment.booking,
         user_details: payment.user,
       };

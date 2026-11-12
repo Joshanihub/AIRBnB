@@ -58,11 +58,11 @@ const LanguageSelector = ({ style, variant = 'default' }) => {
         style={styles.selectorButton}
         onPress={() => setModalVisible(true)}
       >
-        <Globe size={16} color=Colors.gray700 style={styles.globeIcon} />
+        <Globe size={16} color={Colors.gray700} style={styles.globeIcon} />
         <Text style={styles.languageCode}>
           {currentLanguage?.nativeName || 'English'}
         </Text>
-        <ChevronDown size={16} color=Colors.gray700 style={styles.dropdownIcon} />
+        <ChevronDown size={16} color={Colors.gray700} style={styles.dropdownIcon} />
       </TouchableOpacity>
 
       <Modal

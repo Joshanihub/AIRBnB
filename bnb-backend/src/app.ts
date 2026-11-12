@@ -7,6 +7,8 @@ import logger from './utils/logger.js';
 import { generalLimiter, strictLimiter, contentSecurityPolicy } from './middleware/security.middleware.js';
 import { setCsrfToken, validateCsrfToken, getCsrfToken } from './middleware/csrf.middleware.js';
 import authRoutes from './routes/auth.routes.js';
+import authWebRoutes from './routes/auth-web.routes.js';
+import authMobileRoutes from './routes/auth-mobile.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
 import cloudinaryRoutes from './routes/cloudinary.routes.js';
 import paymentRoutes from './routes/payments.routes.js';
@@ -33,7 +35,7 @@ if (process.env.SENTRY_DSN) {
     dsn: process.env.SENTRY_DSN,
     environment: process.env.NODE_ENV || 'development',
     tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-  });
+  } as Sentry.NodeOptions);
 }
 
 app.use(helmet());
@@ -65,9 +67,15 @@ app.use(setCsrfToken);
 // CSRF token endpoint for SPAs
 app.get('/api/v1/csrf-token', getCsrfToken);
 
-// Apply CSRF validation to protected routes
-// Auth routes need CSRF for state-changing operations (POST, PUT, DELETE)
+// Apply CSRF validation to web auth routes only
+app.use('/api/v1/auth/web', validateCsrfToken, authWebRoutes);
+
+// Mobile auth routes - NO CSRF protection
+app.use('/api/v1/auth/mobile', authMobileRoutes);
+
+// Legacy auth routes with CSRF (for backward compatibility)
 app.use('/api/v1/auth', validateCsrfToken, authRoutes);
+
 app.use('/api/v1/oauth', oauthRoutes); // OAuth callback is GET, no CSRF needed
 app.use('/api/v1/cloudinary', validateCsrfToken, cloudinaryRoutes);
 app.use('/api/v1/payments', validateCsrfToken, paymentRoutes);

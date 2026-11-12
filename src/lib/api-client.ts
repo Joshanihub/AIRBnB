@@ -161,17 +161,20 @@ class ApiClient {
 
           try {
             const { data } = await axios.post<AuthResponse>(
-              `${this.client.defaults.baseURL}/api/v1/auth/refresh-token`,
-              { refreshToken: this.refreshToken },
-              { withCredentials: true }
+              `${this.client.defaults.baseURL}/api/v1/auth/web/refresh-token`,
+              {}, // No body needed - refresh token comes from HttpOnly cookie
+              {
+                withCredentials: true,
+                headers: {
+                  'X-CSRF-Token': this.csrfToken || '',
+                }
+              }
             );
 
             const newAccessToken = data.accessToken || data.token;
             this.setAccessToken(newAccessToken);
 
-            if (data.refreshToken) {
-              this.setRefreshToken(data.refreshToken);
-            }
+            // Web clients don't receive refresh token in response - it's rotated in HttpOnly cookie
 
             // Notify all subscribers
             this.refreshSubscribers.forEach((callback) => callback(newAccessToken));
@@ -239,7 +242,7 @@ class ApiClient {
 
   // Public auth methods
   public async login(email: string, password: string): Promise<AuthResponse> {
-    const { data } = await this.client.post<AuthResponse>('/api/v1/auth/login', {
+    const { data } = await this.client.post<AuthResponse>('/api/v1/auth/web/login', {
       email,
       password,
     });
@@ -247,12 +250,10 @@ class ApiClient {
     // Backend returns flat object, not wrapped
     const response = data as any;
     const accessToken = response.accessToken || response.token;
-    const refreshToken = response.refreshToken;
+    // Web clients get refresh token ONLY via HttpOnly cookie, never in response
+    // The refreshToken field in response will be undefined for web clients
 
     this.setAccessToken(accessToken);
-    if (refreshToken) {
-      this.setRefreshToken(refreshToken);
-    }
 
     if (typeof window !== 'undefined') {
       localStorage.setItem('bnb_user', JSON.stringify(response.user));
@@ -262,13 +263,13 @@ class ApiClient {
       message: response.message || 'Login successful',
       user: response.user,
       token: accessToken,
-      refreshToken: refreshToken || '',
+      refreshToken: '', // Web clients don't receive this
       accessToken: accessToken,
     };
   }
 
   public async signup(email: string, password: string, name?: string, role?: 'CLIENT' | 'HOST'): Promise<AuthResponse> {
-    const { data } = await this.client.post<AuthResponse>('/api/v1/auth/signup', {
+    const { data } = await this.client.post<AuthResponse>('/api/v1/auth/web/signup', {
       email,
       password,
       name,
@@ -278,12 +279,9 @@ class ApiClient {
     // Backend returns flat object, not wrapped
     const response = data as any;
     const accessToken = response.accessToken || response.token;
-    const refreshToken = response.refreshToken;
+    // Web clients get refresh token ONLY via HttpOnly cookie, never in response
 
     this.setAccessToken(accessToken);
-    if (refreshToken) {
-      this.setRefreshToken(refreshToken);
-    }
 
     if (typeof window !== 'undefined') {
       localStorage.setItem('bnb_user', JSON.stringify(response.user));
@@ -293,14 +291,14 @@ class ApiClient {
       message: response.message || 'Signup successful',
       user: response.user,
       token: accessToken,
-      refreshToken: refreshToken || '',
+      refreshToken: '', // Web clients don't receive this
       accessToken: accessToken,
     };
   }
 
   public async logout(): Promise<void> {
     try {
-      await this.client.post('/api/v1/auth/logout');
+      await this.client.post('/api/v1/auth/web/logout');
     } catch (error) {
       logger.error('Logout error:', error);
     } finally {
@@ -342,7 +340,7 @@ class ApiClient {
   }
 
   public async googleLogin(idToken: string, accessToken?: string): Promise<AuthResponse> {
-    const { data } = await this.client.post<AuthResponse>('/api/v1/oauth/google', {
+    const { data } = await this.client.post<AuthResponse>('/api/v1/oauth/web/google', {
       idToken,
       accessToken,
     });
@@ -350,12 +348,9 @@ class ApiClient {
     // Backend returns flat object with success flag
     const response = data as any;
     const token = response.accessToken || response.token;
-    const refreshToken = response.refreshToken;
+    // Web clients get refresh token ONLY via HttpOnly cookie, never in response
 
     this.setAccessToken(token);
-    if (refreshToken) {
-      this.setRefreshToken(refreshToken);
-    }
 
     if (typeof window !== 'undefined') {
       localStorage.setItem('bnb_user', JSON.stringify(response.user));
@@ -365,7 +360,7 @@ class ApiClient {
       message: response.message || 'Google authentication successful',
       user: response.user,
       token: token,
-      refreshToken: refreshToken || '',
+      refreshToken: '', // Web clients don't receive this
       accessToken: token,
     };
   }
@@ -406,29 +401,29 @@ class ApiClient {
   public get interceptors() {
     return this.client.interceptors;
   }
-}
-
-// Export singleton instance
-const apiClient = new ApiClient();
-export default apiClient;
 
   /**
    * Initialize CSRF token for web client
    */
-  private async initializeCsrfToken(): Promise < void> {
-  try {
-    const response = await this.client.get('/api/v1/csrf-token');
-    if(response.data.csrfToken) {
-  this.csrfToken = response.data.csrfToken;
-}
+  private async initializeCsrfToken(): Promise<void> {
+    try {
+      const response = await this.client.get('/api/v1/csrf-token');
+      if (response.data.csrfToken) {
+        this.csrfToken = response.data.csrfToken;
+      }
     } catch (error) {
-  console.warn('Failed to fetch CSRF token:', error);
-}
+      console.warn('Failed to fetch CSRF token:', error);
+    }
   }
 
   /**
    * Get current CSRF token
    */
   public getCsrfToken(): string | null {
-  return this.csrfToken;
+    return this.csrfToken;
+  }
 }
+
+// Export singleton instance
+const apiClient = new ApiClient();
+export default apiClient;

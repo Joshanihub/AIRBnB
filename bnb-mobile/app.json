@@ -3,7 +3,7 @@
     "name": "Hearth",
     "slug": "hearth",
     "version": "1.0.0",
-    "sdkVersion": "54.0.0",
+    "sdkVersion": "58.0.0",
     "scheme": "bnb-mobile",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -80,7 +80,8 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "@sentry/react-native"
     ],
     "extra": {
       "apiBaseUrl": "https://your-backend.railway.app/api/v1",

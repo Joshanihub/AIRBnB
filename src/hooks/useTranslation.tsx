@@ -299,6 +299,8 @@ const en = {
     email_address: "Email Address",
     password: "Password",
     access_account: "Access Account",
+    continue_with_google: "Continue with Google",
+    or_sign_in_with_email: "or sign in with email",
     access_admin_portal: "Access Admin Portal",
     switch_to_guest_login: "Switch to Guest Login",
     guest_login: "Guest Login",
@@ -351,6 +353,7 @@ const en = {
     sign_in: "Sign in"
     ,
     continue_with_google: "Continue with Google",
+    or_sign_in_with_email: "or sign in with email",
     or_register_with_email: "or register with email",
     phone_number: "Phone number",
     register_here: "Register here"

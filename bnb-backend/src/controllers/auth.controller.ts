@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
+import crypto from 'crypto';
+import bcrypt from 'bcrypt';
 import logger from '../utils/logger.js';
 import { prisma } from '../services/prisma.service.js';
 import authService from '../services/auth.service.js';
+import { sendEmail } from '../services/email.service.js';
 
 /**
  * Register a new user
@@ -38,7 +41,7 @@ export const signup = async (req: Request, res: Response) => {
     const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
 
     const tokens = await authService.generateTokensWithSession(
-      { userId: result.user.id, email: result.user.email, role: result.user.role },
+      { user_id: result.user.id, email: result.user.email, role: result.user.role },
       userAgent,
       ipAddress
     );
@@ -104,7 +107,7 @@ export const login = async (req: Request, res: Response) => {
     const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
 
     const tokens = await authService.generateTokensWithSession(
-      { userId: result.user.id, email: result.user.email, role: result.user.role },
+      { user_id: result.user.id, email: result.user.email, role: result.user.role },
       userAgent,
       ipAddress
     );
@@ -226,8 +229,192 @@ export const deprecatedJwtAuth = async (_req: Request, res: Response) => {
 export const googleLogin = deprecatedJwtAuth;
 export const requestOtp = deprecatedJwtAuth;
 export const verifyOtp = deprecatedJwtAuth;
-export const forgotPassword = deprecatedJwtAuth;
-export const resetPassword = deprecatedJwtAuth;
+export const forgotPassword = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required'
+      });
+    }
+
+    // Generate cryptographically secure reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour
+
+    // Hash token before storage (SHA-256)
+    const { hashResetToken } = await import('../services/auth.service.js');
+    const resetTokenHash = hashResetToken(resetToken);
+
+    // Update user with hashed reset token
+    const user = await prisma.users.findUnique({ where: { email } });
+
+    if (user) {
+      await prisma.users.update({
+        where: { id: user.id },
+        data: {
+          reset_token: resetTokenHash,
+          reset_token_expiry: resetTokenExpiry
+        }
+      });
+
+      // Send password reset email via SendGrid
+      const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
+
+      await sendEmail({
+        to: email,
+        subject: 'Password Reset Request - Hearth',
+        text: `You requested a password reset. Click this link to reset your password: ${resetUrl}\n\nThis link expires in 1 hour.\n\nIf you did not request this, please ignore this email.`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2>Password Reset Request</h2>
+            <p>You requested a password reset for your Hearth account.</p>
+            <p>Click the button below to reset your password:</p>
+            <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 6px; margin: 16px 0;">Reset Password</a>
+            <p>Or copy this link: ${resetUrl}</p>
+            <p style="color: #666; font-size: 14px;">This link expires in 1 hour.</p>
+            <p style="color: #666; font-size: 14px;">If you did not request this, please ignore this email.</p>
+          </div>
+        `
+      });
+    }
+
+    // Always return success to prevent email enumeration
+    res.json({
+      success: true,
+      message: 'If an account exists with that email, a password reset link has been sent.'
+    });
+  } catch (error: any) {
+    logger.error('Forgot password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to process password reset request'
+    });
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+  try {
+    const { token, newPassword, confirmPassword } = req.body;
+
+    if (!token || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token and passwords are required'
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Passwords do not match'
+      });
+    }
+
+    // Validate password strength
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long'
+      });
+    }
+
+    if (!/[A-Z]/.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must contain at least one uppercase letter'
+      });
+    }
+
+    if (!/[a-z]/.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must contain at least one lowercase letter'
+      });
+    }
+
+    if (!/[0-9]/.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must contain at least one number'
+      });
+    }
+
+    // Hash the provided token to compare with stored hash
+    const { compareResetToken } = await import('../services/auth.service.js');
+
+    // Find all users with non-expired reset tokens
+    const users = await prisma.users.findMany({
+      where: {
+        reset_token: { not: null },
+        reset_token_expiry: { gte: new Date() }
+      }
+    });
+
+    // Find matching user by comparing hashed tokens
+    let matchedUser = null;
+    for (const user of users) {
+      if (user.reset_token && compareResetToken(token, user.reset_token)) {
+        matchedUser = user;
+        break;
+      }
+    }
+
+    if (!matchedUser) {
+      // Generic response prevents token enumeration
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset token'
+      });
+    }
+
+    // Hash new password
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    // Atomic single-use consumption: Update password and clear reset token in transaction
+    await prisma.$transaction(async (tx) => {
+      // Verify token hasn't been used concurrently
+      const currentUser = await tx.users.findUnique({
+        where: { id: matchedUser.id },
+        select: { reset_token: true, reset_token_expiry: true }
+      });
+
+      if (!currentUser?.reset_token || !currentUser.reset_token_expiry || currentUser.reset_token_expiry < new Date()) {
+        throw new Error('Token already used or expired');
+      }
+
+      // Update password and clear reset token atomically
+      await tx.users.update({
+        where: { id: matchedUser.id },
+        data: {
+          password_hash: passwordHash,
+          reset_token: null,
+          reset_token_expiry: null
+        }
+      });
+
+      // Revoke all existing sessions for security
+      await tx.sessions.deleteMany({
+        where: { user_id: matchedUser.id }
+      });
+    });
+
+    res.json({
+      success: true,
+      message: 'Password has been reset successfully'
+    });
+  } catch (error: any) {
+    logger.error('Reset password error:', error);
+
+    // Generic response prevents information leakage
+    res.status(400).json({
+      success: false,
+      message: 'Invalid or expired reset token'
+    });
+  }
+};
 
 export const logout = async (req: Request, res: Response) => {
   try {
@@ -312,7 +499,7 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id: (req as any).user.id }
     });
 
@@ -351,11 +538,11 @@ export const updateProfile = async (req: Request, res: Response) => {
       }
     }
 
-    const user = await prisma.user.update({
+    const user = await prisma.users.update({
       where: { id: userId },
       data: {
         ...updateData,
-        updatedAt: new Date()
+        updated_at: new Date()
       }
     });
 
@@ -385,20 +572,20 @@ export const submitIdentityVerification = async (req: Request, res: Response) =>
       status: 'pending_review',
     };
 
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: userId },
       data: {
-        verificationData: verificationData as any,
-        updatedAt: new Date()
+        verification_data: verificationData as any,
+        updated_at: new Date()
       }
     });
 
-    await prisma.auditLog.create({
+    await prisma.audit_logs.create({
       data: {
-        userId,
+        user_id: userId,
         action: 'IDENTITY_VERIFICATION_SUBMITTED',
         details: { id_type, status: 'pending_review' } as any,
-        ipAddress: req.ip || 'unknown'
+        ip_address: req.ip || 'unknown'
       }
     });
 

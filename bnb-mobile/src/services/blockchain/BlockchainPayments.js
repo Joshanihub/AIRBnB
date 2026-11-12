@@ -618,7 +618,7 @@ export const BlockchainPaymentDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Blockchain Payments</Text>
         <View style={styles.walletInfo}>
-          <Wallet size={20} color=Colors.info />
+          <Wallet size={20} color={Colors.info} />
           <Text style={styles.walletAddress}>
             {wallet?.address?.slice(0, 6)}...{wallet?.address?.slice(-4)}
           </Text>
@@ -703,7 +703,7 @@ export const BlockchainPaymentDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.processingText}>Processing Transaction...</Text>
         </View>
       )}

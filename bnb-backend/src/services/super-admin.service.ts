@@ -53,8 +53,8 @@ export async function getPlatformOverview() {
     logger.info('[SUPER_ADMIN_SERVICE] Fetching platform overview');
 
     // Get user counts by role
-    const users = await prisma.user.findMany({
-      where: { isActive: true },
+    const users = await prisma.users.findMany({
+      where: { is_active: true },
       select: { role: true }
     });
 
@@ -66,8 +66,8 @@ export async function getPlatformOverview() {
     };
 
     // Get property counts
-    const totalRooms = await prisma.room.count();
-    const activeRooms = await prisma.room.count({
+    const totalRooms = await prisma.rooms.count();
+    const activeRooms = await prisma.rooms.count({
       where: { status: 'PUBLISHED' }
     });
 
@@ -77,7 +77,7 @@ export async function getPlatformOverview() {
     };
 
     // Get booking stats
-    const bookings = await prisma.booking.findMany({
+    const bookings = await prisma.bookings.findMany({
       select: { status: true }
     });
 
@@ -88,7 +88,7 @@ export async function getPlatformOverview() {
     };
 
     // Get revenue stats
-    const payments = await prisma.payment.findMany({
+    const payments = await prisma.payments.findMany({
       where: { status: 'COMPLETED' },
       select: { amount: true }
     });
@@ -98,7 +98,7 @@ export async function getPlatformOverview() {
       currency: 'USD',
     };
 
-    const activeSubscriptions = await prisma.subscription.count({
+    const activeSubscriptions = await prisma.subscriptions.count({
       where: { status: 'ACTIVE' }
     });
 
@@ -166,12 +166,12 @@ export async function getAllUsers(params: PaginationParams) {
     }
 
     const [data, count] = await Promise.all([
-      prisma.user.findMany({
+      prisma.users.findMany({
         where,
         skip: offset,
         take: limit
       }),
-      prisma.user.count({ where })
+      prisma.users.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} users (page ${page})`);
@@ -210,18 +210,18 @@ export async function getAllHosts(params: PaginationParams) {
     }
 
     if (params.filter === 'approved') {
-      where.isActive = true;
+      where.is_active = true;
     } else if (params.filter === 'pending') {
-      where.isActive = false;
+      where.is_active = false;
     }
 
     const [data, count] = await Promise.all([
-      prisma.user.findMany({
+      prisma.users.findMany({
         where,
         skip: offset,
         take: limit
       }),
-      prisma.user.count({ where })
+      prisma.users.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} hosts (page ${page})`);
@@ -257,13 +257,13 @@ export async function getAllBookings(params: PaginationParams) {
     }
 
     const [data, count] = await Promise.all([
-      prisma.booking.findMany({
+      prisma.bookings.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       }),
-      prisma.booking.count({ where })
+      prisma.bookings.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} bookings (page ${page})`);
@@ -299,13 +299,13 @@ export async function getAllPayments(params: PaginationParams) {
     }
 
     const [data, count] = await Promise.all([
-      prisma.payment.findMany({
+      prisma.payments.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       }),
-      prisma.payment.count({ where })
+      prisma.payments.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} payments (page ${page})`);
@@ -343,13 +343,13 @@ export async function getAuditLogs(params: PaginationParams) {
     }
 
     const [data, count] = await Promise.all([
-      prisma.auditLog.findMany({
+      prisma.audit_logs.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       }),
-      prisma.auditLog.count({ where })
+      prisma.audit_logs.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} audit logs (page ${page})`);
@@ -379,17 +379,17 @@ export async function getSystemHealth() {
     // Check database connectivity
     let database = 'ok';
     try {
-      await prisma.user.count({ take: 1 });
+      await prisma.users.count({ take: 1 });
     } catch {
       database = 'degraded';
     }
 
     // Get recent errors from logs
-    const recentErrors = await prisma.auditLog.findMany({
+    const recentErrors = await prisma.audit_logs.findMany({
       where: {
         action: { contains: 'ERROR' }
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { created_at: 'desc' },
       take: 10
     });
 
@@ -438,13 +438,13 @@ export async function getAllProperties(params: PaginationParams) {
     }
 
     const [data, count] = await Promise.all([
-      prisma.room.findMany({
+      prisma.rooms.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       }),
-      prisma.room.count({ where })
+      prisma.rooms.count({ where })
     ]);
 
     logger.info(`[SUPER_ADMIN_SERVICE] Fetched ${data.length} properties (page ${page})`);
@@ -467,14 +467,14 @@ export async function getAllProperties(params: PaginationParams) {
 /**
  * Approve a host
  */
-export async function approveHost(hostId: string, adminId: string) {
+export async function approveHost(host_id: string, adminId: string) {
   try {
-    const data = await prisma.user.update({
-      where: { id: hostId },
-      data: { isActive: true }
+    const data = await prisma.users.update({
+      where: { id: host_id },
+      data: { is_active: true }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} approved by ${adminId}`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Host ${host_id} approved by ${adminId}`);
     return { success: true, host: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error approving host:', error);
@@ -485,14 +485,14 @@ export async function approveHost(hostId: string, adminId: string) {
 /**
  * Reject/suspend a host
  */
-export async function suspendHost(hostId: string, reason: string, adminId: string) {
+export async function suspendHost(host_id: string, reason: string, adminId: string) {
   try {
-    const data = await prisma.user.update({
-      where: { id: hostId },
-      data: { isActive: false }
+    const data = await prisma.users.update({
+      where: { id: host_id },
+      data: { is_active: false }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] Host ${hostId} suspended by ${adminId}: ${reason}`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Host ${host_id} suspended by ${adminId}: ${reason}`);
     return { success: true, host: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error suspending host:', error);
@@ -505,9 +505,9 @@ export async function suspendHost(hostId: string, reason: string, adminId: strin
  */
 export async function deactivateUser(userId: string, reason: string, adminId: string) {
   try {
-    const data = await prisma.user.update({
+    const data = await prisma.users.update({
       where: { id: userId },
-      data: { isActive: false }
+      data: { is_active: false }
     });
 
     logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} deactivated by ${adminId}: ${reason}`);
@@ -523,9 +523,9 @@ export async function deactivateUser(userId: string, reason: string, adminId: st
  */
 export async function reactivateUser(userId: string, adminId: string) {
   try {
-    const data = await prisma.user.update({
+    const data = await prisma.users.update({
       where: { id: userId },
-      data: { isActive: true }
+      data: { is_active: true }
     });
 
     logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} reactivated by ${adminId}`);
@@ -541,9 +541,9 @@ export async function reactivateUser(userId: string, adminId: string) {
  */
 export async function banUser(userId: string, reason: string, adminId: string) {
   try {
-    const data = await prisma.user.update({
+    const data = await prisma.users.update({
       where: { id: userId },
-      data: { isActive: false }
+      data: { is_active: false }
     });
 
     logger.warn(`[SUPER_ADMIN_SERVICE] User ${userId} BANNED by ${adminId}: ${reason}`);
@@ -557,16 +557,16 @@ export async function banUser(userId: string, reason: string, adminId: string) {
 /**
  * Cancel a booking
  */
-export async function cancelBooking(bookingId: string, reason: string, adminId: string) {
+export async function cancelBooking(booking_id: string, reason: string, adminId: string) {
   try {
-    const data = await prisma.booking.update({
-      where: { id: bookingId },
+    const data = await prisma.bookings.update({
+      where: { id: booking_id },
       data: {
         status: 'CANCELLED'
       }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] Booking ${bookingId} cancelled by ${adminId}: ${reason}`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Booking ${booking_id} cancelled by ${adminId}: ${reason}`);
     return { success: true, booking: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error cancelling booking:', error);
@@ -577,27 +577,30 @@ export async function cancelBooking(bookingId: string, reason: string, adminId: 
 /**
  * Process a refund for a booking
  */
-export async function refundBooking(bookingId: string, amount: number, reason: string, adminId: string) {
+export async function refundBooking(booking_id: string, amount: number, reason: string, adminId: string) {
   try {
     // Update booking status
-    const bookingData = await prisma.booking.update({
-      where: { id: bookingId },
+    const bookingData = await prisma.bookings.update({
+      where: { id: booking_id },
       data: { status: 'CANCELLED' }
     });
 
     // Create refund record in payments table
-    await prisma.payment.create({
+    await prisma.payments.create({
       data: {
-        bookingId,
-        userId: bookingData.guestId,
+        id: `refund-${Date.now()}`,
+        booking_id: booking_id,
+        user_id: bookingData.guest_id,
         amount: -amount,
         currency: 'KES',
         method: 'MPESA',
-        status: 'REFUNDED'
+        status: 'REFUNDED',
+        created_at: new Date(),
+        updated_at: new Date()
       }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] Refund of $${amount} issued by ${adminId} for booking ${bookingId}`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Refund of $${amount} issued by ${adminId} for booking ${booking_id}`);
     return { success: true, booking: bookingData, refunded: true };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error issuing refund:', error);
@@ -609,23 +612,23 @@ export async function refundBooking(bookingId: string, amount: number, reason: s
  * Update user information (name, email, phone, role)
  */
 export async function updateUser(
-  userId: string,
+  user_id: string,
   updates: { name?: string; email?: string; phone?: string; role?: string },
   adminId: string
 ) {
   try {
-    const data = await prisma.user.update({
-      where: { id: userId },
+    const data = await prisma.users.update({
+      where: { id: user_id },
       data: {
         name: updates.name,
         email: updates.email,
         phone: updates.phone,
         role: updates.role as any,
-        updatedAt: new Date(),
+        updated_at: new Date(),
       }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] User ${userId} updated by ${adminId}:`, updates);
+    logger.info(`[SUPER_ADMIN_SERVICE] User ${user_id} updated by ${adminId}:`, updates);
     return { success: true, user: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error updating user:', error);
@@ -637,21 +640,21 @@ export async function updateUser(
  * Update booking status
  */
 export async function updateBookingStatus(
-  bookingId: string,
+  booking_id: string,
   status: string,
   reason: string,
   adminId: string
 ) {
   try {
-    const data = await prisma.booking.update({
-      where: { id: bookingId },
+    const data = await prisma.bookings.update({
+      where: { id: booking_id },
       data: {
         status: status as any,
-        updatedAt: new Date()
+        updated_at: new Date()
       }
     });
 
-    logger.info(`[SUPER_ADMIN_SERVICE] Booking ${bookingId} status changed to ${status} by ${adminId}`);
+    logger.info(`[SUPER_ADMIN_SERVICE] Booking ${booking_id} status changed to ${status} by ${adminId}`);
     return { success: true, booking: data };
   } catch (error) {
     logger.error('[SUPER_ADMIN_SERVICE] Error updating booking status:', error);

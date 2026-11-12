@@ -4,7 +4,8 @@
  */
 
 import { Router } from 'express';
-import { authenticate, requirePermission } from '@/middleware/auth.middleware';
+import { authenticate } from '@/middleware/auth.middleware';
+import { requirePermission } from '@/middleware/permissions.middleware';
 import {
   handleChangePassword,
   handleForgotPassword,

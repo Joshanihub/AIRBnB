@@ -391,7 +391,7 @@ const NotificationItem = ({ notification, onRemove, onPress }) => {
           onPress={handleRemove}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <X size={16} color=Colors.gray700 />
+          <X size={16} color={Colors.gray700} />
         </TouchableOpacity>
       </TouchableOpacity>
     </View>
@@ -449,7 +449,7 @@ export const NotificationBadge = ({ style, onPress }) => {
 
   return (
     <TouchableOpacity style={[styles.notificationBadge, style]} onPress={onPress}>
-      <Bell size={24} color=Colors.gray900 />
+      <Bell size={24} color={Colors.gray900} />
       {unreadCount > 0 && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>

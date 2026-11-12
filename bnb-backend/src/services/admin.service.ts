@@ -7,14 +7,14 @@ class AdminService {
    */
   async getPlatformStats(): Promise<any> {
     try {
-      const totalUsers = await prisma.user.count();
-      const totalRooms = await prisma.room.count();
-      const totalBookings = await prisma.booking.count();
-      const totalHosts = await prisma.user.count({
+      const totalUsers = await prisma.users.count();
+      const totalRooms = await prisma.rooms.count();
+      const totalBookings = await prisma.bookings.count();
+      const totalHosts = await prisma.users.count({
         where: { role: 'HOST' }
       });
 
-      const payments = await prisma.payment.findMany({
+      const payments = await prisma.payments.findMany({
         where: {
           status: {
             in: ['COMPLETED', 'SUCCESS']
@@ -51,25 +51,25 @@ class AdminService {
    */
   async getAllUsers(limit: number = 50, offset: number = 0): Promise<any[]> {
     try {
-      const data = await prisma.user.findMany({
+      const data = await prisma.users.findMany({
         select: {
           id: true,
           name: true,
           email: true,
           phone: true,
           role: true,
-          createdAt: true,
-          isActive: true
+          created_at: true,
+          is_active: true
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
 
       return data.map(u => ({
         ...u,
-        created_at: u.createdAt,
-        is_active: u.isActive
+        created_at: u.created_at,
+        is_active: u.is_active
       }));
     } catch (error) {
       logger.error(`Exception in getAllUsers: ${error}`);
@@ -87,45 +87,45 @@ class AdminService {
         where.status = status.toUpperCase();
       }
 
-      const data = await prisma.booking.findMany({
+      const data = await prisma.bookings.findMany({
         where,
         select: {
           id: true,
-          guestId: true,
-          roomId: true,
-          checkIn: true,
-          checkOut: true,
+          guest_id: true,
+          room_id: true,
+          check_in: true,
+          check_out: true,
           status: true,
-          totalPrice: true,
-          createdAt: true,
-          guest: {
+          total_price: true,
+          created_at: true,
+          users_bookings_guest_idTousers: {
             select: {
               name: true,
               email: true
             }
           },
-          room: {
+          rooms: {
             select: {
               title: true
             }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
 
       return data.map(b => ({
         id: b.id,
-        user_id: b.guestId,
-        room_id: b.roomId,
-        check_in: b.checkIn,
-        check_out: b.checkOut,
+        user_id: b.guest_id,
+        room_id: b.room_id,
+        check_in: b.check_in,
+        check_out: b.check_out,
         status: b.status,
-        total_amount: b.totalPrice,
-        created_at: b.createdAt,
-        users: b.guest,
-        rooms: { name: b.room?.title }
+        total_amount: b.total_price,
+        created_at: b.created_at,
+        users: b.users_bookings_guest_idTousers,
+        rooms: { name: b.rooms?.title }
       }));
     } catch (error) {
       logger.error(`Exception in getAllBookings: ${error}`);
@@ -143,35 +143,35 @@ class AdminService {
         where.status = status.toUpperCase();
       }
 
-      const data = await prisma.payment.findMany({
+      const data = await prisma.payments.findMany({
         where,
         select: {
           id: true,
-          bookingId: true,
+          booking_id: true,
           amount: true,
           status: true,
-          createdAt: true,
-          booking: {
+          created_at: true,
+          bookings: {
             select: {
               id: true,
-              guestId: true
+              guest_id: true
             }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
 
       return data.map(p => ({
         id: p.id,
-        booking_id: p.bookingId,
+        booking_id: p.booking_id,
         amount: p.amount,
         status: p.status,
-        created_at: p.createdAt,
+        created_at: p.created_at,
         bookings: {
-          id: p.booking?.id,
-          user_id: p.booking?.guestId
+          id: p.bookings?.id,
+          user_id: p.bookings?.guest_id
         }
       }));
     } catch (error) {
@@ -190,26 +190,26 @@ class AdminService {
         where.status = published ? 'PUBLISHED' : 'DRAFT';
       }
 
-      const data = await prisma.room.findMany({
+      const data = await prisma.rooms.findMany({
         where,
         select: {
           id: true,
           title: true,
-          hostId: true,
-          pricePerNight: true,
-          maxGuests: true,
+          host_id: true,
+          price_per_night: true,
+          max_guests: true,
           status: true,
-          createdAt: true,
-          avgRating: true,
-          reviewCount: true,
-          host: {
+          created_at: true,
+          avg_rating: true,
+          review_count: true,
+          users: {
             select: {
               name: true,
               email: true
             }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
@@ -217,15 +217,15 @@ class AdminService {
       return data.map(r => ({
         id: r.id,
         name: r.title,
-        owner_id: r.hostId,
-        price_per_night: r.pricePerNight,
-        capacity: r.maxGuests,
+        owner_id: r.host_id,
+        price_per_night: r.price_per_night,
+        capacity: r.max_guests,
         status: r.status,
-        created_at: r.createdAt,
+        created_at: r.created_at,
         is_published: r.status === 'PUBLISHED',
-        users: r.host,
-        avg_rating: r.avgRating || 0,
-        review_count: r.reviewCount || 0
+        users: r.users,
+        avg_rating: r.avg_rating || 0,
+        review_count: r.review_count || 0
       }));
     } catch (error) {
       logger.error(`Exception in getAllRooms: ${error}`);
@@ -238,9 +238,9 @@ class AdminService {
    */
   async deactivateUser(userId: string): Promise<boolean> {
     try {
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: userId },
-        data: { isActive: false }
+        data: { is_active: false }
       });
       return true;
     } catch (error) {
@@ -254,9 +254,9 @@ class AdminService {
    */
   async activateUser(userId: string): Promise<boolean> {
     try {
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: userId },
-        data: { isActive: true }
+        data: { is_active: true }
       });
       return true;
     } catch (error) {
@@ -270,7 +270,7 @@ class AdminService {
    */
   async banRoom(roomId: string, reason: string): Promise<boolean> {
     try {
-      await prisma.room.update({
+      await prisma.rooms.update({
         where: { id: roomId },
         data: { status: 'BANNED' }
       });
@@ -286,7 +286,7 @@ class AdminService {
    */
   async unbanRoom(roomId: string): Promise<boolean> {
     try {
-      await prisma.room.update({
+      await prisma.rooms.update({
         where: { id: roomId },
         data: { status: 'DRAFT' }
       });
@@ -302,7 +302,7 @@ class AdminService {
    */
   async hideReview(reviewId: string, reason: string): Promise<boolean> {
     try {
-      await prisma.review.update({
+      await prisma.reviews.update({
         where: { id: reviewId },
         data: { status: 'HIDDEN' }
       });
@@ -318,7 +318,7 @@ class AdminService {
    */
   async unhideReview(reviewId: string): Promise<boolean> {
     try {
-      await prisma.review.update({
+      await prisma.reviews.update({
         where: { id: reviewId },
         data: { status: 'PUBLISHED' }
       });
@@ -334,7 +334,7 @@ class AdminService {
    */
   async getPaymentAnalytics(): Promise<any> {
     try {
-      const payments = await prisma.payment.findMany({
+      const payments = await prisma.payments.findMany({
         where: {
           status: {
             in: ['COMPLETED', 'SUCCESS']
@@ -343,7 +343,7 @@ class AdminService {
         select: {
           amount: true,
           status: true,
-          createdAt: true
+          created_at: true
         }
       });
 
@@ -374,11 +374,11 @@ class AdminService {
    */
   async getBookingAnalytics(): Promise<any> {
     try {
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         select: {
           status: true,
-          totalPrice: true,
-          createdAt: true
+          total_price: true,
+          created_at: true
         }
       });
 
@@ -395,7 +395,7 @@ class AdminService {
       const cancelled = bookings.filter(b => b.status === 'CANCELLED').length;
       const totalRevenue = bookings
         .filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status))
-        .reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
+        .reduce((sum, b) => sum + Number(b.total_price || 0), 0);
 
       return {
         total_bookings: bookings.length,

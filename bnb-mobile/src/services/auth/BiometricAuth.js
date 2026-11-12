@@ -304,9 +304,9 @@ export const BiometricProvider = ({ children }) => {
   // Get biometric icon
   const getBiometricIcon = useCallback((size = 24) => {
     if (state.supportedTypes.includes(BIOMETRIC_TYPES.FACE_ID)) {
-      return <FaceIcon size={size} color=Colors.gray900 />;
+      return <FaceIcon size={size} color={Colors.gray900} />;
     }
-    return <Fingerprint size={size} color=Colors.gray900 />;
+    return <Fingerprint size={size} color={Colors.gray900} />;
   }, [state.supportedTypes]);
 
   // Get biometric type name
@@ -413,7 +413,7 @@ export const BiometricAuth = ({
       
       {error && (
         <View style={styles.errorContainer}>
-          <AlertTriangle size={16} color=Colors.error />
+          <AlertTriangle size={16} color={Colors.error} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
@@ -485,7 +485,7 @@ export const BiometricSettings = ({ style }) => {
     return (
       <View style={[styles.settingsContainer, style]}>
         <View style={styles.settingsHeader}>
-          <Shield size={24} color=Colors.gray700 />
+          <Shield size={24} color={Colors.gray700} />
           <Text style={styles.settingsTitle}>Biometric Authentication</Text>
         </View>
         <Text style={styles.settingsDescription}>
@@ -499,14 +499,14 @@ export const BiometricSettings = ({ style }) => {
     return (
       <View style={[styles.settingsContainer, style]}>
         <View style={styles.settingsHeader}>
-          <AlertTriangle size={24} color=Colors.warning />
+          <AlertTriangle size={24} color={Colors.warning} />
           <Text style={styles.settingsTitle}>Biometric Setup Required</Text>
         </View>
         <Text style={styles.settingsDescription}>
           Please set up {getBiometricTypeName()} in your device settings first.
         </Text>
         <TouchableOpacity style={styles.setupButton} onPress={handleOpenSettings}>
-          <Settings size={20} color=Colors.white />
+          <Settings size={20} color={Colors.white} />
           <Text style={styles.setupButtonText}>Open Settings</Text>
         </TouchableOpacity>
       </View>
@@ -583,7 +583,7 @@ export const BiometricSettings = ({ style }) => {
       
       {settings.enabled && (
         <View style={styles.statusContainer}>
-          <CheckCircle size={16} color=Colors.success />
+          <CheckCircle size={16} color={Colors.success} />
           <Text style={styles.statusText}>
             {getBiometricTypeName()} is enabled and ready to use
           </Text>
@@ -637,7 +637,7 @@ export const withBiometricAuth = (Component, options = {}) => {
     if (isAuthenticating) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.loadingText}>Authenticating...</Text>
         </View>
       );

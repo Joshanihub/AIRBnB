@@ -3,7 +3,7 @@ import { Search, Heart, MessageCircle, User } from 'lucide-react-native'; // Moc
 
 export default function TabLayout() {
   return (
-    <Tabs screenOptions={{ 
+    <Tabs screenOptions={{
       tabBarActiveTintColor: '#FF5A1F',
       tabBarInactiveTintColor: '#6B7280',
       headerShown: false,
@@ -16,28 +16,28 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Explore',
-          tabBarIcon: ({ color }) => <Search color={color} size={24} />,
+          tabBarIcon: ({ color }: { color: string }) => <Search color={color} size={24} />,
         }}
       />
       <Tabs.Screen
         name="trips"
         options={{
           title: 'Trips',
-          tabBarIcon: ({ color }) => <Heart color={color} size={24} />,
+          tabBarIcon: ({ color }: { color: string }) => <Heart color={color} size={24} />,
         }}
       />
       <Tabs.Screen
         name="inbox"
         options={{
           title: 'Inbox',
-          tabBarIcon: ({ color }) => <MessageCircle color={color} size={24} />,
+          tabBarIcon: ({ color }: { color: string }) => <MessageCircle color={color} size={24} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color }) => <User color={color} size={24} />,
+          tabBarIcon: ({ color }: { color: string }) => <User color={color} size={24} />,
         }}
       />
     </Tabs>

@@ -160,7 +160,6 @@ export default function SecurityCenterScreen({ navigation }) {
               if (!supabase) return;
 
               const token = await tokenStorage.getToken();
-              const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -189,7 +188,6 @@ export default function SecurityCenterScreen({ navigation }) {
               if (!supabase) return;
 
               const token = await tokenStorage.getToken();
-              const token = data.session?.access_token;
               await fetch(`${API_URL}/auth/sessions/revoke-all`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` }

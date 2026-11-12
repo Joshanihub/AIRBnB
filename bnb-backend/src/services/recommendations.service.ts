@@ -23,9 +23,9 @@ class RecommendationsService {
   async getRecommendedRooms(userId: string, limit: number = 6): Promise<RecommendedRoom[]> {
     try {
       // --- 1. Fetch user booking history ---
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: {
-          guestId: userId,
+          guest_id: userId,
           status: { not: 'CANCELLED' },
         },
         include: {
@@ -37,7 +37,7 @@ class RecommendationsService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         take: 20,
       });
 
@@ -48,7 +48,7 @@ class RecommendationsService {
       const locationSet: Set<string> = new Set();
 
       for (const booking of bookings) {
-        pastRoomIds.add(booking.roomId);
+        pastRoomIds.add(booking.room_id);
         const room = booking.room;
 
         if (room.category) {
@@ -75,7 +75,7 @@ class RecommendationsService {
       // --- 2. Query recommended rooms ---
       const where: any = {
         status: 'PUBLISHED',
-        isActive: true,
+        is_active: true,
       };
 
       if (topCategories.length > 0) {
@@ -89,7 +89,7 @@ class RecommendationsService {
         };
       }
 
-      const candidateRooms = await prisma.room.findMany({
+      const candidateRooms = await prisma.rooms.findMany({
         where,
         select: {
           id: true,
@@ -111,10 +111,10 @@ class RecommendationsService {
 
       // If we got fewer results than needed, supplement with top-rated rooms
       if (filtered.length < limit) {
-        const topRated = await prisma.room.findMany({
+        const topRated = await prisma.rooms.findMany({
           where: {
             status: 'PUBLISHED',
-            isActive: true,
+            is_active: true,
             id: { notIn: Array.from(pastRoomIds) },
           },
           select: {

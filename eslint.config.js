@@ -26,6 +26,8 @@ module.exports = [
   {
     files: [
       '**/tokens/design-tokens.ts',
+      '**/tokens.ts',
+      '**/styles/tokens.ts',
       '**/__tests__/**',
       '**/*.test.ts',
       '**/*.test.tsx',

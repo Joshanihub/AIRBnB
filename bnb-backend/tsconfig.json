@@ -18,6 +18,9 @@
     "baseUrl": ".",
     "allowJs": true,
     "isolatedModules": true,
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
     "paths": {
       "@/*": [
         "src/*"
@@ -29,41 +32,11 @@
     }
   },
   "include": [
-    "src/app.ts",
-    "src/server.ts",
-    "src/config/env.ts",
-    "src/controllers/admin.controller.ts",
-    "src/controllers/auth.controller.ts",
-    "src/controllers/auth-email-otp.controller.ts",
-    "src/controllers/auth-otp.controller.ts",
-    "src/controllers/auth-password.controller.ts",
-    "src/controllers/payments.controller.ts",
-    "src/controllers/super-admin.controller.ts",
-    "src/middleware/auth.middleware.ts",
-    "src/middleware/permissions.middleware.ts",
-    "src/middleware/security.middleware.ts",
-    "src/middleware/super-admin.middleware.ts",
-    "src/routes/auth.routes.ts",
-    "src/routes/cloudinary.routes.ts",
-    "src/routes/host.ts",
-    "src/routes/payments.routes.ts",
-    "src/routes/super-admin.routes.ts",
-    "src/services/ai.service.ts",
-    "src/services/auth-password.service.ts",
-    "src/services/bookings.service.ts",
-    "src/services/cloudinary.service.ts",
-    "src/services/HostService.ts",
-    "src/services/super-admin.service.ts",
-    "src/services/users.service.ts",
-    "src/types/database.ts",
-    "src/types/africastalking.d.ts",
-    "src/types/roles.ts",
-    "src/utils/healthCheck.ts",
-    "src/utils/logger.ts",
-    "src/utils/password-validator.ts"
+    "src/**/*"
   ],
   "exclude": [
     "node_modules",
+    "../node_modules",
     "**/*.spec.ts",
     "dist/**/*",
     "src/**/*.js",

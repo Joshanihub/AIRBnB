@@ -190,7 +190,7 @@ Category: ${roomData.category || 'Standard'}`;
       const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
       return JSON.parse(cleanJson);
     } catch (error) {
-      logger.error(`AI Service (${this.provider}) failed to generate pricing`, { error, roomId: roomData.id });
+      logger.error(`AI Service (${this.provider}) failed to generate pricing`, { error, room_id: roomData.id });
       throw new Error(`Smart Pricing generation failed using provider: ${this.provider}.`);
     }
   }

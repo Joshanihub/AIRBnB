@@ -103,7 +103,7 @@ export class CloudinaryService {
         publicId: (result as any).public_id,
         size: file.size,
         folder,
-        userId: options.userId
+        user_id: options.user_id
       });
 
       return {

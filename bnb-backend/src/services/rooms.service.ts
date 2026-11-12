@@ -1,5 +1,6 @@
 import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
+import crypto from 'crypto';
 
 export interface CreateRoomInput {
   title: string;
@@ -87,7 +88,7 @@ class RoomsService {
   /**
    * Create a new room
    */
-  async createRoom(input: CreateRoomInput, hostId: string): Promise<any> {
+  async createRoom(input: CreateRoomInput, host_id: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
@@ -100,14 +101,15 @@ class RoomsService {
       }
 
       // Create the room
-      const room = await prisma.room.create({
+      const room = await prisma.rooms.create({
         data: {
-          hostId,
+          id: crypto.randomUUID(),
+          host_id: host_id,
           title: input.title,
           description: input.description || null,
-          pricePerNight: input.price_per_night,
+          price_per_night: input.price_per_night,
           category: input.category || 'APARTMENT',
-          maxGuests: input.max_guests || 2,
+          max_guests: input.max_guests || 2,
           bedrooms: input.bedrooms || 1,
           bathrooms: input.baths || 1,
           location: input.location || '',
@@ -115,10 +117,11 @@ class RoomsService {
           longitude: input.longitude || null,
           currency: input.currency || 'KES',
           status: input.status || 'DRAFT',
+          updated_at: new Date(),
         },
       });
 
-      logger.info(`Room created: ID=${room.id}, Host=${hostId}`);
+      logger.info(`Room created: ID=${room.id}, Host=${host_id}`);
       return room;
     } catch (err) {
       logger.error(`Create room failed: ${err}`);
@@ -131,10 +134,10 @@ class RoomsService {
    */
   async getRoom(roomId: string, includeImages: boolean = true): Promise<any> {
     try {
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
         include: {
-          host: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -146,7 +149,7 @@ class RoomsService {
               id: true,
               rating: true,
               comment: true,
-              reviewerId: true,
+              reviewer_id: true,
             },
           },
         },
@@ -166,29 +169,29 @@ class RoomsService {
   /**
    * Get host's rooms
    */
-  async getHostRooms(hostId: string, published?: boolean): Promise<any[]> {
+  async getHostRooms(host_id: string, published?: boolean): Promise<any[]> {
     try {
       const whereClause: any = {
-        hostId,
+        host_id,
       };
 
       if (published !== undefined) {
         whereClause.status = published ? 'PUBLISHED' : 'DRAFT';
       }
 
-      const rooms = await prisma.room.findMany({
+      const rooms = await prisma.rooms.findMany({
         where: whereClause,
         include: {
           bookings: {
             select: {
               id: true,
               status: true,
-              checkIn: true,
-              checkOut: true,
+              check_in: true,
+              check_out: true,
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return rooms || [];
@@ -201,21 +204,21 @@ class RoomsService {
   /**
    * Update room
    */
-  async updateRoom(roomId: string, input: UpdateRoomInput, hostId: string): Promise<any> {
+  async updateRoom(roomId: string, input: UpdateRoomInput, host_id: string): Promise<any> {
     try {
       this.validateRoomInput(input);
 
       // Verify ownership
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
-        select: { id: true, hostId: true },
+        select: { id: true, host_id: true },
       });
 
       if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.hostId !== hostId) {
+      if (room.host_id !== host_id) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
@@ -235,7 +238,7 @@ class RoomsService {
       if (input.status !== undefined) updateData.status = input.status;
 
       // Update room
-      const updatedRoom = await prisma.room.update({
+      const updatedRoom = await prisma.rooms.update({
         where: { id: roomId },
         data: updateData,
       });
@@ -251,26 +254,26 @@ class RoomsService {
   /**
    * Delete room
    */
-  async deleteRoom(roomId: string, hostId: string): Promise<void> {
+  async deleteRoom(roomId: string, host_id: string): Promise<void> {
     try {
       // Verify ownership
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
-        select: { id: true, hostId: true },
+        select: { id: true, host_id: true },
       });
 
       if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.hostId !== hostId) {
+      if (room.host_id !== host_id) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
       // Check for active bookings
-      const activeBookings = await prisma.booking.findMany({
+      const activeBookings = await prisma.bookings.findMany({
         where: {
-          roomId,
+          room_id: roomId,
           status: { in: ['PENDING', 'CONFIRMED'] },
         },
         select: { id: true },
@@ -281,7 +284,7 @@ class RoomsService {
       }
 
       // Delete room (cascade will handle related records)
-      await prisma.room.delete({
+      await prisma.rooms.delete({
         where: { id: roomId },
       });
 
@@ -295,19 +298,19 @@ class RoomsService {
   /**
    * Publish/unpublish a room
    */
-  async publishRoom(roomId: string, publish: boolean, hostId: string): Promise<any> {
+  async publishRoom(roomId: string, publish: boolean, host_id: string): Promise<any> {
     try {
       // Verify ownership
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
-        select: { id: true, hostId: true, status: true },
+        select: { id: true, host_id: true, status: true },
       });
 
       if (!room) {
         throw new Error(`Room ${roomId} not found`);
       }
 
-      if (room.hostId !== hostId) {
+      if (room.host_id !== host_id) {
         throw new Error('Unauthorized: You do not own this room');
       }
 
@@ -315,7 +318,7 @@ class RoomsService {
         throw new Error('Cannot publish a banned room.');
       }
 
-      const updatedRoom = await prisma.room.update({
+      const updatedRoom = await prisma.rooms.update({
         where: { id: roomId },
         data: {
           status: publish ? 'PUBLISHED' : 'DRAFT',
@@ -396,10 +399,10 @@ class RoomsService {
       const offset = filters.offset || 0;
 
       const [rooms, total] = await Promise.all([
-        prisma.room.findMany({
+        prisma.rooms.findMany({
           where: whereClause,
           include: {
-            host: {
+            users: {
               select: {
                 id: true,
                 name: true,
@@ -407,11 +410,11 @@ class RoomsService {
               },
             },
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { created_at: 'desc' },
           skip: offset,
           take: limit,
         }),
-        prisma.room.count({
+        prisma.rooms.count({
           where: whereClause,
         }),
       ]);
@@ -433,22 +436,22 @@ class RoomsService {
     try {
       // Verify room exists and ownership if hostId is provided
       if (hostId) {
-        const room = await prisma.room.findUnique({
+        const room = await prisma.rooms.findUnique({
           where: { id: roomId },
-          select: { id: true, hostId: true },
+          select: { id: true, host_id: true },
         });
 
         if (!room) {
           throw new Error(`Room ${roomId} not found`);
         }
 
-        if (room.hostId !== hostId) {
+        if (room.host_id !== hostId) {
           throw new Error('Unauthorized: You do not own this room');
         }
       }
 
       // Get existing images
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
         select: { images: true },
       });
@@ -461,7 +464,7 @@ class RoomsService {
       const updatedImages = [...(room.images || []), imageUrl];
 
       // Update room with new images array
-      const updatedRoom = await prisma.room.update({
+      const updatedRoom = await prisma.rooms.update({
         where: { id: roomId },
         data: { images: updatedImages },
       });
@@ -477,7 +480,7 @@ class RoomsService {
   /**
    * Delete room image
    */
-  async deleteRoomImage(imageId: string, hostId: string): Promise<void> {
+  async deleteRoomImage(imageId: string, host_id: string): Promise<void> {
     try {
       // For the new schema, imageId is actually the index or URL
       // This is a simplified implementation
@@ -498,13 +501,13 @@ class RoomsService {
    */
   async getFeaturedRooms(limit: number = 50): Promise<any[]> {
     try {
-      const rooms = await prisma.room.findMany({
+      const rooms = await prisma.rooms.findMany({
         where: {
-          isActive: true,
+          is_active: true,
           status: 'PUBLISHED',
         },
         include: {
-          host: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -512,7 +515,7 @@ class RoomsService {
             },
           },
         },
-        orderBy: { avgRating: 'desc' },
+        orderBy: { avg_rating: 'desc' },
         take: limit,
       });
 
@@ -530,7 +533,7 @@ class RoomsService {
     try {
       // Since amenities are now stored as arrays in rooms, 
       // we can aggregate unique amenities from all rooms
-      const rooms = await prisma.room.findMany({
+      const rooms = await prisma.rooms.findMany({
         select: { amenities: true },
         where: {
           status: 'PUBLISHED',

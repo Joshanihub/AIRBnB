@@ -801,7 +801,7 @@ export const AIPropertyDashboard = ({ propertyId, style }) => {
       
       {isProcessing && (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.loadingText}>AI Analysis in Progress...</Text>
         </View>
       )}

@@ -22,18 +22,18 @@ interface ChangePasswordResult {
  * Requires verification of current password
  */
 export async function changePassword(
-  userId: string,
+  user_id: string,
   currentPassword: string,
   newPassword: string,
   userEmail: string
 ): Promise<ChangePasswordResult> {
   try {
-    logger.info(`[PASSWORD_CHANGE] Attempt for user ${userId}`);
+    logger.info(`[PASSWORD_CHANGE] Attempt for user ${user_id}`);
 
     // Validate new password strength
     const validation = validatePassword(newPassword);
     if (!validation.isValid) {
-      logger.warn(`[PASSWORD_CHANGE] Weak password for ${userId}: ${validation.error}`);
+      logger.warn(`[PASSWORD_CHANGE] Weak password for ${user_id}: ${validation.error}`);
       return {
         success: false,
         message: validation.error || 'Password does not meet strength requirements',
@@ -41,22 +41,22 @@ export async function changePassword(
     }
 
     // Verify current password
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { passwordHash: true },
+    const user = await prisma.users.findUnique({
+      where: { id: user_id },
+      select: { password_hash: true },
     });
 
-    if (!user || !user.passwordHash) {
-      logger.warn(`[PASSWORD_CHANGE] User ${userId} not found or has no password`);
+    if (!user || !user.password_hash) {
+      logger.warn(`[PASSWORD_CHANGE] User ${user_id} not found or has no password`);
       return {
         success: false,
         message: 'Current password is incorrect',
       };
     }
 
-    const isValid = await authService.verifyPassword(currentPassword, user.passwordHash);
+    const isValid = await authService.verifyPassword(currentPassword, user.password_hash);
     if (!isValid) {
-      logger.warn(`[PASSWORD_CHANGE] Current password verification failed for ${userId}`);
+      logger.warn(`[PASSWORD_CHANGE] Current password verification failed for ${user_id}`);
       return {
         success: false,
         message: 'Current password is incorrect',
@@ -64,22 +64,22 @@ export async function changePassword(
     }
 
     // Update password
-    await authService.updatePassword(userId, currentPassword, newPassword);
+    await authService.updatePassword(user_id, currentPassword, newPassword);
 
     // Log the password change action
-    await logPasswordChange(userId, 'password_changed', userEmail);
+    await logPasswordChange(user_id, 'password_changed', userEmail);
 
     // Send notification email
     await sendPasswordChangeEmail(userEmail);
 
-    logger.info(`[PASSWORD_CHANGE] ✓ Password successfully changed for user ${userId}`);
+    logger.info(`[PASSWORD_CHANGE] ✓ Password successfully changed for user ${user_id}`);
 
     return {
       success: true,
       message: 'Password changed successfully. Please log in again.',
     };
   } catch (error) {
-    logger.error(`[PASSWORD_CHANGE] Unexpected error for ${userId}:`, error);
+    logger.error(`[PASSWORD_CHANGE] Unexpected error for ${user_id}:`, error);
     return {
       success: false,
       message: 'An unexpected error occurred. Please try again.',
@@ -96,7 +96,7 @@ export async function requestPasswordReset(email: string): Promise<ChangePasswor
     logger.info(`[PASSWORD_RESET_REQUEST] Initiated for email: ${email}`);
 
     // Check if user exists
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { email },
     });
 
@@ -114,11 +114,11 @@ export async function requestPasswordReset(email: string): Promise<ChangePasswor
     const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour
 
     // Store token in database
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: user.id },
       data: {
-        resetToken: resetToken,
-        resetTokenExpiry: resetTokenExpiry,
+        reset_token: resetToken,
+        reset_token_expiry: resetTokenExpiry,
       },
     });
 
@@ -174,10 +174,10 @@ export async function resetPasswordWithToken(
     }
 
     // Find user with this token
-    const user = await prisma.user.findFirst({
+    const user = await prisma.users.findFirst({
       where: {
-        resetToken: token,
-        resetTokenExpiry: {
+        reset_token: token,
+        reset_token_expiry: {
           gt: new Date(), // Token must not be expired
         },
       },
@@ -194,11 +194,11 @@ export async function resetPasswordWithToken(
     // Reset password and clear token
     await authService.resetPassword(user.id, newPassword);
 
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: user.id },
       data: {
-        resetToken: null,
-        resetTokenExpiry: null,
+        reset_token: null,
+        reset_token_expiry: null,
       },
     });
 
@@ -225,19 +225,19 @@ export async function resetPasswordWithToken(
  * User will receive email with reset link
  */
 export async function adminResetUserPassword(
-  userId: string,
+  user_id: string,
   userEmail: string,
   adminId: string
 ): Promise<ChangePasswordResult> {
   try {
-    logger.info(`[ADMIN_PASSWORD_RESET] Initiated by admin ${adminId} for user ${userId}`);
+    logger.info(`[ADMIN_PASSWORD_RESET] Initiated by admin ${adminId} for user ${user_id}`);
 
     // Trigger the normal password reset flow
     const result = await requestPasswordReset(userEmail);
 
     if (result.success) {
       // Log the admin action
-      await logPasswordChange(userId, 'admin_reset_requested', userEmail, adminId);
+      await logPasswordChange(user_id, 'admin_reset_requested', userEmail, adminId);
       logger.info(`[ADMIN_PASSWORD_RESET] ✓ Reset email sent to ${userEmail}`);
     }
 
@@ -246,7 +246,7 @@ export async function adminResetUserPassword(
       message: result.success ? 'Password reset email sent to user' : 'Failed to send password reset email',
     };
   } catch (error) {
-    logger.error(`[ADMIN_PASSWORD_RESET] Error for ${userId}:`, error);
+    logger.error(`[ADMIN_PASSWORD_RESET] Error for ${user_id}:`, error);
     return {
       success: false,
       message: 'An unexpected error occurred',
@@ -258,22 +258,22 @@ export async function adminResetUserPassword(
  * Log password change action to audit log
  */
 async function logPasswordChange(
-  userId: string,
+  user_id: string,
   action: 'password_changed' | 'admin_reset_requested' | 'password_reset_completed',
   userEmail: string,
   performedBy?: string
 ) {
   try {
-    await prisma.auditLog.create({
+    await prisma.audit_logs.create({
       data: {
-        userId: userId,
+        user_id: user_id,
         action,
         details: {
           email: userEmail,
           timestamp: new Date().toISOString(),
-          performedBy: performedBy || userId,
+          performedBy: performedBy || user_id,
         },
-        createdAt: new Date(),
+        created_at: new Date(),
       },
     });
   } catch (error) {

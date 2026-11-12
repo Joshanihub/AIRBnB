@@ -32,10 +32,10 @@ export class HostService {
     const yearStart = new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1);
 
     // Get all completed bookings for the host's properties
-    const bookings = await prisma.booking.findMany({
+    const bookings = await prisma.bookings.findMany({
       where: {
         status: 'COMPLETED',
-        createdAt: {
+        created_at: {
           gte: yearStart
         },
         room: {
@@ -44,25 +44,25 @@ export class HostService {
       },
       select: {
         id: true,
-        totalPrice: true,
+        total_price: true,
         status: true,
-        createdAt: true,
-        checkIn: true,
-        checkOut: true,
+        created_at: true,
+        check_in: true,
+        check_out: true,
         room: {
           select: {
             id: true,
-            hostId: true
+            host_id: true
           }
         }
       }
     });
 
     // Calculate totals
-    const totalEarnings = bookings.reduce((sum, b) => sum + Number(b.totalPrice) / 100, 0) || 0;
+    const totalEarnings = bookings.reduce((sum, b) => sum + Number(b.total_price) / 100, 0) || 0;
     const thisMonthEarnings = bookings
-      .filter(b => b.createdAt >= monthStart)
-      .reduce((sum, b) => sum + Number(b.totalPrice) / 100, 0) || 0;
+      .filter(b => b.created_at >= monthStart)
+      .reduce((sum, b) => sum + Number(b.total_price) / 100, 0) || 0;
 
     // Get pending payouts
     const payouts = await prisma.payout.findMany({
@@ -81,7 +81,7 @@ export class HostService {
         status: 'completed'
       },
       orderBy: {
-        createdAt: 'desc'
+        created_at: 'desc'
       }
     });
 
@@ -92,8 +92,8 @@ export class HostService {
       const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1);
 
       const monthBookings = bookings
-        .filter(b => b.createdAt >= monthDate && b.createdAt < monthEnd)
-        .reduce((sum, b) => sum + Number(b.totalPrice) / 100, 0) || 0;
+        .filter(b => b.created_at >= monthDate && b.created_at < monthEnd)
+        .reduce((sum, b) => sum + Number(b.total_price) / 100, 0) || 0;
 
       revenueByMonth.push({
         month: monthDate.toLocaleString('en-US', { month: 'short' }),
@@ -106,7 +106,7 @@ export class HostService {
       currentBalance: Math.round((totalEarnings - pendingPayouts) * 100),
       thisMonthEarnings: Math.round(thisMonthEarnings * 100),
       pendingPayouts: Math.round(pendingPayouts * 100),
-      lastPayoutDate: lastPayout?.createdAt || null,
+      lastPayoutDate: lastPayout?.created_at || null,
       revenueByMonth
     };
   }
@@ -117,7 +117,7 @@ export class HostService {
   static async getPayouts(hostId: string, limit: number = 20) {
     const data = await prisma.payout.findMany({
       where: { hostId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { created_at: 'desc' },
       take: limit
     });
 
@@ -146,7 +146,7 @@ export class HostService {
       id: perm.coHostId,
       name: perm.coHost?.name || 'Unknown',
       email: perm.coHost?.email,
-      joinDate: perm.createdAt,
+      joinDate: perm.created_at,
       status: 'active',
       permissions: {
         manageBookings: perm.canManageBookings,
@@ -163,7 +163,7 @@ export class HostService {
   static async getCoHostInvitations(hostId: string) {
     const data = await prisma.coHostInvitation.findMany({
       where: { hostId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { created_at: 'desc' }
     });
 
     return data || [];
@@ -214,7 +214,7 @@ export class HostService {
 
     await prisma.coHostPermission.create({
       data: {
-        hostId: invitation.hostId,
+        host_id: invitation.host_id,
         coHostId,
         canManageBookings: permissions.manageBookings,
         canManagePricing: permissions.viewAnalytics,
@@ -303,7 +303,7 @@ export class HostService {
    * Get properties for a host
    */
   static async getHostProperties(hostId: string) {
-    const data = await prisma.room.findMany({
+    const data = await prisma.rooms.findMany({
       where: { hostId },
       include: {
         reviews: {
@@ -312,7 +312,7 @@ export class HostService {
           }
         }
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { created_at: 'desc' }
     });
 
     // Process formatting similar to the frontend's expected properties format
@@ -328,7 +328,7 @@ export class HostService {
    */
   static async getSmartPricingSuggestion(hostId: string, propertyId: string) {
     // 1. Verify ownership and get property data
-    const room = await prisma.room.findUnique({
+    const room = await prisma.rooms.findUnique({
       where: { id: propertyId },
       select: {
         id: true,
@@ -339,7 +339,7 @@ export class HostService {
         bedrooms: true,
         amenities: true,
         category: true,
-        hostId: true
+        host_id: true
       }
     });
 
@@ -347,7 +347,7 @@ export class HostService {
       throw new Error('Property not found');
     }
 
-    if (room.hostId !== hostId) {
+    if (room.host_id !== hostId) {
       throw new Error('Unauthorized: You do not own this property');
     }
 
@@ -371,7 +371,7 @@ export class HostService {
    * Get AI-powered optimization tips for a host's property listing
    */
   static async getOptimizationTips(hostId: string, propertyId: string) {
-    const room = await prisma.room.findUnique({
+    const room = await prisma.rooms.findUnique({
       where: { id: propertyId },
       include: {
         reviews: { select: { id: true } }
@@ -379,7 +379,7 @@ export class HostService {
     });
 
     if (!room) throw new Error('Property not found');
-    if (room.hostId !== hostId) throw new Error('Unauthorized: You do not own this property');
+    if (room.host_id !== hostId) throw new Error('Unauthorized: You do not own this property');
 
     const { aiService } = await import('./ai.service.js');
 

@@ -5,7 +5,8 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { debounce } from 'lodash';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';import { Colors } from '../../constants/colors';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { Colors } from '../../constants/colors';
 
 
 // =============================================================================
@@ -539,9 +540,8 @@ export const AISearchInput = ({
         value={query}
         onChangeText={search}
         onFocus={() => setIsFocused(true)}
-        onBlur={() => setTimeout(() => setIsFocused(false), 200)}
         placeholder={placeholder}
-        placeholderTextColor=Colors.gray400
+        placeholderTextColor={Colors.gray400}
         returnKeyType="search"
         onSubmitEditing={() => handleSearch(query)}
       />

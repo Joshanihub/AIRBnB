@@ -552,7 +552,7 @@ export const AIDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="small" color=Colors.info />
+          <ActivityIndicator size="small" color={Colors.info} />
           <Text style={styles.processingText}>AI Processing...</Text>
         </View>
       )}

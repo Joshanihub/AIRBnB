@@ -1,5 +1,6 @@
 import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
+import crypto from 'crypto';
 
 class SubscriptionsService {
   /**
@@ -24,9 +25,9 @@ class SubscriptionsService {
    */
   async getCurrentSubscription(userId: string): Promise<any> {
     try {
-      const data = await prisma.subscription.findUnique({
+      const data = await prisma.subscriptions.findUnique({
         where: {
-          userId,
+          user_id: userId,
           status: 'ACTIVE'
         }
       });
@@ -54,8 +55,8 @@ class SubscriptionsService {
 
       const limit = subscription?.planId ? planLimits[subscription.planId] || 1 : 1;
 
-      const count = await prisma.room.count({
-        where: { hostId: userId }
+      const count = await prisma.rooms.count({
+        where: { host_id: userId }
       });
 
       return {
@@ -76,18 +77,21 @@ class SubscriptionsService {
     try {
       // In a real M-Pesa flow, this would trigger STK Push
       // For now, we do a direct ledger update
-      const data = await prisma.subscription.upsert({
-        where: { userId },
+      const data = await prisma.subscriptions.upsert({
+        where: { user_id: userId },
         update: {
           plan: planId as any,
           status: 'ACTIVE',
-          updatedAt: new Date()
+          updated_at: new Date()
         },
         create: {
-          userId,
+          id: crypto.randomUUID(),
+          user_id: userId,
           plan: planId as any,
           status: 'ACTIVE',
-          startDate: new Date()
+          start_date: new Date(),
+          created_at: new Date(),
+          updated_at: new Date()
         }
       });
 
@@ -103,18 +107,21 @@ class SubscriptionsService {
    */
   async downgrade(userId: string, planId: string): Promise<any> {
     try {
-      const data = await prisma.subscription.upsert({
-        where: { userId },
+      const data = await prisma.subscriptions.upsert({
+        where: { user_id: userId },
         update: {
           plan: planId as any,
           status: 'ACTIVE', // Or pending next billing cycle
-          updatedAt: new Date()
+          updated_at: new Date()
         },
         create: {
-          userId,
+          id: crypto.randomUUID(),
+          user_id: userId,
           plan: planId as any,
           status: 'ACTIVE',
-          startDate: new Date()
+          start_date: new Date(),
+          created_at: new Date(),
+          updated_at: new Date()
         }
       });
 
@@ -130,11 +137,11 @@ class SubscriptionsService {
    */
   async cancel(userId: string): Promise<any> {
     try {
-      const data = await prisma.subscription.update({
-        where: { userId },
+      const data = await prisma.subscriptions.update({
+        where: { user_id: userId },
         data: {
           status: 'CANCELLED',
-          updatedAt: new Date()
+          updated_at: new Date()
         }
       });
 
@@ -150,11 +157,11 @@ class SubscriptionsService {
    */
   async resume(userId: string): Promise<any> {
     try {
-      const data = await prisma.subscription.update({
-        where: { userId },
+      const data = await prisma.subscriptions.update({
+        where: { user_id: userId },
         data: {
           status: 'ACTIVE',
-          updatedAt: new Date()
+          updated_at: new Date()
         }
       });
 

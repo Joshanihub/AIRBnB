@@ -24,7 +24,7 @@ class ExperiencesService {
   async getExperiences(filters: ExperienceFilters, pagination: Pagination) {
     try {
       const where: any = {
-        isActive: true,
+        is_active: true,
       };
 
       // Apply filters
@@ -49,12 +49,12 @@ class ExperiencesService {
         }
       }
 
-      const experiences = await prisma.experience.findMany({
+      const experiences = await prisma.experiences.findMany({
         where,
         take: pagination.limit,
         skip: pagination.offset,
         orderBy: {
-          createdAt: 'desc',
+          created_at: 'desc',
         },
       });
 
@@ -70,10 +70,10 @@ class ExperiencesService {
    */
   async getExperienceById(id: string) {
     try {
-      const experience = await prisma.experience.findFirst({
+      const experience = await prisma.experiences.findFirst({
         where: {
           id,
-          isActive: true,
+          is_active: true,
         },
       });
 
@@ -89,14 +89,14 @@ class ExperiencesService {
    */
   async getFeaturedExperiences(limit: number = 8) {
     try {
-      const experiences = await prisma.experience.findMany({
+      const experiences = await prisma.experiences.findMany({
         where: {
-          isActive: true,
+          is_active: true,
           isFeatured: true,
         },
         take: limit,
         orderBy: {
-          createdAt: 'desc',
+          created_at: 'desc',
         },
       });
 

@@ -25,15 +25,15 @@ class FavoritesService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       // Format response to match frontend expectations
       return savedRooms.map((savedRoom: any) => ({
         id: savedRoom.id,
-        user_id: savedRoom.userId,
+        user_id: savedRoom.user_id,
         type: 'room',
-        item_id: savedRoom.roomId,
+        item_id: savedRoom.room_id,
         item: {
           id: savedRoom.room.id,
           title: savedRoom.room.title,
@@ -49,7 +49,7 @@ class FavoritesService {
             is_primary: idx === 0,
           })),
         },
-        created_at: savedRoom.createdAt.toISOString(),
+        created_at: savedRoom.created_at.toISOString(),
       }));
     } catch (err) {
       logger.error(`Get favorites failed: ${err}`);
@@ -69,7 +69,7 @@ class FavoritesService {
       const savedRoom = await prisma.savedRoom.create({
         data: {
           userId,
-          roomId: String(itemId),
+          room_id: String(itemId),
         },
       });
 
@@ -92,7 +92,7 @@ class FavoritesService {
       await prisma.savedRoom.deleteMany({
         where: {
           userId,
-          roomId: String(itemId),
+          room_id: String(itemId),
         },
       });
     } catch (err) {

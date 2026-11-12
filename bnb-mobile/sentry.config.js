@@ -1,4 +1,25 @@
 import * as Sentry from "@sentry/react-native";
+import { Platform } from "react-native";
+
+const integrations = [];
+
+// Only add ReactNativeTracing for native platforms (iOS/Android)
+if (Platform.OS !== 'web') {
+  try {
+    integrations.push(
+      new Sentry.ReactNativeTracing({
+        // Track fetch/XHR requests
+        traceFetch: true,
+        traceXHR: true,
+        
+        // Track user interactions
+        enableUserInteractionTracing: true,
+      })
+    );
+  } catch (error) {
+    console.warn('Failed to initialize Sentry tracing:', error);
+  }
+}
 
 Sentry.init({
   dsn: "https://7b7870247500f236d810d780d3b1c885@o4512356496965632.ingest.de.sentry.io/4512356601430096",
@@ -15,8 +36,8 @@ Sentry.init({
 
   environment: __DEV__ ? "development" : "production",
 
-  // Enables native crash reporting
-  enableNative: true,
+  // Enables native crash reporting (only for native platforms)
+  enableNative: Platform.OS !== 'web',
   
   // Enables Auto Session Tracking
   // Set to false to disable tracking
@@ -26,19 +47,7 @@ Sentry.init({
   sessionTrackingIntervalMillis: 30000,
 
   // Enable capture of console logs
-  integrations: [
-    new Sentry.ReactNativeTracing({
-      // Set tracing to track app performance
-      routingInstrumentation: new Sentry.RoutingInstrumentation(),
-      
-      // Track fetch/XHR requests
-      traceFetch: true,
-      traceXHR: true,
-      
-      // Track user interactions
-      enableUserInteractionTracing: true,
-    }),
-  ],
+  integrations,
 });
 
 export default Sentry;

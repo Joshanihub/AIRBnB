@@ -36,15 +36,15 @@ class UsersService {
       phone: data.phone || '',
       profile_picture_url: data.avatar || '',
       role: data.role,
-      is_active: data.isActive ?? true,
+      is_active: data.is_active ?? true,
       two_factor_enabled: false, // Can be added to schema later
-      created_at: data.createdAt?.toISOString() || new Date().toISOString(),
+      created_at: data.created_at?.toISOString() || new Date().toISOString(),
     };
   }
 
   async getUserProfile(userId: string): Promise<UserProfile | null> {
     try {
-      const user = await prisma.user.findUnique({
+      const user = await prisma.users.findUnique({
         where: { id: userId },
         select: {
           id: true,
@@ -53,8 +53,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
 
@@ -72,7 +72,7 @@ class UsersService {
 
   async getUserByEmail(email: string): Promise<UserProfile | null> {
     try {
-      const user = await prisma.user.findUnique({
+      const user = await prisma.users.findUnique({
         where: { email },
         select: {
           id: true,
@@ -81,8 +81,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
 
@@ -104,13 +104,13 @@ class UsersService {
         throw new Error('Name must be at least 2 characters');
       }
 
-      const updateData: any = { updatedAt: new Date() };
+      const updateData: any = { updated_at: new Date() };
 
       if (updates.name !== undefined) updateData.name = updates.name;
       if (updates.phone !== undefined) updateData.phone = updates.phone;
       if (updates.profile_picture_url !== undefined) updateData.avatar = updates.profile_picture_url;
 
-      const user = await prisma.user.update({
+      const user = await prisma.users.update({
         where: { id: userId },
         data: updateData,
         select: {
@@ -120,8 +120,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
 
@@ -146,9 +146,9 @@ class UsersService {
 
   async updateLastLogin(userId: string): Promise<void> {
     try {
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: userId },
-        data: { lastLoginAt: new Date() },
+        data: { last_login_at: new Date() },
       });
       logger.debug(`Last login updated for user: ${userId}`);
     } catch (error) {
@@ -158,9 +158,9 @@ class UsersService {
 
   async deactivateAccount(userId: string): Promise<boolean> {
     try {
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: userId },
-        data: { isActive: false },
+        data: { is_active: false },
       });
       logger.info(`Account deactivated: user_id=${userId}`);
       return true;
@@ -173,12 +173,12 @@ class UsersService {
   async getUserStats(userId: string): Promise<any> {
     try {
       const [bookingsAsGuest, rooms] = await Promise.all([
-        prisma.booking.findMany({
-          where: { guestId: userId },
+        prisma.bookings.findMany({
+          where: { guest_id: userId },
           select: { id: true, status: true },
         }),
-        prisma.room.findMany({
-          where: { hostId: userId },
+        prisma.rooms.findMany({
+          where: { host_id: userId },
           select: { id: true },
         }),
       ]);
@@ -201,7 +201,7 @@ class UsersService {
 
   async upgradeToHost(userId: string, businessName: string, businessPhone: string): Promise<UserProfile | null> {
     try {
-      const user = await prisma.user.update({
+      const user = await prisma.users.update({
         where: { id: userId },
         data: { role: Role.HOST },
         select: {
@@ -211,8 +211,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
 
@@ -226,7 +226,7 @@ class UsersService {
 
   async searchUsers(query: string, limit: number = 20, offset: number = 0): Promise<UserProfile[]> {
     try {
-      const users = await prisma.user.findMany({
+      const users = await prisma.users.findMany({
         where: query ? {
           OR: [
             { name: { contains: query, mode: 'insensitive' } },
@@ -241,8 +241,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
         take: limit,
         skip: offset,
@@ -268,9 +268,9 @@ class UsersService {
       }
 
       if (filters?.status === 'active') {
-        where.isActive = true;
+        where.is_active = true;
       } else if (filters?.status === 'inactive') {
-        where.isActive = false;
+        where.is_active = false;
       }
 
       if (filters?.search) {
@@ -281,8 +281,8 @@ class UsersService {
       }
 
       const [total, users] = await Promise.all([
-        prisma.user.count({ where }),
-        prisma.user.findMany({
+        prisma.users.count({ where }),
+        prisma.users.findMany({
           where,
           select: {
             id: true,
@@ -291,10 +291,10 @@ class UsersService {
             phone: true,
             avatar: true,
             role: true,
-            isActive: true,
-            createdAt: true,
+            is_active: true,
+            created_at: true,
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { created_at: 'desc' },
           take: limit,
           skip: offset,
         }),
@@ -311,7 +311,7 @@ class UsersService {
   }
 
   async adminUpdateUser(
-    userId: string,
+    user_id: string,
     updates: {
       role?: string;
       is_active?: boolean;
@@ -321,15 +321,15 @@ class UsersService {
     },
   ): Promise<UserProfile | null> {
     try {
-      const updateData: any = { updatedAt: new Date() };
+      const updateData: any = { updated_at: new Date() };
 
       if (updates.role) updateData.role = updates.role as Role;
-      if (updates.is_active !== undefined) updateData.isActive = updates.is_active;
+      if (updates.is_active !== undefined) updateData.is_active = updates.is_active;
       if (updates.name) updateData.name = updates.name;
       if (updates.phone) updateData.phone = updates.phone;
 
-      const user = await prisma.user.update({
-        where: { id: userId },
+      const user = await prisma.users.update({
+        where: { id: user_id },
         data: updateData,
         select: {
           id: true,
@@ -338,12 +338,12 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
 
-      logger.info(`User updated: user_id=${userId}`);
+      logger.info(`User updated: user_id=${user_id}`);
       return this.formatProfile(user);
     } catch (error) {
       logger.error(`Exception in adminUpdateUser: ${error}`);
@@ -377,9 +377,9 @@ class UsersService {
 
   async adminDeactivateUser(userId: string): Promise<{ success: boolean; message: string }> {
     try {
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: userId },
-        data: { isActive: false },
+        data: { is_active: false },
       });
       return { success: true, message: `User ${userId} has been deactivated.` };
     } catch (error) {
@@ -390,9 +390,9 @@ class UsersService {
 
   async adminReactivateUser(userId: string): Promise<UserProfile | null> {
     try {
-      const user = await prisma.user.update({
+      const user = await prisma.users.update({
         where: { id: userId },
-        data: { isActive: true },
+        data: { is_active: true },
         select: {
           id: true,
           name: true,
@@ -400,8 +400,8 @@ class UsersService {
           phone: true,
           avatar: true,
           role: true,
-          isActive: true,
-          createdAt: true,
+          is_active: true,
+          created_at: true,
         },
       });
       logger.info(`User reactivated: ${userId}`);

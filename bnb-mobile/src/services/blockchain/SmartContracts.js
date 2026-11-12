@@ -719,7 +719,7 @@ export const SmartContractDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Smart Contracts</Text>
         <View style={styles.statusBadge}>
-          <Activity size={16} color=Colors.success />
+          <Activity size={16} color={Colors.success} />
           <Text style={styles.statusText}>Active</Text>
         </View>
       </View>
@@ -769,7 +769,7 @@ export const SmartContractDashboard = ({ style }) => {
               style={styles.executeButton}
               onPress={() => handleExecuteContract(contract.id)}
             >
-              <Play size={16} color=Colors.white />
+              <Play size={16} color={Colors.white} />
               <Text style={styles.executeButtonText}>Execute</Text>
             </TouchableOpacity>
           </View>
@@ -832,7 +832,7 @@ export const SmartContractDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}

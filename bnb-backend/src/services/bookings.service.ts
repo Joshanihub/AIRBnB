@@ -21,7 +21,7 @@ class BookingsService {
   /**
    * Calculate number of nights between two dates
    */
-  private calculateNights(checkIn: Date, checkOut: Date): number {
+  private calculateNights(checkIn: Date, check_out: Date): number {
     const time = checkOut.getTime() - checkIn.getTime();
     const nights = Math.ceil(time / (1000 * 60 * 60 * 24));
     return Math.max(nights, 1);
@@ -31,9 +31,9 @@ class BookingsService {
    * Check if room is available for the given dates
    */
   async checkAvailability(
-    roomId: string,
-    checkIn: string,
-    checkOut: string,
+    room_id: string,
+    check_in: string,
+    check_out: string,
     excludeBookingId?: string
   ): Promise<boolean> {
     try {
@@ -59,20 +59,20 @@ class BookingsService {
         whereClause.id = { not: excludeBookingId };
       }
 
-      const conflictingBookings = await prisma.booking.findMany({
+      const conflictingBookings = await prisma.bookings.findMany({
         where: whereClause,
         select: {
           id: true,
-          checkIn: true,
-          checkOut: true,
+          check_in: true,
+          check_out: true,
           status: true,
         },
       });
 
       // Check for date overlaps
       for (const booking of conflictingBookings || []) {
-        const existingCheckIn = new Date(booking.checkIn);
-        const existingCheckOut = new Date(booking.checkOut);
+        const existingCheckIn = new Date(booking.check_in);
+        const existingCheckOut = new Date(booking.check_out);
 
         // If new booking overlaps with existing booking
         if (checkInDate < existingCheckOut && checkOutDate > existingCheckIn) {
@@ -90,15 +90,15 @@ class BookingsService {
   /**
    * Validate room and user existence
    */
-  async validateBookingPrerequisites(roomId: string, userId: string): Promise<Record<string, unknown>> {
+  async validateBookingPrerequisites(roomId: string, user_id: string): Promise<Record<string, unknown>> {
     try {
       // Check if room exists and is published
-      const room = await prisma.room.findUnique({
+      const room = await prisma.rooms.findUnique({
         where: { id: roomId },
         select: {
           id: true,
           status: true,
-          hostId: true,
+          host_id: true,
           pricePerNight: true,
         },
       });
@@ -112,12 +112,12 @@ class BookingsService {
       }
 
       // Cannot book own room
-      if (room.hostId === userId) {
+      if (room.host_id === userId) {
         throw new Error('You cannot book your own listing');
       }
 
       // Check if user exists
-      const user = await prisma.user.findUnique({
+      const user = await prisma.users.findUnique({
         where: { id: userId },
         select: { id: true, role: true },
       });
@@ -204,15 +204,15 @@ class BookingsService {
       }
 
       // Create booking
-      const booking = await prisma.booking.create({
+      const booking = await prisma.bookings.create({
         data: {
-          guestId: input.user_id,
-          roomId: input.room_id,
-          hostId: room.hostId as string,
-          checkIn: checkInDate,
-          checkOut: checkOutDate,
+          guest_id: input.user_id,
+          room_id: input.room_id,
+          host_id: room.host_id as string,
+          check_in: checkInDate,
+          check_out: checkOutDate,
           status: 'PENDING',
-          totalPrice: serverTotalPrice,
+          total_price: serverTotalPrice,
           guests: input.guests_count || 1,
           currency: input.currency || 'KES',
         },
@@ -221,7 +221,7 @@ class BookingsService {
       logger.info(`Booking created: ID=${booking.id}, User=${input.user_id}, Room=${input.room_id}`);
 
       // Fire-and-forget: notify the host about the new booking
-      const hostId = room.hostId as string;
+      const hostId = room.host_id as string;
       if (hostId) {
         notificationsService.createNotification({
           user_id: hostId,
@@ -246,7 +246,7 @@ class BookingsService {
    */
   async getBooking(bookingId: string): Promise<Record<string, unknown>> {
     try {
-      const booking = await prisma.booking.findUnique({
+      const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
         include: {
           guest: {
@@ -289,14 +289,14 @@ class BookingsService {
   async getUserBookings(userId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
       const whereClause: any = {
-        guestId: userId,
+        guest_id: userId,
       };
 
       if (status) {
         whereClause.status = status.toUpperCase() as any;
       }
 
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: whereClause,
         include: {
           room: {
@@ -313,11 +313,11 @@ class BookingsService {
             select: {
               id: true,
               status: true,
-              createdAt: true,
+              created_at: true,
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return bookings as unknown as Record<string, unknown>[];
@@ -342,13 +342,13 @@ class BookingsService {
         whereClause.status = status.toUpperCase() as any;
       }
 
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: whereClause,
         include: {
           room: {
             select: {
               id: true,
-              hostId: true,
+              host_id: true,
             },
           },
           guest: {
@@ -364,11 +364,11 @@ class BookingsService {
             select: {
               id: true,
               status: true,
-              createdAt: true,
+              created_at: true,
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return bookings as unknown as Record<string, unknown>[];
@@ -391,15 +391,15 @@ class BookingsService {
       }
 
       // Get current booking to validate ownership if needed
-      const booking = await prisma.booking.findUnique({
+      const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
         select: {
           id: true,
-          guestId: true,
-          roomId: true,
+          guest_id: true,
+          room_id: true,
           status: true,
           room: {
-            select: { hostId: true },
+            select: { host_id: true },
           },
         },
       });
@@ -410,8 +410,8 @@ class BookingsService {
 
       // If userId provided, verify they own this booking or the room
       if (userId) {
-        const isOwner = booking.guestId === userId;
-        const isRoomOwner = booking.room.hostId === userId;
+        const isOwner = booking.guest_id === userId;
+        const isRoomOwner = booking.room.host_id === userId;
 
         if (!isOwner && !isRoomOwner) {
           throw new Error('Unauthorized to update this booking');
@@ -435,7 +435,7 @@ class BookingsService {
         throw new Error(`Booking is in terminal state: ${currentStatus}`);
       }
 
-      const updatedBooking = await prisma.booking.update({
+      const updatedBooking = await prisma.bookings.update({
         where: { id: bookingId },
         data: { status: dbStatus as any },
       });
@@ -454,11 +454,11 @@ class BookingsService {
   async cancelBooking(bookingId: string, userId?: string): Promise<Record<string, unknown>> {
     try {
       // Get current booking
-      const booking = await prisma.booking.findUnique({
+      const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
         select: {
           id: true,
-          guestId: true,
+          guest_id: true,
           status: true,
         },
       });
@@ -468,7 +468,7 @@ class BookingsService {
       }
 
       // Verify ownership
-      if (userId && booking.guestId !== userId) {
+      if (userId && booking.guest_id !== userId) {
         throw new Error('Unauthorized to cancel this booking');
       }
 
@@ -490,19 +490,19 @@ class BookingsService {
   async getBookingsByDateRange(startDate: string, endDate: string, roomId?: string): Promise<Record<string, unknown>[]> {
     try {
       const whereClause: any = {
-        createdAt: {
+        created_at: {
           gte: new Date(startDate),
           lte: new Date(endDate),
         },
       };
 
       if (roomId) {
-        whereClause.roomId = roomId;
+        whereClause.room_id = roomId;
       }
 
-      const bookings = await prisma.booking.findMany({
+      const bookings = await prisma.bookings.findMany({
         where: whereClause,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return bookings as unknown as Record<string, unknown>[];

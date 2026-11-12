@@ -1,7 +1,46 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { prisma } from './prisma.service.js';
 import { Role } from '../generated/prisma/index.js';
+import logger from '../utils/logger.js';
+
+/**
+ * Hash a refresh token for secure storage
+ * Uses SHA-256 first to handle bcrypt's 72-byte input limit with long JWTs
+ */
+function hashRefreshToken(token: string): Promise<string> {
+  // SHA-256 the token first to ensure full uniqueness is captured
+  // (bcrypt only uses first 72 bytes, but JWTs are 200+ bytes with unique data at the end)
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  // Now bcrypt the SHA-256 hash
+  return bcrypt.hash(tokenHash, SALT_ROUNDS);
+}
+
+/**
+ * Compare a refresh token against a stored hash
+ * Uses SHA-256 first to match the storage format
+ */
+function compareRefreshToken(token: string, hash: string): Promise<boolean> {
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  return bcrypt.compare(tokenHash, hash);
+}
+
+/**
+ * Hash a password reset token for secure storage
+ * Uses SHA-256 to create a fixed-length hash (no bcrypt needed for URL tokens)
+ */
+function hashResetToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/**
+ * Compare a reset token against a stored hash
+ */
+function compareResetToken(token: string, hash: string): boolean {
+  const tokenHash = hashResetToken(token);
+  return tokenHash === hash;
+}
 
 const SALT_ROUNDS = 10;
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret';
@@ -10,7 +49,7 @@ const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY = '7d';
 
 export interface TokenPayload {
-  userId: string;
+  user_id: string;
   email: string;
   role: Role;
 }
@@ -45,9 +84,80 @@ class AuthService {
    */
   generateTokens(payload: TokenPayload): AuthTokens {
     const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRY });
-    const refreshToken = jwt.sign(payload, REFRESH_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRY });
+
+    // Add unique jti (JWT ID) to refresh token to ensure each token is unique
+    // Note: JWT will automatically add iat (issued at) in seconds
+    const refreshPayload = {
+      ...payload,
+      jti: crypto.randomUUID(), // Unique identifier for this specific token
+    };
+    const refreshToken = jwt.sign(refreshPayload, REFRESH_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRY });
 
     return { accessToken, refreshToken };
+  }
+
+  /**
+   * Generate JWT tokens and create session in database
+   * Used for web and mobile authentication
+   */
+  async generateTokensWithSession(
+    payload: TokenPayload,
+    userAgent?: string,
+    ipAddress?: string
+  ): Promise<AuthTokens> {
+    const tokens = this.generateTokens(payload);
+
+    // Calculate expiry (7 days from now)
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+
+    // Hash refresh token before storing (SHA-256 + bcrypt to handle JWT length)
+    const refreshTokenHash = await hashRefreshToken(tokens.refreshToken);
+
+    // Create session in database
+    await prisma.sessions.create({
+      data: {
+        user_id: payload.user_id,
+        refresh_token: refreshTokenHash,
+        user_agent: userAgent || null,
+        ip_address: ipAddress || null,
+        expires_at: expiresAt,
+      },
+    });
+
+    return tokens;
+  }
+
+  /**
+   * Revoke a session by refresh token
+   * Used during logout
+   */
+  async revokeSession(refreshToken: string): Promise<void> {
+    try {
+      const payload = this.verifyRefreshToken(refreshToken);
+
+      // Find all sessions for this user
+      const sessions = await prisma.sessions.findMany({
+        where: {
+          user_id: payload.user_id,
+        },
+      });
+
+      // Check which session matches this refresh token
+      for (const session of sessions) {
+        const matches = await compareRefreshToken(refreshToken, session.refresh_token);
+        if (matches) {
+          await prisma.sessions.delete({
+            where: { id: session.id },
+          });
+          return;
+        }
+      }
+
+      // Session not found - silently succeed (already logged out)
+    } catch (error) {
+      logger.warn('Session revocation attempted with invalid token');
+    }
   }
 
   /**
@@ -69,7 +179,7 @@ class AuthService {
    */
   async register(email: string, password: string, name?: string) {
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.users.findUnique({
       where: { email },
     });
 
@@ -81,26 +191,26 @@ class AuthService {
     const passwordHash = await this.hashPassword(password);
 
     // Create user
-    const user = await prisma.user.create({
+    const user = await prisma.users.create({
       data: {
         email,
-        passwordHash,
+        password_hash: passwordHash,
         name: name || email.split('@')[0],
         role: Role.CLIENT,
-        emailVerified: false,
+        email_verified: false,
       },
       select: {
         id: true,
         email: true,
         name: true,
         role: true,
-        createdAt: true,
+        created_at: true,
       },
     });
 
     // Generate tokens
     const tokens = this.generateTokens({
-      userId: user.id,
+      user_id: user.id,
       email: user.email,
       role: user.role,
     });
@@ -116,23 +226,23 @@ class AuthService {
    */
   async signIn(email: string, password: string) {
     // Find user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { email },
     });
 
-    if (!user || !user.passwordHash) {
+    if (!user || !user.password_hash) {
       throw new Error('Invalid email or password');
     }
 
     // Verify password
-    const isValid = await this.verifyPassword(password, user.passwordHash);
+    const isValid = await this.verifyPassword(password, user.password_hash);
     if (!isValid) {
       throw new Error('Invalid email or password');
     }
 
     // Generate tokens
     const tokens = this.generateTokens({
-      userId: user.id,
+      user_id: user.id,
       email: user.email,
       role: user.role,
     });
@@ -151,26 +261,84 @@ class AuthService {
 
   /**
    * Refresh access token using refresh token
+   * Validates against stored session and performs atomic token rotation
    */
-  async refreshAccessToken(refreshToken: string) {
+  async refreshAccessToken(refreshToken: string, userAgent?: string, ipAddress?: string) {
     try {
       const payload = this.verifyRefreshToken(refreshToken);
 
-      // Verify user still exists
-      const user = await prisma.user.findUnique({
-        where: { id: payload.userId },
+      // Find all non-expired sessions for this user (OUTSIDE transaction)
+      const sessions = await prisma.sessions.findMany({
+        where: {
+          user_id: payload.user_id,
+          expires_at: { gt: new Date() },
+        },
+      });
+
+      // Find the session that matches this refresh token (CPU-intensive, do OUTSIDE transaction)
+      let matchedSession = null;
+      for (const session of sessions) {
+        const matches = await compareRefreshToken(refreshToken, session.refresh_token);
+        if (matches) {
+          matchedSession = session;
+          break;
+        }
+      }
+
+      if (!matchedSession) {
+        throw new Error('Session not found or expired');
+      }
+
+      // Generate new tokens BEFORE transaction
+      const user = await prisma.users.findUnique({
+        where: { id: payload.user_id },
       });
 
       if (!user) {
         throw new Error('User not found');
       }
 
-      // Generate new tokens
-      return this.generateTokens({
-        userId: user.id,
+      const newTokens = this.generateTokens({
+        user_id: user.id,
         email: user.email,
         role: user.role,
       });
+
+      // Hash new token BEFORE transaction (SHA-256 + bcrypt to handle JWT length)
+      const refreshTokenHash = await hashRefreshToken(newTokens.refreshToken);
+
+      // Now use a fast transaction just for the delete+create atomic operation
+      await prisma.$transaction(async (tx) => {
+        // Verify session still exists and hasn't been used concurrently
+        const currentSession = await tx.sessions.findUnique({
+          where: { id: matchedSession.id },
+        });
+
+        if (!currentSession) {
+          throw new Error('Session was already used or revoked');
+        }
+
+        // Delete the old session FIRST (before creating new one)
+        await tx.sessions.delete({
+          where: { id: matchedSession.id },
+        });
+
+        // Create new session with new token hash
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 7);
+
+        await tx.sessions.create({
+          data: {
+            user_id: payload.user_id,
+            refresh_token: refreshTokenHash,
+            user_agent: userAgent || null,
+            ip_address: ipAddress || null,
+            expires_at: expiresAt,
+          },
+        });
+      });
+
+      return newTokens;
     } catch (error) {
       throw new Error('Invalid refresh token');
     }
@@ -180,7 +348,7 @@ class AuthService {
    * Get user by ID
    */
   async getUserById(userId: string) {
-    return prisma.user.findUnique({
+    return prisma.users.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -189,10 +357,10 @@ class AuthService {
         role: true,
         phone: true,
         avatar: true,
-        emailVerified: true,
-        phoneVerified: true,
-        createdAt: true,
-        updatedAt: true,
+        email_verified: true,
+        phone_verified: true,
+        created_at: true,
+        updated_at: true,
       },
     });
   }
@@ -201,16 +369,16 @@ class AuthService {
    * Update user password
    */
   async updatePassword(userId: string, oldPassword: string, newPassword: string) {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id: userId },
     });
 
-    if (!user || !user.passwordHash) {
+    if (!user || !user.password_hash) {
       throw new Error('User not found');
     }
 
     // Verify old password
-    const isValid = await this.verifyPassword(oldPassword, user.passwordHash);
+    const isValid = await this.verifyPassword(oldPassword, user.password_hash);
     if (!isValid) {
       throw new Error('Invalid current password');
     }
@@ -219,9 +387,9 @@ class AuthService {
     const passwordHash = await this.hashPassword(newPassword);
 
     // Update password
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: { password_hash: passwordHash },
     });
   }
 
@@ -232,9 +400,9 @@ class AuthService {
   async resetPassword(userId: string, newPassword: string) {
     const passwordHash = await this.hashPassword(newPassword);
 
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: { password_hash: passwordHash },
     });
   }
 
@@ -242,9 +410,9 @@ class AuthService {
    * Verify email
    */
   async verifyEmail(userId: string) {
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: userId },
-      data: { emailVerified: true },
+      data: { email_verified: true },
     });
   }
 
@@ -252,11 +420,14 @@ class AuthService {
    * Verify phone
    */
   async verifyPhone(userId: string) {
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: userId },
-      data: { phoneVerified: true },
+      data: { phone_verified: true },
     });
   }
 }
 
 export default new AuthService();
+
+// Export helper functions for reset token handling
+export { hashResetToken, compareResetToken };

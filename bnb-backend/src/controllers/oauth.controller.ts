@@ -55,7 +55,7 @@ export const googleAuth = async (req: Request, res: Response) => {
     const { email, name, picture, sub: googleId } = payload;
 
     // Check if user exists
-    let user = await prisma.user.findUnique({
+    let user = await prisma.users.findUnique({
       where: { email },
       select: {
         id: true,
@@ -63,21 +63,21 @@ export const googleAuth = async (req: Request, res: Response) => {
         name: true,
         avatar: true,
         role: true,
-        isActive: true,
-        emailVerified: true,
-        createdAt: true,
+        is_active: true,
+        email_verified: true,
+        created_at: true,
       },
     });
 
     // Create new user if doesn't exist
     if (!user) {
-      user = await prisma.user.create({
+      user = await prisma.users.create({
         data: {
           email,
           name: name || email.split('@')[0],
           avatar: picture,
           role: Role.CLIENT,
-          emailVerified: true, // Email is verified by Google
+          email_verified: true, // Email is verified by Google
           // Note: No password for OAuth users
         },
         select: {
@@ -86,23 +86,23 @@ export const googleAuth = async (req: Request, res: Response) => {
           name: true,
           avatar: true,
           role: true,
-          isActive: true,
-          emailVerified: true,
-          createdAt: true,
+          is_active: true,
+          email_verified: true,
+          created_at: true,
         },
       });
 
       logger.info(`New user created via Google OAuth: ${email}`);
     } else {
       // Update last login
-      await prisma.user.update({
+      await prisma.users.update({
         where: { id: user.id },
-        data: { lastLoginAt: new Date() },
+        data: { last_login_at: new Date() },
       });
     }
 
     // Check if user is active
-    if (!user.isActive) {
+    if (!user.is_active) {
       return res.status(403).json({
         success: false,
         message: 'Account is deactivated',
@@ -115,7 +115,7 @@ export const googleAuth = async (req: Request, res: Response) => {
     const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
 
     const tokens = await authService.generateTokensWithSession(
-      { userId: user.id, email: user.email, role: user.role },
+      { user_id: user.id, email: user.email, role: user.role },
       userAgent,
       ipAddress
     );

@@ -291,15 +291,15 @@ export async function getMessageById(
     }
 
     // Fetch message via prisma directly
-    const message = await prisma.message.findUnique({
+    const message = await prisma.messages.findUnique({
       where: { id: messageId },
       select: {
         id: true,
-        conversationId: true,
-        senderId: true,
+        conversation_id: true,
+        sender_id: true,
         content: true,
         isRead: true,
-        createdAt: true
+        created_at: true
       }
     });
 

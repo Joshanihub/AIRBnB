@@ -1,0 +1,174 @@
+
+src/components/arvr/ARVRFeatures.js(499,37): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(499,43): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(499,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(511,37): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(511,43): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(511,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(520,39): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(520,45): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(520,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(524,33): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(524,39): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(524,47): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(528,34): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(528,40): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(528,48): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(532,33): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(532,39): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(532,47): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(536,32): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(536,38): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(536,46): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(540,35): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(540,41): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(540,49): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(574,33): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(574,39): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(574,49): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/arvr/ARVRFeatures.js(617,30): error TS1145: '{' or JSX element expected.
+src/components/arvr/ARVRFeatures.js(617,36): error TS1003: Identifier expected.
+src/components/arvr/ARVRFeatures.js(617,44): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/CheckoutBottomSheet.tsx(51,51): error TS1145: '{' or JSX element expected.
+src/components/CheckoutBottomSheet.tsx(51,57): error TS1003: Identifier expected.
+src/components/CheckoutBottomSheet.tsx(51,65): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/common/CurrencySelector.js(153,38): error TS1145: '{' or JSX element expected.
+src/components/common/CurrencySelector.js(153,44): error TS1003: Identifier expected.
+src/components/common/CurrencySelector.js(153,82): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/common/LanguageSelector.js(62,32): error TS1145: '{' or JSX element expected.
+src/components/common/LanguageSelector.js(62,38): error TS1003: Identifier expected.
+src/components/common/LanguageSelector.js(62,73): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/common/LanguageSelector.js(66,38): error TS1145: '{' or JSX element expected.
+src/components/common/LanguageSelector.js(66,44): error TS1003: Identifier expected.
+src/components/common/LanguageSelector.js(66,82): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/notifications/NotificationSystem.js(395,30): error TS1145: '{' or JSX element expected.
+src/components/notifications/NotificationSystem.js(395,36): error TS1003: Identifier expected.
+src/components/notifications/NotificationSystem.js(395,46): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/components/notifications/NotificationSystem.js(453,29): error TS1145: '{' or JSX element expected.
+src/components/notifications/NotificationSystem.js(453,35): error TS1003: Identifier expected.
+src/components/notifications/NotificationSystem.js(453,45): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/AIEngine.js(556,49): error TS1145: '{' or JSX element expected.
+src/services/ai/AIEngine.js(556,55): error TS1003: Identifier expected.
+src/services/ai/AIEngine.js(556,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/AIPropertyManagement.js(805,49): error TS1145: '{' or JSX element expected.
+src/services/ai/AIPropertyManagement.js(805,55): error TS1003: Identifier expected.
+src/services/ai/AIPropertyManagement.js(805,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/ChatbotAI.js(626,35): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(626,41): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(626,49): error TS1109: Expression expected.
+src/services/ai/ChatbotAI.js(627,11): error TS1109: Expression expected.
+src/services/ai/ChatbotAI.js(628,34): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(628,40): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(628,48): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/ChatbotAI.js(629,12): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/services/ai/ChatbotAI.js(674,30): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(674,36): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(674,46): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/ChatbotAI.js(687,34): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(687,40): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(687,50): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/ChatbotAI.js(709,39): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(709,45): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(709,55): error TS1109: Expression expected.
+src/services/ai/ChatbotAI.js(710,13): error TS1109: Expression expected.
+src/services/ai/ChatbotAI.js(711,36): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(711,42): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(711,52): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/ai/ChatbotAI.js(712,14): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/services/ai/ChatbotAI.js(720,35): error TS1145: '{' or JSX element expected.
+src/services/ai/ChatbotAI.js(720,41): error TS1003: Identifier expected.
+src/services/ai/ChatbotAI.js(720,49): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(308,42): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(308,48): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(310,43): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(310,49): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(417,42): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(417,48): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(417,56): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(489,35): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(489,41): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(489,51): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(503,42): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(503,48): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(503,58): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(510,37): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(510,43): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(510,51): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(587,40): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(587,46): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(587,56): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/auth/BiometricAuth.js(641,49): error TS1145: '{' or JSX element expected.
+src/services/auth/BiometricAuth.js(641,55): error TS1003: Identifier expected.
+src/services/auth/BiometricAuth.js(641,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/BlockchainPayments.js(622,35): error TS1145: '{' or JSX element expected.
+src/services/blockchain/BlockchainPayments.js(622,41): error TS1003: Identifier expected.
+src/services/blockchain/BlockchainPayments.js(622,48): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/BlockchainPayments.js(707,49): error TS1145: '{' or JSX element expected.
+src/services/blockchain/BlockchainPayments.js(707,55): error TS1003: Identifier expected.
+src/services/blockchain/BlockchainPayments.js(707,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/CryptoPayments.js(771,37): error TS1145: '{' or JSX element expected.
+src/services/blockchain/CryptoPayments.js(771,43): error TS1003: Identifier expected.
+src/services/blockchain/CryptoPayments.js(771,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/CryptoPayments.js(871,33): error TS1145: '{' or JSX element expected.
+src/services/blockchain/CryptoPayments.js(871,39): error TS1003: Identifier expected.
+src/services/blockchain/CryptoPayments.js(871,47): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/CryptoPayments.js(876,39): error TS1145: '{' or JSX element expected.
+src/services/blockchain/CryptoPayments.js(876,45): error TS1003: Identifier expected.
+src/services/blockchain/CryptoPayments.js(876,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/CryptoPayments.js(883,49): error TS1145: '{' or JSX element expected.
+src/services/blockchain/CryptoPayments.js(883,55): error TS1003: Identifier expected.
+src/services/blockchain/CryptoPayments.js(883,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(742,35): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(742,41): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(742,48): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(760,39): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(760,45): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(760,52): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(783,45): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(783,51): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(783,61): error TS1109: Expression expected.
+src/services/blockchain/DecentralizedIdentity.js(784,19): error TS1109: Expression expected.
+src/services/blockchain/DecentralizedIdentity.js(785,42): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(785,48): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(785,58): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(786,20): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/services/blockchain/DecentralizedIdentity.js(806,38): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(806,44): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(806,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(829,46): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(829,52): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(829,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(881,35): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(881,41): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(881,48): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/DecentralizedIdentity.js(891,49): error TS1145: '{' or JSX element expected.
+src/services/blockchain/DecentralizedIdentity.js(891,55): error TS1003: Identifier expected.
+src/services/blockchain/DecentralizedIdentity.js(891,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/SmartContracts.js(723,37): error TS1145: '{' or JSX element expected.
+src/services/blockchain/SmartContracts.js(723,43): error TS1003: Identifier expected.
+src/services/blockchain/SmartContracts.js(723,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/SmartContracts.js(773,37): error TS1145: '{' or JSX element expected.
+src/services/blockchain/SmartContracts.js(773,43): error TS1003: Identifier expected.
+src/services/blockchain/SmartContracts.js(773,51): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/blockchain/SmartContracts.js(836,49): error TS1145: '{' or JSX element expected.
+src/services/blockchain/SmartContracts.js(836,55): error TS1003: Identifier expected.
+src/services/blockchain/SmartContracts.js(836,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/notifications/PushNotifications.js(371,31): error TS1145: '{' or JSX element expected.
+src/services/notifications/PushNotifications.js(371,37): error TS1003: Identifier expected.
+src/services/notifications/PushNotifications.js(371,44): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/notifications/PushNotifications.js(392,37): error TS1145: '{' or JSX element expected.
+src/services/notifications/PushNotifications.js(392,43): error TS1003: Identifier expected.
+src/services/notifications/PushNotifications.js(392,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/notifications/PushNotifications.js(416,46): error TS1145: '{' or JSX element expected.
+src/services/notifications/PushNotifications.js(416,52): error TS1003: Identifier expected.
+src/services/notifications/PushNotifications.js(416,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/notifications/PushNotifications.js(440,46): error TS1145: '{' or JSX element expected.
+src/services/notifications/PushNotifications.js(440,52): error TS1003: Identifier expected.
+src/services/notifications/PushNotifications.js(440,62): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/notifications/PushNotifications.js(464,37): error TS1145: '{' or JSX element expected.
+src/services/notifications/PushNotifications.js(464,43): error TS1003: Identifier expected.
+src/services/notifications/PushNotifications.js(464,53): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/services/search/AISearchEngine.js(545,30): error TS1145: '{' or JSX element expected.
+src/services/search/AISearchEngine.js(545,36): error TS1003: Identifier expected.
+src/services/search/AISearchEngine.js(548,8): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+

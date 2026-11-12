@@ -9,12 +9,18 @@
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
+    "type-check:strict": "tsc --noEmit --strict",
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts",
-    "test": "tsx tests/integration.test.ts",
+    "test": "npx jest --forceExit",
+    "test:unit": "npx jest --forceExit",
+    "test:coverage": "npx jest --coverage --forceExit",
     "test:integration": "tsx tests/integration.test.ts",
     "test:e2e": "tsx tests/integration.test.ts",
     "test:api": "tsx tests/integration.test.ts",
+    "lint": "echo 'ESLint not installed - use type-check:strict for validation' && exit 1",
+    "format:check": "echo 'Prettier not configured - skipping format check' && exit 0",
+    "prisma:generate": "npx prisma generate",
     "postinstall": "npx prisma generate && echo 'Backend using Neon PostgreSQL + Prisma'"
   },
   "dependencies": {
@@ -30,8 +36,8 @@
     "@types/multer": "^2.1.0",
     "@types/node-cache": "^4.1.3",
     "@types/qrcode": "^1.5.6",
-    "africastalking": "^0.7.4",
-    "axios": "^1.6.2",
+    "africastalking": "^0.7.9",
+    "axios": "^1.21.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.78.0",
     "cloudinary": "^2.9.0",
@@ -58,7 +64,7 @@
     "speakeasy": "^2.0.0",
     "winston": "^3.11.0",
     "ws": "^8.22.1",
-    "zod": "^3.22.4"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.3.0",

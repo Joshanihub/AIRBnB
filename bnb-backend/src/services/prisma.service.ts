@@ -28,11 +28,12 @@ class PrismaService {
       console.log('[Prisma] Initializing PostgreSQL adapter with Neon database');
 
       // Create PostgreSQL connection pool
+      // Neon serverless databases can have cold start latency
       const pool = new Pool({
         connectionString,
-        max: 10,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 10000,
+        max: 20, // Increased for concurrent test execution
+        idleTimeoutMillis: 60000,
+        connectionTimeoutMillis: 30000, // Increased for Neon cold starts
       });
 
       // Create PostgreSQL adapter

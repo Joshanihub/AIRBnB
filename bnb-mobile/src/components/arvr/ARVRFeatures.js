@@ -495,7 +495,7 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
   if (!hasPermission) {
     return (
       <View style={[styles.cameraContainer, style]}>
-        <CameraIcon size={48} color=Colors.gray700 />
+        <CameraIcon size={48} color={Colors.gray700} />
         <Text style={styles.cameraText}>Camera permission required</Text>
         <TouchableOpacity style={styles.permissionButton} onPress={() => Linking.openSettings()}>
           <Text style={styles.permissionButtonText}>Enable Camera</Text>
@@ -507,7 +507,7 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
   return (
     <View style={[styles.cameraContainer, style]}>
       <View style={styles.cameraPlaceholder}>
-        <CameraIcon size={64} color=Colors.gray700 />
+        <CameraIcon size={64} color={Colors.gray700} />
         <Text style={styles.cameraPlaceholderText}>AR Camera</Text>
         <Text style={styles.cameraPlaceholderSubtext}>
           Camera features require expo-camera integration
@@ -516,27 +516,27 @@ export const ARCamera = ({ style, onPhotoTaken, onVideoRecordingStarted, onVideo
       
       <View style={styles.cameraControls}>
         <TouchableOpacity style={styles.controlButton} onPress={handleTakePhoto}>
-          <CameraIcon size={24} color=Colors.white />
+          <CameraIcon size={24} color={Colors.white} />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={handleStartRecording}>
-          <Play size={24} color=Colors.white />
+          <Play size={24} color={Colors.white} />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={handleStopRecording}>
-          <Pause size={24} color=Colors.white />
+          <Pause size={24} color={Colors.white} />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <Home size={24} color=Colors.white />
+          <Home size={24} color={Colors.white} />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <Eye size={24} color=Colors.white />
+          <Eye size={24} color={Colors.white} />
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.controlButton} onPress={() => {}}>
-          <EyeOff size={24} color=Colors.white />
+          <EyeOff size={24} color={Colors.white} />
         </TouchableOpacity>
       </View>
     </View>
@@ -570,7 +570,7 @@ export const VRScene = ({ propertyData, onTourComplete, style }) => {
   return (
     <View style={[styles.vrContainer, style]}>
       <View style={styles.vrPlaceholder}>
-        <EyeOff size={64} color=Colors.gray700 />
+        <EyeOff size={64} color={Colors.gray700} />
         <Text style={styles.vrPlaceholderText}>VR Scene</Text>
         <Text style={styles.vrPlaceholderSubtext}>
           360° VR tours require native module support
@@ -613,7 +613,7 @@ export const ARTour = ({ propertyData, onTourComplete, style }) => {
           {currentTour === TOUR_TYPES.GUIDED ? 'Guided Tour' : 'AR Tour'}
         </Text>
         <TouchableOpacity style={styles.closeButton} onPress={onTourComplete}>
-          <X size={24} color=Colors.white />
+          <X size={24} color={Colors.white} />
         </TouchableOpacity>
       </View>
       

@@ -19,7 +19,7 @@ export async function getUserRole(userId: string, bustCache = false): Promise<Ro
   }
 
   try {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id: userId },
       select: { role: true },
     });
@@ -118,11 +118,11 @@ export function clearPermissionCache(userId: string): void {
  * Get user's role information
  */
 export async function getUserPermissionInfo(userId: string) {
-  const user = await prisma.user.findUnique({
+  const user = await prisma.users.findUnique({
     where: { id: userId },
     select: {
       role: true,
-      isActive: true,
+      is_active: true,
     },
   });
 
@@ -140,7 +140,7 @@ export async function getUserPermissionInfo(userId: string) {
     roles: [{ name: user.role }],
     permissions: [], // Can be enhanced with granular permissions later
     hasAdminAccess,
-    isActive: user.isActive,
+    is_active: user.is_active,
   };
 }
 

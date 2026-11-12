@@ -767,7 +767,7 @@ export const CryptoPaymentDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Cryptocurrency Payments</Text>
         <View style={styles.statusBadge}>
-          <Activity size={16} color=Colors.success />
+          <Activity size={16} color={Colors.success} />
           <Text style={styles.statusText}>Active</Text>
         </View>
       </View>
@@ -867,19 +867,19 @@ export const CryptoPaymentDashboard = ({ style }) => {
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         
         <TouchableOpacity style={styles.actionButton} onPress={handlePayment}>
-          <Send size={20} color=Colors.white />
+          <Send size={20} color={Colors.white} />
           <Text style={styles.actionButtonText}>Make Payment</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={[styles.actionButton, styles.convertButton]} onPress={handleConvert}>
-          <ArrowRight size={20} color=Colors.white />
+          <ArrowRight size={20} color={Colors.white} />
           <Text style={styles.actionButtonText}>Convert Crypto</Text>
         </TouchableOpacity>
       </View>
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}

@@ -367,7 +367,7 @@ export const NotificationSettings = ({ style }) => {
   return (
     <View style={[styles.settingsContainer, style]}>
       <View style={styles.settingsHeader}>
-        <Bell size={24} color=Colors.info />
+        <Bell size={24} color={Colors.info} />
         <Text style={styles.settingsTitle}>Notifications</Text>
       </View>
 
@@ -388,7 +388,7 @@ export const NotificationSettings = ({ style }) => {
         <View style={styles.settingsOptions}>
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <Bell size={20} color=Colors.gray700 />
+              <Bell size={20} color={Colors.gray700} />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Sound</Text>
                 <Text style={styles.settingDescription}>Play sound for notifications</Text>
@@ -412,7 +412,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <MessageSquare size={20} color=Colors.gray700 />
+              <MessageSquare size={20} color={Colors.gray700} />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Bookings</Text>
                 <Text style={styles.settingDescription}>Booking updates and reminders</Text>
@@ -436,7 +436,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <MessageSquare size={20} color=Colors.gray700 />
+              <MessageSquare size={20} color={Colors.gray700} />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Messages</Text>
                 <Text style={styles.settingDescription}>New messages and replies</Text>
@@ -460,7 +460,7 @@ export const NotificationSettings = ({ style }) => {
 
           <View style={styles.settingOption}>
             <View style={styles.settingInfo}>
-              <Star size={20} color=Colors.gray700 />
+              <Star size={20} color={Colors.gray700} />
               <View style={styles.settingTextContainer}>
                 <Text style={styles.settingLabel}>Promotions</Text>
                 <Text style={styles.settingDescription}>Special offers and promotions</Text>

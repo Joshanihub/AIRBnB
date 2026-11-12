@@ -1,0 +1,122 @@
+  console.log
+    [Prisma] Initializing PostgreSQL adapter with Neon database
+
+      at console.log (node_modules/@sentry/core/src/instrument/console.ts:96:16)
+
+  console.log
+    [Prisma] Client initialized successfully
+
+      at console.log (node_modules/@sentry/core/src/instrument/console.ts:96:16)
+
+(node:27152) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32minfo[39m: Mobile signup for user e39b89ee-b1e0-40d3-b6d8-fe5d7465ab1f {"timestamp":"2026-11-11T09:49:07.557Z"}
+[31merror[39m: [REFRESH b7f435ca] Starting refresh {"timestamp":"2026-11-11T09:49:15.797Z"}
+[31merror[39m: [REFRESH b7f435ca] Found 1 sessions {"timestamp":"2026-11-11T09:49:16.583Z"}
+[31merror[39m: [REFRESH b7f435ca] Session 94631be5 matches: true {"timestamp":"2026-11-11T09:49:16.954Z"}
+[31merror[39m: [REFRESH b7f435ca] Matched session 94631be5, deleting it {"timestamp":"2026-11-11T09:49:16.955Z"}
+[31merror[39m: [REFRESH b7f435ca] Generated new token with jti 2cf899b3 {"timestamp":"2026-11-11T09:49:17.602Z"}
+[31merror[39m: [REFRESH b7f435ca] About to hash new token (first 20 chars): eyJhbGciOiJIUzI1NiIs {"timestamp":"2026-11-11T09:49:17.602Z"}
+[31merror[39m: [REFRESH b7f435ca] Hashed to: $2b$10$EkXm2UBmc7hce {"timestamp":"2026-11-11T09:49:17.871Z"}
+[31merror[39m: [REFRESH b7f435ca] Created new session {"timestamp":"2026-11-11T09:49:18.180Z"}
+[31merror[39m: [REFRESH b7f435ca] Transaction complete {"timestamp":"2026-11-11T09:49:18.523Z"}
+[31merror[39m: [REFRESH 524fd4ef] Starting refresh {"timestamp":"2026-11-11T09:49:20.694Z"}
+[31merror[39m: [REFRESH 524fd4ef] Found 1 sessions {"timestamp":"2026-11-11T09:49:21.339Z"}
+[31merror[39m: [REFRESH 524fd4ef] Session 5002974d matches: true {"timestamp":"2026-11-11T09:49:21.756Z"}
+[31merror[39m: [REFRESH 524fd4ef] Matched session 5002974d, deleting it {"timestamp":"2026-11-11T09:49:21.757Z"}
+[31merror[39m: [REFRESH 524fd4ef] Generated new token with jti 335063be {"timestamp":"2026-11-11T09:49:22.465Z"}
+[31merror[39m: [REFRESH 524fd4ef] About to hash new token (first 20 chars): eyJhbGciOiJIUzI1NiIs {"timestamp":"2026-11-11T09:49:22.465Z"}
+[31merror[39m: [REFRESH 524fd4ef] Hashed to: $2b$10$i0O3isolffmsi {"timestamp":"2026-11-11T09:49:22.954Z"}
+[31merror[39m: [REFRESH 524fd4ef] Created new session {"timestamp":"2026-11-11T09:49:23.480Z"}
+[31merror[39m: [REFRESH 524fd4ef] Transaction complete {"timestamp":"2026-11-11T09:49:23.787Z"}
+[31merror[39m: [REFRESH 524fd4ef] Starting refresh {"timestamp":"2026-11-11T09:49:23.815Z"}
+[31merror[39m: [REFRESH 524fd4ef] Found 1 sessions {"timestamp":"2026-11-11T09:49:24.492Z"}
+[31merror[39m: [REFRESH 524fd4ef] Session deaec3a6 matches: true {"timestamp":"2026-11-11T09:49:24.769Z"}
+[31merror[39m: [REFRESH 524fd4ef] Matched session deaec3a6, deleting it {"timestamp":"2026-11-11T09:49:24.769Z"}
+[31merror[39m: [REFRESH 524fd4ef] Generated new token with jti bf3d44a9 {"timestamp":"2026-11-11T09:49:25.435Z"}
+[31merror[39m: [REFRESH 524fd4ef] About to hash new token (first 20 chars): eyJhbGciOiJIUzI1NiIs {"timestamp":"2026-11-11T09:49:25.435Z"}
+[31merror[39m: [REFRESH 524fd4ef] Hashed to: $2b$10$48to/Wt3dLu9T {"timestamp":"2026-11-11T09:49:25.816Z"}
+[31merror[39m: [REFRESH 524fd4ef] Created new session {"timestamp":"2026-11-11T09:49:26.179Z"}
+[31merror[39m: [REFRESH 524fd4ef] Transaction complete {"timestamp":"2026-11-11T09:49:26.696Z"}
+[31merror[39m: [REFRESH 061f871b] Starting refresh {"timestamp":"2026-11-11T09:49:28.544Z"}
+[31merror[39m: [REFRESH 061f871b] Starting refresh {"timestamp":"2026-11-11T09:49:28.559Z"}
+[31merror[39m: [REFRESH 061f871b] Found 1 sessions {"timestamp":"2026-11-11T09:49:29.232Z"}
+[31merror[39m: [REFRESH 061f871b] Session 1b5c36db matches: true {"timestamp":"2026-11-11T09:49:29.500Z"}
+[31merror[39m: [REFRESH 061f871b] Matched session 1b5c36db, deleting it {"timestamp":"2026-11-11T09:49:29.500Z"}
+[31merror[39m: [REFRESH 061f871b] Generated new token with jti ab089765 {"timestamp":"2026-11-11T09:49:30.124Z"}
+[31merror[39m: [REFRESH 061f871b] About to hash new token (first 20 chars): eyJhbGciOiJIUzI1NiIs {"timestamp":"2026-11-11T09:49:30.125Z"}
+[31merror[39m: [REFRESH 061f871b] Hashed to: $2b$10$ZmUVIBc0hxOAj {"timestamp":"2026-11-11T09:49:30.447Z"}
+[31merror[39m: [REFRESH 061f871b] Error: Transaction API error: Unable to start a transaction in the given time. {"clientVersion":"7.10.1","code":"P2028","meta":{},"name":"PrismaClientKnownRequestError","stack":"PrismaClientKnownRequestError: Transaction API error: Unable to start a transaction in the given time.\n    at yr.#c (C:\\Dev\\AIRBnB\\bnb-backend\\src\\generated\\prisma\\runtime\\client.js:61:14161)\n    at yr.transaction (C:\\Dev\\AIRBnB\\bnb-backend\\src\\generated\\prisma\\runtime\\client.js:62:1820)\n    at Proxy._transactionWithCallback (C:\\Dev\\AIRBnB\\bnb-backend\\src\\generated\\prisma\\runtime\\client.js:103:4732)\n    at AuthService.refreshAccessToken (C:\\Dev\\AIRBnB\\bnb-backend\\src\\services\\auth.service.ts:245:22)\n    at refreshSession (C:\\Dev\\AIRBnB\\bnb-backend\\src\\controllers\\auth.controller.ts:177:20)","timestamp":"2026-11-11T09:49:30.566Z"}
+[31merror[39m: Token refresh error: Invalid refresh token {"stack":"Error: Invalid refresh token\n    at AuthService.refreshAccessToken (C:\\Dev\\AIRBnB\\bnb-backend\\src\\services\\auth.service.ts:334:13)\n    at refreshSession (C:\\Dev\\AIRBnB\\bnb-backend\\src\\controllers\\auth.controller.ts:177:20)","timestamp":"2026-11-11T09:49:30.567Z"}
+[31merror[39m: [REFRESH 061f871b] Created new session {"timestamp":"2026-11-11T09:49:30.924Z"}
+[31merror[39m: [REFRESH 061f871b] Transaction complete {"timestamp":"2026-11-11T09:49:31.250Z"}
+[31merror[39m: [REFRESH a6d4d930] Starting refresh {"timestamp":"2026-11-11T09:49:34.447Z"}
+[31merror[39m: [REFRESH a6d4d930] Found 1 sessions {"timestamp":"2026-11-11T09:49:35.261Z"}
+[31merror[39m: [REFRESH a6d4d930] Session 031477ab matches: true {"timestamp":"2026-11-11T09:49:35.595Z"}
+[31merror[39m: [REFRESH a6d4d930] Matched session 031477ab, deleting it {"timestamp":"2026-11-11T09:49:35.611Z"}
+[31merror[39m: [REFRESH a6d4d930] Generated new token with jti 99f0ca54 {"timestamp":"2026-11-11T09:49:36.275Z"}
+[31merror[39m: [REFRESH a6d4d930] About to hash new token (first 20 chars): eyJhbGciOiJIUzI1NiIs {"timestamp":"2026-11-11T09:49:36.275Z"}
+[31merror[39m: [REFRESH a6d4d930] Hashed to: $2b$10$EMQaDkkc4CCaO {"timestamp":"2026-11-11T09:49:36.593Z"}
+[31merror[39m: [REFRESH a6d4d930] Created new session {"timestamp":"2026-11-11T09:49:36.902Z"}
+[31merror[39m: [REFRESH a6d4d930] Transaction complete {"timestamp":"2026-11-11T09:49:37.226Z"}
+FAIL tests/auth-token-isolation.test.ts (63.548 s)
+  Authentication Token Isolation Tests
+    Token Uniqueness
+      ΓêÜ should generate unique refresh tokens for sequential logins (12230 ms)
+    Session Isolation
+      ├ù should not revoke unrelated sessions during logout (7504 ms)
+      ├ù should invalidate old token after refresh rotation (8166 ms)
+    Concurrent Refresh Protection
+      ΓêÜ should handle concurrent refresh attempts gracefully (4548 ms)
+    JWT Claims Validation
+      ΓêÜ should have proper JWT standard claims (1321 ms)
+    Web vs Mobile Token Delivery
+      ΓêÜ should maintain cookie-only delivery for web after all operations (4651 ms)
+
+  ΓùÅ Authentication Token Isolation Tests ΓÇ║ Session Isolation ΓÇ║ should not revoke unrelated sessions during logout
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 200
+
+      164 |         .send({ refreshToken: token1 });
+      165 |
+    > 166 |       expect(refresh1.status).toBe(401);
+          |                               ^
+      167 |
+      168 |       // Token 2 should still work
+      169 |       const refresh2 = await request(app)
+
+      at Object.<anonymous> (tests/auth-token-isolation.test.ts:166:31)
+
+  ΓùÅ Authentication Token Isolation Tests ΓÇ║ Session Isolation ΓÇ║ should invalidate old token after refresh rotation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 200
+
+      216 |         .send({ refreshToken: oldToken });
+      217 |
+    > 218 |       expect(oldTokenRefresh.status).toBe(401);
+          |                                      ^
+      219 |
+      220 |       // New token should work
+      221 |       const newTokenRefresh = await request(app)
+
+      at Object.<anonymous> (tests/auth-token-isolation.test.ts:218:38)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 4 passed, 6 total
+Snapshots:   0 total
+Time:        66.029 s
+Ran all test suites matching tests/auth-token-isolation.test.ts.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

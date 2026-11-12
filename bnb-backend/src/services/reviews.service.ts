@@ -3,21 +3,21 @@ import { prisma } from './prisma.service.js';
 import { aiService } from './ai.service.js';
 
 interface ReviewInput {
-  bookingId: string;
-  roomId: string;
+  booking_id: string;
+  room_id: string;
   rating: number;
   comment?: string;
 }
 
 interface Review {
   id: string;
-  bookingId: string;
-  roomId: string;
+  booking_id: string;
+  room_id: string;
   reviewerId: string;
   rating: number;
   comment: string | null;
   status: string;
-  createdAt: Date;
+  created_at: Date;
   reviewerName?: string;
   reviewerPicture?: string;
   roomName?: string;
@@ -42,16 +42,16 @@ class ReviewsService {
       }
 
       // Check if booking exists and belongs to user
-      const booking = await prisma.booking.findUnique({
+      const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
-        select: { id: true, guestId: true, status: true, checkOut: true }
+        select: { id: true, guest_id: true, status: true, check_out: true }
       });
 
       if (!booking) {
         throw new Error('Booking not found');
       }
 
-      if (booking.guestId !== userId) {
+      if (booking.guest_id !== userId) {
         throw new Error('You can only review your own bookings');
       }
 
@@ -60,12 +60,12 @@ class ReviewsService {
       }
 
       // Check if checkout date has passed
-      if (booking.checkOut > new Date()) {
+      if (booking.check_out > new Date()) {
         throw new Error('You can only review after checkout');
       }
 
       // Check if review already exists
-      const existingReview = await prisma.review.findFirst({
+      const existingReview = await prisma.reviews.findFirst({
         where: { bookingId }
       });
 
@@ -88,24 +88,24 @@ class ReviewsService {
       }
 
       // Create the review
-      const review = await prisma.review.create({
+      const review = await prisma.reviews.create({
         data: {
-          bookingId,
-          roomId,
-          reviewerId: userId,
+          booking_id: bookingId,
+          room_id: roomId,
+          reviewer_id: userId,
           rating,
           comment: comment || null,
           status: 'PUBLISHED',
         },
         select: {
           id: true,
-          bookingId: true,
-          roomId: true,
-          reviewerId: true,
+          booking_id: true,
+          room_id: true,
+          reviewer_id: true,
           rating: true,
           comment: true,
           status: true,
-          createdAt: true
+          created_at: true
         }
       });
 
@@ -125,9 +125,9 @@ class ReviewsService {
    */
   async getRoomReviews(roomId: string, limit: number = 20, offset: number = 0): Promise<any[]> {
     try {
-      const reviews = await prisma.review.findMany({
+      const reviews = await prisma.reviews.findMany({
         where: {
-          roomId,
+          room_id: roomId,
           status: 'PUBLISHED'
         },
         include: {
@@ -140,11 +140,11 @@ class ReviewsService {
           },
           booking: {
             select: {
-              checkOut: true
+              check_out: true
             }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
@@ -152,14 +152,14 @@ class ReviewsService {
       // Transform the response
       const formattedReviews = reviews.map((review) => ({
         id: review.id,
-        bookingId: review.bookingId,
-        roomId: review.roomId,
+        booking_id: review.booking_id,
+        room_id: review.room_id,
         rating: review.rating,
         comment: review.comment,
-        createdAt: review.createdAt,
+        created_at: review.created_at,
         reviewerName: review.reviewer?.name || 'Anonymous',
         reviewerPicture: review.reviewer?.avatar || null,
-        checkoutDate: review.booking?.checkOut,
+        checkoutDate: review.booking?.check_out,
       }));
 
       return formattedReviews;
@@ -174,17 +174,17 @@ class ReviewsService {
    */
   async getUserReviews(userId: string, limit: number = 20, offset: number = 0): Promise<Review[]> {
     try {
-      const reviews = await prisma.review.findMany({
-        where: { reviewerId: userId },
+      const reviews = await prisma.reviews.findMany({
+        where: { reviewer_id: userId },
         include: {
           room: {
             select: { title: true }
           },
           booking: {
-            select: { checkOut: true }
+            select: { check_out: true }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
         skip: offset,
         take: limit
       });
@@ -192,13 +192,13 @@ class ReviewsService {
       // Transform the response
       const formattedReviews = reviews.map((review) => ({
         id: review.id,
-        bookingId: review.bookingId,
-        roomId: review.roomId,
-        reviewerId: review.reviewerId,
+        booking_id: review.booking_id,
+        room_id: review.room_id,
+        reviewerId: review.reviewer_id,
         rating: review.rating,
         comment: review.comment,
         status: review.status,
-        createdAt: review.createdAt,
+        created_at: review.created_at,
         roomName: review.room?.title,
       }));
 
@@ -214,7 +214,7 @@ class ReviewsService {
    */
   async getReviewById(reviewId: string): Promise<Review | null> {
     try {
-      const review = await prisma.review.findUnique({
+      const review = await prisma.reviews.findUnique({
         where: { id: reviewId },
         include: {
           reviewer: {
@@ -233,8 +233,9 @@ class ReviewsService {
 
       return {
         ...review,
-        reviewerName: review.reviewer?.name,
-        reviewerPicture: review.reviewer?.avatar,
+        reviewerId: review.reviewer_id,
+        reviewerName: review.users_reviews_reviewer_idTousers?.name,
+        reviewerPicture: review.users_reviews_reviewer_idTousers?.avatar,
       } as Review;
     } catch (error) {
       logger.error(`Exception in getReviewById: ${error}`);
@@ -247,21 +248,21 @@ class ReviewsService {
    */
   async updateReview(
     reviewId: string,
-    userId: string,
+    user_id: string,
     updates: { rating?: number; comment?: string }
   ): Promise<Review | null> {
     try {
       // Check review ownership
-      const review = await prisma.review.findUnique({
+      const review = await prisma.reviews.findUnique({
         where: { id: reviewId },
-        select: { id: true, reviewerId: true, roomId: true }
+        select: { id: true, reviewer_id: true, room_id: true }
       });
 
       if (!review) {
         throw new Error('Review not found');
       }
 
-      if (review.reviewerId !== userId) {
+      if (review.reviewer_id !== user_id) {
         throw new Error('You can only edit your own reviews');
       }
 
@@ -275,32 +276,32 @@ class ReviewsService {
       }
 
       const updateData: any = {
-        updatedAt: new Date(),
+        updated_at: new Date(),
       };
 
       if (updates.rating !== undefined) updateData.rating = updates.rating;
       if (updates.comment !== undefined) updateData.comment = updates.comment;
 
-      const updated = await prisma.review.update({
+      const updated = await prisma.reviews.update({
         where: { id: reviewId },
         data: updateData,
         select: {
           id: true,
-          bookingId: true,
-          roomId: true,
-          reviewerId: true,
+          booking_id: true,
+          room_id: true,
+          reviewer_id: true,
           rating: true,
           comment: true,
           status: true,
-          createdAt: true
+          created_at: true
         }
       });
 
       // Update room rating
-      await this.updateRoomRating(review.roomId);
+      await this.updateRoomRating(review.room_id);
 
       logger.info(`Review updated: review_id=${reviewId}`);
-      return updated as Review;
+      return updated as any as Review;
     } catch (error) {
       logger.error(`Exception in updateReview: ${error}`);
       throw error;
@@ -310,28 +311,28 @@ class ReviewsService {
   /**
    * Delete a review
    */
-  async deleteReview(reviewId: string, userId: string): Promise<boolean> {
+  async deleteReview(reviewId: string, user_id: string): Promise<boolean> {
     try {
       // Check review ownership
-      const review = await prisma.review.findUnique({
+      const review = await prisma.reviews.findUnique({
         where: { id: reviewId },
-        select: { id: true, reviewerId: true, roomId: true }
+        select: { id: true, reviewer_id: true, room_id: true }
       });
 
       if (!review) {
         throw new Error('Review not found');
       }
 
-      if (review.reviewerId !== userId) {
+      if (review.reviewer_id !== user_id) {
         throw new Error('You can only delete your own reviews');
       }
 
-      await prisma.review.delete({
+      await prisma.reviews.delete({
         where: { id: reviewId }
       });
 
       // Update room rating
-      await this.updateRoomRating(review.roomId);
+      await this.updateRoomRating(review.room_id);
 
       logger.info(`Review deleted: review_id=${reviewId}`);
       return true;
@@ -347,9 +348,9 @@ class ReviewsService {
   private async updateRoomRating(roomId: string): Promise<void> {
     try {
       // Get all reviews for the room
-      const reviews = await prisma.review.findMany({
+      const reviews = await prisma.reviews.findMany({
         where: {
-          roomId,
+          room_id: roomId,
           status: 'PUBLISHED'
         },
         select: { rating: true }
@@ -357,11 +358,11 @@ class ReviewsService {
 
       if (!reviews || reviews.length === 0) {
         // No reviews, reset to 0
-        await prisma.room.update({
+        await prisma.rooms.update({
           where: { id: roomId },
           data: {
-            avgRating: 0,
-            reviewCount: 0
+            avg_rating: 0,
+            review_count: 0
           }
         });
         return;
@@ -371,11 +372,11 @@ class ReviewsService {
       const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
 
       // Update room with new average and count
-      await prisma.room.update({
+      await prisma.rooms.update({
         where: { id: roomId },
         data: {
-          avgRating: Math.round(avgRating * 100) / 100,
-          reviewCount: reviews.length
+          avg_rating: Math.round(avgRating * 100) / 100,
+          review_count: reviews.length
         }
       });
     } catch (error) {
@@ -388,9 +389,9 @@ class ReviewsService {
    */
   async getRoomRatingDistribution(roomId: string): Promise<any> {
     try {
-      const reviews = await prisma.review.findMany({
+      const reviews = await prisma.reviews.findMany({
         where: {
-          roomId,
+          room_id: roomId,
           status: 'PUBLISHED'
         },
         select: { rating: true }

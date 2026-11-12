@@ -1,6 +1,3 @@
-// Hearth Database Schema - Neon PostgreSQL
-// Complete migration from Supabase to Neon using Prisma
-
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
@@ -10,7 +7,415 @@ datasource db {
   provider = "postgresql"
 }
 
-// Enums
+model audit_logs {
+  id         String   @id
+  user_id    String?
+  action     String
+  details    Json?
+  ip_address String?
+  created_at DateTime @default(now())
+  users      users?   @relation(fields: [user_id], references: [id])
+
+  @@index([action])
+  @@index([created_at])
+  @@index([user_id])
+}
+
+model blocked_users {
+  id                                    String   @id
+  blocker_id                            String
+  blocked_id                            String
+  created_at                            DateTime @default(now())
+  users_blocked_users_blocked_idTousers users    @relation("blocked_users_blocked_idTousers", fields: [blocked_id], references: [id], onDelete: Cascade)
+  users_blocked_users_blocker_idTousers users    @relation("blocked_users_blocker_idTousers", fields: [blocker_id], references: [id], onDelete: Cascade)
+
+  @@unique([blocker_id, blocked_id])
+  @@index([blocked_id])
+  @@index([blocker_id])
+}
+
+model bookings {
+  id                             String        @id
+  room_id                        String
+  guest_id                       String
+  host_id                        String
+  check_in                       DateTime
+  check_out                      DateTime
+  guests                         Int           @default(1)
+  total_price                    Decimal       @db.Decimal(10, 2)
+  currency                       String        @default("KES")
+  status                         BookingStatus @default(PENDING)
+  payment_status                 PaymentStatus @default(PENDING)
+  notes                          String?
+  created_at                     DateTime      @default(now())
+  updated_at                     DateTime
+  users_bookings_guest_idTousers users         @relation("bookings_guest_idTousers", fields: [guest_id], references: [id], onDelete: Cascade)
+  users_bookings_host_idTousers  users         @relation("bookings_host_idTousers", fields: [host_id], references: [id])
+  rooms                          rooms         @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  payments                       payments[]
+  reviews                        reviews[]
+
+  @@index([check_in])
+  @@index([check_out])
+  @@index([guest_id])
+  @@index([host_id])
+  @@index([room_id])
+  @@index([status])
+}
+
+model co_host_invitations {
+  id                                          String                 @id
+  host_id                                     String
+  invitee_email                               String
+  invitee_id                                  String?
+  initial_permissions                         Json
+  status                                      CoHostInvitationStatus @default(PENDING)
+  accepted_at                                 DateTime?
+  created_at                                  DateTime               @default(now())
+  expires_at                                  DateTime
+  users_co_host_invitations_host_idTousers    users                  @relation("co_host_invitations_host_idTousers", fields: [host_id], references: [id], onDelete: Cascade)
+  users_co_host_invitations_invitee_idTousers users?                 @relation("co_host_invitations_invitee_idTousers", fields: [invitee_id], references: [id])
+
+  @@index([host_id])
+  @@index([invitee_email])
+  @@index([invitee_id])
+  @@index([status])
+}
+
+model co_host_permissions {
+  id                                          String   @id
+  host_id                                     String
+  co_host_id                                  String
+  can_manage_bookings                         Boolean  @default(false)
+  can_manage_pricing                          Boolean  @default(false)
+  can_manage_calendar                         Boolean  @default(false)
+  can_view_earnings                           Boolean  @default(false)
+  created_at                                  DateTime @default(now())
+  updated_at                                  DateTime
+  users_co_host_permissions_co_host_idTousers users    @relation("co_host_permissions_co_host_idTousers", fields: [co_host_id], references: [id], onDelete: Cascade)
+  users_co_host_permissions_host_idTousers    users    @relation("co_host_permissions_host_idTousers", fields: [host_id], references: [id], onDelete: Cascade)
+
+  @@unique([host_id, co_host_id])
+  @@index([co_host_id])
+  @@index([host_id])
+}
+
+model conversations {
+  id                                            String     @id
+  participant_one_id                            String
+  participant_two_id                            String
+  last_message_at                               DateTime?
+  booking_id                                    String?
+  created_at                                    DateTime   @default(now())
+  users_conversations_participant_one_idTousers users      @relation("conversations_participant_one_idTousers", fields: [participant_one_id], references: [id], onDelete: Cascade)
+  users_conversations_participant_two_idTousers users      @relation("conversations_participant_two_idTousers", fields: [participant_two_id], references: [id], onDelete: Cascade)
+  messages                                      messages[]
+
+  @@unique([participant_one_id, participant_two_id])
+  @@index([participant_one_id])
+  @@index([participant_two_id])
+}
+
+model expense_categories {
+  id         String   @id
+  name       String   @unique
+  created_at DateTime @default(now())
+}
+
+model expenses {
+  id          String   @id
+  category_id String?
+  amount      Decimal  @db.Decimal(10, 2)
+  description String
+  date        DateTime
+  created_at  DateTime @default(now())
+  updated_at  DateTime
+
+  @@index([category_id])
+  @@index([date])
+}
+
+model experiences {
+  id          String   @id
+  title       String
+  description String?
+  location    String?
+  city        String?
+  country     String   @default("Kenya")
+  price       Decimal  @db.Decimal(10, 2)
+  currency    String   @default("KES")
+  duration    Int?
+  category    String?
+  images      String[] @default([])
+  is_active   Boolean  @default(true)
+  is_featured Boolean  @default(false)
+  max_guests  Int      @default(1)
+  created_at  DateTime @default(now())
+  updated_at  DateTime
+
+  @@index([city])
+  @@index([is_active])
+  @@index([is_featured])
+}
+
+model messages {
+  id                                String        @id
+  conversation_id                   String
+  sender_id                         String
+  receiver_id                       String
+  content                           String
+  is_read                           Boolean       @default(false)
+  created_at                        DateTime      @default(now())
+  updated_at                        DateTime
+  conversations                     conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  users_messages_receiver_idTousers users         @relation("messages_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
+  users_messages_sender_idTousers   users         @relation("messages_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id])
+  @@index([is_read])
+  @@index([receiver_id])
+  @@index([sender_id])
+}
+
+model notifications {
+  id         String             @id
+  user_id    String
+  type       String
+  title      String
+  message    String
+  status     NotificationStatus @default(UNREAD)
+  data       Json?
+  created_at DateTime           @default(now())
+  read_at    DateTime?
+  users      users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([user_id])
+}
+
+model payments {
+  id           String        @id
+  booking_id   String
+  user_id      String
+  amount       Decimal       @db.Decimal(10, 2)
+  currency     String        @default("KES")
+  method       PaymentMethod
+  status       PaymentStatus @default(PENDING)
+  provider_ref String?
+  created_at   DateTime      @default(now())
+  updated_at   DateTime
+  bookings     bookings      @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  users        users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([booking_id])
+  @@index([status])
+  @@index([user_id])
+}
+
+model payouts {
+  id         String    @id
+  host_id    String
+  amount     Decimal   @db.Decimal(10, 2)
+  currency   String    @default("KES")
+  status     String
+  reference  String?
+  created_at DateTime  @default(now())
+  paid_at    DateTime?
+
+  @@index([host_id])
+  @@index([status])
+}
+
+model profiles {
+  id           String   @id
+  user_id      String?  @unique
+  email        String   @unique
+  full_name    String?
+  phone_number String?
+  role         Role     @default(CLIENT)
+  created_at   DateTime @default(now())
+  updated_at   DateTime
+}
+
+model reviews {
+  id          String       @id
+  booking_id  String
+  room_id     String
+  reviewer_id String
+  rating      Int
+  comment     String?
+  status      ReviewStatus @default(PUBLISHED)
+  created_at  DateTime     @default(now())
+  updated_at  DateTime
+  bookings    bookings     @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  users       users        @relation(fields: [reviewer_id], references: [id], onDelete: Cascade)
+  rooms       rooms        @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+  @@unique([booking_id, reviewer_id])
+  @@index([reviewer_id])
+  @@index([room_id])
+}
+
+model rooms {
+  id                    String        @id
+  host_id               String
+  title                 String
+  description           String?
+  price_per_night       Decimal       @db.Decimal(10, 2)
+  currency              String        @default("KES")
+  location              String?
+  city                  String?
+  country               String        @default("Kenya")
+  latitude              Decimal?      @db.Decimal(10, 8)
+  longitude             Decimal?      @db.Decimal(11, 8)
+  max_guests            Int           @default(1)
+  bedrooms              Int           @default(1)
+  bathrooms             Int           @default(1)
+  amenities             String[]      @default([])
+  images                String[]      @default([])
+  status                RoomStatus    @default(DRAFT)
+  is_active             Boolean       @default(true)
+  avg_rating            Decimal?      @db.Decimal(3, 2)
+  review_count          Int           @default(0)
+  category              String?
+  base_price            Decimal?      @db.Decimal(10, 2)
+  min_price             Decimal?      @db.Decimal(10, 2)
+  max_price             Decimal?      @db.Decimal(10, 2)
+  smart_pricing_enabled Boolean       @default(false)
+  created_at            DateTime      @default(now())
+  updated_at            DateTime
+  bookings              bookings[]
+  reviews               reviews[]
+  users                 users         @relation(fields: [host_id], references: [id], onDelete: Cascade)
+  saved_rooms           saved_rooms[]
+
+  @@index([city])
+  @@index([country])
+  @@index([host_id])
+  @@index([status])
+}
+
+model saved_rooms {
+  id         String   @id
+  user_id    String
+  room_id    String
+  created_at DateTime @default(now())
+  rooms      rooms    @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, room_id])
+  @@index([room_id])
+  @@index([user_id])
+}
+
+model sessions {
+  id            String   @id
+  user_id       String
+  refresh_token String   @unique
+  user_agent    String?
+  ip_address    String?
+  expires_at    DateTime
+  created_at    DateTime @default(now())
+  last_used_at  DateTime @default(now())
+  users         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([expires_at])
+  @@index([user_id])
+}
+
+model subscriptions {
+  id         String             @id
+  user_id    String             @unique
+  plan       SubscriptionPlan   @default(FREE)
+  status     SubscriptionStatus @default(ACTIVE)
+  start_date DateTime
+  end_date   DateTime?
+  created_at DateTime           @default(now())
+  updated_at DateTime
+  users      users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([user_id])
+}
+
+model users {
+  id                                                        String                @id
+  email                                                     String                @unique
+  name                                                      String?
+  phone                                                     String?
+  avatar                                                    String?
+  role                                                      Role                  @default(CLIENT)
+  is_active                                                 Boolean               @default(true)
+  email_verified                                            Boolean               @default(false)
+  phone_verified                                            Boolean               @default(false)
+  verification_data                                         Json?
+  password_hash                                             String?
+  created_at                                                DateTime              @default(now())
+  updated_at                                                DateTime
+  last_login_at                                             DateTime?
+  reset_token                                               String?               @unique
+  reset_token_expiry                                        DateTime?
+  audit_logs                                                audit_logs[]
+  blocked_users_blocked_users_blocked_idTousers             blocked_users[]       @relation("blocked_users_blocked_idTousers")
+  blocked_users_blocked_users_blocker_idTousers             blocked_users[]       @relation("blocked_users_blocker_idTousers")
+  bookings_bookings_guest_idTousers                         bookings[]            @relation("bookings_guest_idTousers")
+  bookings_bookings_host_idTousers                          bookings[]            @relation("bookings_host_idTousers")
+  co_host_invitations_co_host_invitations_host_idTousers    co_host_invitations[] @relation("co_host_invitations_host_idTousers")
+  co_host_invitations_co_host_invitations_invitee_idTousers co_host_invitations[] @relation("co_host_invitations_invitee_idTousers")
+  co_host_permissions_co_host_permissions_co_host_idTousers co_host_permissions[] @relation("co_host_permissions_co_host_idTousers")
+  co_host_permissions_co_host_permissions_host_idTousers    co_host_permissions[] @relation("co_host_permissions_host_idTousers")
+  conversations_conversations_participant_one_idTousers     conversations[]       @relation("conversations_participant_one_idTousers")
+  conversations_conversations_participant_two_idTousers     conversations[]       @relation("conversations_participant_two_idTousers")
+  messages_messages_receiver_idTousers                      messages[]            @relation("messages_receiver_idTousers")
+  messages_messages_sender_idTousers                        messages[]            @relation("messages_sender_idTousers")
+  notifications                                             notifications[]
+  payments                                                  payments[]
+  reviews                                                   reviews[]
+  rooms                                                     rooms[]
+  saved_rooms                                               saved_rooms[]
+  sessions                                                  sessions[]
+  subscriptions                                             subscriptions?
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum CoHostInvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+}
+
+enum PaymentMethod {
+  MPESA
+  CARD
+  BANK_TRANSFER
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  SUCCESS
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
 enum Role {
   CLIENT
   HOST
@@ -27,52 +432,6 @@ enum RoomStatus {
   INACTIVE
 }
 
-enum BookingStatus {
-  PENDING
-  CONFIRMED
-  CANCELLED
-  COMPLETED
-}
-
-enum PaymentStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  REFUNDED
-  SUCCESS
-}
-
-enum PaymentMethod {
-  MPESA
-  CARD
-  BANK_TRANSFER
-  CASH
-}
-
-enum ReviewStatus {
-  PUBLISHED
-  HIDDEN
-}
-
-enum NotificationStatus {
-  UNREAD
-  READ
-}
-
-enum CoHostInvitationStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-  CANCELLED
-}
-
-enum SubscriptionStatus {
-  ACTIVE
-  CANCELLED
-  EXPIRED
-  TRIALING
-}
-
 enum SubscriptionPlan {
   FREE
   BASIC
@@ -80,428 +439,9 @@ enum SubscriptionPlan {
   ENTERPRISE
 }
 
-// Core Models
-model User {
-  id                String    @id @default(uuid())
-  email             String    @unique
-  name              String?
-  phone             String?
-  avatar            String?
-  role              Role      @default(CLIENT)
-  isActive          Boolean   @default(true) @map("is_active")
-  emailVerified     Boolean   @default(false) @map("email_verified")
-  phoneVerified     Boolean   @default(false) @map("phone_verified")
-  verificationData  Json?     @map("verification_data")
-  
-  // Password (hashed)
-  passwordHash      String?   @map("password_hash")
-  
-  // Password Reset
-  resetToken        String?   @unique @map("reset_token")
-  resetTokenExpiry  DateTime? @map("reset_token_expiry")
-  
-  // Timestamps
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  lastLoginAt       DateTime? @map("last_login_at")
-  
-  // Relations
-  hostedRooms       Room[]    @relation("HostedRooms")
-  bookingsAsGuest   Booking[] @relation("GuestBookings")
-  bookingsAsHost    Booking[] @relation("HostBookings")
-  reviews           Review[]  @relation("UserReviews")
-  payments          Payment[]
-  sentMessages      Message[] @relation("SentMessages")
-  receivedMessages  Message[] @relation("ReceivedMessages")
-  conversationsAsParticipantOne Conversation[] @relation("ConversationParticipantOne")
-  conversationsAsParticipantTwo Conversation[] @relation("ConversationParticipantTwo")
-  blockerRelations  BlockedUser[] @relation("BlockerUsers")
-  blockedByRelations BlockedUser[] @relation("BlockedUsers")
-  notifications     Notification[]
-  savedRooms        SavedRoom[]
-  coHostPermissions CoHostPermission[] @relation("CoHost")
-  hostPermissions   CoHostPermission[] @relation("PropertyHost")
-  sentInvitations   CoHostInvitation[] @relation("InvitationSender")
-  receivedInvitations CoHostInvitation[] @relation("InvitationReceiver")
-  subscription      Subscription?
-  auditLogs         AuditLog[]
-  
-  @@map("users")
-}
-
-model Room {
-  id              String      @id @default(uuid())
-  hostId          String      @map("host_id")
-  title           String
-  description     String?
-  pricePerNight   Decimal     @map("price_per_night") @db.Decimal(10, 2)
-  currency        String      @default("KES")
-  location        String?
-  city            String?
-  country         String      @default("Kenya")
-  latitude        Decimal?    @db.Decimal(10, 8)
-  longitude       Decimal?    @db.Decimal(11, 8)
-  maxGuests       Int         @default(1) @map("max_guests")
-  bedrooms        Int         @default(1)
-  bathrooms       Int         @default(1)
-  amenities       String[]    @default([])
-  images          String[]    @default([])
-  status          RoomStatus  @default(DRAFT)
-  isActive        Boolean     @default(true) @map("is_active")
-  avgRating       Decimal?    @map("avg_rating") @db.Decimal(3, 2)
-  reviewCount     Int         @default(0) @map("review_count")
-  category        String?
-  basePrice       Decimal?    @map("base_price") @db.Decimal(10, 2)
-  minPrice        Decimal?    @map("min_price") @db.Decimal(10, 2)
-  maxPrice        Decimal?    @map("max_price") @db.Decimal(10, 2)
-  smartPricingEnabled Boolean @default(false) @map("smart_pricing_enabled")
-  
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
-  
-  // Relations
-  host            User        @relation("HostedRooms", fields: [hostId], references: [id], onDelete: Cascade)
-  bookings        Booking[]
-  reviews         Review[]
-  savedBy         SavedRoom[]
-  
-  @@index([hostId])
-  @@index([status])
-  @@index([city])
-  @@index([country])
-  @@map("rooms")
-}
-
-model Booking {
-  id             String         @id @default(uuid())
-  roomId         String         @map("room_id")
-  guestId        String         @map("guest_id")
-  hostId         String         @map("host_id")
-  checkIn        DateTime       @map("check_in")
-  checkOut       DateTime       @map("check_out")
-  guests         Int            @default(1)
-  totalPrice     Decimal        @map("total_price") @db.Decimal(10, 2)
-  currency       String         @default("KES")
-  status         BookingStatus  @default(PENDING)
-  paymentStatus  PaymentStatus  @default(PENDING) @map("payment_status")
-  notes          String?
-  
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  
-  // Relations
-  room           Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  guest          User           @relation("GuestBookings", fields: [guestId], references: [id], onDelete: Cascade)
-  host           User           @relation("HostBookings", fields: [hostId], references: [id])
-  reviews        Review[]
-  payments       Payment[]
-  
-  @@index([roomId])
-  @@index([guestId])
-  @@index([hostId])
-  @@index([status])
-  @@index([checkIn])
-  @@index([checkOut])
-  @@map("bookings")
-}
-
-model Review {
-  id          String       @id @default(uuid())
-  bookingId   String       @map("booking_id")
-  roomId      String       @map("room_id")
-  reviewerId  String       @map("reviewer_id")
-  rating      Int
-  comment     String?
-  status      ReviewStatus @default(PUBLISHED)
-  
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
-  
-  // Relations
-  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  reviewer    User         @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: Cascade)
-  
-  @@unique([bookingId, reviewerId])
-  @@index([roomId])
-  @@index([reviewerId])
-  @@map("reviews")
-}
-
-model Payment {
-  id           String        @id @default(uuid())
-  bookingId    String        @map("booking_id")
-  userId       String        @map("user_id")
-  amount       Decimal       @db.Decimal(10, 2)
-  currency     String        @default("KES")
-  method       PaymentMethod
-  status       PaymentStatus @default(PENDING)
-  providerRef  String?       @map("provider_ref")
-  
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  
-  // Relations
-  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([bookingId])
-  @@index([userId])
-  @@index([status])
-  @@map("payments")
-}
-
-model Message {
-  id             String   @id @default(uuid())
-  conversationId String   @map("conversation_id")
-  senderId       String   @map("sender_id")
-  receiverId     String   @map("receiver_id")
-  content        String
-  isRead         Boolean  @default(false) @map("is_read")
-  
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-  
-  // Relations
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender         User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver       User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
-  
-  @@index([conversationId])
-  @@index([senderId])
-  @@index([receiverId])
-  @@index([isRead])
-  @@map("messages")
-}
-
-model Conversation {
-  id                String    @id @default(uuid())
-  participantOneId  String    @map("participant_one_id")
-  participantTwoId  String    @map("participant_two_id")
-  lastMessageAt     DateTime? @map("last_message_at")
-  bookingId         String?   @map("booking_id")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  
-  participantOne    User      @relation("ConversationParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
-  participantTwo    User      @relation("ConversationParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
-  messages          Message[]
-  
-  @@unique([participantOneId, participantTwoId])
-  @@index([participantOneId])
-  @@index([participantTwoId])
-  @@map("conversations")
-}
-
-model BlockedUser {
-  id         String   @id @default(uuid())
-  blockerId  String   @map("blocker_id")
-  blockedId  String   @map("blocked_id")
-  createdAt  DateTime @default(now()) @map("created_at")
-  
-  blocker    User     @relation("BlockerUsers", fields: [blockerId], references: [id], onDelete: Cascade)
-  blocked    User     @relation("BlockedUsers", fields: [blockedId], references: [id], onDelete: Cascade)
-  
-  @@unique([blockerId, blockedId])
-  @@index([blockerId])
-  @@index([blockedId])
-  @@map("blocked_users")
-}
-
-model Notification {
-  id        String             @id @default(uuid())
-  userId    String             @map("user_id")
-  type      String
-  title     String
-  message   String
-  status    NotificationStatus @default(UNREAD)
-  data      Json?
-  
-  createdAt DateTime           @default(now()) @map("created_at")
-  readAt    DateTime?          @map("read_at")
-  
-  // Relations
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId])
-  @@index([status])
-  @@map("notifications")
-}
-
-model SavedRoom {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  roomId    String   @map("room_id")
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  
-  @@unique([userId, roomId])
-  @@index([userId])
-  @@index([roomId])
-  @@map("saved_rooms")
-}
-
-model CoHostPermission {
-  id                String   @id @default(uuid())
-  hostId            String   @map("host_id")
-  coHostId          String   @map("co_host_id")
-  canManageBookings Boolean  @default(false) @map("can_manage_bookings")
-  canManagePricing  Boolean  @default(false) @map("can_manage_pricing")
-  canManageCalendar Boolean  @default(false) @map("can_manage_calendar")
-  canViewEarnings   Boolean  @default(false) @map("can_view_earnings")
-  
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
-  
-  // Relations
-  host              User     @relation("PropertyHost", fields: [hostId], references: [id], onDelete: Cascade)
-  coHost            User     @relation("CoHost", fields: [coHostId], references: [id], onDelete: Cascade)
-  
-  @@unique([hostId, coHostId])
-  @@index([hostId])
-  @@index([coHostId])
-  @@map("co_host_permissions")
-}
-
-model CoHostInvitation {
-  id                 String                  @id @default(uuid())
-  hostId             String                  @map("host_id")
-  inviteeEmail       String                  @map("invitee_email")
-  inviteeId          String?                 @map("invitee_id")
-  initialPermissions Json                    @map("initial_permissions")
-  status             CoHostInvitationStatus  @default(PENDING)
-  acceptedAt         DateTime?               @map("accepted_at")
-  
-  createdAt          DateTime                @default(now()) @map("created_at")
-  expiresAt          DateTime                @map("expires_at")
-  
-  // Relations
-  host               User                    @relation("InvitationSender", fields: [hostId], references: [id], onDelete: Cascade)
-  invitee            User?                   @relation("InvitationReceiver", fields: [inviteeId], references: [id], onDelete: SetNull)
-  
-  @@index([hostId])
-  @@index([inviteeEmail])
-  @@index([inviteeId])
-  @@index([status])
-  @@map("co_host_invitations")
-}
-
-model Payout {
-  id        String   @id @default(uuid())
-  hostId    String   @map("host_id")
-  amount    Decimal  @db.Decimal(10, 2)
-  currency  String   @default("KES")
-  status    String
-  reference String?
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  paidAt    DateTime? @map("paid_at")
-  
-  @@index([hostId])
-  @@index([status])
-  @@map("payouts")
-}
-
-model Subscription {
-  id          String             @id @default(uuid())
-  userId      String             @unique @map("user_id")
-  plan        SubscriptionPlan   @default(FREE)
-  status      SubscriptionStatus @default(ACTIVE)
-  startDate   DateTime           @map("start_date")
-  endDate     DateTime?          @map("end_date")
-  
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   DateTime           @updatedAt @map("updated_at")
-  
-  // Relations
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId])
-  @@index([status])
-  @@map("subscriptions")
-}
-
-model Expense {
-  id          String   @id @default(uuid())
-  categoryId  String?  @map("category_id")
-  amount      Decimal  @db.Decimal(10, 2)
-  description String
-  date        DateTime
-  
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  
-  @@index([categoryId])
-  @@index([date])
-  @@map("expenses")
-}
-
-model ExpenseCategory {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  
-  @@map("expense_categories")
-}
-
-model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String?  @map("user_id")
-  action    String
-  details   Json?
-  ipAddress String?  @map("ip_address")
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  
-  // Relations
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  
-  @@index([userId])
-  @@index([action])
-  @@index([createdAt])
-  @@map("audit_logs")
-}
-
-model Experience {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  location    String?
-  city        String?
-  country     String   @default("Kenya")
-  price       Decimal  @db.Decimal(10, 2)
-  currency    String   @default("KES")
-  duration    Int?     // Duration in minutes
-  category    String?
-  images      String[] @default([])
-  isActive    Boolean  @default(true) @map("is_active")
-  isFeatured  Boolean  @default(false) @map("is_featured")
-  maxGuests   Int      @default(1) @map("max_guests")
-  
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  
-  @@index([isActive])
-  @@index([isFeatured])
-  @@index([city])
-  @@map("experiences")
-}
-
-// Additional profile table for backwards compatibility (can be merged later)
-model Profile {
-  id          String   @id @default(uuid())
-  userId      String?  @unique @map("user_id")
-  email       String   @unique
-  fullName    String?  @map("full_name")
-  phoneNumber String?  @map("phone_number")
-  role        Role     @default(CLIENT)
-  
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  
-  @@map("profiles")
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  TRIALING
 }

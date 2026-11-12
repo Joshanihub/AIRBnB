@@ -12,7 +12,7 @@ export function CheckoutBottomSheet({ isVisible, onClose, totalAmount }: { isVis
 
   const handlePay = () => {
     setStatus('PROCESSING');
-    
+
     // Simulate Daraja STK Push flow
     setTimeout(() => {
       setStatus('SUCCESS');
@@ -48,7 +48,7 @@ export function CheckoutBottomSheet({ isVisible, onClose, totalAmount }: { isVis
           </>
         ) : status === 'PROCESSING' ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color=Colors.brand />
+            <ActivityIndicator size="large" color={Colors.brand} />
             <Text style={styles.statusText}>Awaiting M-Pesa PIN...</Text>
           </View>
         ) : (

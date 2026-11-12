@@ -254,6 +254,22 @@ class BackendAPIClient {
     await this.axiosInstance.post('/auth/reset-password', { token, newPassword });
   }
 
+  async googleLogin(idToken: string, accessToken?: string): Promise<AuthResponse> {
+    const response = await this.axiosInstance.post<AuthResponse>('/api/v1/oauth/google', {
+      idToken,
+      accessToken,
+    });
+
+    const { accessToken: jwtToken, refreshToken, user } = response.data;
+    this.setTokens(jwtToken, refreshToken);
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+
+    return response.data;
+  }
+
   /**
    * User Methods
    */

@@ -42,16 +42,16 @@ export async function requireSuperAdmin(req: Request, res: Response, next: NextF
  * Call this after successful action
  */
 export async function logSuperAdminAction(
-  userId: string,
+  user_id: string,
   action: string,
   entity?: string,
   entityId?: string | number,
   details?: Record<string, any>
 ) {
   try {
-    await prisma.auditLog.create({
+    await prisma.audit_logs.create({
       data: {
-        userId,
+        user_id,
         action: `SUPER_ADMIN_${action}`,
         details: {
           entity,
@@ -59,11 +59,11 @@ export async function logSuperAdminAction(
           timestamp: new Date().toISOString(),
           ...details,
         },
-        createdAt: new Date(),
+        created_at: new Date(),
       },
     });
 
-    logger.info(`[AUDIT_LOG] Super admin action: ${action} on ${entity}/${entityId} by ${userId}`);
+    logger.info(`[AUDIT_LOG] Super admin action: ${action} on ${entity}/${entityId} by ${user_id}`);
   } catch (error) {
     logger.error(`[AUDIT_LOG] Failed to log super admin action:`, error);
     // Don't fail the operation if audit logging fails
@@ -82,7 +82,7 @@ export function superAdminAuditLogger(req: Request, res: Response, next: NextFun
       const success = status >= 200 && status < 300;
 
       logger.info(`[SUPER_ADMIN_API] ${req.method} ${req.path}`, {
-        userId: req.user?.id,
+        user_id: req.user?.id,
         email: req.user?.email,
         status,
         success,

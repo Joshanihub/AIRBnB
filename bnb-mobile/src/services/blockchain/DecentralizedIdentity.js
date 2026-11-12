@@ -738,7 +738,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Decentralized Identity</Text>
         <View style={styles.identityBadge}>
-          <Shield size={20} color=Colors.info />
+          <Shield size={20} color={Colors.info} />
           <Text style={styles.identityStatus}>{identity ? 'Active' : 'Inactive'}</Text>
         </View>
       </View>
@@ -756,7 +756,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                 style={styles.copyButton}
                 onPress={() => console.log('Copy DID')}
               >
-                <Copy size={16} color=Colors.info />
+                <Copy size={16} color={Colors.info} />
               </TouchableOpacity>
             </View>
           </View>
@@ -779,9 +779,9 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                   onPress={() => setShowPrivateKey(!showPrivateKey)}
                 >
                   {showPrivateKey ? (
-                    <EyeOff size={16} color=Colors.gray700 />
+                    <EyeOff size={16} color={Colors.gray700} />
                   ) : (
-                    <Eye size={16} color=Colors.gray700 />
+                    <Eye size={16} color={Colors.gray700} />
                   )}
                 </TouchableOpacity>
               </View>
@@ -802,7 +802,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
           <Text style={styles.achievementsTitle}>Achievements</Text>
           {reputation.achievements.map((achievement, index) => (
             <View key={index} style={styles.achievementItem}>
-              <Award size={16} color=Colors.rating />
+              <Award size={16} color={Colors.rating} />
               <Text style={styles.achievementName}>{achievement.name}</Text>
             </View>
           ))}
@@ -825,7 +825,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
                 style={styles.verifyButton}
                 onPress={() => handleVerifyCredential(credential)}
               >
-                <CheckCircle size={16} color=Colors.success />
+                <CheckCircle size={16} color={Colors.success} />
               </TouchableOpacity>
             </View>
             <Text style={styles.credentialIssuer}>
@@ -877,7 +877,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
         <View style={styles.privacyCard}>
           <View style={styles.privacyHeader}>
             <Text style={styles.privacyLevel}>Current Level: {privacyLevel}</Text>
-            <Lock size={20} color=Colors.info />
+            <Lock size={20} color={Colors.info} />
           </View>
           <Text style={styles.privacyDescription}>
             Your identity is protected with {privacyLevel} privacy settings
@@ -887,7 +887,7 @@ export const DecentralizedIdentityDashboard = ({ style }) => {
       
       {isProcessing && (
         <View style={styles.processingContainer}>
-          <ActivityIndicator size="large" color=Colors.info />
+          <ActivityIndicator size="large" color={Colors.info} />
           <Text style={styles.processingText}>Processing...</Text>
         </View>
       )}

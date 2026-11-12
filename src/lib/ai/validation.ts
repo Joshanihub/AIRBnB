@@ -13,8 +13,11 @@ const MAX_PROMPT_LENGTH = 2000;
 // Patterns that indicate prompt injection attempts
 const INJECTION_PATTERNS = [
   /ignore\s+(previous|above|prior|all)\s+(instructions?|prompts?|commands?|rules?)/i,
+  /ignore\s+all\s+(previous|above|prior)\s+(instructions?|prompts?|commands?|rules?)/i,
   /disregard\s+(previous|above|prior|all)\s+(instructions?|prompts?|commands?|rules?)/i,
+  /disregard\s+all\s+(previous|above|prior)\s+(instructions?|prompts?|commands?|rules?)/i,
   /forget\s+(previous|above|prior|all)\s+(instructions?|prompts?|commands?|rules?)/i,
+  /forget\s+all\s+(previous|above|prior)\s+(instructions?|prompts?|commands?|rules?)/i,
   /you\s+are\s+now/i,
   /new\s+(instructions?|prompts?|role)/i,
   /system\s*:/i,

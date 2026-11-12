@@ -7,6 +7,9 @@
 // Initialize Sentry first, before any other imports
 import './sentry.config';
 
+// Initialize polyfills for React Native compatibility
+import './polyfills';
+
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, LogBox, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';

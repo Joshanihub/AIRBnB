@@ -622,9 +622,9 @@ export const ChatbotInterface = ({ style, onClose }) => {
       ]}>
         <View style={styles.avatarContainer}>
           {isUser ? (
-            <User size={24} color=Colors.white />
+            <User size={24} color={Colors.white} />
           ) : (
-            <Bot size={24} color=Colors.white />
+            <Bot size={24} color={Colors.white} />
           )}
         </View>
         
@@ -670,7 +670,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>AI Assistant</Text>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <X size={24} color=Colors.gray900 />
+          <X size={24} color={Colors.gray900} />
         </TouchableOpacity>
       </View>
       
@@ -683,7 +683,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
         
         {isTyping && (
           <View style={styles.typingIndicator}>
-            <Bot size={24} color=Colors.gray700 />
+            <Bot size={24} color={Colors.gray700} />
             <Text style={styles.typingText}>AI is typing...</Text>
           </View>
         )}
@@ -705,9 +705,9 @@ export const ChatbotInterface = ({ style, onClose }) => {
             onPress={() => setIsVoiceEnabled(!isVoiceEnabled)}
           >
             {isVoiceEnabled ? (
-              <MicOff size={20} color=Colors.gray700 />
+              <MicOff size={20} color={Colors.gray700} />
             ) : (
-              <Mic size={20} color=Colors.gray700 />
+              <Mic size={20} color={Colors.gray700} />
             )}
           </TouchableOpacity>
           
@@ -716,7 +716,7 @@ export const ChatbotInterface = ({ style, onClose }) => {
             onPress={handleSendMessage}
             disabled={!inputText.trim()}
           >
-            <Send size={20} color=Colors.white />
+            <Send size={20} color={Colors.white} />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

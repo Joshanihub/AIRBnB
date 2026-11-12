@@ -9,9 +9,11 @@ dist/
 .env.local
 .env.production
 .env.staging
+.env.test
 
 # Keep .env.example in source control
 !.env.example
+!.env.test.example
 
 # Logs
 logs/
@@ -27,3 +29,7 @@ Thumbs.db
 .idea/
 
 /src/generated/prisma
+
+# Test environment (contains credentials)
+.env.test
+!.env.test.example

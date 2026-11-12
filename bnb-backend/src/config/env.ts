@@ -1,8 +1,14 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ path: '.env' });
-dotenv.config({ path: '.env.local', override: true });
+// Load environment files based on NODE_ENV
+// In test environment, MUST override inherited environment variables
+if (process.env.NODE_ENV === 'test') {
+  dotenv.config({ path: '.env.test', override: true });
+} else {
+  dotenv.config({ path: '.env' });
+  dotenv.config({ path: '.env.local', override: true });
+}
 
 process.env.DIRECT_URL ||= process.env.DATABASE_URL;
 

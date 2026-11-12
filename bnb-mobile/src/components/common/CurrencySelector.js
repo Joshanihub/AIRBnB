@@ -149,7 +149,7 @@ const CurrencySelector = ({ style, variant = 'default' }) => {
         <Text style={styles.currencyCode}>
           {currentCurrency?.code || 'USD'}
         </Text>
-        <ChevronDown size={16} color=Colors.gray700 style={styles.dropdownIcon} />
+        <ChevronDown size={16} color={Colors.gray700} style={styles.dropdownIcon} />
       </TouchableOpacity>
 
       <Modal
