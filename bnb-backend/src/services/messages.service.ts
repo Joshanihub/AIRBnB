@@ -17,11 +17,11 @@ class MessagesService {
       const [p1, p2] = [userId, otherUserId].sort();
 
       // Try to find existing conversation
-      const existing = await prisma.conversation.findUnique({
+      const existing = await prisma.conversations.findUnique({
         where: {
-          participantOneId_participantTwoId: {
-            participantOneId: p1,
-            participantTwoId: p2,
+          participant_one_id_participant_two_id: {
+            participant_one_id: p1,
+            participant_two_id: p2,
           },
         },
       });
@@ -29,12 +29,14 @@ class MessagesService {
       if (existing) return existing;
 
       // Create a new conversation
-      const created = await prisma.conversation.create({
+      const created = await prisma.conversations.create({
         data: {
-          participantOneId: p1,
-          participantTwoId: p2,
-          lastMessageAt: new Date(),
+          id: crypto.randomUUID(),
+          participant_one_id: p1,
+          participant_two_id: p2,
+          last_message_at: new Date(),
           booking_id: bookingId || null,
+          created_at: new Date(),
         },
       });
 
@@ -78,18 +80,21 @@ class MessagesService {
       // Insert message
       const message = await prisma.messages.create({
         data: {
+          id: crypto.randomUUID(),
           conversation_id: conversation.id,
-          senderId,
-          receiverId: input.recipient_id,
+          sender_id: senderId,
+          receiver_id: input.recipient_id,
           content: input.content.trim(),
-          isRead: false,
+          is_read: false,
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       });
 
       // Update last_message_at on conversation
-      await prisma.conversation.update({
+      await prisma.conversations.update({
         where: { id: conversation.id },
-        data: { lastMessageAt: new Date() },
+        data: { last_message_at: new Date() },
       });
 
       logger.info(`Message sent from user ${senderId} to ${input.recipient_id}`);
@@ -105,15 +110,15 @@ class MessagesService {
    */
   async getUserConversations(userId: string): Promise<any[]> {
     try {
-      const conversations = await prisma.conversation.findMany({
+      const conversations = await prisma.conversations.findMany({
         where: {
           OR: [
-            { participantOneId: userId },
-            { participantTwoId: userId },
+            { participant_one_id: userId },
+            { participant_two_id: userId },
           ],
         },
         include: {
-          participantOne: {
+          users_conversations_participant_one_idTousers: {
             select: {
               id: true,
               name: true,
@@ -121,7 +126,7 @@ class MessagesService {
               role: true,
             },
           },
-          participantTwo: {
+          users_conversations_participant_two_idTousers: {
             select: {
               id: true,
               name: true,
@@ -130,21 +135,23 @@ class MessagesService {
             },
           },
         },
-        orderBy: { lastMessageAt: 'desc' },
+        orderBy: { last_message_at: 'desc' },
       });
 
       // For each conversation, get unread count and latest message
       const enriched = await Promise.all(
-        conversations.map(async (conv) => {
+        conversations.map(async (conv: any) => {
           const otherUser =
-            conv.participantOne.id === userId ? conv.participantTwo : conv.participantOne;
+            conv.users_conversations_participant_one_idTousers.id === userId
+              ? conv.users_conversations_participant_two_idTousers
+              : conv.users_conversations_participant_one_idTousers;
 
           // Get unread count (messages sent TO this user)
           const unreadCount = await prisma.messages.count({
             where: {
               conversation_id: conv.id,
-              isRead: false,
-              senderId: { not: userId },
+              is_read: false,
+              sender_id: { not: userId },
             },
           });
 
@@ -153,7 +160,7 @@ class MessagesService {
             where: { conversation_id: conv.id },
             select: {
               content: true,
-              senderId: true,
+              sender_id: true,
               created_at: true,
             },
             orderBy: { created_at: 'desc' },
@@ -162,7 +169,7 @@ class MessagesService {
           return {
             id: conv.id,
             booking_id: conv.booking_id,
-            last_message_at: conv.lastMessageAt,
+            last_message_at: conv.last_message_at,
             other_user: otherUser,
             last_message: lastMsg?.content || null,
             unread_count: unreadCount || 0,
@@ -188,30 +195,30 @@ class MessagesService {
   ): Promise<{ messages: any[]; total: number }> {
     try {
       // Verify user is a participant
-      const conv = await prisma.conversation.findUnique({
-        where: { id: conversationId },
+      const conv = await prisma.conversations.findUnique({
+        where: { id: conversation_id },
         select: {
           id: true,
-          participantOneId: true,
-          participantTwoId: true,
+          participant_one_id: true,
+          participant_two_id: true,
         },
       });
 
       if (!conv) throw new Error('Conversation not found');
-      if (conv.participantOneId !== userId && conv.participantTwoId !== userId) {
+      if (conv.participant_one_id !== user_id && conv.participant_two_id !== user_id) {
         throw new Error('Unauthorized to view this conversation');
       }
 
       // Get total count
       const total = await prisma.messages.count({
-        where: { conversationId },
+        where: { conversation_id },
       });
 
       // Get messages
       const messages = await prisma.messages.findMany({
-        where: { conversationId },
+        where: { conversation_id },
         include: {
-          sender: {
+          users_messages_sender_idTousers: {
             select: {
               id: true,
               name: true,
@@ -227,11 +234,11 @@ class MessagesService {
       // Mark messages sent by other party as read
       await prisma.messages.updateMany({
         where: {
-          conversationId,
-          isRead: false,
-          senderId: { not: userId },
+          conversation_id,
+          is_read: false,
+          sender_id: { not: user_id },
         },
-        data: { isRead: true },
+        data: { is_read: true, updated_at: new Date() },
       });
 
       return {
@@ -247,17 +254,17 @@ class MessagesService {
   /**
    * Mark messages in a conversation as read
    */
-  async markAsRead(userId: string, conversation_id: string): Promise<void> {
+  async markAsRead(user_id: string, conversation_id: string): Promise<void> {
     try {
       await prisma.messages.updateMany({
         where: {
-          conversationId,
-          senderId: { not: userId },
+          conversation_id,
+          sender_id: { not: user_id },
         },
-        data: { isRead: true },
+        data: { is_read: true, updated_at: new Date() },
       });
 
-      logger.info(`Messages marked as read for user ${userId} in conversation ${conversationId}`);
+      logger.info(`Messages marked as read for user ${user_id} in conversation ${conversation_id}`);
     } catch (error) {
       logger.error('Error in markAsRead:', error);
       throw error;
@@ -271,23 +278,23 @@ class MessagesService {
     try {
       const message = await prisma.messages.findUnique({
         where: { id: messageId },
-        select: { senderId: true },
+        select: { sender_id: true },
       });
 
       if (!message) {
         throw new Error('Message not found');
       }
 
-      if (message.senderId !== userId) {
+      if (message.sender_id !== user_id) {
         throw new Error('You can only delete your own messages');
       }
 
       await prisma.messages.update({
         where: { id: messageId },
-        data: { content: '[deleted]' },
+        data: { content: '[deleted]', updated_at: new Date() },
       });
 
-      logger.info(`Message ${messageId} deleted by user ${userId}`);
+      logger.info(`Message ${messageId} deleted by user ${user_id}`);
     } catch (error) {
       logger.error('Error in deleteMessage:', error);
       throw error;
@@ -300,11 +307,11 @@ class MessagesService {
   async getUnreadCount(userId: string): Promise<number> {
     try {
       // Get all conversations the user is part of
-      const convs = await prisma.conversation.findMany({
+      const convs = await prisma.conversations.findMany({
         where: {
           OR: [
-            { participantOneId: userId },
-            { participantTwoId: userId },
+            { participant_one_id: userId },
+            { participant_two_id: userId },
           ],
         },
         select: { id: true },
@@ -312,13 +319,13 @@ class MessagesService {
 
       if (!convs || convs.length === 0) return 0;
 
-      const convIds = convs.map((c) => c.id);
+      const convIds = convs.map((c: any) => c.id);
 
       const count = await prisma.messages.count({
         where: {
           conversation_id: { in: convIds },
-          isRead: false,
-          senderId: { not: userId },
+          is_read: false,
+          sender_id: { not: userId },
         },
       });
 
@@ -332,7 +339,7 @@ class MessagesService {
   /**
    * Search messages in a conversation
    */
-  async searchMessages(userId: string, conversation_id: string, query: string): Promise<any[]> {
+  async searchMessages(user_id: string, conversation_id: string, query: string): Promise<any[]> {
     try {
       if (!query || query.trim().length === 0) {
         throw new Error('Search query cannot be empty');
@@ -340,7 +347,7 @@ class MessagesService {
 
       const messages = await prisma.messages.findMany({
         where: {
-          conversationId,
+          conversation_id,
           content: {
             contains: query,
             mode: 'insensitive',
@@ -365,16 +372,18 @@ class MessagesService {
         throw new Error('Cannot block yourself');
       }
 
-      await prisma.blockedUser.upsert({
+      await prisma.blocked_users.upsert({
         where: {
-          blockerId_blockedId: {
-            blockerId: userId,
-            blockedId: blockedUserId,
+          blocker_id_blocked_id: {
+            blocker_id: userId,
+            blocked_id: blockedUserId,
           },
         },
         create: {
-          blockerId: userId,
-          blockedId: blockedUserId,
+          id: crypto.randomUUID(),
+          blocker_id: userId,
+          blocked_id: blockedUserId,
+          created_at: new Date(),
         },
         update: {},
       });
@@ -391,11 +400,11 @@ class MessagesService {
    */
   async unblockUser(userId: string, unblockedUserId: string): Promise<void> {
     try {
-      await prisma.blockedUser.delete({
+      await prisma.blocked_users.delete({
         where: {
-          blockerId_blockedId: {
-            blockerId: userId,
-            blockedId: unblockedUserId,
+          blocker_id_blocked_id: {
+            blocker_id: userId,
+            blocked_id: unblockedUserId,
           },
         },
       });
@@ -412,10 +421,10 @@ class MessagesService {
    */
   async getBlockedUsers(userId: string): Promise<any[]> {
     try {
-      const blockedUsers = await prisma.blockedUser.findMany({
-        where: { blockerId: userId },
+      const blockedUsers = await prisma.blocked_users.findMany({
+        where: { blocker_id: userId },
         include: {
-          blocked: {
+          users_blocked_users_blocked_idTousers: {
             select: {
               id: true,
               name: true,

@@ -7,18 +7,18 @@ class FavoritesService {
    */
   async getFavorites(userId: string): Promise<any[]> {
     try {
-      const savedRooms = await prisma.savedRoom.findMany({
-        where: { userId },
+      const savedRooms = await prisma.saved_rooms.findMany({
+        where: { user_id: userId },
         include: {
-          room: {
+          rooms: {
             select: {
               id: true,
               title: true,
               description: true,
-              pricePerNight: true,
+              price_per_night: true,
               currency: true,
-              avgRating: true,
-              reviewCount: true,
+              avg_rating: true,
+              review_count: true,
               location: true,
               city: true,
               images: true,
@@ -35,16 +35,16 @@ class FavoritesService {
         type: 'room',
         item_id: savedRoom.room_id,
         item: {
-          id: savedRoom.room.id,
-          title: savedRoom.room.title,
-          description: savedRoom.room.description,
-          price_per_night: savedRoom.room.pricePerNight,
-          currency: savedRoom.room.currency,
-          rating: savedRoom.room.avgRating,
-          review_count: savedRoom.room.reviewCount,
-          location_name: savedRoom.room.location,
-          city: savedRoom.room.city,
-          room_images: savedRoom.room.images.map((url: string, idx: number) => ({
+          id: savedRoom.rooms.id,
+          title: savedRoom.rooms.title,
+          description: savedRoom.rooms.description,
+          price_per_night: savedRoom.rooms.price_per_night,
+          currency: savedRoom.rooms.currency,
+          rating: savedRoom.rooms.avg_rating,
+          review_count: savedRoom.rooms.review_count,
+          location_name: savedRoom.rooms.location,
+          city: savedRoom.rooms.city,
+          room_images: savedRoom.rooms.images.map((url: string, idx: number) => ({
             url,
             is_primary: idx === 0,
           })),
@@ -66,10 +66,12 @@ class FavoritesService {
         throw new Error('Only room favorites are supported');
       }
 
-      const savedRoom = await prisma.savedRoom.create({
+      const savedRoom = await prisma.saved_rooms.create({
         data: {
-          userId,
+          id: crypto.randomUUID(),
+          user_id: userId,
           room_id: String(itemId),
+          created_at: new Date(),
         },
       });
 
@@ -89,9 +91,9 @@ class FavoritesService {
         throw new Error('Only room favorites are supported');
       }
 
-      await prisma.savedRoom.deleteMany({
+      await prisma.saved_rooms.deleteMany({
         where: {
-          userId,
+          user_id: userId,
           room_id: String(itemId),
         },
       });

@@ -73,11 +73,14 @@ export const googleAuth = async (req: Request, res: Response) => {
     if (!user) {
       user = await prisma.users.create({
         data: {
+          id: crypto.randomUUID(),
           email,
           name: name || email.split('@')[0],
           avatar: picture,
           role: Role.CLIENT,
           email_verified: true, // Email is verified by Google
+          created_at: new Date(),
+          updated_at: new Date(),
           // Note: No password for OAuth users
         },
         select: {

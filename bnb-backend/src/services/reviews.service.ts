@@ -29,7 +29,7 @@ class ReviewsService {
    */
   async createReview(userId: string, input: ReviewInput): Promise<Review | null> {
     try {
-      const { bookingId, roomId, rating, comment } = input;
+      const { booking_id, room_id, rating, comment } = input;
 
       // Validate rating
       if (!rating || rating < 1 || rating > 5) {
@@ -43,7 +43,7 @@ class ReviewsService {
 
       // Check if booking exists and belongs to user
       const booking = await prisma.bookings.findUnique({
-        where: { id: bookingId },
+        where: { id: booking_id },
         select: { id: true, guest_id: true, status: true, check_out: true }
       });
 
@@ -66,7 +66,7 @@ class ReviewsService {
 
       // Check if review already exists
       const existingReview = await prisma.reviews.findFirst({
-        where: { bookingId }
+        where: { booking_id }
       });
 
       if (existingReview) {
@@ -90,12 +90,15 @@ class ReviewsService {
       // Create the review
       const review = await prisma.reviews.create({
         data: {
-          booking_id: bookingId,
-          room_id: roomId,
+          id: crypto.randomUUID(),
+          booking_id,
+          room_id,
           reviewer_id: userId,
           rating,
           comment: comment || null,
           status: 'PUBLISHED',
+          created_at: new Date(),
+          updated_at: new Date(),
         },
         select: {
           id: true,
@@ -110,10 +113,10 @@ class ReviewsService {
       });
 
       // Update room's average rating and review count
-      await this.updateRoomRating(roomId);
+      await this.updateRoomRating(room_id);
 
-      logger.info(`Review created: review_id=${review.id}, booking_id=${bookingId}`);
-      return review as Review;
+      logger.info(`Review created: review_id=${review.id}, booking_id=${booking_id}`);
+      return { ...review, reviewerId: review.reviewer_id } as Review;
     } catch (error) {
       logger.error(`Exception in createReview: ${error}`);
       throw error;
@@ -131,14 +134,14 @@ class ReviewsService {
           status: 'PUBLISHED'
         },
         include: {
-          reviewer: {
+          users: {
             select: {
               id: true,
               name: true,
               avatar: true
             }
           },
-          booking: {
+          bookings: {
             select: {
               check_out: true
             }
@@ -157,9 +160,9 @@ class ReviewsService {
         rating: review.rating,
         comment: review.comment,
         created_at: review.created_at,
-        reviewerName: review.reviewer?.name || 'Anonymous',
-        reviewerPicture: review.reviewer?.avatar || null,
-        checkoutDate: review.booking?.check_out,
+        reviewerName: review.users?.name || 'Anonymous',
+        reviewerPicture: review.users?.avatar || null,
+        checkoutDate: review.bookings?.check_out,
       }));
 
       return formattedReviews;
@@ -177,10 +180,10 @@ class ReviewsService {
       const reviews = await prisma.reviews.findMany({
         where: { reviewer_id: userId },
         include: {
-          room: {
+          rooms: {
             select: { title: true }
           },
-          booking: {
+          bookings: {
             select: { check_out: true }
           }
         },
@@ -199,7 +202,7 @@ class ReviewsService {
         comment: review.comment,
         status: review.status,
         created_at: review.created_at,
-        roomName: review.room?.title,
+        roomName: review.rooms?.title,
       }));
 
       return formattedReviews as Review[];
@@ -217,7 +220,7 @@ class ReviewsService {
       const review = await prisma.reviews.findUnique({
         where: { id: reviewId },
         include: {
-          reviewer: {
+          users: {
             select: {
               name: true,
               avatar: true
@@ -234,8 +237,8 @@ class ReviewsService {
       return {
         ...review,
         reviewerId: review.reviewer_id,
-        reviewerName: review.users_reviews_reviewer_idTousers?.name,
-        reviewerPicture: review.users_reviews_reviewer_idTousers?.avatar,
+        reviewerName: review.users?.name,
+        reviewerPicture: review.users?.avatar,
       } as Review;
     } catch (error) {
       logger.error(`Exception in getReviewById: ${error}`);

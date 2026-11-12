@@ -117,11 +117,13 @@ class AuthService {
     // Create session in database
     await prisma.sessions.create({
       data: {
+        id: crypto.randomUUID(),
         user_id: payload.user_id,
         refresh_token: refreshTokenHash,
         user_agent: userAgent || null,
         ip_address: ipAddress || null,
         expires_at: expiresAt,
+        created_at: new Date(),
       },
     });
 
@@ -193,11 +195,14 @@ class AuthService {
     // Create user
     const user = await prisma.users.create({
       data: {
+        id: crypto.randomUUID(),
         email,
         password_hash: passwordHash,
         name: name || email.split('@')[0],
         role: Role.CLIENT,
         email_verified: false,
+        created_at: new Date(),
+        updated_at: new Date(),
       },
       select: {
         id: true,
@@ -329,11 +334,13 @@ class AuthService {
 
         await tx.sessions.create({
           data: {
+            id: crypto.randomUUID(),
             user_id: payload.user_id,
             refresh_token: refreshTokenHash,
             user_agent: userAgent || null,
             ip_address: ipAddress || null,
             expires_at: expiresAt,
+            created_at: new Date(),
           },
         });
       });

@@ -35,6 +35,7 @@ class NotificationsService {
     try {
       const notification = await prisma.notifications.create({
         data: {
+          id: crypto.randomUUID(),
           user_id: input.user_id,
           type: input.type,
           title: input.title,
@@ -81,9 +82,9 @@ class NotificationsService {
   ): Promise<{ notifications: Notification[]; total: number }> {
     try {
       const [total, notifications] = await Promise.all([
-        prisma.notifications.count({ where: { userId } }),
+        prisma.notifications.count({ where: { user_id } }),
         prisma.notifications.findMany({
-          where: { userId },
+          where: { user_id },
           orderBy: { created_at: 'desc' },
           take: limit,
           skip: offset,
@@ -112,11 +113,11 @@ class NotificationsService {
   /**
    * Get unread notification count
    */
-  async getUnreadCount(userId: string): Promise<number> {
+  async getUnreadCount(user_id: string): Promise<number> {
     try {
       const count = await prisma.notifications.count({
         where: {
-          userId,
+          user_id,
           status: NotificationStatus.UNREAD,
         },
       });
@@ -152,7 +153,7 @@ class NotificationsService {
     try {
       await prisma.notifications.updateMany({
         where: {
-          userId,
+          user_id: userId,
           status: NotificationStatus.UNREAD,
         },
         data: { status: NotificationStatus.READ },
@@ -244,7 +245,7 @@ class NotificationsService {
       const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
         include: {
-          room: {
+          rooms: {
             select: { title: true, host_id: true },
           },
         },
@@ -257,16 +258,16 @@ class NotificationsService {
         user_id: booking.guest_id,
         type: 'booking',
         title: 'Booking Confirmed! 🎉',
-        message: `Your booking for ${booking.room.title} from ${booking.check_in.toLocaleDateString()} to ${booking.check_out.toLocaleDateString()} is confirmed.`,
+        message: `Your booking for ${booking.rooms.title} from ${booking.check_in.toLocaleDateString()} to ${booking.check_out.toLocaleDateString()} is confirmed.`,
         data: { booking_id: bookingId, room_id: booking.room_id },
       });
 
       // Notify host
       await this.createNotification({
-        user_id: booking.room.host_id,
+        user_id: booking.rooms.host_id,
         type: 'booking',
         title: 'New Booking! 📅',
-        message: `You have a new booking for ${booking.room.title} from ${booking.check_in.toLocaleDateString()} to ${booking.check_out.toLocaleDateString()}.`,
+        message: `You have a new booking for ${booking.rooms.title} from ${booking.check_in.toLocaleDateString()} to ${booking.check_out.toLocaleDateString()}.`,
         data: { booking_id: bookingId, room_id: booking.room_id },
       });
     } catch (error) {
@@ -282,22 +283,22 @@ class NotificationsService {
       const payment = await prisma.payments.findUnique({
         where: { id: paymentId },
         include: {
-          booking: {
+          bookings: {
             select: {
               guest_id: true,
-              room: { select: { title: true } },
+              rooms: { select: { title: true } },
             },
           },
         },
       });
 
-      if (!payment || !payment.booking) return;
+      if (!payment || !payment.bookings) return;
 
       await this.createNotification({
-        user_id: payment.booking.guest_id,
+        user_id: payment.bookings.guest_id,
         type: 'payment',
         title: 'Payment Confirmed ✅',
-        message: `Your payment of ${payment.currency} ${payment.amount} for ${payment.booking.room.title} has been received.`,
+        message: `Your payment of ${payment.currency} ${payment.amount} for ${payment.bookings.rooms.title} has been received.`,
         data: { payment_id: paymentId, booking_id: payment.booking_id },
       });
     } catch (error) {
@@ -313,7 +314,7 @@ class NotificationsService {
       const review = await prisma.reviews.findUnique({
         where: { id: reviewId },
         include: {
-          room: {
+          rooms: {
             select: { title: true, host_id: true },
           },
         },
@@ -322,10 +323,10 @@ class NotificationsService {
       if (!review) return;
 
       await this.createNotification({
-        user_id: review.room.host_id,
+        user_id: review.rooms.host_id,
         type: 'review',
         title: 'New Review ⭐',
-        message: `You received a ${review.rating}-star review for ${review.room.title}.`,
+        message: `You received a ${review.rating}-star review for ${review.rooms.title}.`,
         data: { review_id: reviewId, room_id: review.room_id },
       });
     } catch (error) {

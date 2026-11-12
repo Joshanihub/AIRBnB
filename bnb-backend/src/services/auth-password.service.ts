@@ -266,6 +266,7 @@ async function logPasswordChange(
   try {
     await prisma.audit_logs.create({
       data: {
+        id: crypto.randomUUID(),
         user_id: user_id,
         action,
         details: {

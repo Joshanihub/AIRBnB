@@ -21,7 +21,7 @@ class BookingsService {
   /**
    * Calculate number of nights between two dates
    */
-  private calculateNights(checkIn: Date, check_out: Date): number {
+  private calculateNights(checkIn: Date, checkOut: Date): number {
     const time = checkOut.getTime() - checkIn.getTime();
     const nights = Math.ceil(time / (1000 * 60 * 60 * 24));
     return Math.max(nights, 1);
@@ -37,8 +37,8 @@ class BookingsService {
     excludeBookingId?: string
   ): Promise<boolean> {
     try {
-      const checkInDate = new Date(checkIn);
-      const checkOutDate = new Date(checkOut);
+      const checkInDate = new Date(check_in);
+      const checkOutDate = new Date(check_out);
 
       // Validate dates
       if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
@@ -51,7 +51,7 @@ class BookingsService {
 
       // Query for overlapping bookings
       const whereClause: any = {
-        roomId,
+        room_id,
         status: { in: ['PENDING', 'CONFIRMED'] },
       };
 
@@ -90,21 +90,21 @@ class BookingsService {
   /**
    * Validate room and user existence
    */
-  async validateBookingPrerequisites(roomId: string, user_id: string): Promise<Record<string, unknown>> {
+  async validateBookingPrerequisites(room_id: string, user_id: string): Promise<Record<string, unknown>> {
     try {
       // Check if room exists and is published
       const room = await prisma.rooms.findUnique({
-        where: { id: roomId },
+        where: { id: room_id },
         select: {
           id: true,
           status: true,
           host_id: true,
-          pricePerNight: true,
+          price_per_night: true,
         },
       });
 
       if (!room) {
-        throw new Error(`Room ${roomId} not found`);
+        throw new Error(`Room ${room_id} not found`);
       }
 
       if (room.status !== 'PUBLISHED') {
@@ -112,18 +112,18 @@ class BookingsService {
       }
 
       // Cannot book own room
-      if (room.host_id === userId) {
+      if (room.host_id === user_id) {
         throw new Error('You cannot book your own listing');
       }
 
       // Check if user exists
       const user = await prisma.users.findUnique({
-        where: { id: userId },
+        where: { id: user_id },
         select: { id: true, role: true },
       });
 
       if (!user) {
-        throw new Error(`User ${userId} not found`);
+        throw new Error(`User ${user_id} not found`);
       }
 
       return room as Record<string, unknown>;
@@ -193,7 +193,7 @@ class BookingsService {
       const checkInDate = new Date(input.check_in);
       const checkOutDate = new Date(input.check_out);
       const nights = this.calculateNights(checkInDate, checkOutDate);
-      const basePrice = Number(room.pricePerNight) * nights;
+      const basePrice = Number(room.price_per_night) * nights;
       const serverTotalPrice = basePrice;
 
       // Check availability
@@ -206,6 +206,7 @@ class BookingsService {
       // Create booking
       const booking = await prisma.bookings.create({
         data: {
+          id: crypto.randomUUID(),
           guest_id: input.user_id,
           room_id: input.room_id,
           host_id: room.host_id as string,
@@ -215,6 +216,8 @@ class BookingsService {
           total_price: serverTotalPrice,
           guests: input.guests_count || 1,
           currency: input.currency || 'KES',
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       });
 
@@ -249,7 +252,7 @@ class BookingsService {
       const booking = await prisma.bookings.findUnique({
         where: { id: bookingId },
         include: {
-          guest: {
+          users_bookings_guest_idTousers: {
             select: {
               id: true,
               name: true,
@@ -258,13 +261,13 @@ class BookingsService {
               avatar: true,
             },
           },
-          room: {
+          rooms: {
             select: {
               id: true,
               title: true,
               description: true,
-              pricePerNight: true,
-              maxGuests: true,
+              price_per_night: true,
+              max_guests: true,
               location: true,
               images: true,
             },
@@ -299,12 +302,12 @@ class BookingsService {
       const bookings = await prisma.bookings.findMany({
         where: whereClause,
         include: {
-          room: {
+          rooms: {
             select: {
               id: true,
               title: true,
-              pricePerNight: true,
-              maxGuests: true,
+              price_per_night: true,
+              max_guests: true,
               location: true,
               images: true,
             },
@@ -333,9 +336,7 @@ class BookingsService {
   async getHostBookings(hostId: string, status?: string): Promise<Record<string, unknown>[]> {
     try {
       const whereClause: any = {
-        room: {
-          hostId,
-        },
+        host_id: hostId,
       };
 
       if (status) {
@@ -345,13 +346,13 @@ class BookingsService {
       const bookings = await prisma.bookings.findMany({
         where: whereClause,
         include: {
-          room: {
+          rooms: {
             select: {
               id: true,
               host_id: true,
             },
           },
-          guest: {
+          users_bookings_guest_idTousers: {
             select: {
               id: true,
               name: true,
@@ -398,7 +399,7 @@ class BookingsService {
           guest_id: true,
           room_id: true,
           status: true,
-          room: {
+          rooms: {
             select: { host_id: true },
           },
         },
@@ -411,7 +412,7 @@ class BookingsService {
       // If userId provided, verify they own this booking or the room
       if (userId) {
         const isOwner = booking.guest_id === userId;
-        const isRoomOwner = booking.room.host_id === userId;
+        const isRoomOwner = booking.rooms.host_id === userId;
 
         if (!isOwner && !isRoomOwner) {
           throw new Error('Unauthorized to update this booking');

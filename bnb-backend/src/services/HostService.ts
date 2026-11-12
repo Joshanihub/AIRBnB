@@ -38,8 +38,8 @@ export class HostService {
         created_at: {
           gte: yearStart
         },
-        room: {
-          hostId
+        rooms: {
+          host_id: hostId
         }
       },
       select: {
@@ -49,7 +49,7 @@ export class HostService {
         created_at: true,
         check_in: true,
         check_out: true,
-        room: {
+        rooms: {
           select: {
             id: true,
             host_id: true
@@ -65,19 +65,19 @@ export class HostService {
       .reduce((sum, b) => sum + Number(b.total_price) / 100, 0) || 0;
 
     // Get pending payouts
-    const payouts = await prisma.payout.findMany({
+    const payouts = await prisma.payouts.findMany({
       where: {
-        hostId,
+        host_id: hostId,
         status: 'pending'
       }
     });
 
-    const pendingPayouts = payouts.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+    const pendingPayouts = payouts.reduce((sum: any, p: any) => sum + Number(p.amount), 0) || 0;
 
     // Get last payout
-    const lastPayout = await prisma.payout.findFirst({
+    const lastPayout = await prisma.payouts.findFirst({
       where: {
-        hostId,
+        host_id: hostId,
         status: 'completed'
       },
       orderBy: {
@@ -115,8 +115,8 @@ export class HostService {
    * Get payout history for a host
    */
   static async getPayouts(hostId: string, limit: number = 20) {
-    const data = await prisma.payout.findMany({
-      where: { hostId },
+    const data = await prisma.payouts.findMany({
+      where: { host_id: hostId },
       orderBy: { created_at: 'desc' },
       take: limit
     });
@@ -128,10 +128,10 @@ export class HostService {
    * Get co-hosts for a host
    */
   static async getCoHosts(hostId: string) {
-    const data = await prisma.coHostPermission.findMany({
-      where: { hostId },
+    const data = await prisma.co_host_permissions.findMany({
+      where: { host_id: hostId },
       include: {
-        coHost: {
+        users_co_host_permissions_co_host_idTousers: {
           select: {
             id: true,
             email: true,
@@ -142,17 +142,17 @@ export class HostService {
       }
     });
 
-    return data.map(perm => ({
-      id: perm.coHostId,
-      name: perm.coHost?.name || 'Unknown',
-      email: perm.coHost?.email,
+    return data.map((perm: any) => ({
+      id: perm.co_host_id,
+      name: perm.users_co_host_permissions_co_host_idTousers?.name || 'Unknown',
+      email: perm.users_co_host_permissions_co_host_idTousers?.email,
       joinDate: perm.created_at,
       status: 'active',
       permissions: {
-        manageBookings: perm.canManageBookings,
-        viewAnalytics: perm.canViewEarnings,
-        editListings: perm.canManagePricing,
-        managePayments: perm.canManageCalendar
+        manageBookings: perm.can_manage_bookings,
+        viewAnalytics: perm.can_view_earnings,
+        editListings: perm.can_manage_pricing,
+        managePayments: perm.can_manage_calendar
       }
     })) || [];
   }
@@ -161,8 +161,8 @@ export class HostService {
    * Get co-host invitations for a host
    */
   static async getCoHostInvitations(hostId: string) {
-    const data = await prisma.coHostInvitation.findMany({
-      where: { hostId },
+    const data = await prisma.co_host_invitations.findMany({
+      where: { host_id: hostId },
       orderBy: { created_at: 'desc' }
     });
 
@@ -178,13 +178,15 @@ export class HostService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiry
 
-    const data = await prisma.coHostInvitation.create({
+    const data = await prisma.co_host_invitations.create({
       data: {
-        hostId,
-        inviteeEmail: email,
+        id: crypto.randomUUID(),
+        host_id: hostId,
+        invitee_email: email,
         status: 'PENDING',
-        initialPermissions: permissions as any,
-        expiresAt
+        initial_permissions: permissions as any,
+        expires_at: expiresAt,
+        created_at: new Date()
       }
     });
 
@@ -203,33 +205,36 @@ export class HostService {
    */
   static async acceptCoHostInvitation(coHostId: string, invitationId: string) {
     // Get the invitation
-    const invitation = await prisma.coHostInvitation.findUnique({
+    const invitation = await prisma.co_host_invitations.findUnique({
       where: { id: invitationId }
     });
 
     if (!invitation) throw new Error('Invitation not found');
 
     // Create co_host_permissions entry
-    const permissions = normalizeCoHostPermissions((invitation.initialPermissions as any) || {});
+    const permissions = normalizeCoHostPermissions((invitation.initial_permissions as any) || {});
 
-    await prisma.coHostPermission.create({
+    await prisma.co_host_permissions.create({
       data: {
+        id: crypto.randomUUID(),
         host_id: invitation.host_id,
-        coHostId,
-        canManageBookings: permissions.manageBookings,
-        canManagePricing: permissions.viewAnalytics,
-        canManageCalendar: permissions.editListings,
-        canViewEarnings: permissions.managePayments
+        co_host_id: coHostId,
+        can_manage_bookings: permissions.manageBookings,
+        can_manage_pricing: permissions.viewAnalytics,
+        can_manage_calendar: permissions.editListings,
+        can_view_earnings: permissions.managePayments,
+        created_at: new Date(),
+        updated_at: new Date()
       }
     });
 
     // Update invitation status
-    await prisma.coHostInvitation.update({
+    await prisma.co_host_invitations.update({
       where: { id: invitationId },
       data: {
         status: 'ACCEPTED',
-        acceptedAt: new Date(),
-        inviteeId: coHostId
+        accepted_at: new Date(),
+        invitee_id: coHostId
       }
     });
 
@@ -242,16 +247,17 @@ export class HostService {
   static async updateCoHostPermissions(hostId: string, coHostId: string, permissions: CoHostPermissions) {
     const normalizedPermissions = normalizeCoHostPermissions(permissions);
 
-    await prisma.coHostPermission.updateMany({
+    await prisma.co_host_permissions.updateMany({
       where: {
-        hostId,
-        coHostId
+        host_id: hostId,
+        co_host_id: coHostId
       },
       data: {
-        canManageBookings: normalizedPermissions.manageBookings,
-        canManagePricing: normalizedPermissions.viewAnalytics,
-        canManageCalendar: normalizedPermissions.editListings,
-        canViewEarnings: normalizedPermissions.managePayments
+        can_manage_bookings: normalizedPermissions.manageBookings,
+        can_manage_pricing: normalizedPermissions.viewAnalytics,
+        can_manage_calendar: normalizedPermissions.editListings,
+        can_view_earnings: normalizedPermissions.managePayments,
+        updated_at: new Date()
       }
     });
 
@@ -262,10 +268,10 @@ export class HostService {
    * Remove co-host
    */
   static async removeCoHost(hostId: string, coHostId: string) {
-    await prisma.coHostPermission.deleteMany({
+    await prisma.co_host_permissions.deleteMany({
       where: {
-        hostId,
-        coHostId
+        host_id: hostId,
+        co_host_id: coHostId
       }
     });
 
@@ -304,7 +310,7 @@ export class HostService {
    */
   static async getHostProperties(hostId: string) {
     const data = await prisma.rooms.findMany({
-      where: { hostId },
+      where: { host_id: hostId },
       include: {
         reviews: {
           select: {
@@ -316,7 +322,7 @@ export class HostService {
     });
 
     // Process formatting similar to the frontend's expected properties format
-    return data.map(p => ({
+    return data.map((p: any) => ({
       ...p,
       name: p.title,
       images: p.images || []
@@ -334,8 +340,8 @@ export class HostService {
         id: true,
         title: true,
         location: true,
-        pricePerNight: true,
-        maxGuests: true,
+        price_per_night: true,
+        max_guests: true,
         bedrooms: true,
         amenities: true,
         category: true,
@@ -359,7 +365,7 @@ export class HostService {
       address: room.location,
       property_type: 'Entire Home', // Fallback or map from DB if available
       bedrooms: room.bedrooms || 0,
-      capacity: room.maxGuests || 0,
+      capacity: room.max_guests || 0,
       amenities: room.amenities || [],
       category: room.category || '',
     });
@@ -387,11 +393,11 @@ export class HostService {
       title: room.title,
       description: room.description ?? undefined,
       location: room.location ?? '',
-      price_per_night: Number(room.pricePerNight),
+      price_per_night: Number(room.price_per_night),
       category: room.category ?? undefined,
       amenities: room.amenities ?? [],
-      capacity: room.maxGuests ?? undefined,
-      avg_rating: room.avgRating ? Number(room.avgRating) : undefined,
+      capacity: room.max_guests ?? undefined,
+      avg_rating: room.avg_rating ? Number(room.avg_rating) : undefined,
       total_reviews: room.reviews?.length || 0,
       image_count: room.images?.length || 0,
     });

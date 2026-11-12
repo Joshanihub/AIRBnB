@@ -103,7 +103,7 @@ export class CloudinaryService {
         publicId: (result as any).public_id,
         size: file.size,
         folder,
-        user_id: options.user_id
+        userId: options.userId
       });
 
       return {
@@ -205,7 +205,7 @@ export class CloudinaryService {
     ];
 
     const fileHeader = Array.from(file.buffer.slice(0, 4));
-    const isValidImage = validImageHeaders.some(header => 
+    const isValidImage = validImageHeaders.some(header =>
       header.every((byte, index) => byte === fileHeader[index])
     );
 

@@ -29,11 +29,11 @@ class RecommendationsService {
           status: { not: 'CANCELLED' },
         },
         include: {
-          room: {
+          rooms: {
             select: {
               category: true,
               location: true,
-              pricePerNight: true,
+              price_per_night: true,
             },
           },
         },
@@ -49,13 +49,13 @@ class RecommendationsService {
 
       for (const booking of bookings) {
         pastRoomIds.add(booking.room_id);
-        const room = booking.room;
+        const room = booking.rooms;
 
         if (room.category) {
           categoryCount[room.category] = (categoryCount[room.category] || 0) + 1;
         }
-        if (room.pricePerNight) {
-          totalSpend += Number(room.pricePerNight);
+        if (room.price_per_night) {
+          totalSpend += Number(room.price_per_night);
           spendCount++;
         }
         if (room.location) {
@@ -83,7 +83,7 @@ class RecommendationsService {
       }
 
       if (avgSpend) {
-        where.pricePerNight = {
+        where.price_per_night = {
           gte: Math.round(avgSpend * 0.6),
           lte: Math.round(avgSpend * 1.4),
         };
@@ -95,12 +95,12 @@ class RecommendationsService {
           id: true,
           title: true,
           location: true,
-          pricePerNight: true,
-          avgRating: true,
+          price_per_night: true,
+          avg_rating: true,
           category: true,
           images: true,
         },
-        orderBy: { avgRating: 'desc' },
+        orderBy: { avg_rating: 'desc' },
         take: limit * 2,
       });
 
@@ -121,12 +121,12 @@ class RecommendationsService {
             id: true,
             title: true,
             location: true,
-            pricePerNight: true,
-            avgRating: true,
+            price_per_night: true,
+            avg_rating: true,
             category: true,
             images: true,
           },
-          orderBy: { avgRating: 'desc' },
+          orderBy: { avg_rating: 'desc' },
           take: limit * 2,
         });
 
@@ -139,7 +139,7 @@ class RecommendationsService {
       }
 
       // --- 4. Shape results ---
-      return filtered.map(room => {
+      return filtered.map((room: any) => {
         const images = room.images || [];
         const primaryImage = images[0] || null;
 
@@ -147,7 +147,7 @@ class RecommendationsService {
         if (hasHistory) {
           if (topCategories.includes(room.category || '')) {
             reason = `Matches your love of ${room.category} stays`;
-          } else if (avgSpend && Math.abs(Number(room.pricePerNight) - avgSpend) < avgSpend * 0.2) {
+          } else if (avgSpend && Math.abs(Number(room.price_per_night) - avgSpend) < avgSpend * 0.2) {
             reason = 'Fits your typical budget';
           } else {
             reason = 'Popular with guests like you';
@@ -158,8 +158,8 @@ class RecommendationsService {
           id: room.id,
           title: room.title || '',
           location: room.location || '',
-          price_per_night: Number(room.pricePerNight),
-          avg_rating: room.avgRating ? Number(room.avgRating) : null,
+          price_per_night: Number(room.price_per_night),
+          avg_rating: room.avg_rating ? Number(room.avg_rating) : null,
           category: room.category,
           primary_image_url: primaryImage,
           reason,

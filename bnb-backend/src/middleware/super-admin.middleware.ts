@@ -51,6 +51,7 @@ export async function logSuperAdminAction(
   try {
     await prisma.audit_logs.create({
       data: {
+        id: crypto.randomUUID(),
         user_id,
         action: `SUPER_ADMIN_${action}`,
         details: {

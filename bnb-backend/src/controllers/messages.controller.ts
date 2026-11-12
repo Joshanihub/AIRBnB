@@ -298,7 +298,7 @@ export async function getMessageById(
         conversation_id: true,
         sender_id: true,
         content: true,
-        isRead: true,
+        is_read: true,
         created_at: true
       }
     });

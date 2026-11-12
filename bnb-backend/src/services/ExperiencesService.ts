@@ -92,7 +92,7 @@ class ExperiencesService {
       const experiences = await prisma.experiences.findMany({
         where: {
           is_active: true,
-          isFeatured: true,
+          is_featured: true,
         },
         take: limit,
         orderBy: {

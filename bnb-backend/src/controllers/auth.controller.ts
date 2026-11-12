@@ -582,10 +582,12 @@ export const submitIdentityVerification = async (req: Request, res: Response) =>
 
     await prisma.audit_logs.create({
       data: {
+        id: crypto.randomUUID(),
         user_id: userId,
         action: 'IDENTITY_VERIFICATION_SUBMITTED',
         details: { id_type, status: 'pending_review' } as any,
-        ip_address: req.ip || 'unknown'
+        ip_address: req.ip || 'unknown',
+        created_at: new Date()
       }
     });
 

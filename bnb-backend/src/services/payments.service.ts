@@ -23,7 +23,7 @@ class PaymentsService {
       const payment = await prisma.payments.findUnique({
         where: { id: paymentId },
         include: {
-          booking: {
+          bookings: {
             select: {
               id: true,
               guest_id: true,
@@ -33,7 +33,7 @@ class PaymentsService {
               total_price: true,
             },
           },
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -61,9 +61,9 @@ class PaymentsService {
   async getPaymentByCheckoutRequestId(checkoutRequestId: string): Promise<any> {
     try {
       const payment = await prisma.payments.findFirst({
-        where: { providerRef: checkoutRequestId },
+        where: { provider_ref: checkoutRequestId },
         include: {
-          booking: {
+          bookings: {
             select: {
               id: true,
               guest_id: true,
@@ -93,9 +93,9 @@ class PaymentsService {
   async getPaymentsByBooking(bookingId: string): Promise<any[]> {
     try {
       const payments = await prisma.payments.findMany({
-        where: { bookingId },
+        where: { booking_id: bookingId },
         include: {
-          booking: {
+          bookings: {
             select: {
               id: true,
               guest_id: true,
@@ -168,7 +168,7 @@ class PaymentsService {
       }
 
       // Verify user owns this booking
-      if (booking.guest_id !== userId) {
+      if (booking.guest_id !== user_id) {
         throw new Error('Unauthorized: You do not own this booking');
       }
 
@@ -202,13 +202,16 @@ class PaymentsService {
       // Create payment record
       const payment = await prisma.payments.create({
         data: {
+          id: crypto.randomUUID(),
           booking_id: input.booking_id,
-          userId,
+          user_id,
           amount,
           currency: 'KES',
           method: 'MPESA',
           status: 'PENDING',
-          providerRef: checkoutRequestId,
+          provider_ref: checkoutRequestId,
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       });
 
@@ -237,7 +240,7 @@ class PaymentsService {
 
       // Get the payment record
       const payment = await prisma.payments.findFirst({
-        where: { providerRef: checkout_request_id },
+        where: { provider_ref: checkout_request_id },
       });
 
       if (!payment) {
@@ -265,7 +268,7 @@ class PaymentsService {
       if (status === 'paid') {
         await prisma.bookings.update({
           where: { id: payment.booking_id },
-          data: { status: 'CONFIRMED', paymentStatus: 'COMPLETED' },
+          data: { status: 'CONFIRMED', payment_status: 'COMPLETED', updated_at: new Date() },
         });
       }
 
@@ -313,7 +316,7 @@ class PaymentsService {
     try {
       const payment = await prisma.payments.findFirst({
         where: {
-          bookingId,
+          booking_id: bookingId,
           status: { in: ['COMPLETED', 'SUCCESS'] },
         },
         select: { id: true, status: true },
@@ -334,7 +337,7 @@ class PaymentsService {
       const payment = await prisma.payments.findUnique({
         where: { id: paymentId },
         include: {
-          booking: {
+          bookings: {
             select: {
               id: true,
               guest_id: true,
@@ -344,7 +347,7 @@ class PaymentsService {
               total_price: true,
             },
           },
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -367,11 +370,11 @@ class PaymentsService {
         amount: payment.amount,
         status: payment.status,
         payment_method: payment.method,
-        checkout_request_id: payment.providerRef,
-        mpesa_transaction_id: payment.providerRef,
+        checkout_request_id: payment.provider_ref,
+        mpesa_transaction_id: payment.provider_ref,
         paid_at: payment.updated_at,
-        booking_details: payment.booking,
-        user_details: payment.user,
+        booking_details: payment.bookings,
+        user_details: payment.users,
       };
     } catch (err) {
       logger.error(`Generate invoice failed: ${err}`);
