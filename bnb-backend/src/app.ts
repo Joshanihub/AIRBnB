@@ -80,7 +80,7 @@ app.use('/api/v1/oauth', oauthRoutes); // OAuth callback is GET, no CSRF needed
 app.use('/api/v1/cloudinary', validateCsrfToken, cloudinaryRoutes);
 app.use('/api/v1/payments', validateCsrfToken, paymentRoutes);
 app.use('/api/v1/bookings', validateCsrfToken, bookingsRoutes);
-app.use('/api/v1/rooms', validateCsrfToken, roomsRoutes);
+app.use('/api/v1/rooms', roomsRoutes); // Rooms has mixed GET (no CSRF) and POST/PUT/DELETE (with CSRF)
 app.use('/api/v1/users', validateCsrfToken, usersRoutes);
 app.use('/api/v1/reviews', validateCsrfToken, reviewsRoutes);
 app.use('/api/v1/search', searchRoutes); // Read-only, no CSRF

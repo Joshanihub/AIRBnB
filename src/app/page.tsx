@@ -80,8 +80,8 @@ export default function HomePage() {
           duration: 'Flexible',
           maxGroupSize: room.max_guests || room.capacity || 2,
           images: room.images?.map((img: any) => img.url || img.image_url) ||
-                  room.RoomImage?.map((img: any) => img.image_url) ||
-                  ['/api/placeholder/400/400'],
+            room.RoomImage?.map((img: any) => img.image_url) ||
+            ['/api/placeholder/400/400'],
           host: {
             name: room.host?.full_name || room.host?.name || room.users?.name || 'Host',
             isSuperhost: false
@@ -119,11 +119,11 @@ export default function HomePage() {
       }
     };
 
-    // Fetch featured services
+    // Fetch featured services (using experiences endpoint)
     const fetchFeaturedServices = async () => {
       try {
-        const response = await api.get('/search/services?limit=50&sort_by=rating');
-        const services = response.data?.data || response.data?.data?.data || [];
+        const response = await api.get('/experiences/featured?limit=50');
+        const services = response.data?.data || response.data || [];
         setFeaturedServices(services);
       } catch (error) {
         console.warn('Featured services unavailable:', getClientErrorSummary(error));
@@ -177,8 +177,8 @@ export default function HomePage() {
                 </span>
               </button>
             </Link>
-            
-            <button 
+
+            <button
               className="bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 text-sm sm:text-base font-semibold px-6 sm:px-8 py-3 sm:py-4 rounded-xl w-full sm:w-auto transition-all hover:-translate-y-1 group flex items-center justify-center gap-2"
               onClick={() => setShowAiModal(true)}
             >
@@ -208,8 +208,8 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
             <div>
               <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
-                 <MapPin className="w-4 h-4" aria-hidden="true" />
-                 {t('location.near_you')}
+                <MapPin className="w-4 h-4" aria-hidden="true" />
+                {t('location.near_you')}
               </div>
               <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tight">
                 Properties in {location.city || location.address}
@@ -219,31 +219,31 @@ export default function HomePage() {
               href="/rooms"
               className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
             >
-               <span className="flex items-center gap-1">
-                 {t('location.view_all')}
-                 <ArrowRight className="w-4 h-4" />
-               </span>
+              <span className="flex items-center gap-1">
+                {t('location.view_all')}
+                <ArrowRight className="w-4 h-4" />
+              </span>
             </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-          {nearbyProperties.map((property, index) => (
-            <PropertyCard
-              key={property.id}
-              property={{
-                id: property.id,
-                title: property.title,
-                description: property.description || '',
-                price: property.price,
-                currency: property.currency || 'USD',
-                image: property.image,
-                rating: property.rating,
-                location: property.location
-              }}
-              onClick={() => router.push(`/rooms/${property.id}`)}
-              className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
-            />
-          ))}
+            {nearbyProperties.map((property, index) => (
+              <PropertyCard
+                key={property.id}
+                property={{
+                  id: property.id,
+                  title: property.title,
+                  description: property.description || '',
+                  price: property.price,
+                  currency: property.currency || 'USD',
+                  image: property.image,
+                  rating: property.rating,
+                  location: property.location
+                }}
+                onClick={() => router.push(`/rooms/${property.id}`)}
+                className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
+              />
+            ))}
           </div>
         </section>
       )}
@@ -253,8 +253,8 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
-               <Compass className="w-4 h-4" aria-hidden="true" />
-               {t('home.experiencesTitle')}
+              <Compass className="w-4 h-4" aria-hidden="true" />
+              {t('home.experiencesTitle')}
             </div>
             <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tight">{t('home.experiencesSubtitle')}</h2>
           </div>
@@ -262,10 +262,10 @@ export default function HomePage() {
             href="/experiences"
             className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
-             <span className="flex items-center gap-1">
-               {t('common.explore')}
-               <ArrowRight className="w-4 h-4" />
-             </span>
+            <span className="flex items-center gap-1">
+              {t('common.explore')}
+              <ArrowRight className="w-4 h-4" />
+            </span>
           </Link>
         </div>
 
@@ -322,8 +322,8 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div>
             <div className="flex items-center gap-3 text-bnb-accent font-bold uppercase tracking-[0.2em] text-[10px] mb-4">
-               <Award className="w-4 h-4" aria-hidden="true" />
-               {t('home.servicesTitle') || 'Premium Services'}
+              <Award className="w-4 h-4" aria-hidden="true" />
+              {t('home.servicesTitle') || 'Premium Services'}
             </div>
             <h2 className="text-3xl md:text-5xl font-bold text-bnb-cream tracking-tight" suppressHydrationWarning>{t('home.servicesSubtitle') || 'Professional Services for Your Stay'}</h2>
           </div>
@@ -331,55 +331,55 @@ export default function HomePage() {
             href="/services"
             className="text-bnb-accent font-bold hover:text-bnb-primary-600 transition-colors text-sm uppercase tracking-widest border-b-2 border-bnb-accent/20 pb-1 focus:outline-none focus:ring-2 focus:ring-bnb-accent/50 focus:ring-offset-2 rounded flex items-center gap-2 whitespace-nowrap"
           >
-             <span className="flex items-center gap-1">
-               {t('common.explore')}
-               <ArrowRight className="w-4 h-4" />
-             </span>
+            <span className="flex items-center gap-1">
+              {t('common.explore')}
+              <ArrowRight className="w-4 h-4" />
+            </span>
           </Link>
         </div>
 
         {featuredServices.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {featuredServices.map((service, index) => (
-              <EnhancedServiceCard
-                key={service.id}
-                service={{
-                  id: service.id,
-                  title: service.title,
-                  description: service.description || '',
-                  base_price: service.base_price || 0,
-                  currency: service.currency || 'USD',
-                  avg_rating: Number(service.avg_rating) || 0,
-                  review_count: Number(service.review_count) || 0,
-                  booking_count: Number(service.booking_count) || 0,
-                  provider: {
-                    id: service.provider_id || 0,
-                    name: service.provider_name || 'Professional',
-                    avatar: service.provider_image
-                  },
-                  category: {
-                    id: service.category_id || 0,
-                    name: service.category_name || 'Service',
-                    icon: 'service'
-                  },
-                  images: service.images || [],
-                  duration_minutes: service.duration_minutes || 120,
-                  pricing_type: service.pricing_type || 'fixed',
-                  is_mobile_service: service.is_mobile_service || false,
-                  service_area: service.service_area || 'Local',
-                  auto_confirm: service.auto_confirm || false,
-                  status: service.status || 'available',
-                  max_capacity: service.max_capacity || 10
-                }}
-                currentLanguage={currentLanguage}
-                currentCurrency={currentCurrency}
-                onLanguageChange={setCurrentLanguage}
-                onCurrencyChange={setCurrentCurrency}
-                className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
-              />
-            ))}
-          </div>
+              {featuredServices.map((service, index) => (
+                <EnhancedServiceCard
+                  key={service.id}
+                  service={{
+                    id: service.id,
+                    title: service.title,
+                    description: service.description || '',
+                    base_price: service.base_price || 0,
+                    currency: service.currency || 'USD',
+                    avg_rating: Number(service.avg_rating) || 0,
+                    review_count: Number(service.review_count) || 0,
+                    booking_count: Number(service.booking_count) || 0,
+                    provider: {
+                      id: service.provider_id || 0,
+                      name: service.provider_name || 'Professional',
+                      avatar: service.provider_image
+                    },
+                    category: {
+                      id: service.category_id || 0,
+                      name: service.category_name || 'Service',
+                      icon: 'service'
+                    },
+                    images: service.images || [],
+                    duration_minutes: service.duration_minutes || 120,
+                    pricing_type: service.pricing_type || 'fixed',
+                    is_mobile_service: service.is_mobile_service || false,
+                    service_area: service.service_area || 'Local',
+                    auto_confirm: service.auto_confirm || false,
+                    status: service.status || 'available',
+                    max_capacity: service.max_capacity || 10
+                  }}
+                  currentLanguage={currentLanguage}
+                  currentCurrency={currentCurrency}
+                  onLanguageChange={setCurrentLanguage}
+                  onCurrencyChange={setCurrentCurrency}
+                  className={cn("animate-fade-in", `animation-delay-${index * 100}`)}
+                />
+              ))}
+            </div>
           </>
         ) : (
           <div className="text-center py-20">
@@ -398,7 +398,7 @@ export default function HomePage() {
         onClose={() => setShowLocationModal(false)}
         onLocationSet={handleLocationSet}
       />
-      
+
       <AiSearchModal
         isOpen={showAiModal}
         onClose={() => setShowAiModal(false)}

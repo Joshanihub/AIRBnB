@@ -71,12 +71,12 @@ interface Filters {
 }
 
 /* ── Service List Item Component ─────────────────────────────────── */
-const ServiceListItem = ({ 
-  service, 
-  onBookNow, 
-  onClick, 
-  onSave, 
-  isSaved 
+const ServiceListItem = ({
+  service,
+  onBookNow,
+  onClick,
+  onSave,
+  isSaved
 }: {
   service: Service;
   onBookNow: (e: React.MouseEvent, serviceId: number) => void;
@@ -110,7 +110,7 @@ const ServiceListItem = ({
           sizes="192px"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark/80 via-transparent to-transparent" />
-        
+
         {/* Price */}
         <div className="absolute bottom-3 left-3">
           <div className="px-2 py-1 bg-black/60 backdrop-blur-sm rounded-lg">
@@ -128,9 +128,8 @@ const ServiceListItem = ({
           aria-label={isSaved ? 'Remove from saved' : 'Save service'}
         >
           <Heart
-            className={`w-3 h-3 transition-colors ${
-              isSaved ? 'fill-bnb-accent text-bnb-accent' : 'text-white'
-            }`}
+            className={`w-3 h-3 transition-colors ${isSaved ? 'fill-bnb-accent text-bnb-accent' : 'text-white'
+              }`}
           />
         </button>
       </div>
@@ -182,11 +181,10 @@ const ServiceListItem = ({
                 {[...Array(5)].map((_, i) => (
                   <Star
                     key={i}
-                    className={`w-3 h-3 ${
-                      i < Math.floor(service.avg_rating || 0)
+                    className={`w-3 h-3 ${i < Math.floor(service.avg_rating || 0)
                         ? 'fill-bnb-accent text-bnb-accent'
                         : 'text-white/55'
-                    }`}
+                      }`}
                   />
                 ))}
               </div>
@@ -267,15 +265,15 @@ function ServicesPageContent() {
         }
       });
 
-      const response = await api.get(`/search/services?${params.toString()}`);
+      const response = await api.get(`/experiences?${params.toString()}`);
       const newServices = response.data?.data || [];
-      
+
       if (filters.page === 1) {
         setServices(newServices);
       } else {
         setServices(prev => [...prev, ...newServices]);
       }
-      
+
       setTotal(response.data?.pagination?.total || 0);
     } catch (error: any) {
       console.error('Failed to fetch services:', error);
@@ -371,9 +369,9 @@ function ServicesPageContent() {
     <div className="min-h-screen bg-bnb-dark pt-32">
       {/* Hero Section */}
       <section className="relative h-[60vh] min-h-[400px] overflow-hidden">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-110"
-          style={{ 
+          style={{
             backgroundImage: 'url("https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1600&h=900&fit=crop")',
             backgroundPosition: 'center 30%',
             filter: 'blur(1px)'
@@ -381,12 +379,12 @@ function ServicesPageContent() {
         />
         <div className="absolute inset-0 bg-gradient-to-br from-bnb-dark/40 via-bnb-dark/60 to-bnb-dark/90" />
         <div className="absolute inset-0 bg-gradient-to-t from-bnb-dark via-transparent to-bnb-dark/30" />
-        
+
         {/* Floating elements for modern feel */}
         <div className="absolute top-20 left-10 w-32 h-32 bg-bnb-accent/10 rounded-full blur-3xl animate-pulse" />
         <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-brand/5 rounded-full blur-2xl animate-pulse delay-500" />
         <div className="absolute bottom-20 right-10 w-40 h-40 bg-brand/5 rounded-full blur-3xl animate-pulse delay-1000" />
-        
+
         <div className="relative z-10 h-full flex items-center justify-center text-center">
           <div className="max-w-4xl mx-auto px-4">
             <motion.div
@@ -436,25 +434,22 @@ function ServicesPageContent() {
               <div className="flex bg-bnb-silver/10 rounded-lg p-1">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded transition-colors ${
-                    viewMode === 'grid' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
-                  }`}
+                  className={`p-2 rounded transition-colors ${viewMode === 'grid' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
+                    }`}
                 >
                   <Grid className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`p-2 rounded transition-colors ${
-                    viewMode === 'list' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
-                  }`}
+                  className={`p-2 rounded transition-colors ${viewMode === 'list' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
+                    }`}
                 >
                   <List className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('map')}
-                  className={`p-2 rounded transition-colors ${
-                    viewMode === 'map' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
-                  }`}
+                  className={`p-2 rounded transition-colors ${viewMode === 'map' ? 'bg-bnb-accent text-bnb-cream' : 'text-bnb-silver/60 hover:text-bnb-cream'
+                    }`}
                 >
                   <MapIcon className="w-4 h-4" />
                 </button>
@@ -658,7 +653,7 @@ function ServicesPageContent() {
           </div>
         ) : services.length > 0 ? (
           <AnimatePresence mode="wait">
-            <motion.div 
+            <motion.div
               key={viewMode}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -743,10 +738,10 @@ function ServicesPageContent() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              
+
               <div className="p-6 overflow-y-auto max-h-[60vh]">
                 <p className="text-bnb-silver/80 mb-4">{selectedService.description}</p>
-                
+
                 <div className="grid grid-cols-2 gap-4 mb-6">
                   <div className="text-center p-4 bg-bnb-silver/10 rounded-lg">
                     <Clock className="w-6 h-6 text-bnb-accent mx-auto mb-2" />

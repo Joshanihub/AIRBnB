@@ -181,7 +181,7 @@ export function useSearchProperties(query: any) {
 export function useSearchServices(query: any) {
   return useUnifiedQuery(
     queryKeys.search.services(query),
-    () => apiClient.post('/search/services', query),
+    () => apiClient.post('/experiences/search', query),
     {
       enabled: !!(query && Object.keys(query).length),
       staleTime: 1000 * 60 * 5, // 5 minutes
@@ -256,7 +256,7 @@ export function useNotificationCount() {
 // Booking mutations
 export function useCreateBooking() {
   const queryClient = useQueryClient();
-  
+
   return useUnifiedMutation(
     (bookingData: any) => apiClient.post('/bookings', bookingData),
     {
@@ -270,9 +270,9 @@ export function useCreateBooking() {
 
 export function useUpdateBookingStatus() {
   const queryClient = useQueryClient();
-  
+
   return useUnifiedMutation(
-    ({ id, status, reason }: { id: string; status: string; reason?: string }) => 
+    ({ id, status, reason }: { id: string; status: string; reason?: string }) =>
       apiClient.patch(`/bookings/${id}/status`, { status, reason }),
     {
       onSuccess: (_, { id }) => {
@@ -287,7 +287,7 @@ export function useUpdateBookingStatus() {
 // User mutations
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
-  
+
   return useUnifiedMutation(
     (profileData: any) => apiClient.put('/users/profile', profileData),
     {
@@ -303,18 +303,18 @@ export function useUpdateProfile() {
 // Favorites mutations with optimistic updates
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
-    mutationFn: ({ itemId, type }: { itemId: string; type: 'service' | 'property' | 'experience' }) => 
+    mutationFn: ({ itemId, type }: { itemId: string; type: 'service' | 'property' | 'experience' }) =>
       apiClient.post(`/favorites/toggle`, { itemId, type }),
     onMutate: async ({ itemId, type }) => {
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: [type, itemId] });
       await queryClient.cancelQueries({ queryKey: ['favorites'] });
-      
+
       // Snapshot the previous value
       const previousItem = queryClient.getQueryData([type, itemId]);
-      
+
       // Optimistically update to the new value
       queryClient.setQueryData([type, itemId], (old: any) => {
         if (!old?.data) return old;
@@ -326,7 +326,7 @@ export function useToggleFavorite() {
           }
         };
       });
-      
+
       return { previousItem, itemId, type };
     },
     onError: (err, { itemId, type }, context) => {
@@ -346,7 +346,7 @@ export function useToggleFavorite() {
 // Review mutations
 export function useCreateReview() {
   const queryClient = useQueryClient();
-  
+
   return useUnifiedMutation(
     (reviewData: any) => apiClient.post('/reviews', reviewData),
     {
@@ -385,8 +385,8 @@ export function useConversation(conversationId: string) {
 export function useMessages(conversationId: string, limit = 50) {
   return useUnifiedQuery(
     queryKeys.messaging.messages(conversationId),
-    () => apiClient.get(`/messaging/conversations/${conversationId}/messages`, { 
-      params: { limit } 
+    () => apiClient.get(`/messaging/conversations/${conversationId}/messages`, {
+      params: { limit }
     }),
     {
       staleTime: 1000 * 60 * 1, // 1 minute
@@ -398,11 +398,11 @@ export function useMessages(conversationId: string, limit = 50) {
 // Messaging mutations
 export function useSendMessage() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
-    mutationFn: ({ conversationId, content, type = 'text' }: { 
-      conversationId: string; 
-      content: string; 
+    mutationFn: ({ conversationId, content, type = 'text' }: {
+      conversationId: string;
+      content: string;
       type?: 'text' | 'image' | 'file' | 'location';
     }) => apiClient.post(`/messaging/conversations/${conversationId}/messages`, {
       content,
@@ -412,7 +412,7 @@ export function useSendMessage() {
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: queryKeys.messaging.messages(conversationId) });
       await queryClient.cancelQueries({ queryKey: queryKeys.messaging.conversations() });
-      
+
       // Create optimistic message
       const optimisticMessage: Message = {
         id: `temp-${Date.now()}`,
@@ -425,7 +425,7 @@ export function useSendMessage() {
         type: 'text',
         status: 'sending',
       };
-      
+
       // Add optimistic message to cache
       queryClient.setQueryData(queryKeys.messaging.messages(conversationId), (old: any) => {
         const currentData = old?.data || [];
@@ -434,7 +434,7 @@ export function useSendMessage() {
           data: [...currentData, optimisticMessage],
         };
       });
-      
+
       return { optimisticMessage, conversationId };
     },
     onError: (error, { conversationId }, context) => {
@@ -444,8 +444,8 @@ export function useSendMessage() {
           const currentData = old?.data || [];
           return {
             ...old,
-            data: currentData.map((msg: Message) => 
-              msg.id === context.optimisticMessage.id 
+            data: currentData.map((msg: Message) =>
+              msg.id === context.optimisticMessage.id
                 ? { ...msg, status: 'failed' }
                 : msg
             ),
@@ -459,9 +459,9 @@ export function useSendMessage() {
         const currentData = old?.data || [];
         return {
           ...old,
-          data: currentData.map((msg: Message) => 
-            msg.id === context?.optimisticMessage?.id 
-              ? data.data 
+          data: currentData.map((msg: Message) =>
+            msg.id === context?.optimisticMessage?.id
+              ? data.data
               : msg
           ),
         };
@@ -476,10 +476,10 @@ export function useSendMessage() {
 
 export function useMarkMessageAsRead() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
-    mutationFn: ({ conversationId, messageId }: { 
-      conversationId: string; 
+    mutationFn: ({ conversationId, messageId }: {
+      conversationId: string;
       messageId: string;
     }) => apiClient.post(`/messaging/conversations/${conversationId}/messages/${messageId}/read`),
     onSuccess: (_, { conversationId }) => {
@@ -488,8 +488,8 @@ export function useMarkMessageAsRead() {
         const conversations = old?.data || [];
         return {
           ...old,
-          data: conversations.map((conv: Conversation) => 
-            conv.id === conversationId 
+          data: conversations.map((conv: Conversation) =>
+            conv.id === conversationId
               ? { ...conv, unreadCount: 0 }
               : conv
           ),
@@ -501,7 +501,7 @@ export function useMarkMessageAsRead() {
 
 export function useTypingIndicator() {
   const queryClient = useQueryClient();
-  
+
   return {
     startTyping: (conversationId: string) => {
       // This would typically use WebSocket
@@ -540,12 +540,12 @@ const unifiedQueryHooks = {
   useExchangeRates,
   useUnreadNotifications,
   useNotificationCount,
-  
+
   // Messaging hooks
   useConversations,
   useConversation,
   useMessages,
-  
+
   // Mutation hooks
   useUnifiedMutation,
   useCreateBooking,
