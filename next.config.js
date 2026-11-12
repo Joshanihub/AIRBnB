@@ -1,20 +1,8 @@
 // Sentry configuration import
 const { withSentryConfig } = require("@sentry/nextjs/config");
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
-const supabasePublicKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  '';
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: {
-    NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublicKey,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: supabasePublicKey,
-  },
   allowedDevOrigins: ["127.0.0.1"],
   compress: true,
   poweredByHeader: false,
