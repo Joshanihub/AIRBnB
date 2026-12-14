@@ -80,11 +80,17 @@ export default function ResetPasswordScreen({ navigation, route }) {
       return;
     }
 
+    const resetToken = route?.params?.token || route?.params?.resetToken;
+    if (!resetToken) {
+      setError('Reset token is missing. Open the password reset link from your email.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const response = await authService.changePassword('', password);
+      const response = await authService.resetPassword(resetToken, password, confirmPassword);
       if (!response.success) {
         throw new Error(response.error || 'Failed to reset password');
       }

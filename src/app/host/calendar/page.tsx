@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { designTokens } from '@/tokens/design-tokens';
+import { getAccessToken } from '@/lib/auth-storage';
 
 interface CalendarDay {
   date: Date;
@@ -37,7 +38,7 @@ interface CalendarDay {
 
 // Fetch calendar availability from the backend
 async function fetchCalendarData(): Promise<CalendarDay[]> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const token = getAccessToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/host/calendar`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });

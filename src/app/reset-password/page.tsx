@@ -43,7 +43,7 @@ function ResetPasswordForm() {
     setError('');
 
     try {
-      await apiClient.resetPassword(token, password);
+      await apiClient.resetPassword(token, password, confirmPassword);
       setSuccess(true);
       setTimeout(() => router.push('/login'), 3000);
     } catch (err: any) {

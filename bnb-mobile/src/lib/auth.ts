@@ -193,14 +193,14 @@ export const authService = {
   async requestPhoneOtp(phone: string): Promise<ApiResponse<{ message: string }>> {
     try {
       const response = await apiClient.post<ApiResponse<{ message: string }>>(
-        '/auth/phone/request-otp',
+        '/auth/mobile/phone/request-otp',
         { phone }
       );
       return response.data;
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Failed to send OTP',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to send OTP',
         code: error.response?.data?.code || 'OTP_REQUEST_ERROR',
       };
     }
@@ -212,7 +212,7 @@ export const authService = {
   async verifyPhoneOtp(phone: string, otp: string): Promise<ApiResponse<AuthSession>> {
     try {
       const response = await apiClient.post<ApiResponse<AuthSession>>(
-        '/auth/phone/verify',
+        '/auth/mobile/phone/verify',
         { phone, otp }
       );
 
@@ -228,7 +228,7 @@ export const authService = {
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'OTP verification failed',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'OTP verification failed',
         code: error.response?.data?.code || 'OTP_VERIFY_ERROR',
       };
     }
@@ -240,14 +240,14 @@ export const authService = {
   async requestEmailOtp(email: string): Promise<ApiResponse<{ message: string }>> {
     try {
       const response = await apiClient.post<ApiResponse<{ message: string }>>(
-        '/auth/email/request-otp',
+        '/auth/mobile/email/request-otp',
         { email }
       );
       return response.data;
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Failed to send OTP',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to send OTP',
         code: error.response?.data?.code || 'OTP_REQUEST_ERROR',
       };
     }
@@ -259,7 +259,7 @@ export const authService = {
   async verifyEmailOtp(email: string, otp: string): Promise<ApiResponse<AuthSession>> {
     try {
       const response = await apiClient.post<ApiResponse<AuthSession>>(
-        '/auth/email/verify',
+        '/auth/mobile/email/verify',
         { email, otp }
       );
 
@@ -275,7 +275,7 @@ export const authService = {
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'OTP verification failed',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'OTP verification failed',
         code: error.response?.data?.code || 'OTP_VERIFY_ERROR',
       };
     }
@@ -287,14 +287,14 @@ export const authService = {
   async forgotPassword(email: string): Promise<ApiResponse<{ message: string }>> {
     try {
       const response = await apiClient.post<ApiResponse<{ message: string }>>(
-        '/auth/forgot-password',
+        '/auth/mobile/forgot-password',
         { email }
       );
       return response.data;
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Failed to send reset email',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to send reset email',
         code: error.response?.data?.code || 'FORGOT_PASSWORD_ERROR',
       };
     }
@@ -303,17 +303,21 @@ export const authService = {
   /**
    * Reset password with token
    */
-  async resetPassword(token: string, newPassword: string): Promise<ApiResponse<{ message: string }>> {
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword: string,
+  ): Promise<ApiResponse<{ message: string }>> {
     try {
       const response = await apiClient.post<ApiResponse<{ message: string }>>(
-        '/auth/reset-password',
-        { token, newPassword }
+        '/auth/mobile/reset-password',
+        { token, newPassword, confirmPassword }
       );
       return response.data;
     } catch (error: any) {
       return {
         success: false,
-        error: error.response?.data?.error || error.message || 'Failed to reset password',
+        error: error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to reset password',
         code: error.response?.data?.code || 'RESET_PASSWORD_ERROR',
       };
     }

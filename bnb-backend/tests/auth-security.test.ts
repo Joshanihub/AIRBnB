@@ -19,6 +19,35 @@ const TEST_USER = {
   name: 'Security Test User'
 };
 
+const mobileSpoofAttempts = [
+  {
+    label: 'URL query marker',
+    loginPath: '/api/v1/auth/web/login?next=/mobile',
+    refreshPath: '/api/v1/auth/web/refresh-token?next=/mobile',
+    body: {},
+  },
+  {
+    label: 'body markers',
+    loginPath: '/api/v1/auth/web/login',
+    refreshPath: '/api/v1/auth/web/refresh-token',
+    body: { mobile_client: true, client_type: 'mobile' },
+  },
+  {
+    label: 'platform header',
+    loginPath: '/api/v1/auth/web/login',
+    refreshPath: '/api/v1/auth/web/refresh-token',
+    body: {},
+    platform: 'ios',
+  },
+  {
+    label: 'React Native user agent',
+    loginPath: '/api/v1/auth/web/login',
+    refreshPath: '/api/v1/auth/web/refresh-token',
+    body: {},
+    userAgent: 'React Native',
+  },
+];
+
 let testUserId: string;
 let webAccessToken: string;
 let mobileAccessToken: string;
@@ -54,8 +83,8 @@ describe('Authentication Security Tests', () => {
     // Cleanup: Delete test user if created
     if (testUserId) {
       try {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
-        await prisma.user.delete({ where: { id: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
+        await prisma.users.delete({ where: { id: testUserId } });
       } catch (error) {
         console.warn('Test cleanup warning:', error);
       }
@@ -140,6 +169,74 @@ describe('Authentication Security Tests', () => {
       expect(refreshResponse.body.accessToken).toBeDefined();
       expect(refreshResponse.body.refreshToken).toBeUndefined();
     });
+
+    it.each(mobileSpoofAttempts)(
+      'should not expose refreshToken to a web login using $label',
+      async ({ loginPath, body, platform, userAgent }) => {
+        const loginRequest = request(app)
+          .post(loginPath)
+          .set('Cookie', csrfCookie)
+          .set('X-CSRF-Token', csrfToken);
+        if (platform) loginRequest.set('X-Platform', platform);
+        if (userAgent) loginRequest.set('User-Agent', userAgent);
+
+        const response = await loginRequest.send({
+          email: TEST_USER.email,
+          password: TEST_USER.password,
+          ...body,
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.refreshToken).toBeUndefined();
+      },
+    );
+
+    it.each(mobileSpoofAttempts)(
+      'should not expose refreshToken to a web refresh using $label',
+      async ({ loginPath, refreshPath, body, platform, userAgent }) => {
+        const loginResponse = await request(app)
+          .post(loginPath.replace('?next=/mobile', ''))
+          .set('Cookie', csrfCookie)
+          .set('X-CSRF-Token', csrfToken)
+          .send({ email: TEST_USER.email, password: TEST_USER.password });
+        const refreshCookie = loginResponse.headers['set-cookie']?.find(
+          (cookie: string) => cookie.startsWith('refreshToken='),
+        );
+        expect(refreshCookie).toBeDefined();
+
+        const refreshRequest = request(app)
+          .post(refreshPath)
+          .set('Cookie', `${csrfCookie}; ${refreshCookie!.split(';')[0]}`)
+          .set('X-CSRF-Token', csrfToken);
+        if (platform) refreshRequest.set('X-Platform', platform);
+        if (userAgent) refreshRequest.set('User-Agent', userAgent);
+
+        const response = await refreshRequest.send(body);
+        expect(response.status).toBe(200);
+        expect(response.body.refreshToken).toBeUndefined();
+      },
+    );
+
+    it('should accept a web refresh token only from the HttpOnly cookie', async () => {
+      const loginResponse = await request(app)
+        .post('/api/v1/auth/web/login')
+        .set('Cookie', csrfCookie)
+        .set('X-CSRF-Token', csrfToken)
+        .send({ email: TEST_USER.email, password: TEST_USER.password });
+      const refreshCookie = loginResponse.headers['set-cookie']?.find(
+        (cookie: string) => cookie.startsWith('refreshToken='),
+      );
+      const refreshToken = refreshCookie!.split(';')[0].slice('refreshToken='.length);
+
+      const response = await request(app)
+        .post('/api/v1/auth/web/refresh-token')
+        .set('Cookie', csrfCookie)
+        .set('X-CSRF-Token', csrfToken)
+        .send({ refreshToken });
+
+      expect(response.status).toBe(400);
+      expect(response.body.refreshToken).toBeUndefined();
+    });
   });
 
   describe('Mobile Client Token Delivery', () => {
@@ -163,7 +260,7 @@ describe('Authentication Security Tests', () => {
       mobileRefreshToken = response.body.refreshToken;
 
       // Cleanup mobile test user
-      await prisma.user.delete({ where: { id: response.body.user.id } }).catch(() => { });
+      await prisma.users.delete({ where: { id: response.body.user.id } }).catch(() => { });
     });
 
     it('should include refreshToken in login response for mobile client', async () => {
@@ -205,6 +302,20 @@ describe('Authentication Security Tests', () => {
         .send({
           email: TEST_USER.email,
           password: TEST_USER.password
+        });
+
+      expect(response.status).toBe(403);
+      expect(response.body.code).toBe('CSRF_TOKEN_MISSING');
+    });
+
+    it('should not let platform or user-agent markers bypass web CSRF', async () => {
+      const response = await request(app)
+        .post('/api/v1/auth/web/login')
+        .set('X-Platform', 'android')
+        .set('User-Agent', 'React Native')
+        .send({
+          email: TEST_USER.email,
+          password: TEST_USER.password,
         });
 
       expect(response.status).toBe(403);
@@ -257,11 +368,44 @@ describe('Authentication Security Tests', () => {
     });
   });
 
+  describe('Legacy OTP compatibility', () => {
+    it.each([
+      '/send-otp',
+      '/verify-otp',
+      '/send-phone-otp',
+      '/verify-phone-otp',
+    ])('returns an explicit unavailable response for web OTP route %s', async (path) => {
+      const response = await request(app)
+        .post(`/api/v1/auth${path}`)
+        .set('Authorization', `Bearer ${webAccessToken}`)
+        .set('Cookie', csrfCookie)
+        .set('X-CSRF-Token', csrfToken)
+        .send({});
+
+      expect(response.status).toBe(410);
+      expect(response.body.code).toBe('OTP_UNAVAILABLE');
+    });
+
+    it.each([
+      '/phone/request-otp',
+      '/phone/verify',
+      '/email/request-otp',
+      '/email/verify',
+    ])('returns an explicit unavailable response for mobile OTP route %s', async (path) => {
+      const response = await request(app)
+        .post(`/api/v1/auth/mobile${path}`)
+        .send({});
+
+      expect(response.status).toBe(410);
+      expect(response.body.code).toBe('OTP_UNAVAILABLE');
+    });
+  });
+
   describe('Logout and Session Revocation', () => {
     it('should successfully logout web session and revoke token', async () => {
       // Clean up any leftover sessions from previous tests
       if (testUserId) {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
       }
 
       // Login
@@ -301,7 +445,7 @@ describe('Authentication Security Tests', () => {
     it('should successfully logout mobile session', async () => {
       // Clean up any leftover sessions from previous tests
       if (testUserId) {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
       }
 
       // Login

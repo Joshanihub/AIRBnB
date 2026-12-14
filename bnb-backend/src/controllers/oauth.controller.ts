@@ -123,16 +123,8 @@ export const googleAuth = async (req: Request, res: Response) => {
       ipAddress
     );
 
-    // Determine client type
-    const explicitClientType = req.body.client_type || req.query.client_type;
-    const platform = req.get('x-platform');
-
     const isMobileClient =
-      explicitClientType === 'mobile' ||
-      platform === 'mobile' ||
-      platform === 'ios' ||
-      platform === 'android' ||
-      userAgent.toLowerCase().includes('react-native');
+      req.baseUrl === '/api/v1/oauth' && req.route?.path === '/mobile/google';
 
     const isProduction = process.env.NODE_ENV === 'production';
 

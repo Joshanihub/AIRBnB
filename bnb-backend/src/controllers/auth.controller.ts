@@ -6,29 +6,34 @@ import { prisma } from '../services/prisma.service.js';
 import authService from '../services/auth.service.js';
 import { sendEmail } from '../services/email.service.js';
 
+const MOBILE_AUTH_BASE_PATH = '/api/v1/auth/mobile';
+
+function isMobileAuthRoute(req: Request): boolean {
+  return req.baseUrl === MOBILE_AUTH_BASE_PATH;
+}
+
 /**
  * Register a new user
  * 
  * SECURITY MODEL FOR WEB/MOBILE TOKEN DELIVERY:
  * ==================================================
- * Problem: Cannot trust client_type, User-Agent, or headers (all caller-controlled)
+ * Problem: Client-supplied platform identifiers are untrusted.
  * 
  * Solution: Defense-in-depth approach:
  * 1. ALL clients receive HttpOnly cookies (browsers MUST use these)
- * 2. Refresh token in JSON ONLY if client sends explicit opt-in flag IN BODY
- * 3. Web clients configured to NEVER send the opt-in flag
- * 4. Mobile clients configured to ALWAYS send the opt-in flag
- * 5. Additional validation: Check that cookie is NOT being read/resent in body
+ * 2. Refresh token in JSON ONLY for mobile routes (/api/v1/auth/mobile/*)
+ * 3. Web routes (/api/v1/auth/web/*) NEVER return refresh token in JSON
+ * 4. CSRF protection on web routes, not on mobile routes
  * 
  * This prevents browser-based attacks because:
  * - Browsers automatically send cookies (cannot be disabled for HttpOnly)
  * - XSS cannot read HttpOnly cookies to put in body
- * - CSRF protection prevents unauthorized cookie-authenticated requests
- * - Even if attacker sets mobile_client=true, they can't also provide refresh token in body
+ * - CSRF protection prevents unauthorized cookie-authenticated requests on web routes
+ * - Only requests routed through the dedicated mobile mount return refresh tokens.
  */
 export const signup = async (req: Request, res: Response) => {
   try {
-    const { email, password, name, mobile_client } = req.body;
+    const { email, password, name } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ message: 'Email and password are required' });
@@ -65,12 +70,11 @@ export const signup = async (req: Request, res: Response) => {
       token: tokens.accessToken
     };
 
-    // SECURITY DECISION: Include refresh token in JSON response
-    // Mobile clients set mobile_client: true in their code
-    // Web clients never set this flag
-    // This is defense-in-depth, not the sole security boundary
-    // Primary boundary: HttpOnly cookies + CSRF protection
-    if (mobile_client === true) {
+    // SECURITY DECISION: Include refresh token in JSON response ONLY for mobile routes
+    // Mobile routes: /api/v1/auth/mobile/* (no CSRF protection)
+    // Web routes: /api/v1/auth/web/* (CSRF protected, cookie-only tokens)
+    const isMobile = isMobileAuthRoute(req);
+    if (isMobile) {
       response.refreshToken = tokens.refreshToken;
       logger.info(`Mobile signup for user ${result.user.id}`);
     } else {
@@ -112,17 +116,6 @@ export const login = async (req: Request, res: Response) => {
       ipAddress
     );
 
-    // Determine client type based on explicit client_type parameter or platform headers
-    const explicitClientType = req.body.client_type || req.query.client_type;
-    const platform = req.get('x-platform');
-
-    const isMobileClient =
-      explicitClientType === 'mobile' ||
-      platform === 'mobile' ||
-      platform === 'ios' ||
-      platform === 'android' ||
-      userAgent.toLowerCase().includes('react-native');
-
     const isProduction = process.env.NODE_ENV === 'production';
 
     // Always set HttpOnly cookie for ALL clients
@@ -142,8 +135,9 @@ export const login = async (req: Request, res: Response) => {
       token: tokens.accessToken // Legacy compatibility
     };
 
-    // ONLY native mobile clients receive refreshToken in response body
-    if (isMobileClient) {
+    // ONLY mobile routes receive refreshToken in response body
+    const isMobile = isMobileAuthRoute(req);
+    if (isMobile) {
       response.refreshToken = tokens.refreshToken;
     }
 
@@ -164,8 +158,8 @@ export const login = async (req: Request, res: Response) => {
  */
 export const refreshSession = async (req: Request, res: Response) => {
   try {
-    // Check body or cookie for refresh token
-    let refreshToken = req.body.refreshToken || req.cookies?.refreshToken;
+    const isMobile = isMobileAuthRoute(req);
+    const refreshToken = isMobile ? req.body.refreshToken : req.cookies?.refreshToken;
 
     if (!refreshToken) {
       return res.status(400).json({ message: 'Refresh token is required' });
@@ -176,17 +170,6 @@ export const refreshSession = async (req: Request, res: Response) => {
     const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
 
     const tokens = await authService.refreshAccessToken(refreshToken, userAgent, ipAddress);
-
-    // Determine client type
-    const explicitClientType = req.body.client_type || req.query.client_type;
-    const platform = req.get('x-platform');
-
-    const isMobileClient =
-      explicitClientType === 'mobile' ||
-      platform === 'mobile' ||
-      platform === 'ios' ||
-      platform === 'android' ||
-      userAgent.toLowerCase().includes('react-native');
 
     const isProduction = process.env.NODE_ENV === 'production';
 
@@ -206,8 +189,8 @@ export const refreshSession = async (req: Request, res: Response) => {
       token: tokens.accessToken // Legacy compatibility
     };
 
-    // ONLY native mobile clients receive refreshToken in response body
-    if (isMobileClient) {
+    // ONLY mobile routes receive refreshToken in response body
+    if (isMobile) {
       response.refreshToken = tokens.refreshToken;
     }
 
@@ -227,8 +210,15 @@ export const deprecatedJwtAuth = async (_req: Request, res: Response) => {
 };
 
 export const googleLogin = deprecatedJwtAuth;
-export const requestOtp = deprecatedJwtAuth;
-export const verifyOtp = deprecatedJwtAuth;
+export const otpUnavailable = (_req: Request, res: Response) => {
+  res.status(410).json({
+    success: false,
+    code: 'OTP_UNAVAILABLE',
+    message: 'OTP sign-in and verification are unavailable. Use email and password authentication.',
+  });
+};
+export const requestOtp = otpUnavailable;
+export const verifyOtp = otpUnavailable;
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
@@ -418,8 +408,8 @@ export const resetPassword = async (req: Request, res: Response) => {
 
 export const logout = async (req: Request, res: Response) => {
   try {
-    // Check body or cookie for refresh token
-    const refreshToken = req.body.refreshToken || req.cookies?.refreshToken;
+    const isMobile = isMobileAuthRoute(req);
+    const refreshToken = isMobile ? req.body.refreshToken : req.cookies?.refreshToken;
 
     if (!refreshToken) {
       // No token present - already logged out or never logged in

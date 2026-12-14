@@ -4,6 +4,8 @@
  */
 import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
+import { otpRateLimiter } from '../middleware/security.middleware.js';
+import { validateRequest, forgotPasswordSchema, resetPasswordSchema } from '../middleware/validate.js';
 
 const router = Router();
 
@@ -12,5 +14,15 @@ router.post('/signup', authController.signup);
 router.post('/login', authController.login);
 router.post('/refresh-token', authController.refreshSession);
 router.post('/logout', authController.logout);
+
+// Password reset (public endpoints, no CSRF needed for mobile)
+router.post('/forgot-password', otpRateLimiter, validateRequest({ body: forgotPasswordSchema }), authController.forgotPassword);
+router.post('/reset-password', validateRequest({ body: resetPasswordSchema }), authController.resetPassword);
+
+// OTP APIs remain explicit compatibility responses while OTP auth is unavailable.
+router.post('/phone/request-otp', otpRateLimiter, authController.otpUnavailable);
+router.post('/phone/verify', otpRateLimiter, authController.otpUnavailable);
+router.post('/email/request-otp', otpRateLimiter, authController.otpUnavailable);
+router.post('/email/verify', otpRateLimiter, authController.otpUnavailable);
 
 export default router;

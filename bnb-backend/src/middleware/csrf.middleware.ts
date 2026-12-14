@@ -10,7 +10,7 @@
  * - Working with HttpOnly refresh token cookies
  * - Not breaking Google OAuth callbacks (GET requests exempt)
  * - Not requiring server-side session storage
- * - Supporting native mobile clients (no CSRF needed for token-based auth)
+ * - Supporting bearer-token API requests without trusting platform headers
  */
 
 import { Request, Response, NextFunction } from 'express';
@@ -20,6 +20,14 @@ import logger from '../utils/logger.js';
 const CSRF_TOKEN_LENGTH = 32;
 const CSRF_COOKIE_NAME = 'csrf_token';
 const CSRF_HEADER_NAME = 'x-csrf-token';
+const COOKIE_AUTH_ENDPOINTS = new Set([
+  'POST /login',
+  'POST /signup',
+  'POST /refresh-token',
+  'POST /logout',
+  'POST /forgot-password',
+  'POST /reset-password',
+]);
 
 /**
  * Generate a cryptographically secure CSRF token
@@ -70,17 +78,14 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
     return next();
   }
 
-  // Skip CSRF validation for mobile clients using token-based auth (no cookies)
-  // Mobile clients send X-Platform header and don't rely on cookies
-  const platform = req.get('x-platform');
-  const userAgent = req.get('user-agent') || '';
-  const isMobileClient =
-    platform === 'mobile' ||
-    platform === 'ios' ||
-    platform === 'android' ||
-    userAgent.toLowerCase().includes('react-native');
+  const isCookieAuthEndpoint =
+    req.baseUrl.startsWith('/api/v1/auth') &&
+    COOKIE_AUTH_ENDPOINTS.has(`${method} ${req.path}`);
+  const authorization = req.get('authorization') || '';
 
-  if (isMobileClient) {
+  // Bearer credentials are not ambient browser credentials; route authentication
+  // still validates them before protected operations execute.
+  if (!isCookieAuthEndpoint && /^Bearer\s+\S+$/i.test(authorization)) {
     return next();
   }
 

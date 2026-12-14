@@ -1,6 +1,11 @@
 import { prisma } from './prisma.service.js';
 import logger from '../utils/logger.js';
 import notificationsService from './notifications.service.js';
+import {
+  AVAILABILITY_BLOCKING_BOOKING_STATUSES,
+  bookingDateRangesOverlap,
+  isAvailabilityBlockingBookingStatus,
+} from '../utils/booking-overlap.js';
 
 export interface CreateBookingInput {
   user_id: string; // guest_id
@@ -52,7 +57,7 @@ class BookingsService {
       // Query for overlapping bookings
       const whereClause: any = {
         room_id,
-        status: { in: ['PENDING', 'CONFIRMED'] },
+        status: { in: [...AVAILABILITY_BLOCKING_BOOKING_STATUSES] },
       };
 
       if (excludeBookingId) {
@@ -71,11 +76,14 @@ class BookingsService {
 
       // Check for date overlaps
       for (const booking of conflictingBookings || []) {
+        if (!isAvailabilityBlockingBookingStatus(booking.status)) {
+          continue;
+        }
+
         const existingCheckIn = new Date(booking.check_in);
         const existingCheckOut = new Date(booking.check_out);
 
-        // If new booking overlaps with existing booking
-        if (checkInDate < existingCheckOut && checkOutDate > existingCheckIn) {
+        if (bookingDateRangesOverlap(checkInDate, checkOutDate, existingCheckIn, existingCheckOut)) {
           return false;
         }
       }

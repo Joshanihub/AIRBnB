@@ -146,7 +146,6 @@ class BackendAPIClient {
 
         const response = await axios.post(`${API_BASE_URL}/auth/mobile/refresh-token`, {
           refreshToken,
-          mobile_client: true,
         });
 
         const { accessToken, token, refreshToken: newRefreshToken } = response.data;
@@ -209,7 +208,6 @@ class BackendAPIClient {
     const response = await this.client.post('/auth/mobile/login', {
       email,
       password,
-      mobile_client: true, // Flag to receive refresh token in JSON response
     });
 
     const { accessToken, refreshToken, token, user } = response.data;
@@ -228,7 +226,6 @@ class BackendAPIClient {
       email,
       password,
       name: username, // Backend expects 'name', not 'username'
-      mobile_client: true, // Flag to receive refresh token in JSON response
     });
 
     const { accessToken, refreshToken, token, user } = response.data;
@@ -251,11 +248,11 @@ class BackendAPIClient {
   }
 
   async forgotPassword(email) {
-    await this.client.post('/auth/forgot-password', { email });
+    await this.client.post('/auth/mobile/forgot-password', { email });
   }
 
-  async resetPassword(token, newPassword) {
-    await this.client.post('/auth/reset-password', { token, newPassword });
+  async resetPassword(token, newPassword, confirmPassword) {
+    await this.client.post('/auth/mobile/reset-password', { token, newPassword, confirmPassword });
   }
 
   /**

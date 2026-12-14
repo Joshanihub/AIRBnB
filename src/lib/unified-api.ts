@@ -4,7 +4,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { queryClient } from './query-client';
 import { getEnvironmentConfig, logger } from './environment';
 import { ApiResponse, ApiError } from '@/types/shared-types';
-import { clearLegacyAuthStorage, getSupabaseAccessToken } from './auth-storage';
+import { clearLegacyAuthStorage, getAccessToken } from './auth-storage';
 
 // Enhanced error class for better error handling
 export class APIError extends Error {
@@ -181,11 +181,11 @@ class UnifiedAPIClient {
 
   private async getAuthToken(): Promise<string | null> {
     if (typeof window === 'undefined') return null;
-    return getSupabaseAccessToken();
+    return getAccessToken();
   }
 
   private async refreshSessionToken(): Promise<string | null> {
-    return getSupabaseAccessToken();
+    return getAccessToken();
   }
 
   private clearAuth(): void {

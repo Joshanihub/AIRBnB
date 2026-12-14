@@ -1,8 +1,7 @@
 /**
- * Get JWT access token from localStorage or admin_token
- * Used by unified-api.ts for Authorization header
+ * Get the current JWT access token for Authorization headers
  */
-export const getSupabaseAccessToken = async (): Promise<string | null> => {
+export const getAccessToken = (): string | null => {
   if (typeof window === 'undefined') return null;
 
   // Check for admin token first (admin routes)
@@ -24,6 +23,7 @@ export const clearLegacyAuthStorage = () => {
   localStorage.removeItem('bnb_token');
   localStorage.removeItem('bnb_refresh_token');
   localStorage.removeItem('bnb_recognized_user');
+  localStorage.removeItem('supabase_access_token');
   document.cookie = 'bnb_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
 };
 
@@ -37,6 +37,7 @@ export const clearAllAuthStorage = () => {
   localStorage.removeItem('admin_user');
   localStorage.removeItem('bnb_user');
   localStorage.removeItem('bnb_recognized_user');
+  localStorage.removeItem('supabase_access_token');
   document.cookie = 'bnb_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
 };
 

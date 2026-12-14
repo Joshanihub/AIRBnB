@@ -23,6 +23,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config/api';
 import { Colors } from '../constants/colors';
+import { tokenStorage } from '../lib/auth';
 
 
 const COLORS = {
@@ -67,13 +68,6 @@ export default function SecurityCenterScreen({ navigation }) {
   const fetchSecurityData = async () => {
     try {
       setLoading(true);
-      if (!supabase) {
-        setSessions([]);
-        setActivityLog([]);
-        setLoading(false);
-        return;
-      }
-
       const token = await tokenStorage.getToken();
       
       if (!token) {
@@ -157,8 +151,6 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              if (!supabase) return;
-
               const token = await tokenStorage.getToken();
               await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
                 method: 'DELETE',
@@ -185,8 +177,6 @@ export default function SecurityCenterScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              if (!supabase) return;
-
               const token = await tokenStorage.getToken();
               await fetch(`${API_URL}/auth/sessions/revoke-all`, {
                 method: 'POST',

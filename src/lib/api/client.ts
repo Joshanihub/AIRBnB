@@ -250,8 +250,8 @@ class BackendAPIClient {
     await this.axiosInstance.post('/auth/forgot-password', { email });
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    await this.axiosInstance.post('/auth/reset-password', { token, newPassword });
+  async resetPassword(token: string, newPassword: string, confirmPassword: string): Promise<void> {
+    await this.axiosInstance.post('/auth/reset-password', { token, newPassword, confirmPassword });
   }
 
   async googleLogin(idToken: string, accessToken?: string): Promise<AuthResponse> {

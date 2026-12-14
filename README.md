@@ -119,7 +119,7 @@ cd ../bnb-mobile && npm install
 2. **Run Prisma migrations**:
    ```bash
    cd bnb-backend
-   npx prisma migrate deploy
+   npm run prisma:migrate:deploy
    npx prisma generate
    ```
 
@@ -276,6 +276,11 @@ Requirements:
 - Node.js v22+
 - Environment variables configured
 - Database connection (Neon Postgres)
+
+Apply pending Prisma migrations explicitly as a controlled release step before deploying
+the backend. From `bnb-backend`, run `npm run prisma:migrate:deploy` with the intended
+deployment database credentials, then deploy the application. Do not rely on application
+startup to apply migrations.
 
 ## AI Features
 

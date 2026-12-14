@@ -1,14 +1,10 @@
 import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
-import * as authOtpController from '../controllers/auth-otp.controller.js';
-import * as authEmailOtpController from '../controllers/auth-email-otp.controller.js';
 import * as authPasswordController from '../controllers/auth-password.controller.js';
 import { authenticate, requireSuperAdmin } from '../middleware/auth.middleware.js';
 import { otpRateLimiter } from '../middleware/security.middleware.js';
 import {
   validateRequest,
-  otpRequestSchema,
-  otpVerifySchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
@@ -25,23 +21,19 @@ router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getMe);
 router.patch('/profile', authenticate, validateRequest({ body: updateProfileSchema }), authController.updateProfile);
 
-// Phone OTP Auth
-router.post('/phone/request-otp', otpRateLimiter, validateRequest({ body: otpRequestSchema }), authOtpController.requestOtp);
-router.post('/phone/verify', otpRateLimiter, validateRequest({ body: otpVerifySchema }), authOtpController.verifyOtp);
-
-// Email OTP Auth
-router.post('/email/request-otp', otpRateLimiter, validateRequest({ body: forgotPasswordSchema }), authEmailOtpController.requestEmailOtp);
-router.post('/email/verify', otpRateLimiter, validateRequest({ body: otpVerifySchema }), authEmailOtpController.verifyEmailOtp);
+// OTP endpoints retained for existing web callers; the feature is not available.
+router.post('/phone/request-otp', otpRateLimiter, authController.otpUnavailable);
+router.post('/phone/verify', otpRateLimiter, authController.otpUnavailable);
+router.post('/email/request-otp', otpRateLimiter, authController.otpUnavailable);
+router.post('/email/verify', otpRateLimiter, authController.otpUnavailable);
+router.post('/send-otp', authenticate, otpRateLimiter, authController.otpUnavailable);
+router.post('/verify-otp', authenticate, otpRateLimiter, authController.otpUnavailable);
+router.post('/send-phone-otp', authenticate, otpRateLimiter, authController.otpUnavailable);
+router.post('/verify-phone-otp', authenticate, otpRateLimiter, authController.otpUnavailable);
 
 // Password Reset
 router.post('/forgot-password', otpRateLimiter, validateRequest({ body: forgotPasswordSchema }), authController.forgotPassword);
 router.post('/reset-password', validateRequest({ body: resetPasswordSchema }), authController.resetPassword);
-
-// OTP aliases (used by verification page)
-router.post('/send-otp', authenticate, authEmailOtpController.requestEmailOtp);
-router.post('/verify-otp', authenticate, authEmailOtpController.verifyEmailOtp);
-router.post('/send-phone-otp', authenticate, authOtpController.requestOtp);
-router.post('/verify-phone-otp', authenticate, authOtpController.verifyOtp);
 
 // Identity Verification
 router.post('/verify-identity', authenticate, authController.submitIdentityVerification);

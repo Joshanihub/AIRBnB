@@ -364,17 +364,17 @@ class RoomsService {
       }
 
       if (filters.price_min !== undefined || filters.price_max !== undefined) {
-        whereClause.pricePerNight = {};
+        whereClause.price_per_night = {};
         if (filters.price_min !== undefined) {
-          whereClause.pricePerNight.gte = filters.price_min;
+          whereClause.price_per_night.gte = filters.price_min;
         }
         if (filters.price_max !== undefined) {
-          whereClause.pricePerNight.lte = filters.price_max;
+          whereClause.price_per_night.lte = filters.price_max;
         }
       }
 
       if (filters.capacity) {
-        whereClause.maxGuests = {
+        whereClause.max_guests = {
           gte: filters.capacity,
         };
       }

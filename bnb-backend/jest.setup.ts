@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { resolve } from 'path';
+import { assertTestDatabaseUrl } from './src/utils/test-database-guard.js';
 
 // CRITICAL: Set NODE_ENV=test FIRST, then load .env.test with override
 // Override is essential to replace inherited shell environment variables
@@ -17,47 +18,18 @@ if (result.error) {
   process.exit(1);
 }
 
-console.log('✓ Loaded test environment from .env.test');
-
-// Ensure required test environment variables are set
-// CRITICAL: Prevent tests from running against production database
-const dbUrl = process.env.DATABASE_URL;
-
-if (!dbUrl) {
-  console.error('❌ CRITICAL ERROR: DATABASE_URL not set in .env.test');
+process.env.NODE_ENV = 'test';
+try {
+  assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.NODE_ENV, process.env.DIRECT_URL);
+} catch (error) {
+  console.error(
+    'Tests are blocked by the database safety guard:',
+    error instanceof Error ? error.message : 'Invalid test database configuration.',
+  );
   process.exit(1);
 }
 
-// Verify we're actually connecting to a test database
-// Check the database name in the connection string
-const dbMatch = dbUrl.match(/\/([^/?]+)(\?|$)/);
-const dbName = dbMatch ? dbMatch[1] : null;
-
-console.log('Database in connection string:', dbName);
-
-if (!dbName) {
-  console.error('❌ CRITICAL ERROR: Could not parse database name from DATABASE_URL');
-  console.error('DATABASE_URL format must include database name: postgresql://user:pass@host:port/database_name');
-  process.exit(1);
-}
-
-// FAIL CLOSED: Only allow explicitly test-named databases
-if (dbName === 'neondb') {
-  console.error('❌ CRITICAL ERROR: Tests attempting to use production database "neondb"!');
-  console.error('DATABASE_URL contains production database name');
-  console.error('Tests MUST use a separate test database.');
-  console.error('Expected database name to contain "_test" or be explicitly "hearth_test"');
-  process.exit(1);
-}
-
-if (!dbName.includes('_test') && !dbName.includes('test_') && dbName !== 'hearth_test') {
-  console.error('❌ WARNING: Database name does not clearly indicate test database');
-  console.error('Database name:', dbName);
-  console.error('Recommended: name containing "_test" or "test_", or explicitly "hearth_test"');
-  // Allow but warn
-}
-
-console.log('✓ Test database name verified:', dbName);
+console.log('✓ Test environment loaded; local test database allowlist verified');
 
 if (!process.env.JWT_SECRET) {
   console.warn('JWT_SECRET not loaded from .env, using test fallback');

@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   // Auth gate — runs once auth has settled (authLoading = false)
   useEffect(() => {
-    if (authLoading) return; // wait for Supabase session to be read
+    if (authLoading) return; // wait for the current JWT auth state to resolve
 
     // Login pages are always public inside this layout
     if (LOGIN_PATHS.includes(pathname)) return;

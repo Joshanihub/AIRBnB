@@ -1,5 +1,4 @@
 import { prisma } from './prisma.service.js';
-import type { Database } from '../types/database.js';
 import { sendEmail } from './email.service.js';
 
 interface CoHostPermissions {

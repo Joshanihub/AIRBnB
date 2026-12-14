@@ -22,6 +22,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
+import { getAccessToken } from '@/lib/auth-storage';
 
 interface DashboardStats {
   totalUsers: number;
@@ -59,7 +60,7 @@ const EnhancedAdminDashboard: React.FC<EnhancedAdminDashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState(3);
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const token = getAccessToken();
   const { data: stats, isLoading, refetch } = useQuery<DashboardStats>({
     queryKey: ['admin-dashboard-stats'],
     queryFn: async () => {
@@ -317,7 +318,7 @@ const OverviewSection: React.FC<{ stats: DashboardStats; isLoading: boolean }> =
 
 // Users Section Component
 const UsersSection: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') : null;
+  const token = getAccessToken();
   const { data: usersData, isLoading } = useQuery<any[]>({
     queryKey: ['admin-users', searchQuery],
     queryFn: async () => {

@@ -41,8 +41,8 @@ describe('Authentication Token Isolation Tests', () => {
   afterAll(async () => {
     if (testUserId) {
       try {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
-        await prisma.user.delete({ where: { id: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
+        await prisma.users.delete({ where: { id: testUserId } });
       } catch (error) {
         console.warn('Test cleanup warning:', error);
       }
@@ -120,7 +120,7 @@ describe('Authentication Token Isolation Tests', () => {
       }
 
       // Clean up sessions
-      await prisma.session.deleteMany({ where: { userId: testUserId } });
+      await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
 
       // Create two sessions
       const login1 = await request(app)
@@ -144,7 +144,7 @@ describe('Authentication Token Isolation Tests', () => {
       const token2 = login2.body.refreshToken;
 
       // Verify we have 2 sessions
-      const sessionsBefore = await prisma.session.findMany({ where: { userId: testUserId } });
+      const sessionsBefore = await prisma.sessions.findMany({ where: { user_id: testUserId } });
       expect(sessionsBefore.length).toBe(2);
 
       // Logout session 1
@@ -155,7 +155,7 @@ describe('Authentication Token Isolation Tests', () => {
       expect(logoutResponse.status).toBe(200);
 
       // Verify we now have 1 session
-      const sessionsAfterLogout = await prisma.session.findMany({ where: { userId: testUserId } });
+      const sessionsAfterLogout = await prisma.sessions.findMany({ where: { user_id: testUserId } });
       expect(sessionsAfterLogout.length).toBe(1);
 
       // Token 1 should not work
@@ -192,7 +192,7 @@ describe('Authentication Token Isolation Tests', () => {
       }
 
       // Clean up first
-      await prisma.session.deleteMany({ where: { userId: testUserId } });
+      await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
 
       // Login
       const loginResponse = await request(app)
@@ -234,7 +234,7 @@ describe('Authentication Token Isolation Tests', () => {
     it('should handle concurrent refresh attempts gracefully', async () => {
       // Clean up first
       if (testUserId) {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
       }
 
       // Login
@@ -314,7 +314,7 @@ describe('Authentication Token Isolation Tests', () => {
     it('should maintain cookie-only delivery for web after all operations', async () => {
       // Clean up first
       if (testUserId) {
-        await prisma.session.deleteMany({ where: { userId: testUserId } });
+        await prisma.sessions.deleteMany({ where: { user_id: testUserId } });
       }
 
       // Web login

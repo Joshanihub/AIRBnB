@@ -145,10 +145,10 @@ export default function RegisterScreen({ navigation }) {
   };
 
   const handleGoogleLogin = async () => {
-    if (!AuthSession || !supabase) {
+    if (!AuthSession) {
       Alert.alert(
         'Google Sign-In Not Available', 
-        'Google Sign-In requires Supabase mobile auth and a development build. Please use email sign-up for testing.',
+        'Google Sign-In requires Expo AuthSession and a development build. Please use email sign-up for testing.',
         [{ text: 'OK', style: 'default' }]
       );
       return;
@@ -224,7 +224,7 @@ export default function RegisterScreen({ navigation }) {
     setLoading(true);
     try {
       if (!signUpWithEmail) {
-        throw new Error('Supabase mobile auth is not configured.');
+        throw new Error('Sign up service is not configured.');
       }
       await signUpWithEmail({
         name: `${formData.firstName} ${formData.lastName}`.trim(),

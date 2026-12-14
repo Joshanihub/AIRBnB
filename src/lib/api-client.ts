@@ -37,7 +37,6 @@ export interface AuthResponse {
 
 class ApiClient {
   private client: AxiosInstance;
-  private refreshToken: string | null = null;
   private csrfToken: string | null = null;
   private isRefreshing: boolean = false;
   private refreshSubscribers: Array<(token: string) => void> = [];
@@ -142,7 +141,7 @@ class ApiClient {
         }
 
         // Handle 401 errors - try to refresh token
-        if (error.response?.status === 401 && !originalRequest._retry && this.refreshToken) {
+        if (error.response?.status === 401 && !originalRequest._retry) {
           originalRequest._retry = true;
 
           if (this.isRefreshing) {
@@ -219,19 +218,9 @@ class ApiClient {
     document.cookie = `bnb_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=lax`;
   }
 
-  private setRefreshToken(token: string): void {
-    // WEB CLIENTS: Refresh tokens are stored in HttpOnly cookies by the backend
-    // This method is kept for API compatibility but does NOT persist to localStorage
-    // Mobile clients should use their own secure storage mechanism
-    if (typeof window === 'undefined') return;
-    this.refreshToken = token; // Keep in memory only for reference
-    // DO NOT store in localStorage - security risk!
-  }
-
   private clearAuth(): void {
     if (typeof window === 'undefined') return;
 
-    this.refreshToken = null;
     localStorage.removeItem('bnb_token');
     // DO NOT remove bnb_refresh_token from localStorage - web clients never store it there
     localStorage.removeItem('bnb_user');
@@ -323,10 +312,15 @@ class ApiClient {
     return data;
   }
 
-  public async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+  public async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword: string,
+  ): Promise<{ message: string }> {
     const { data } = await this.client.post<{ message: string }>('/api/v1/auth/reset-password', {
       token,
       newPassword,
+      confirmPassword,
     });
     return data;
   }

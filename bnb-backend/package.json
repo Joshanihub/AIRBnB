@@ -14,6 +14,7 @@
     "dev": "tsx src/server.ts",
     "test": "npx jest --forceExit",
     "test:unit": "npx jest --forceExit",
+    "test:unit:safety": "tsx --test tests/test-database-guard.unit.ts tests/bookings-overlap.unit.ts tests/auth-contracts.unit.ts",
     "test:coverage": "npx jest --coverage --forceExit",
     "test:integration": "tsx tests/integration.test.ts",
     "test:e2e": "tsx tests/integration.test.ts",
@@ -21,6 +22,7 @@
     "lint": "echo 'ESLint not installed - use type-check:strict for validation' && exit 1",
     "format:check": "echo 'Prettier not configured - skipping format check' && exit 0",
     "prisma:generate": "npx prisma generate",
+    "prisma:migrate:deploy": "npx prisma migrate deploy",
     "postinstall": "npx prisma generate && echo 'Backend using Neon PostgreSQL + Prisma'"
   },
   "dependencies": {
